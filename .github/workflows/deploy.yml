@@ -1,0 +1,84 @@
+name: 🚀 Deploy VectoBeat
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+      DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_TARGET_PATH: ${{ secrets.DEPLOY_TARGET_PATH }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Verify deploy secrets
+        run: |
+          missing=()
+          [ -z "$DEPLOY_SSH_HOST" ] && missing+=('DEPLOY_SSH_HOST')
+          [ -z "$DEPLOY_SSH_USER" ] && missing+=('DEPLOY_SSH_USER')
+          [ -z "$DEPLOY_SSH_KEY" ] && missing+=('DEPLOY_SSH_KEY')
+          [ -z "$DEPLOY_TARGET_PATH" ] && missing+=('DEPLOY_TARGET_PATH')
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "Missing deploy secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Set up SSH key and agent
+        id: ssh-setup
+        run: |
+          mkdir -p ~/.ssh
+          key_file=~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_KEY" | sed 's/\\n/\n/g' | tr -d '\r' > "$key_file"
+          chmod 600 "$key_file"
+          ssh-keygen -y -f "$key_file" >/dev/null 2>&1 || { echo "Invalid SSH key supplied in DEPLOY_SSH_KEY"; exit 1; }
+          eval "$(ssh-agent -s)"
+          ssh-add "$key_file"
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+          echo "key_path=$key_file" >> "$GITHUB_OUTPUT"
+
+      - name: Fix permissions before sync
+        env:
+          ROOT_USER: ${{ secrets.DEPLOY_SSH_ROOT_USER }}
+          ROOT_PASS: ${{ secrets.DEPLOY_SSH_ROOT_PASSWORD }}
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+            "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" \
+            "echo '$ROOT_PASS' | su -c 'chown -R ${DEPLOY_SSH_USER}:${DEPLOY_SSH_USER} ${DEPLOY_TARGET_PATH}' '$ROOT_USER'"
+
+      - name: Sync repository to server
+        run: |
+          ssh -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" "mkdir -p '${DEPLOY_TARGET_PATH}'"
+          rsync -az --delete --exclude '.git' --exclude 'bot/data' \
+            -e "ssh -o StrictHostKeyChecking=no" \
+            ./ "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}:${DEPLOY_TARGET_PATH}/"
+
+      - name: Create .env file
+        env:
+          ENV_FILE_CONTENT: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -n "$ENV_FILE_CONTENT" ]; then
+            echo "$ENV_FILE_CONTENT" > .env
+            scp -o StrictHostKeyChecking=no .env "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}:${DEPLOY_TARGET_PATH}/.env"
+            rm .env
+          else
+            echo "No ENV_FILE secret provided, skipping .env creation."
+          fi
+
+      - name: Run deploy.sh as root
+        env:
+          ROOT_USER: ${{ secrets.DEPLOY_SSH_ROOT_USER }}
+          ROOT_PASS: ${{ secrets.DEPLOY_SSH_ROOT_PASSWORD }}
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+            "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" \
+            "cd '${DEPLOY_TARGET_PATH}' && chmod +x deploy.sh && echo '$ROOT_PASS' | su -c 'PROJECT_ROOT=\"${DEPLOY_TARGET_PATH}\" FILE_OWNER=\"${DEPLOY_SSH_USER}\" ./deploy.sh' '$ROOT_USER'"

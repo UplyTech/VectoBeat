@@ -1,0 +1,50 @@
+name: 🔐 Dependency Audit
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Every Monday at 03:00 UTC
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - developement
+  push:
+    paths:
+      - bot/requirements.txt
+      - frontend/package-lock.json
+      - frontend/package.json
+      - ".github/workflows/security.yml"
+    branches:
+      - main
+      - developement
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        
+      - name: Run npm security audit
+        uses: ./.github/actions/security-audit
+        with:
+          audit-type: npm-audit
+          working-directory: frontend
+
+  pip-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        
+      - name: Run pip security audit
+        uses: ./.github/actions/security-audit
+        with:
+          audit-type: pip-audit
+          working-directory: bot

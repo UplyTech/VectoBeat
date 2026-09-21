@@ -1,0 +1,39 @@
+
+
+# VS Code AI rules (leave in repo root only)
+.github/instructions/codacy.instructions.md
+
+# Root env files are allowed; block service-specific copies
+.env.local
+.env.development
+.env.production
+**/.env
+bot/.env*
+frontend/.env*
+
+# Python + Node artefacts
+.venv/*
+bot/.venv
+bot/__pycache__/
+**/__pycache__/
+frontend/.next/
+frontend/node_modules/
+frontend/dist/
+test-report/*
+bot/test-report/*
+frontend/test-report/*
+
+# Jest/coverage/cache
+coverage/
+.turbo/
+.eslintcache
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Build outputs
+*.tsbuildinfo

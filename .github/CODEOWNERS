@@ -1,0 +1,32 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# VectoBeat Code Owners
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+# Ensure every path has at least one active reviewer for enterprise readiness.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Global fallback – every file must have at least one maintainer review.
+* @VectoDE/maintainers @timhauke
+
+# Bot runtime (Python + Lavalink integration)
+/bot/ @VectoDE/maintainers @timhauke
+
+# Control panel (Next.js + Prisma)
+/frontend/ @VectoDE/maintainers @timhauke
+
+# Documentation and assets
+/docs/ @VectoDE/docs-team @timhauke
+/README.md @VectoDE/docs-team @timhauke
+/FURTHER_DEVELOPMENT.md @VectoDE/docs-team @timhauke
+/assets/ @VectoDE/docs-team @timhauke
+
+# Infrastructure and automation
+/.github/ @VectoDE/devops-team @timhauke
+/docker-compose.yml @VectoDE/devops-team @timhauke
+/lavalink/ @VectoDE/devops-team @timhauke
+/bot/Dockerfile @VectoDE/devops-team @timhauke
+/frontend/Dockerfile @VectoDE/devops-team @timhauke
+/scripts/ @VectoDE/devops-team @timhauke
+
+# Shared config and capabilities
+/.env.example @VectoDE/maintainers @timhauke
+/plan-capabilities.json @VectoDE/maintainers @timhauke
