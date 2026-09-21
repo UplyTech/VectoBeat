@@ -1,0 +1,860 @@
+generator client {
+  provider      = "prisma-client-js"
+  engineType    = "library"
+  binaryTargets = ["native"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum BlogReactionType {
+  up
+  down
+}
+
+model UserProfile {
+  discordId        String   @id @map("discord_id")
+  encryptedPayload String   @map("encrypted_payload") @db.LongText
+  iv               String
+  authTag          String   @map("auth_tag")
+  guildCount       Int      @default(0) @map("guild_count")
+  lastSeen         DateTime @default(now()) @map("last_seen")
+  welcomeSentAt    DateTime? @map("welcome_sent_at")
+  username         String?  @map("username")
+  displayName      String?  @map("display_name")
+  avatarUrl        String?  @map("avatar_url")
+  profileSettings  UserProfileSetting?
+  passwordHistory  UserPasswordHistory[]
+
+  @@map("user_profiles")
+}
+
+model UserProfileSetting {
+  discordId   String   @id @map("discord_id")
+  handle      String   @unique
+  profileName String?  @map("profile_name")
+  headline    String?
+  bio         String?  @db.Text
+  location    String?
+  website     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  profile UserProfile @relation(fields: [discordId], references: [discordId], onDelete: Cascade)
+
+  @@map("user_profile_settings")
+}
+
+model SitePageView {
+  id        String   @id @default(uuid())
+  path      String   @db.VarChar(191)
+  referrer  String?
+  referrerHost String? @map("referrer_host")
+  referrerPath String? @map("referrer_path") @db.VarChar(191)
+  country   String?
+  ipHash    String?  @map("ip_hash")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([path, createdAt], name: "site_page_views_path_created_idx")
+  @@index([createdAt], name: "site_page_views_created_idx")
+  @@map("site_page_views")
+}
+
+model BotMetricSnapshot {
+  id              String   @id @default(uuid())
+  recordedAt      DateTime @default(now()) @map("recorded_at")
+  guildCount      Int      @map("guild_count")
+  activeListeners Int      @map("active_listeners")
+  totalStreams    Int      @map("total_streams")
+  uptimePercent   Float    @map("uptime_percent")
+  avgResponseMs   Int      @map("avg_response_ms")
+  voiceConnections Int     @map("voice_connections")
+  incidents24h    Int      @map("incidents_24h")
+  commands24h     Int      @map("commands_24h")
+  shardsOnline    Int      @map("shards_online")
+  shardsTotal     Int      @map("shards_total")
+
+  @@index([recordedAt], name: "bot_metric_snapshots_recorded_at_idx")
+  @@map("bot_metric_snapshots")
+}
+
+model BotUsageTotals {
+  key            String   @id @default("usage_totals")
+  totalStreams   Int      @default(0) @map("total_streams")
+  commandsTotal  Int      @default(0) @map("commands_total")
+  incidentsTotal Int      @default(0) @map("incidents_total")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("bot_usage_totals")
+}
+
+model AnalyticsSnapshot {
+  id        String   @id @default(uuid())
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "analytics_snapshots_created_idx")
+  @@map("analytics_snapshots")
+}
+
+model BotActivityEvent {
+  id        String   @id @default(uuid())
+  type      String
+  name      String?
+  guildId   String?  @map("guild_id")
+  success   Boolean?
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "bot_activity_events_created_idx")
+  @@index([type], name: "bot_activity_events_type_idx")
+  @@map("bot_activity_events")
+}
+
+model AutomationAction {
+  id          String   @id @default(uuid())
+  guildId     String   @map("guild_id")
+  tier        String?
+  shardId     Int?     @map("shard_id")
+  action      String
+  category    String?
+  description String?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "automation_actions_guild_created_idx")
+  @@index([createdAt], name: "automation_actions_created_idx")
+  @@map("automation_actions")
+}
+
+model ConciergeRequest {
+  id          String   @id @default(uuid())
+  guildId     String   @map("guild_id")
+  tier        String?
+  contact     String?
+  summary     String
+  hours       Int      @default(1)
+  slaMinutes  Int?     @map("sla_minutes")
+  status      String   @default("open")
+  resolvedBy  String?  @map("resolved_by")
+  resolvedById String? @map("resolved_by_id")
+  resolutionNote String? @map("resolution_note") @db.Text
+  respondedAt DateTime? @map("responded_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "concierge_requests_guild_created_idx")
+  @@map("concierge_requests")
+}
+
+model QueueSnapshot {
+  guildId   String   @id @map("guild_id")
+  tier      String?
+  payload   Json
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([expiresAt], name: "queue_snapshots_expires_idx")
+  @@map("queue_snapshots")
+}
+
+model SuccessPodRequest {
+  id             String            @id @default(uuid())
+  guildId        String            @map("guild_id")
+  guildName      String?           @map("guild_name")
+  tier           String?
+  contact        String?
+  summary        String            @db.Text
+  status         String            @default("submitted")
+  assignedTo     String?           @map("assigned_to")
+  assignedContact String?          @map("assigned_contact")
+  submittedAt    DateTime          @default(now()) @map("submitted_at")
+  acknowledgedAt DateTime?         @map("acknowledged_at")
+  scheduledAt    DateTime?         @map("scheduled_at")
+  scheduledFor   DateTime?         @map("scheduled_for")
+  resolvedAt     DateTime?         @map("resolved_at")
+  resolutionNote String?           @map("resolution_note")
+  createdBy      String?           @map("created_by")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+  timelineEntries SuccessPodEvent[]
+
+  @@index([guildId, submittedAt], name: "success_pod_requests_guild_submitted_idx")
+  @@map("success_pod_requests")
+}
+
+model SuccessPodEvent {
+  id        String           @id @default(uuid())
+  requestId String           @map("request_id")
+  kind      String
+  note      String?          @db.Text
+  actor     String?
+  actorId   String?          @map("actor_id")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  request SuccessPodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt], name: "success_pod_events_request_created_idx")
+  @@map("success_pod_events")
+}
+
+model ScaleAccountContact {
+  id               String   @id @default(uuid())
+  guildId          String   @unique @map("guild_id")
+  managerName      String?  @map("manager_name")
+  managerEmail     String?  @map("manager_email")
+  managerDiscord   String?  @map("manager_discord")
+  escalationChannel String? @map("escalation_channel")
+  escalationNotes  String?  @db.Text @map("escalation_notes")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("scale_account_contacts")
+}
+
+model Subscription {
+  id                String   @id
+  discordId         String   @map("discord_id")
+  guildId           String   @map("guild_id")
+  guildName         String?  @map("guild_name")
+  stripeCustomerId  String?  @map("stripe_customer_id")
+  tier              String
+  status            String   @default("active")
+  monthlyPrice      Decimal  @map("monthly_price") @db.Decimal(10, 2)
+  currentPeriodStart DateTime @map("current_period_start")
+  currentPeriodEnd  DateTime @map("current_period_end")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([discordId], name: "subscriptions_discord_id_idx")
+  @@index([guildId], name: "subscriptions_guild_id_idx")
+  @@map("subscriptions")
+}
+
+model BotCommand {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String
+  usage       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([category, name], name: "bot_commands_category_name_key")
+  @@index([category], name: "bot_commands_category_idx")
+  @@map("bot_commands")
+}
+
+model UserContact {
+  discordId String  @id @map("discord_id")
+  email     String?
+  phone     String?
+  stripeCustomerId String? @map("stripe_customer_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_contacts")
+}
+
+model UserPreference {
+  discordId         String   @id @map("discord_id")
+  emailUpdates      Boolean  @default(true) @map("email_updates")
+  productUpdates    Boolean  @default(true) @map("product_updates")
+  weeklyDigest      Boolean  @default(false) @map("weekly_digest")
+  smsAlerts         Boolean  @default(false) @map("sms_alerts")
+  preferredLanguage String   @default("en") @map("preferred_language")
+  fullName          String?  @map("full_name")
+  birthDate         String?  @map("birth_date")
+  addressCountry    String?  @map("address_country")
+  addressState      String?  @map("address_state")
+  addressCity       String?  @map("address_city")
+  addressStreet     String?  @map("address_street")
+  addressHouseNumber String? @map("address_house_number")
+  addressPostalCode String?  @map("address_postal_code")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("user_preferences")
+}
+
+model UserNotification {
+  discordId            String   @id @map("discord_id")
+  maintenanceAlerts    Boolean  @default(true) @map("maintenance_alerts")
+  downtimeAlerts       Boolean  @default(true) @map("downtime_alerts")
+  releaseNotes         Boolean  @default(true) @map("release_notes")
+  securityNotifications Boolean  @default(true) @map("security_notifications")
+  betaProgram          Boolean  @default(false) @map("beta_program")
+  communityEvents      Boolean  @default(false) @map("community_events")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("user_notifications")
+}
+
+model UserPrivacy {
+  discordId        String   @id @map("discord_id")
+  profilePublic    Boolean  @default(false) @map("profile_public")
+  searchVisibility Boolean  @default(true) @map("search_visibility")
+  analyticsOptIn   Boolean  @default(false) @map("analytics_opt_in")
+  dataSharing      Boolean  @default(false) @map("data_sharing")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("user_privacy")
+}
+
+model UserSecurity {
+  discordId          String   @id @map("discord_id")
+  twoFactorEnabled   Boolean  @default(false) @map("two_factor_enabled")
+  twoFactorSecret    String?  @map("two_factor_secret")
+  loginAlerts        Boolean  @default(true) @map("login_alerts")
+  backupCodesRemaining Int     @default(5) @map("backup_codes_remaining")
+  activeSessions     Int      @default(1) @map("active_sessions")
+  lastPasswordChange DateTime? @map("last_password_change")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("user_security")
+}
+
+model UserPasswordHistory {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user UserProfile @relation(fields: [discordId], references: [discordId], onDelete: Cascade)
+
+  @@index([discordId], name: "user_password_history_discord_id_idx")
+  @@map("user_password_history")
+}
+
+model UserBotSetting {
+  discordId      String   @id @map("discord_id")
+  autoJoinVoice  Boolean  @default(true) @map("auto_join_voice")
+  announceTracks Boolean  @default(true) @map("announce_tracks")
+  djMode         Boolean  @default(false) @map("dj_mode")
+  normalizeVolume Boolean  @default(true) @map("normalize_volume")
+  defaultVolume  Int      @default(70) @map("default_volume")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("user_bot_settings")
+}
+
+model UserRole {
+  discordId String   @id @map("discord_id")
+  role      String   @default("member")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_roles")
+}
+
+model UserSession {
+  id         String   @id @default(uuid())
+  discordId  String   @map("discord_id")
+  sessionHash String  @map("session_hash")
+  userAgent  String?  @map("user_agent")
+  ipAddress  String?  @map("ip_address")
+  location   String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastActive DateTime @default(now()) @map("last_active")
+  revokedAt  DateTime? @map("revoked_at")
+
+  @@unique([discordId, sessionHash], name: "user_sessions_discord_id_session_hash_key")
+  @@index([discordId], name: "user_sessions_discord_id_idx")
+  @@map("user_sessions")
+}
+
+model UserLoginEvent {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  sessionId String?  @map("session_id")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  location  String?
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([discordId], name: "user_login_events_discord_id_idx")
+  @@map("user_login_events")
+}
+
+model UserBackupCode {
+  id            String   @id @default(uuid())
+  discordId     String   @map("discord_id")
+  encryptedCode String   @map("encrypted_code")
+  iv            String
+  authTag       String   @map("auth_tag")
+  usedAt        DateTime? @map("used_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([discordId], name: "user_backup_codes_discord_id_idx")
+  @@map("user_backup_codes")
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  excerpt     String?
+  content     String   @db.LongText
+  author      String
+  category    String?
+  readTime    String?  @map("read_time")
+  views       Int      @default(0)
+  featured    Boolean  @default(false)
+  image       String?  @db.Text
+  publishedAt DateTime @default(now()) @map("published_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+}
+
+model BlogReaction {
+  id             String          @id @default(uuid())
+  postIdentifier String          @map("post_identifier")
+  reaction       BlogReactionType
+  count          Int             @default(0)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@unique([postIdentifier, reaction], name: "blog_reactions_post_identifier_reaction_key")
+  @@index([postIdentifier], name: "blog_reactions_post_idx")
+  @@map("blog_reactions")
+}
+
+model BlogReactionVote {
+  id             String          @id @default(uuid())
+  postIdentifier String          @map("post_identifier")
+  authorId       String          @map("author_id")
+  reaction       BlogReactionType
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@unique([postIdentifier, authorId], name: "blog_reaction_votes_post_identifier_author_id_key")
+  @@index([postIdentifier], name: "blog_reaction_votes_post_idx")
+  @@index([authorId], name: "blog_reaction_votes_author_idx")
+  @@map("blog_reaction_votes")
+}
+
+model BlogComment {
+  id             String   @id @default(uuid())
+  postIdentifier String   @map("post_identifier")
+  authorId       String   @map("author_id")
+  author         String
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([postIdentifier, createdAt], name: "blog_comments_post_idx")
+  @@index([authorId], name: "blog_comments_author_idx")
+  @@map("blog_comments")
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String?
+  subscribedAt DateTime @default(now()) @map("subscribed_at")
+
+  @@map("newsletter_subscribers")
+}
+
+model NewsletterCampaign {
+  id             String   @id @default(uuid())
+  subject        String
+  body           String
+  sentBy         String?  @map("sent_by")
+  sentAt         DateTime? @map("sent_at")
+  recipientCount Int      @default(0) @map("recipient_count")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("newsletter_campaigns")
+}
+
+model ContactMessage {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  company     String?
+  topic       String?
+  priority    String   @default("normal")
+  subject     String?
+  message     String
+  status      String   @default("open")
+  response    String?
+  respondedBy String?  @map("responded_by")
+  respondedAt DateTime? @map("responded_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  conversation ContactMessageThread[]
+
+  @@map("contact_messages")
+}
+
+model ContactMessageThread {
+  id            String   @id @default(uuid())
+  ticketId      String   @map("ticket_id")
+  authorId      String?  @map("author_id")
+  authorName    String?  @map("author_name")
+  role          String   @default("user")
+  body          String
+  attachments   Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  ticket ContactMessage @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId], name: "contact_message_threads_ticket_id_idx")
+  @@index([ticketId, createdAt], name: "contact_message_threads_ticket_id_created_at_idx")
+  @@map("contact_message_threads")
+}
+
+model ServerSetting {
+  guildId   String   @id @map("guild_id")
+  discordId String   @map("discord_id")
+  settings  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("server_settings")
+}
+
+model ApiTokenEvent {
+  id        String   @id @default(uuid())
+  guildId   String   @map("guild_id")
+  tokenId   String   @map("token_id")
+  action    String
+  actorId   String?  @map("actor_id")
+  actorName String?  @map("actor_name")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "api_token_events_guild_created_idx")
+  @@map("api_token_events")
+}
+
+enum ApiCredentialStatus {
+  active
+  disabled
+}
+
+model ApiCredential {
+  id             String              @id @default(uuid())
+  type           String
+  label          String?
+  valueHash      String              @map("value_hash")
+  encryptedValue String              @map("encrypted_value") @db.LongText
+  iv             String
+  authTag        String              @map("auth_tag")
+  status         ApiCredentialStatus @default(active)
+  createdBy      String?             @map("created_by")
+  metadata       Json?
+  createdAt      DateTime            @default(now()) @map("created_at")
+  deactivatedAt  DateTime?           @map("deactivated_at")
+
+  @@index([type, status], name: "api_credentials_type_status_idx")
+  @@index([createdAt], name: "api_credentials_created_idx")
+  @@map("api_credentials")
+}
+
+model FederationPeer {
+  instanceId String   @id @map("instance_id")
+  region     String
+  status     String
+  lastSeen   DateTime @default(now()) @map("last_seen")
+  meta       Json?
+
+  @@map("federation_peers")
+}
+
+model FederationBroadcast {
+  id         String   @id @default(uuid())
+  event      String
+  payload    Json
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "federation_broadcasts_created_idx")
+  @@map("federation_broadcasts")
+}
+
+model IncidentMirror {
+  id            String   @id @default(uuid())
+  sourceGuildId String   @map("source_guild_id")
+  targetLabel   String   @map("target_label")
+  tier          String?
+  settings      Json
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([sourceGuildId, targetLabel, createdAt], name: "incident_mirror_guild_label_created_idx")
+  @@map("incident_mirrors")
+}
+
+model ForumCategory {
+  id          String   @id @default(uuid())
+  title       String
+  description String?  @db.Text
+  slug        String   @unique
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  threads     ForumThread[]
+
+  @@map("forum_categories")
+}
+
+model ForumThread {
+  id          String       @id @default(uuid())
+  categoryId  String       @map("category_id")
+  title       String
+  summary     String?      @db.Text
+  status      String       @default("open")
+  authorId    String?      @map("author_id")
+  authorName  String?      @map("author_name")
+  tags        String?
+  replies     Int          @default(0)
+  lastReplyAt DateTime?    @map("last_reply_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  category ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  posts    ForumPost[]
+
+  @@index([categoryId], name: "forum_threads_category_idx")
+  @@index([authorId], name: "forum_threads_author_idx")
+  @@index([createdAt], name: "forum_threads_created_idx")
+  @@map("forum_threads")
+}
+
+
+
+model ForumPost {
+  id         String      @id @default(uuid())
+  threadId   String      @map("thread_id")
+  authorId   String?     @map("author_id")
+  authorName String?     @map("author_name")
+  body       String      @db.Text
+  role       String      @default("member")
+  isSolution Boolean     @default(false) @map("is_solution")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  thread ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt], name: "forum_posts_thread_created_idx")
+  @@map("forum_posts")
+}
+
+model ForumEvent {
+  id           String   @id @default(uuid())
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String   @map("entity_id")
+  actorId      String?  @map("actor_id")
+  actorName    String?  @map("actor_name")
+  actorRole    String   @default("member") @map("actor_role")
+  categorySlug String?  @map("category_slug")
+  threadId     String?  @map("thread_id")
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "forum_events_created_idx")
+  @@index([threadId, createdAt], name: "forum_events_thread_idx")
+  @@index([categorySlug], name: "forum_events_category_idx")
+  @@map("forum_events")
+}
+
+model UserLinkedAccount {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  provider  String
+  handle    String
+  metadata  Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("user_linked_accounts")
+}
+
+// Plugin Marketplace
+model Plugin {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  version     String
+  author      String
+  price       Decimal  @default(0.00) @db.Decimal(10, 2)
+  downloads   Int      @default(0)
+  rating      Float    @default(0.0)
+  verified    Boolean  @default(false)
+  enabled     Boolean  @default(true)
+  configSchema Json?   @map("config_schema")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  requiresDedicatedShard Boolean @default(false) @map("requires_dedicated_shard")
+  sources     PluginSource[]
+  installations PluginInstallation[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@index([downloads(sort: Desc)])
+  @@index([rating(sort: Desc)])
+  @@map("plugins")
+}
+
+enum PluginLanguage {
+  PYTHON
+  JAVASCRIPT
+  TYPESCRIPT
+  LUA
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model PluginSource {
+  id        String   @id @default(uuid())
+  pluginId  String   @map("plugin_id")
+  language  PluginLanguage
+  filename  String
+  content   String   @db.LongText
+  entryPoint Boolean @default(false) @map("entry_point")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  @@map("plugin_sources")
+}
+
+model PluginInstallation {
+  id        String   @id @default(uuid())
+  pluginId  String   @map("plugin_id")
+  guildId   String   @map("guild_id")
+  config    Json?
+  enabled   Boolean  @default(true)
+  installedAt DateTime @default(now()) @map("installed_at")
+
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+
+  @@unique([pluginId, guildId])
+  @@index([guildId])
+  @@map("plugin_installations")
+}
+
+// Compliance
+model DataExportRequest {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  status    String   @default("pending") // pending, processing, completed, failed
+  downloadUrl String? @map("download_url")
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("data_export_requests")
+}
+
+// Enterprise
+model EnterpriseSetting {
+  id        String   @id @default(uuid())
+  guildId   String   @unique @map("guild_id")
+  domain    String?  @unique
+  ssoEnabled Boolean @default(false) @map("sso_enabled")
+  ssoProvider String? @map("sso_provider")
+  ssoConfig Json?    @map("sso_config")
+  branding  Json?    // { logo: "", colors: {} }
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("enterprise_settings")
+}
+
+// Bot Federation
+model BotInstance {
+  id        String   @id @default(uuid())
+  instanceId String  @unique @map("instance_id")
+  region    String
+  status    String   @default("online")
+  lastHeartbeat DateTime @default(now()) @map("last_heartbeat")
+  meta      Json?
+
+  @@map("bot_instances")
+}
+
+// Moderation
+model UserInfraction {
+  id          String   @id @default(uuid())
+  discordId   String   @map("discord_id")
+  type        String   // ban, warn, kick
+  reason      String   @db.Text
+  moderatorId String   @map("moderator_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  appeals     BanAppeal[]
+
+  @@index([discordId], name: "user_infractions_discord_idx")
+  @@map("user_infractions")
+}
+
+model BanAppeal {
+  id            String   @id @default(uuid())
+  discordId     String   @map("discord_id")
+  infractionId  String   @map("infraction_id")
+  status        String   @default("pending") // pending, accepted, denied
+  message       String   @db.Text
+  moderatorNote String?  @map("moderator_note") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  infraction    UserInfraction @relation(fields: [infractionId], references: [id], onDelete: Cascade)
+
+  @@index([discordId], name: "ban_appeals_discord_idx")
+  @@index([infractionId], name: "ban_appeals_infraction_idx")
+  @@map("ban_appeals")
+}
+
+model MusicTrack {
+  id        String   @id @default(uuid())
+  title     String
+  artist    String
+  genre     String?
+  source    String?  @map("source_id_type") // e.g. "spotify", "youtube"
+  sourceId  String?  @map("source_id")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recommendationsFrom MusicRecommendation[] @relation("FromTrack")
+  recommendationsTo   MusicRecommendation[] @relation("ToTrack")
+
+  @@unique([source, sourceId])
+  @@index([genre])
+  @@map("music_tracks")
+}
+
+model MusicRecommendation {
+  id           String   @id @default(uuid())
+  fromTrackId  String   @map("from_track_id")
+  toTrackId    String   @map("to_track_id")
+  weight       Float    @default(1.0)
+  lastPlayedAt DateTime @default(now()) @map("last_played_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  fromTrack    MusicTrack @relation("FromTrack", fields: [fromTrackId], references: [id], onDelete: Cascade)
+  toTrack      MusicTrack @relation("ToTrack", fields: [toTrackId], references: [id], onDelete: Cascade)
+
+  @@unique([fromTrackId, toTrackId])
+  @@index([fromTrackId])
+  @@map("music_recommendations")
+}
+
+model MusicLearningLog {
+  id        String   @id @default(uuid())
+  guildId   String?  @map("guild_id")
+  event     String   // e.g. "learned_relation", "identified_genre"
+  details   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("music_learning_logs")
+}
