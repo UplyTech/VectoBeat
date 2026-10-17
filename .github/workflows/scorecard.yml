@@ -21,9 +21,10 @@ jobs:
       - name: Scorecard
         env:
           GITHUB_AUTH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           docker run --rm -e GITHUB_AUTH_TOKEN ghcr.io/ossf/scorecard:v5.6.0 \
-            --repo=github.com/${{ github.repository }} --format=json > scorecard.json
+            "--repo=github.com/${REPOSITORY}" --format=json > scorecard.json
           head -c 600 scorecard.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

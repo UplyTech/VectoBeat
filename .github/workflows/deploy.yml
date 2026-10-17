@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Branch or tag to deploy"
+        description: "main or a tag on main"
         required: false
         default: "main"
 
@@ -34,7 +34,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # Full history, so that origin/main is known for the check below.
+          fetch-depth: 0
           persist-credentials: false
+
+      # Production only runs what is on main: a branch or a tag whose commit
+      # is not contained in main is refused.
+      - name: The commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$(git rev-parse --short HEAD) is not on main; only main or tags from main are deployed"
+            exit 1
+          fi
 
       - name: Write the runtime configuration
         env:

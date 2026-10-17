@@ -38,7 +38,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          # Full history, so that origin/main is known for the check below.
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: The tag points to a commit on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$(git rev-parse --short HEAD) is not on main; releases are cut from main only"
+            exit 1
+          fi
 
       - name: Resolve the tag
         id: tag
