@@ -1,0 +1,115 @@
+name: Release
+
+# Signed release on the own runner. The container images are built and pushed to
+# GHCR; the image digests are signed with the UplyTech release key and attached,
+# together with SHA256SUMS and an in-toto SLSA provenance statement, to the
+# GitHub release. Verify with release-signing.pub (see README).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. v2.4.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Build, push, sign, release
+    runs-on: [self-hosted, server-main]
+    needs: verify
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Resolve the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-${GITHUB_REF#refs/tags/}}"
+          case "$tag" in v[0-9]*) ;; *) echo "::error::'$tag' is not a v* tag"; exit 1 ;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          case "$tag" in *-*) echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=" >> "$GITHUB_OUTPUT" ;; esac
+
+      - name: The signing key is configured
+        env:
+          KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::secret RELEASE_SIGNING_KEY is empty. It is set at organisation level by the owner; an unsigned release is not created."
+            exit 1
+          fi
+
+      - name: Build and push the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          rm -rf release && mkdir release
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          REG="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/vectobeat"
+          docker build -f frontend/Dockerfile -t "$REG/frontend:$VERSION" -t "$REG/frontend:latest" .
+          docker push "$REG/frontend:$VERSION"
+          docker push "$REG/frontend:latest"
+          docker inspect --format '{{index .RepoDigests 0}}' "$REG/frontend:$VERSION" > release/frontend.digest
+          docker build -f bot/Dockerfile -t "$REG/bot:$VERSION" -t "$REG/bot:latest" .
+          docker push "$REG/bot:$VERSION"
+          docker push "$REG/bot:latest"
+          docker inspect --format '{{index .RepoDigests 0}}' "$REG/bot:$VERSION" > release/bot.digest
+          docker logout ghcr.io
+
+      - name: Checksums and provenance
+        run: |
+          docker run --rm -v "$PWD:$PWD" -w "$PWD" \
+            -e GITHUB_REPOSITORY -e GITHUB_REF -e GITHUB_SHA -e GITHUB_WORKFLOW_REF -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
+            python:3.12-slim python .github/scripts/release-manifest.py release
+
+      - name: Sign
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          umask 077
+          key="${RUNNER_TEMP}/release-signing.key"
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key"
+          for f in release/*; do
+            case "$f" in *.sig) continue ;; esac
+            openssl dgst -sha256 -sign "$key" -out "$f.sig.der" "$f"
+            base64 -w0 "$f.sig.der" > "$f.sig"
+            rm -f "$f.sig.der"
+          done
+          openssl dgst -sha256 -verify release-signing.pub -signature <(base64 -d release/SHA256SUMS.sig) release/SHA256SUMS
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release-signing.key"
+
+      - name: Create the GitHub release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
+        run: |
+          : > release-notes.md
+          docker run --rm -v "$PWD:$PWD" -w "$PWD" -e GITHUB_TOKEN -e GITHUB_REPOSITORY \
+            python:3.12-slim python .github/scripts/release-publish.py "$TAG" release release-notes.md ${PRERELEASE:+"$PRERELEASE"}
