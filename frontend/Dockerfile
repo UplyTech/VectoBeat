@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Install dependencies
@@ -11,7 +11,8 @@ COPY frontend ./
 COPY plan-capabilities.json ./plan-capabilities.json
 
 # Build arguments and environment variables
-ARG DATABASE_URL
+# Only for prisma generate and the build; the runtime value comes from the env file.
+ARG DATABASE_URL=mysql://build:build@127.0.0.1:3306/vectobeat
 ENV DATABASE_URL=${DATABASE_URL}
 
 # Generate Prisma client and build application
@@ -23,7 +24,7 @@ RUN STRIPE_SECRET_KEY="dummy_stripe_key" \
     npm run build
 
 # Stage 2: Runner
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
