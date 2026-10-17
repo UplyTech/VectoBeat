@@ -1,0 +1,31 @@
+# yamllint fuer .github/
+#
+# Die Regeln sind bewusst weich: GitHub-Workflows sind lang, verschachtelt und
+# haben Zeilen, die man nicht sinnvoll umbricht. Was hier zaehlt, ist der
+# Fehler, der eine Datei unlesbar macht - doppelte Schluessel, kaputte
+# Einrueckung, ein Tabulator.
+
+extends: default
+
+rules:
+  # Ein Workflow-Kommentar erklaert eine Entscheidung und passt selten in 80
+  # Zeichen. Die Laenge ist hier keine Qualitaet.
+  line-length: disable
+  # `on:` ist in GitHub-Workflows ein Schluessel, kein Wahrheitswert.
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable
+  document-start: disable
+  # Doppelte Schluessel sind der Fehler, den man nicht sieht und der die
+  # zweite Definition still gewinnen laesst.
+  key-duplicates: enable
+  indentation:
+    spaces: consistent
+    indent-sequences: consistent
+  braces:
+    max-spaces-inside: 1
+  brackets:
+    max-spaces-inside: 1

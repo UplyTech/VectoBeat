@@ -1,0 +1,46 @@
+name: Quality
+
+# The checks no test finds: the YAML files and the workflows themselves.
+# Own runner, no pull_request triggers (see ci.yml).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  yaml:
+    name: YAML
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: yamllint
+        run: |
+          bash .github/scripts/ci-docker.sh python:3.12-slim . <<'SH'
+          pip install --quiet yamllint==1.35.1
+          yamllint --strict -c .github/yamllint.yaml .github/ docker-compose.yml
+          SH
+
+  workflows:
+    name: Workflows
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # .github/actionlint.yaml names the runner label server-main.
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color

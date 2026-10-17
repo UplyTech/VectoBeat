@@ -1,50 +1,69 @@
-name: 🔐 Dependency Audit
+name: Security
+
+# Secrets in the history and advisories in both dependency trees.
+#
+# Runs on the own runner, which is root-equivalent on the host. No pull_request
+# triggers: code from a branch must not run there before a human has merged it.
+# CodeQL is not used: on a private repository it needs GitHub Advanced Security.
 
 on:
-  schedule:
-    - cron: "0 3 * * 1" # Every Monday at 03:00 UTC
-  workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-      - developement
   push:
-    paths:
-      - bot/requirements.txt
-      - frontend/package-lock.json
-      - frontend/package.json
-      - ".github/workflows/security.yml"
-    branches:
-      - main
-      - developement
+    branches: [main]
+  schedule:
+    # Early on Mondays: new advisories almost always concern dependencies that
+    # have not changed since the last push.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  npm-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+  secrets:
+    name: Secrets
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        
-      - name: Run npm security audit
-        uses: ./.github/actions/security-audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          audit-type: npm-audit
-          working-directory: frontend
+          # The whole history: a token committed three months ago and removed
+          # in the next commit is still valid.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 git /repo --redact --exit-code 1
+
+  npm-audit:
+    name: npm
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `--omit=dev` deliberately: an advisory in a build tool is not an
+      # advisory in the shipped application.
+      - name: npm audit
+        run: |
+          bash .github/scripts/ci-docker.sh node:22-bookworm-slim frontend <<'SH'
+          npm ci --ignore-scripts
+          npm audit --audit-level=high --omit=dev
+          SH
 
   pip-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: bot
+    name: pip
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        
-      - name: Run pip security audit
-        uses: ./.github/actions/security-audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          audit-type: pip-audit
-          working-directory: bot
+          persist-credentials: false
+
+      - name: pip-audit
+        run: |
+          bash .github/scripts/ci-docker.sh python:3.12-slim bot <<'SH'
+          pip install pip-audit
+          pip-audit -r requirements.txt
+          SH

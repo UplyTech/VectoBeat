@@ -1,4 +1,8 @@
 version: 2
+
+# Dependabot opens pull requests, but no workflow runs on pull requests (the own
+# runner is root-equivalent on the host). A Dependabot change is validated by
+# CI only after a human has read and merged it.
 updates:
   - package-ecosystem: "pip"
     directory: "/bot"
@@ -8,16 +12,14 @@ updates:
       time: "06:00"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+      include: scope
     labels:
       - "dependencies"
-      - "automated"
+      - "bot"
     groups:
-      python-runtime:
-        patterns:
-          - "discord.py*"
-          - "lavalink*"
-          - "pydantic*"
-          - "redis*"
+      python-minor-and-patch:
         update-types:
           - "minor"
           - "patch"
@@ -30,16 +32,14 @@ updates:
       time: "06:15"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+      include: scope
     labels:
       - "dependencies"
       - "frontend"
     groups:
-      nextjs-runtime:
-        patterns:
-          - "next"
-          - "react*"
-          - "eslint*"
-          - "@types/*"
+      npm-minor-and-patch:
         update-types:
           - "minor"
           - "patch"
@@ -51,17 +51,44 @@ updates:
       day: "tuesday"
       time: "06:00"
       timezone: "Europe/Berlin"
+    commit-message:
+      prefix: "ci"
+      include: scope
     labels:
       - "dependencies"
       - "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types:
+          - "minor"
+          - "patch"
 
+  # The Dockerfiles live in bot/ and frontend/, not in the repository root.
   - package-ecosystem: "docker"
-    directory: "/"
+    directory: "/bot"
     schedule:
       interval: "weekly"
       day: "wednesday"
       time: "06:00"
       timezone: "Europe/Berlin"
+    commit-message:
+      prefix: "docker"
+      include: scope
+    labels:
+      - "dependencies"
+      - "container"
+
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    commit-message:
+      prefix: "docker"
+      include: scope
     labels:
       - "dependencies"
       - "container"

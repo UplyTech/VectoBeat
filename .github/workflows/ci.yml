@@ -1,0 +1,91 @@
+name: CI
+
+# Control panel (Next.js) and Discord bot (Python), then both container builds.
+# Every step can fail; nothing is allowed a `|| true`.
+#
+# Runs on the own runner, which is root-equivalent on the host (Docker socket).
+# Pull requests are therefore not validated automatically: code from a branch,
+# Dependabot included, must not run there before a human has read and merged it.
+# Validation happens on main after the merge. Tools run in pinned official images
+# (see .github/scripts/ci-docker.sh); the host has no node or python.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # release.yml runs this workflow before it builds the release.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Control panel
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Placeholders only: the build needs the variables to exist, it never
+      # connects to a database or to Stripe.
+      - name: Lint, types, tests, build
+        run: |
+          bash .github/scripts/ci-docker.sh node:22-bookworm-slim frontend <<'SH'
+          export NEXT_TELEMETRY_DISABLED=1
+          export DATABASE_URL="mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          export STRIPE_SECRET_KEY="dummy_stripe_key"
+          export DATA_ENCRYPTION_KEY="ci_placeholder_key_32_characters!"
+          npm ci
+          npx prisma generate
+          npm run lint
+          npm run type-check
+          npm test
+          npm run build
+          SH
+
+  bot:
+    name: Bot
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compile, pytest
+        run: |
+          bash .github/scripts/ci-docker.sh python:3.12-slim bot <<'SH'
+          pip install -r requirements.txt
+          python -m compileall -q src
+          pytest -q
+          SH
+
+  images:
+    name: Build containers
+    runs-on: [self-hosted, server-main]
+    needs: [frontend, bot]
+    timeout-minutes: 30
+    # Build only, do not publish: publishing hangs off a tag and lives in
+    # release.yml. The question here is whether the Dockerfiles still build.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Control panel
+        run: docker build -f frontend/Dockerfile -t vectobeat-frontend:ci .
+
+      - name: Bot
+        run: |
+          docker build -f bot/Dockerfile -t vectobeat-bot:ci .
+          # The image must carry the plan definitions, otherwise the bot falls
+          # back to the free plan for every server.
+          docker run --rm vectobeat-bot:ci python -c "import pathlib, sys; sys.exit(0 if pathlib.Path('/app/plan-capabilities.json').is_file() else 1)"
+          docker run --rm vectobeat-bot:ci python -m compileall -q src
