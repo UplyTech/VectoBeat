@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,23 @@ import aiofiles
 
 logger = logging.getLogger("VectoBeat.PlanCapabilities")
 
-PLAN_CAPABILITIES_PATH = Path(__file__).resolve().parents[3] / "plan-capabilities.json"
+
+def _resolve_plan_capabilities_path() -> Path:
+    """Locate plan-capabilities.json for a checkout and for the container image.
+
+    In the repository the file sits next to ``bot/`` (``parents[3]``); the bot image
+    copies it to ``/app`` next to ``src/`` (``parents[2]``). ``PLAN_CAPABILITIES_PATH``
+    overrides both.
+    """
+    override = os.getenv("PLAN_CAPABILITIES_PATH")
+    if override:
+        return Path(override)
+    here = Path(__file__).resolve()
+    candidates = [here.parents[3] / "plan-capabilities.json", here.parents[2] / "plan-capabilities.json"]
+    return next((path for path in candidates if path.exists()), candidates[0])
+
+
+PLAN_CAPABILITIES_PATH = _resolve_plan_capabilities_path()
 
 _DEFAULT_CAPABILITIES = {
     "free": {
