@@ -4274,7 +4274,7 @@ export default function AdminControlPanelPage() {
                       <YAxis stroke="#888" fontSize={12} />
                       <Tooltip 
                         contentStyle={{ backgroundColor: '#111', borderColor: '#333' }}
-                        labelFormatter={(val) => new Date(val).toLocaleString()}
+                        labelFormatter={(val) => new Date(val as string | number).toLocaleString()}
                       />
                       <Line type="monotone" dataKey="uptimePercent" stroke="#10b981" strokeWidth={2} name="Uptime %" dot={false} />
                       <Line type="monotone" dataKey="avgResponseMs" stroke="#8b5cf6" strokeWidth={2} name="Avg Response (ms)" dot={false} />
