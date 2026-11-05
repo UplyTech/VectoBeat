@@ -1,0 +1,12 @@
+[
+  { "name": "home", "path": "/", "note": "metrics from the mock bot status; database is not available" },
+  { "name": "features", "path": "/features" },
+  { "name": "pricing", "path": "/pricing" },
+  { "name": "commands", "path": "/commands", "note": "command list comes from the mock bot status" },
+  { "name": "about", "path": "/about" },
+  { "name": "stats", "path": "/stats", "note": "analytics need the database, expect an empty state" },
+  { "name": "changelog", "path": "/changelog", "note": "reads GitHub releases, may be empty" },
+  { "name": "roadmap", "path": "/roadmap" },
+  { "name": "control-panel", "path": "/control-panel", "note": "signed-out state; sessions live in the database, no demo login possible" },
+  { "name": "account", "path": "/account", "note": "signed-out state; sessions live in the database, no demo login possible" }
+]
