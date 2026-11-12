@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+
+- CI, security, quality and Scorecard workflows run in pinned container images on the organisation's own runner; there are no pull-request builds.
+- Releases are built from a `v*` tag, the images are pushed to GHCR and their digests are signed together with `SHA256SUMS` and an in-toto SLSA provenance statement (`release-signing.pub`).
+- Deployment is a manual `docker compose` run on the own runner behind the host Traefik; the runtime configuration comes from the environment secret `VECTOBEAT_ENV`. The SSH and root-password deploy and `deploy.sh` are gone.
+- `docker-compose.yml` uses the host networks `proxy` and `db`, the entry point `websecure` and the certificate resolver `le`; bot data lives in a named volume.
+- Container base images: `node:22-alpine` for the control panel, `python:3.12-alpine3.22` for the bot.
+- Bot dependency minimums raised (discord.py 2.7.1, aiohttp 3.14.3, aiofiles 25.1.0, PyYAML 6.0.3, redis 8.1.0).
+- Control panel dependencies updated to close the open Dependabot advisories that have a compatible fix.
+
+### Fixed
+
+- The bot image now contains `plan-capabilities.json`, and the bot finds it there. Before, every server fell back to the free plan inside the container.
+- Copyright notice: `NOTICE` and the footer read "UplyTech", the footer year range is computed at runtime.
+
+### Removed
+
+- GitHub-hosted workflows `build.yml`, `test.yml`, `codeql.yml`, `release-drafter.yml` and the composite actions under `.github/actions/`. Their checks live in `ci.yml` and `security.yml`; CodeQL needs GitHub Advanced Security on a private repository, Release Drafter runs on pull-request events.
+
+## [2.3.4]
+
+Control panel and bot as of the import into the UplyTech organisation.

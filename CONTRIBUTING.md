@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Contributing Guide</h1>
   <p>Thank you for your interest in improving VectoBeat! Our goal is to maintain a professional, observability-driven music bot that delights operators and listeners alike.</p>
 </div>
@@ -46,10 +46,9 @@
 
 <h2>🚀 Getting Started</h2>
 <ol>
-  <li><strong>Fork &amp; Clone</strong>
-    <pre><code>git clone https://github.com/VectoDE/VectoBeat.git
-cd VectoBeat
-git remote add upstream https://github.com/VectoDE/VectoBeat.git</code></pre>
+  <li><strong>Clone</strong> (private repository; ask a maintainer for access)
+    <pre><code>git clone https://github.com/UplyTech/VectoBeat.git
+cd VectoBeat</code></pre>
   </li>
   <li><strong>Environment</strong>
     <pre><code>cp .env.example .env
@@ -62,13 +61,13 @@ pip install -r requirements.txt
 set -a && source ../.env && set +a
 python -m src.main</code></pre>
   </li>
-  <li><strong>Frontend dev (Node 20, port 3050)</strong>
+  <li><strong>Frontend dev (Node 22, port 3050)</strong>
     <pre><code>cd frontend
 npm install
 set -a && source ../.env && set +a
 npm run dev -p 3050</code></pre>
   </li>
-  <li><strong>Dependencies</strong> — start Redis/MySQL/Lavalink via `docker compose up -d` from repo root (see `docs/local_sandbox.md`).</li>
+  <li><strong>Dependencies</strong> — MySQL, Redis and a Lavalink node are not part of <code>docker-compose.yml</code> (that file describes production behind the host Traefik). Run them locally yourself and point <code>DATABASE_URL</code>, <code>REDIS_*</code> and <code>LAVALINK_NODES</code> at them (see <code>docs/local_sandbox.md</code>).</li>
 </ol>
 
 <hr />
@@ -98,7 +97,7 @@ npm run dev -p 3050</code></pre>
       <h3>Before Committing</h3>
       <ul>
         <li><code>python -m compileall src</code> and <code>pytest -q</code> from <code>bot/</code>.</li>
-        <li><code>npm run lint</code> and <code>npm run test:server-settings</code> from <code>frontend/</code>.</li>
+        <li><code>npm run lint</code>, <code>npm run type-check</code>, <code>npm test</code> and <code>npm run build</code> from <code>frontend/</code>.</li>
         <li>Run the scenario harness if playback logic changed: <code>python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml</code>.</li>
         <li>Regenerate docs when applicable: <code>python scripts/generate_command_reference.py</code>, <code>npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png ...</code>.</li>
       </ul>
@@ -148,14 +147,14 @@ npm run dev -p 3050</code></pre>
 <hr />
 
 <h2>🛡️ Code of Conduct</h2>
-<p>VectoBeat follows the <a href="CODE_OF_CONDUCT.md">Contributor Covenant</a>. Respectful collaboration is non-negotiable. Report unacceptable behaviour to the maintainers immediately.</p>
+<p>VectoBeat follows the <a href=".github/CODE_OF_CONDUCT.md">Contributor Covenant</a>. Respectful collaboration is non-negotiable. Report unacceptable behaviour to the maintainers immediately.</p>
 
 <hr />
 
 <h2>🧪 Continuous Integration</h2>
 <ul>
-  <li>GitHub Actions run lint/tests (`test.yml`), container builds (`build.yml`), docs guard (`docs.yml`), and release publishing (`deploy.yml`).</li>
-  <li>PRs must pass required checks before merging; CI assumes the shared root `.env` pattern.</li>
+  <li><code>ci.yml</code> runs lint, type check, tests and build of the control panel, compile check and tests of the bot, and builds both images. <code>security.yml</code> (gitleaks, npm audit, pip-audit), <code>quality.yml</code> (yamllint, actionlint) and <code>scorecard.yml</code> run next to it. <code>release.yml</code> publishes signed releases from <code>v*</code> tags, <code>deploy.yml</code> deploys by hand.</li>
+  <li>Everything runs on the organisation's own runner and only after a merge to <code>main</code>: the runner is root-equivalent, so pull requests are not built automatically. Run the checks above locally before you open a PR.</li>
 </ul>
 
 <hr />

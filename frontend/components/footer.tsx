@@ -313,7 +313,7 @@ export default function Footer() {
         <div className="border-t border-border/30 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <p className="text-foreground/70 text-sm">© {currentYear} VectoBeat by VectoDE. All rights reserved.</p>
+              <p className="text-foreground/70 text-sm">© 2021–{currentYear} UplyTech</p>
               <div className="flex items-center gap-2">
                 <Button size="sm" onClick={openDonationDialog} disabled={donationLoading}>
                   {donationLoading ? "Opening Stripe…" : "Donate (Stripe)"}
