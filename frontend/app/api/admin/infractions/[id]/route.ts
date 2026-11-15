@@ -38,7 +38,7 @@ export async function DELETE(
 
         return NextResponse.json({ success: true })
     } catch (error) {
-        console.error(`[VectoBeat] Failed to revoke infraction ${id}:`, error)
+        console.error("[VectoBeat] Failed to revoke infraction", id, error)
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
     }
 }

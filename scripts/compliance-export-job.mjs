@@ -179,7 +179,7 @@ const run = async () => {
         console.log("[compliance-export] Delivery mode set to local; skipping upload.")
       }
     } catch (error) {
-      console.error(`[compliance-export] Failed to process export ${type}:`, error)
+      console.error("[compliance-export] Failed to process export", type, error)
       if (process.env.COMPLIANCE_EXIT_ON_FAILURE === "true") {
         process.exitCode = 1
       }

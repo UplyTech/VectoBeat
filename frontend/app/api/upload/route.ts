@@ -29,8 +29,11 @@ export async function POST(request: NextRequest) {
     await mkdir(uploadDir, { recursive: true });
 
     // Generiere eindeutigen Dateinamen
-    const fileExtension = path.extname(file.name);
+    // Nur eine kurze, alphanumerische Endung zulassen (kein Pfadanteil aus dem Dateinamen).
+    const rawExtension = path.extname(file.name).toLowerCase();
+    const fileExtension = /^\.[a-z0-9]{1,8}$/.test(rawExtension) ? rawExtension : "";
     const fileName = `${uuidv4()}${fileExtension}`;
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal -- uploadDir ist konstant, fileName = UUID + geprüfte Endung
     const filePath = path.join(uploadDir, fileName);
 
     // Konvertiere File zu Buffer und speichere

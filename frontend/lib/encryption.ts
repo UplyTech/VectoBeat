@@ -30,7 +30,7 @@ const decryptBuffer = (payload: string, iv: string, tag: string) => {
   }
 
   try {
-    const decipher = crypto.createDecipheriv("aes-256-gcm", keyMaterial, Buffer.from(iv, "base64"))
+    const decipher = crypto.createDecipheriv("aes-256-gcm", keyMaterial, Buffer.from(iv, "base64"), { authTagLength: 16 })
     decipher.setAuthTag(Buffer.from(tag, "base64"))
     const decrypted = Buffer.concat([decipher.update(Buffer.from(payload, "base64")), decipher.final()])
     return decrypted

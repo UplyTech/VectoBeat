@@ -55,7 +55,7 @@ export async function PATCH(
 
         return NextResponse.json({ success: true })
     } catch (error) {
-        console.error(`[VectoBeat] Failed to update appeal ${id}:`, error)
+        console.error("[VectoBeat] Failed to update appeal", id, error)
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
     }
 }
