@@ -1,32 +1,33 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# VectoBeat Code Owners
+# VectoBeat Code Owners (Org-Inhaber-Account @VectoDE, wie in UplyTech/VectoBot;
+# die UplyTech-Teams sind Rollenteams ohne Bezug zu diesen Pfaden)
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 # Ensure every path has at least one active reviewer for enterprise readiness.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Global fallback – every file must have at least one maintainer review.
-* @VectoDE/maintainers @timhauke
+* @VectoDE
 
 # Bot runtime (Python + Lavalink integration)
-/bot/ @VectoDE/maintainers @timhauke
+/bot/ @VectoDE
 
 # Control panel (Next.js + Prisma)
-/frontend/ @VectoDE/maintainers @timhauke
+/frontend/ @VectoDE
 
 # Documentation and assets
-/docs/ @VectoDE/docs-team @timhauke
-/README.md @VectoDE/docs-team @timhauke
-/FURTHER_DEVELOPMENT.md @VectoDE/docs-team @timhauke
-/assets/ @VectoDE/docs-team @timhauke
+/docs/ @VectoDE
+/README.md @VectoDE
+/FURTHER_DEVELOPMENT.md @VectoDE
+/assets/ @VectoDE
 
 # Infrastructure and automation
-/.github/ @VectoDE/devops-team @timhauke
-/docker-compose.yml @VectoDE/devops-team @timhauke
-/lavalink/ @VectoDE/devops-team @timhauke
-/bot/Dockerfile @VectoDE/devops-team @timhauke
-/frontend/Dockerfile @VectoDE/devops-team @timhauke
-/scripts/ @VectoDE/devops-team @timhauke
+/.github/ @VectoDE
+/docker-compose.yml @VectoDE
+/lavalink/ @VectoDE
+/bot/Dockerfile @VectoDE
+/frontend/Dockerfile @VectoDE
+/scripts/ @VectoDE
 
 # Shared config and capabilities
-/.env.example @VectoDE/maintainers @timhauke
-/plan-capabilities.json @VectoDE/maintainers @timhauke
+/.env.example @VectoDE
+/plan-capabilities.json @VectoDE

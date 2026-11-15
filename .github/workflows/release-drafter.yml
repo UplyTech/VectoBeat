@@ -20,5 +20,9 @@ jobs:
       - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v6.2.0 - pinned commit SHA
         with:
           config-name: release-drafter.yml
+          # Die uebernommenen VectoDE-Tags (v2.x) haben keine gemeinsame Historie mit main;
+          # Compare gegen sie schlaegt fehl. Nur Releases ab v3.0.0 (UplyTech-Linie) beruecksichtigen.
+          # https://github.com/release-drafter/release-drafter#inputs (filter-by-range)
+          filter-by-range: ">=3.0.0"
         env:
           GITHUB_TOKEN: ${{ github.token }}
