@@ -111,7 +111,6 @@ const resolveStateRedirect = (
     registerOrigin(request.nextUrl.origin)
     registerOrigin(resolvePreferredOrigin(request))
     registerOrigin(process.env.NEXT_PUBLIC_URL || "")
-    registerOriginnull
 
     const additionalOrigins =
       process.env.ALLOWED_REDIRECT_ORIGINS || process.env.NEXT_PUBLIC_ALLOWED_REDIRECT_ORIGINS
