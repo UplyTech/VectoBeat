@@ -3,7 +3,7 @@
 Day-2 guidance for keeping the bot and control panel healthy.
 
 ## Releases & rollouts
-- Build images directly from `frontend/Dockerfile` and `bot/Dockerfile`; avoid ad-hoc Dockerfiles so Compose stays truthful.
+- Build images directly from `frontend/Dockerfile` and `bot/Dockerfile`; avoid ad-hoc Dockerfiles so `deploy/compose.yaml` stays truthful.
 - Run `python3 scripts/validate_env.py`, `npm run test:server-settings`, and regenerate command docs (`python scripts/generate_command_reference.py`) before tagging.
 - Apply database migrations before cutting traffic over: `cd frontend && npx prisma migrate deploy`.
 

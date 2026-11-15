@@ -5,7 +5,7 @@ import { apiClient } from "./api-client"
 import { logError } from "./utils/error-handling"
 
 const getInternalBaseUrl = () =>
-  process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
+  process.env.NEXT_PUBLIC_URL || "http://localhost:3060"
 
 const resolveBroadcastToken = async () => {
   const serverSettingsKey = await getApiKeySecret("server_settings", { includeEnv: false })

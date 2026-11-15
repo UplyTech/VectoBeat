@@ -10,9 +10,10 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend ./
 COPY plan-capabilities.json ./plan-capabilities.json
 
-# Build arguments and environment variables
-ARG DATABASE_URL
-ENV DATABASE_URL=${DATABASE_URL}
+# Nur Platzhalter für den Build (Prisma generate, next build). Echte Werte (DATABASE_URL,
+# Schlüssel, Stripe) gehören nicht in Build-Argumente oder Image-Schichten; sie kommen zur
+# Laufzeit aus der env_file des Servers (deploy/compose.yaml).
+ENV DATABASE_URL="mysql://build:build@localhost:3306/build"
 
 # Generate Prisma client and build application
 RUN STRIPE_SECRET_KEY="dummy_stripe_key" \

@@ -45,15 +45,14 @@ const sections = [
     content: [
       "Discord Inc. (USA) – OAuth & bot operations under SCCs and Discord Data Processing Addendum.",
       "Stripe Payments Europe (IE) – subscriptions, invoices, PSD2-compliant processing.",
-      "Vercel Inc. (USA) – hosting + CDN (SCCs, encryption at rest).",
-      "Hetzner Online GmbH (DE/EU) – Lavalink clusters, PostgreSQL, Redis.",
+      "UplyTech server (hosted by 24fire) – control panel, bot, Lavalink, MySQL and Redis.",
       "Trusted incident responders or auditors under strict confidentiality agreements when required.",
     ],
   },
   {
     title: "5. International Transfers",
     content: [
-      "Standard Contractual Clauses (2021/914) cover transfers to the USA (Discord, Stripe, Vercel).",
+      "Standard Contractual Clauses (2021/914) cover transfers to the USA (Discord, Stripe).",
       "UK Addendum & IDTA available for UK-based controllers.",
       "Brazil (LGPD) and other regions rely on Art. 49(1)(b) equivalents or local SCCs.",
     ],

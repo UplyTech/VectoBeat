@@ -7,7 +7,6 @@ The control panel is a Next.js App Router project that shares the root `.env` wi
 - Prisma (MySQL) for persistence and plan enforcement
 - Socket.IO for queue/analytics broadcasts and dashboard live updates
 - Stripe for billing and entitlement provisioning
-- Vercel Speed Insights & Web Analytics for performance/usage telemetry
 
 ## Key Features
 - **Dashboard**: Real-time control of the bot (volume, skip, pause).
@@ -20,9 +19,9 @@ The control panel is a Next.js App Router project that shares the root `.env` wi
 cd frontend
 npm install
 set -a && source ../.env && set +a   # export the shared env
-npm run dev -p 3050
+npm run dev -p 3060
 ```
-The app listens on `http://localhost:3050` and assumes MySQL/Redis/Lavalink from the root compose stack.
+The app listens on `http://localhost:3060` and assumes MySQL, Redis and Lavalink reachable via the root `.env` (see `docs/local_sandbox.md`).
 
 ## Tests & quality
 - Integration and contract suite: `npm run test:server-settings` (auth gates, plan drift, queue-sync store durability, bot bridge contracts, concierge/success pod APIs).
@@ -32,7 +31,7 @@ The app listens on `http://localhost:3050` and assumes MySQL/Redis/Lavalink from
 ## Deployment
 - Built via `frontend/Dockerfile` using the repo root as context; the compose file and CI jobs mirror this.
 - Provide the same keys as `.env.example` via your orchestrator; run `npx prisma migrate deploy` before serving traffic.
-- The runtime honours `PORT=3050` and pushes bot metrics/events when `BOT_STATUS_API_URL`/`BOT_STATUS_API_KEY` are set.
+- The runtime honours `PORT=3060` and pushes bot metrics/events when `BOT_STATUS_API_URL`/`BOT_STATUS_API_KEY` are set.
 
 ## Key APIs
 - `/api/dashboard/*` and `/api/control-panel/*` for analytics, plan enforcement, routing, and audit trails.

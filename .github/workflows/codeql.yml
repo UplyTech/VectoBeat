@@ -1,39 +1,45 @@
-name: "🔎 CodeQL Advanced"
+name: SAST
+
+# Ersetzt CodeQL: Das Hochladen von CodeQL-Ergebnissen braucht GitHub Advanced Security im
+# privaten Repository (Organisationsplan free, nicht verfügbar). Semgrep (freie Regelsätze)
+# läuft im gepinnten Image und lässt den Job bei Funden per Exit-Code fehlschlagen, ohne
+# SARIF-Upload. CodeQL wieder einführen, falls das Repository öffentlich wird.
+#
+# Privates Repository: läuft auf dem Organisations-Runner [self-hosted, server-main].
+# Pull Requests laufen mit schreibgeschütztem Token und ohne Secrets, es gibt kein
+# pull_request_target.
 
 on:
   push:
-    branches: ["main", "developement"]
+    branches: [main]
   pull_request:
-    branches: ["main", "developement"]
+    branches: [main]
   schedule:
     - cron: "40 13 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sast-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
-    permissions:
-      security-events: write
-      packages: read
-      actions: read
-      contents: read
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [javascript-typescript, python]
-        build-mode: [none]
+  semgrep:
+    name: Semgrep
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@df32e399139a3050671466d7d9b3cbacc1cfd034 # v3.26.7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          persist-credentials: false
 
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@df32e399139a3050671466d7d9b3cbacc1cfd034 # v3.26.7
-        with:
-          category: "/language:${{matrix.language}}"
+      - name: semgrep (python, typescript, security rules)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e SEMGREP_SEND_METRICS=off \
+            semgrep/semgrep:1.185.0@sha256:67518c174185a2043fdbed16c70631b79209499b3671178e7194379b48295a0d \
+            semgrep scan --config p/default --config p/python --config p/typescript \
+            --metrics=off --error --exclude node_modules --exclude .ci-tmp

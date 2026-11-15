@@ -115,7 +115,7 @@ class StatusAPIConfig(BaseModel):
 
     enabled: bool = True
     host: str = "0.0.0.0"
-    port: int = 3051
+    port: int = 3061
     api_key: Optional[str] = None
     allow_unauthenticated: bool = False
     cache_ttl_seconds: int = 5
@@ -138,7 +138,7 @@ class ControlPanelAPIConfig(BaseModel):
     """Remote control-panel API integration for per-guild settings."""
 
     enabled: bool = False
-    base_url: str = "http://127.0.0.1:3000"
+    base_url: str = "http://127.0.0.1:3060"
     api_key: Optional[str] = None
     timeout_seconds: int = 8
     cache_ttl_seconds: int = 120

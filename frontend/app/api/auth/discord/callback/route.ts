@@ -55,7 +55,7 @@ const decodeStatePayload = (value: string | null): EncodedStatePayload | null =>
 
 const resolvePreferredOrigin = (request: NextRequest) => {
   const envOrigin =
-    process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")
+    process.env.NEXT_PUBLIC_URL || ""
   const candidates = [
     envOrigin,
     request.nextUrl.origin,
@@ -111,7 +111,7 @@ const resolveStateRedirect = (
     registerOrigin(request.nextUrl.origin)
     registerOrigin(resolvePreferredOrigin(request))
     registerOrigin(process.env.NEXT_PUBLIC_URL || "")
-    registerOrigin(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
+    registerOriginnull
 
     const additionalOrigins =
       process.env.ALLOWED_REDIRECT_ORIGINS || process.env.NEXT_PUBLIC_ALLOWED_REDIRECT_ORIGINS
@@ -125,8 +125,8 @@ const resolveStateRedirect = (
         })
     }
 
-    // Always allow the public production domains and the direct IP for cross-site handshakes.
-    ;["https://vectobeat.uplytech.de", "https://bot.vectobeat.uplytech.de", "https://45.84.196.19", "http://45.84.196.19"].forEach(
+    // Always allow the public production domain for cross-site handshakes.
+    ;["https://vectobeat.uplytech.de"].forEach(
       (origin) => registerOrigin(origin),
     )
 

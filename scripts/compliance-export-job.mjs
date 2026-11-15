@@ -44,7 +44,7 @@ const OUTPUT_ROOT = process.env.COMPLIANCE_EXPORT_OUTPUT || path.join(__dirname,
 
 const keyBuffer = (() => {
   const raw = process.env.COMPLIANCE_ENCRYPTION_KEY.trim()
-  let buffer: Buffer | null = null
+  let buffer = null
   try {
     buffer = Buffer.from(raw, "base64")
   } catch {
@@ -61,11 +61,11 @@ const keyBuffer = (() => {
   return buffer
 })()
 
-const ensureDir = async (dir: string) => {
+const ensureDir = async (dir) => {
   await fs.mkdir(dir, { recursive: true })
 }
 
-const encryptBuffer = (buffer: Buffer) => {
+const encryptBuffer = (buffer) => {
   const iv = crypto.randomBytes(12)
   const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, iv)
   const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()])
@@ -77,8 +77,8 @@ const encryptBuffer = (buffer: Buffer) => {
   }
 }
 
-const execCommand = async (command: string, args: string[], env: NodeJS.ProcessEnv = process.env) =>
-  new Promise<void>((resolve, reject) => {
+const execCommand = async (command, args, env = process.env) =>
+  new Promise((resolve, reject) => {
     const child = execFile(command, args, { env, stdio: "inherit" }, (error) => {
       if (error) {
         reject(error)
@@ -89,7 +89,7 @@ const execCommand = async (command: string, args: string[], env: NodeJS.ProcessE
     child.on("error", reject)
   })
 
-const uploadToS3 = async (filePath: string, keyName: string) => {
+const uploadToS3 = async (filePath, keyName) => {
   const bucket = process.env.COMPLIANCE_S3_BUCKET
   const region = process.env.COMPLIANCE_S3_REGION || process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION
   if (!bucket || !region) {
@@ -104,7 +104,7 @@ const uploadToS3 = async (filePath: string, keyName: string) => {
   )
 }
 
-const uploadToSftp = async (filePath: string, remoteKey: string) => {
+const uploadToSftp = async (filePath, remoteKey) => {
   const host = process.env.COMPLIANCE_SFTP_HOST
   const user = process.env.COMPLIANCE_SFTP_USER
   const port = process.env.COMPLIANCE_SFTP_PORT || "22"
@@ -125,7 +125,7 @@ const uploadToSftp = async (filePath: string, remoteKey: string) => {
   }
 }
 
-const fetchExport = async (type: string) => {
+const fetchExport = async (type) => {
   const params = new URLSearchParams({
     guildId: GUILD_ID,
     discordId: DISCORD_ID,

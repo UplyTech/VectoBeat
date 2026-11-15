@@ -14,7 +14,6 @@ export const resolveClientIp = (request: NextRequest & { ip?: string | null }) =
     headers.get("cf-connecting-ip"),
     headers.get("true-client-ip"),
     headers.get("fastly-client-ip"),
-    headers.get("x-vercel-ip"),
   ]
   return candidates.map(sanitizeHeaderValue).find(Boolean) || null
 }
@@ -24,21 +23,18 @@ export const resolveClientLocation = (request: NextRequest & { geo?: { city?: st
   const geo = request.geo
   const city = sanitizeHeaderValue(
     geo?.city ||
-      headers.get("x-vercel-ip-city") ||
       headers.get("cf-ipcity") ||
       headers.get("x-geo-city") ||
       headers.get("x-appengine-city"),
   )
   const region = sanitizeHeaderValue(
     geo?.region ||
-      headers.get("x-vercel-ip-country-region") ||
       headers.get("cf-region") ||
       headers.get("x-geo-region") ||
       headers.get("x-appengine-region"),
   )
   const country = sanitizeHeaderValue(
     geo?.country ||
-      headers.get("x-vercel-ip-country") ||
       headers.get("cf-ipcountry") ||
       headers.get("cloudfront-viewer-country") ||
       headers.get("x-geo-country") ||

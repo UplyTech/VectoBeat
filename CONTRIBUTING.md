@@ -62,13 +62,13 @@ pip install -r requirements.txt
 set -a && source ../.env && set +a
 python -m src.main</code></pre>
   </li>
-  <li><strong>Frontend dev (Node 20, port 3050)</strong>
+  <li><strong>Frontend dev (Node 20, port 3060)</strong>
     <pre><code>cd frontend
 npm install
 set -a && source ../.env && set +a
-npm run dev -p 3050</code></pre>
+npm run dev -p 3060</code></pre>
   </li>
-  <li><strong>Dependencies</strong> — start Redis/MySQL/Lavalink via `docker compose up -d` from repo root (see `docs/local_sandbox.md`).</li>
+  <li><strong>Dependencies</strong> — run Redis, MySQL and Lavalink yourself (see `docs/local_sandbox.md`; `deploy/compose.yaml` is for server-main only).</li>
 </ol>
 
 <hr />

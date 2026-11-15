@@ -4,8 +4,6 @@ import { Suspense } from "react"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
 const _geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
@@ -91,8 +89,6 @@ export default async function RootLayout({
       <body className={`font-sans antialiased`}>
         {children}
         <CookieBanner />
-        <Analytics />
-        <SpeedInsights />
         <Suspense fallback={null}>
           <SiteAnalyticsTracker />
         </Suspense>

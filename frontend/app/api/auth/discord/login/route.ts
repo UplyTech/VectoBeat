@@ -31,7 +31,7 @@ const encodeState = (payload: Record<string, string>) => {
 }
 
 const resolvePreferredOrigin = (request: NextRequest) => {
-  const envOrigin = process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")
+  const envOrigin = process.env.NEXT_PUBLIC_URL || ""
   const candidates = [envOrigin, request.nextUrl.origin, DEFAULT_DISCORD_REDIRECT_URI.replace(/\/api\/auth\/discord\/callback$/, "")]
   for (const candidate of candidates) {
     if (!candidate) continue

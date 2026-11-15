@@ -1,0 +1,130 @@
+# VectoBeat auf server-main (Docker Compose über den Haus-Workflow deploy-app.yml).
+#
+# Aufruf: .github/workflows/deploy.yml -> UplyTech/server-main/.github/workflows/deploy-app.yml@main
+# mit app=vectobeat und compose-file=deploy/compose.yaml. Der Workflow kopiert das Repo nach
+# /opt/uplytech/apps/vectobeat/src (rsync --delete bei jedem Lauf) und startet mit dem Projektverzeichnis
+# src/. Deshalb zeigen "context" und Bind-Mounts relativ auf die Repo-Wurzel.
+#
+# Nicht im Repo, nur auf dem Server (Anleitung: docs/deployment.md):
+#   /opt/uplytech-secrets/apps/vectobeat/.env          Laufzeit-Secrets von Frontend und Bot
+#   /opt/uplytech-secrets/apps/vectobeat/lavalink.env  Lavalink-Passwort (und optional OAuth-Token)
+#   /srv/uplytech/apps/vectobeat/data                  Bot-Daten (Eigentümer UID 10001)
+#
+# MySQL und Redis liefert dieses Compose nicht mit: sie laufen als Stack "db" auf server-main
+# (Netz "db", Hosts "mysql" und "redis").
+#
+# Dienstnamen tragen das Präfix "vb-", weil die Netze "apps" und "db" mit anderen Projekten
+# geteilt werden und Dienstnamen dort als DNS-Alias gelten.
+
+name: vectobeat
+
+services:
+  vb-frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - /opt/uplytech-secrets/apps/vectobeat/.env
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      PORT: "3060"
+      HOSTNAME: "0.0.0.0"
+      # Das Frontend spricht den Bot intern an, ein öffentlicher Bot-Host entfällt.
+      BOT_API_BASE_URL: http://vb-bot:3061
+    networks: [internal, apps, db]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.75
+    mem_limit: 1g
+    mem_reservation: 512m
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3060/').then((r)=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # prisma db push läuft beim Start (Issue #20), daher großzügig
+      start_period: 90s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: apps
+      traefik.http.routers.vectobeat.rule: Host(`vectobeat.uplytech.de`)
+      traefik.http.routers.vectobeat.entrypoints: websecure
+      traefik.http.services.vectobeat.loadbalancer.server.port: "3060"
+
+  vb-bot:
+    build:
+      context: .
+      dockerfile: bot/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      vb-lavalink:
+        condition: service_started
+    env_file:
+      - /opt/uplytech-secrets/apps/vectobeat/.env
+    environment:
+      CONFIG_PATH: /app/config.yml
+      # MySQL und Redis laufen als Stack "db" (Netz "db")
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      # Lavalink im selben Compose-Projekt (Netz "internal")
+      LAVALINK_HOST: vb-lavalink
+      LAVALINK_PORT: "2333"
+      LAVALINK_HTTPS: "false"
+      # Einheitliche Ports: Frontend 3060, Bot-Status-API 3061, Metriken 3052
+      STATUS_API_PORT: "3061"
+      STATUS_API_PUSH_URL: http://vb-frontend:3060/api/bot/metrics
+      STATUS_API_EVENT_URL: http://vb-frontend:3060/api/bot/events
+      STATUS_API_USAGE_URL: http://vb-frontend:3060/api/bot/usage
+      CONTROL_PANEL_API_BASE_URL: http://vb-frontend:3060
+    volumes:
+      - /srv/uplytech/apps/vectobeat/data:/app/data
+    networks: [internal, db]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.0
+    mem_limit: 1536m
+    mem_reservation: 768m
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; socket.create_connection(('127.0.0.1', 3061), 5).close()\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  vb-lavalink:
+    # Lavalink v4.2.2, per Digest festgelegt (Multi-Arch-Index von ghcr.io, 2026-11-15).
+    # Das Plugin youtube-source wird beim Start aus maven.lavalink.dev geladen (Version in
+    # deploy/lavalink/application.yml gepinnt).
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2@sha256:87ae53e60dc147c9dddb28e126ce503a26bc8d1477ed8d99543614677882afff
+    restart: unless-stopped
+    # Nur Lavalink-Werte, nicht die Bot-Secrets (Discord-Token usw.).
+    env_file:
+      - /opt/uplytech-secrets/apps/vectobeat/lavalink.env
+    environment:
+      _JAVA_OPTIONS: -Xms256m -Xmx1g
+    volumes:
+      - ./deploy/lavalink/application.yml:/opt/Lavalink/application.yml:ro
+    # Nur intern erreichbar, kein Traefik-Label, kein veröffentlichter Port.
+    networks: [internal]
+    security_opt: [no-new-privileges:true]
+    cpus: 1.5
+    mem_limit: 1536m
+    mem_reservation: 512m
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H \"Authorization: $$LAVALINK_SERVER_PASSWORD\" http://127.0.0.1:2333/version >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+networks:
+  internal:
+  apps:
+    external: true
+  db:
+    external: true

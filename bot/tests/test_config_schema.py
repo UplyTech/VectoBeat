@@ -21,7 +21,7 @@ from src.configs.schema import (
 class TestStatusAPIConfig:
     def test_default_port(self):
         cfg = StatusAPIConfig()
-        assert cfg.port == 3051
+        assert cfg.port == 3061
 
     def test_default_enabled(self):
         cfg = StatusAPIConfig()

@@ -12,7 +12,7 @@ const PUBLIC_KEY_HEX =
     "").trim()
 const PUBLIC_KEY_VALID = /^[a-fA-F0-9]{64}$/.test(PUBLIC_KEY_HEX)
 const SITE_ORIGIN =
-  (process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")) ||
+  (process.env.NEXT_PUBLIC_URL || "") ||
   "https://vectobeat.uplytech.de"
 
 let cachedDiscordKey: ReturnType<typeof createPublicKey> | null = null

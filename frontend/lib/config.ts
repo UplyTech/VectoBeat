@@ -7,7 +7,7 @@ const DISCORD_BOT_SCOPE = `${DISCORD_LOGIN_SCOPES}%20bot%20applications.commands
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
+  "http://localhost:3060"
 const normalizedAppUrl = appUrl.replace(/\/$/, "")
 const redirectUri = `${normalizedAppUrl}/api/auth/discord/callback`
 export const DEFAULT_DISCORD_REDIRECT_URI = redirectUri

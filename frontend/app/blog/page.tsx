@@ -38,9 +38,8 @@ const BLOG_FAQ = [
 const getBaseUrl = (runtimeOrigin?: string | null) => {
   const candidates = [
     process.env.NEXT_PUBLIC_URL,
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
     runtimeOrigin,
-    "http://localhost:3000",
+    "http://localhost:3060",
   ].filter(Boolean) as string[]
 
   for (const candidate of candidates) {

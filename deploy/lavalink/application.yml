@@ -1,0 +1,75 @@
+# Lavalink v4 für VectoBeat. Keine Secrets in dieser Datei: Werte kommen als Platzhalter
+# aus /opt/uplytech-secrets/apps/vectobeat/lavalink.env (siehe docs/deployment.md).
+#
+# Quelle YouTube: Plugin youtube-source. Die eingebaute YouTube-Quelle von Lavaplayer ist
+# veraltet und bleibt aus. Hinweise und Risiken laut README von youtube-source
+# (https://github.com/lavalink-devs/youtube-source): OAuth kann zur Sperrung des Kontos
+# führen (nur Wegwerfkonto), bei hoher Last gibt es Ratenlimits, Server-IPs werden oft
+# gedrosselt. Öffentlicher Betrieb erst nach rechtlicher Prüfung (UplyTech/VectoBeat#45).
+
+server:
+  port: 2333
+  address: 0.0.0.0
+
+lavalink:
+  plugins:
+    # Gepinnte Version (Release 1.18.2 vom 2026-07-27), Repository maven.lavalink.dev
+    - dependency: "dev.lavalink.youtube:youtube-plugin:1.18.2"
+      snapshot: false
+  server:
+    # Pflichtwert aus lavalink.env; ohne ihn startet Lavalink nicht.
+    password: "${LAVALINK_SERVER_PASSWORD}"
+    sources:
+      youtube: false
+      bandcamp: true
+      soundcloud: true
+      twitch: true
+      vimeo: true
+      nico: false
+      http: true
+      local: false
+    bufferDurationMs: 400
+    frameBufferDurationMs: 5000
+    opusEncodingQuality: 10
+    resamplingQuality: LOW
+    trackStuckThresholdMs: 10000
+    useSeekGhosting: true
+    youtubePlaylistLoadLimit: 6
+    playerUpdateInterval: 5
+    youtubeSearchEnabled: true
+    soundcloudSearchEnabled: true
+    gc-warnings: true
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    clients:
+      - MUSIC
+      - ANDROID_VR
+      - WEB
+      - WEBEMBEDDED
+    oauth:
+      # Standard: aus. Einschalten nur mit Wegwerfkonto und nach Freigabe durch den Inhaber:
+      # YOUTUBE_OAUTH_ENABLED=true und optional YOUTUBE_OAUTH_REFRESH_TOKEN in lavalink.env.
+      enabled: ${YOUTUBE_OAUTH_ENABLED:false}
+      refreshToken: "${YOUTUBE_OAUTH_REFRESH_TOKEN:}"
+      skipInitialization: ${YOUTUBE_OAUTH_SKIP_INIT:false}
+
+metrics:
+  prometheus:
+    enabled: false
+
+logging:
+  file:
+    path: ./logs/
+  level:
+    root: INFO
+    lavalink: INFO
+    dev.lavalink.youtube.http.YoutubeOauth2Handler: INFO
+  logback:
+    rollingpolicy:
+      max-file-size: 1GB
+      max-history: 30

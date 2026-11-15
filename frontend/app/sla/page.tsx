@@ -25,7 +25,7 @@ const sections = [
     title: "2. Service Availability Targets",
     items: [
       "Production platform uptime commitment: 99.9% measured monthly across EU (Frankfurt), US (Ashburn), and APAC (Singapore) regions.",
-      "Control panel uptime commitment: 99.5% measured monthly from Vercel edge locations.",
+      "Control panel uptime commitment: 99.5% measured monthly by external uptime checks.",
       "Exclusions: scheduled maintenance announced ≥48h in advance, force majeure, Discord-wide outages, or customer-controlled misconfiguration.",
     ],
   },

@@ -20,8 +20,6 @@ const BOT_STATUS_FALLBACKS = (process.env.BOT_STATUS_API_FALLBACK_URLS || "")
   .filter(Boolean)
 
 const DEFAULT_FALLBACKS = [
-  "http://127.0.0.1:3051/status",
-  "http://localhost:3051/status",
   "http://127.0.0.1:3061/status",
   "http://localhost:3061/status",
 ]

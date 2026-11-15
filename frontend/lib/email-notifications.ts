@@ -4,7 +4,7 @@ import { listNewsletterSubscribers } from "@/lib/db"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
+  "http://localhost:3060"
 const normalizedAppUrl = appUrl.replace(/\/$/, "")
 
 export const sendWelcomeEmail = async ({

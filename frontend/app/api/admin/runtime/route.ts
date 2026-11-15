@@ -23,6 +23,6 @@ export async function GET(request: NextRequest) {
     arch: process.arch,
     pid: typeof process.pid === "number" ? process.pid : null,
     uptimeSeconds: typeof process.uptime === "function" ? Math.round(process.uptime()) : null,
-    region: process.env.VERCEL_REGION || process.env.AWS_REGION || process.env.FLY_REGION || null,
+    region: process.env.AWS_REGION || process.env.FLY_REGION || null,
   })
 }

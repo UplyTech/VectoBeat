@@ -64,7 +64,7 @@ export async function GET() {
     (process.env.BOT_API_BASE_URL
       ? `${trimTrailingSlashes(process.env.BOT_API_BASE_URL)}/status`
       : null) ||
-    "http://localhost:3051/status"
+    "http://localhost:3061/status"
 
   let liveSnapshot: any = null
   try {

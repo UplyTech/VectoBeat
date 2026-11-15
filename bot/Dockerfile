@@ -27,8 +27,8 @@ COPY --from=builder /install /usr/local
 COPY bot/src ./src
 COPY bot/config.yml ./config.yml
 
-# Create non-root user
-RUN adduser -D vectode && \
+# Create non-root user (feste UID: das Datenverzeichnis auf dem Server gehört UID 10001)
+RUN adduser -D -u 10001 vectode && \
     chown -R vectode:vectode /app
 
 USER vectode

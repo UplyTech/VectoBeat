@@ -1,31 +1,11 @@
-# Local Sandbox Stack
+# Local Sandbox
 
-Run the full system locally with the single root `docker-compose.yml`. All services pull configuration from the shared root `.env`.
+Es gibt kein Compose für den lokalen Betrieb. `deploy/compose.yaml` ist für server-main gebaut (externe Netze `apps` und `db`, `env_file` unter `/opt/uplytech-secrets/`, MySQL und Redis aus dem Stack `db`) und startet lokal nicht. Siehe `docs/deployment.md`.
 
-## Prerequisites
-- Docker Desktop (or compatible engine)
-- A populated root `.env` (copy from `.env.example`)
-
-## Quick Start
-1. Populate `.env` in the repo root (Discord token, MySQL creds, Lavalink password, Stripe keys if needed).
-2. Launch everything:
-   ```bash
-   docker compose up -d --build
-   docker compose logs -f frontend bot
-   ```
-3. Services:
-   - `frontend` on `http://localhost:3050`
-   - `bot` status on `http://localhost:3051/status` and metrics on `http://localhost:3052/metrics`
-   - `lavalink` on `localhost:2333` (password `localpass` by default)
-   - `redis` on `localhost:6379`
-   - `mysql` on `localhost:3306`
-
-You can also run just the dependencies and execute the bot locally:
-
-```bash
-docker compose up lavalink redis mysql
-cd bot && set -a && source ../.env && set +a && python -m src.main
-```
-
-## Cleaning Up
-Stop with `docker compose down`. Add `--volumes` to wipe MySQL/Redis data. Logs remain under the service containers.
+## Lokal arbeiten
+1. Eigene MySQL- und Redis-Instanzen sowie einen Lavalink-Knoten bereitstellen (zum Beispiel einzelne Container mit `docker run`; Lavalink-Konfiguration: `deploy/lavalink/application.yml` mit gesetztem `LAVALINK_SERVER_PASSWORD`).
+2. `.env` im Repo-Root aus `.env.example` anlegen (Discord-Token, Datenbank, Redis, Lavalink-Passwort, Stripe nur im Testmodus).
+3. Starten:
+   - Bot: `cd bot && set -a && source ../.env && set +a && python -m src.main`
+   - Frontend: `cd frontend && npm run dev` (lauscht auf `http://localhost:3060`)
+4. Ports lokal wie im Betrieb: Frontend 3060, Bot-Status `http://localhost:3061/status`, Metriken `http://localhost:3052/metrics`, Lavalink 2333.

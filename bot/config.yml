@@ -79,19 +79,19 @@ metrics:
 status_api:
   enabled: true
   host: "0.0.0.0"
-  port: 3051
+  port: 3061
   api_key: "${STATUS_API_KEY}"
   cache_ttl_seconds: 5
-  push_endpoint: "http://localhost:3050/api/bot/metrics"
+  push_endpoint: "http://localhost:3060/api/bot/metrics"
   push_token: "${STATUS_API_PUSH_TOKEN}"
-  event_endpoint: "http://localhost:3050/api/bot/events"
+  event_endpoint: "http://localhost:3060/api/bot/events"
   event_token: "${STATUS_API_EVENT_TOKEN}"
-  usage_endpoint: "http://localhost:3050/api/bot/usage"
+  usage_endpoint: "http://localhost:3060/api/bot/usage"
   usage_token: "${STATUS_API_USAGE_TOKEN}"
 
 control_panel_api:
   enabled: true
-  base_url: "http://localhost:3050"
+  base_url: "http://localhost:3060"
   api_key: "${CONTROL_PANEL_API_KEY:dev_control_panel_api_key}"
   timeout_seconds: 8
   cache_ttl_seconds: 120

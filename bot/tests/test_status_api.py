@@ -15,7 +15,7 @@ from src.configs.schema import StatusAPIConfig
 def cfg():
     return StatusAPIConfig(
         enabled=True,
-        port=3051,
+        port=3061,
         api_key="test-api-key",
         push_endpoint="https://example.com/api/bot/metrics",
         push_token="test-push-token",

@@ -1,78 +1,111 @@
-name: 🛠️ Build Container
+name: Build Container
+
+# Privates Repository: läuft auf [self-hosted, server-main] (Docker vorhanden). Gebaut wird
+# ohne echte Werte: Frontend und Bot brauchen zum Bauen keine Secrets (die Dockerfiles setzen
+# Platzhalter), echte Werte liegen nur auf dem Server. Die Images werden nicht veröffentlicht.
 
 on:
   push:
-    branches:
-      - main
-      - developement
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - developement
+    branches: [main]
   workflow_dispatch:
 
-env:
-  # Prefer secret value, fall back to repo/environment variable or runner env for local debugging.
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
-  BUILD_STRIPE_KEY: ${{ secrets.BUILD_STRIPE_KEY || 'dummy_stripe_key' }}
-  DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-env:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 10
+    env:
+      # Unkritische Platzhalter, nur für diese Prüfung des Skripts. Keine echten Werte.
+      DISCORD_TOKEN: ci-dummy-discord-token
+      DISCORD_CLIENT_ID: "000000000000000000"
+      NEXT_PUBLIC_DISCORD_CLIENT_ID: "000000000000000000"
+      DISCORD_CLIENT_SECRET: ci-dummy-client-secret
+      LAVALINK_HOST: vb-lavalink
+      LAVALINK_PORT: "2333"
+      LAVALINK_PASSWORD: ci-dummy-lavalink
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      NEXT_PUBLIC_URL: https://vectobeat.uplytech.de
+      DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+      DATA_ENCRYPTION_KEY: ci-dummy-encryption-key-32-chars!!
+      SMTP_HOST: smtp.ci.invalid
+      SMTP_PORT: "465"
+      SMTP_USER: ci-dummy-user
+      SMTP_PASS: ci-dummy-pass
+      STRIPE_SECRET_KEY: ci-dummy-stripe-key
+      STRIPE_WEBHOOK_SECRET: ci-dummy-webhook
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ci-dummy-publishable
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      
-      - name: Check required environment variables
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: validate_env.py mit Platzhaltern
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "❌ DATABASE_URL is required to build the frontend image. Set secrets.DATABASE_URL or provide DATABASE_URL in the workflow environment."
-            exit 1
-          fi
-          echo "✅ All required environment variables are set"
+          docker run --rm -v "$PWD:/w" -w /w \
+            -e DISCORD_TOKEN -e DISCORD_CLIENT_ID -e NEXT_PUBLIC_DISCORD_CLIENT_ID -e DISCORD_CLIENT_SECRET \
+            -e LAVALINK_HOST -e LAVALINK_PORT -e LAVALINK_PASSWORD -e REDIS_HOST -e REDIS_PORT \
+            -e NEXT_PUBLIC_URL -e DATABASE_URL -e DATA_ENCRYPTION_KEY \
+            -e SMTP_HOST -e SMTP_PORT -e SMTP_USER -e SMTP_PASS \
+            -e STRIPE_SECRET_KEY -e STRIPE_WEBHOOK_SECRET -e NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
+            python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 \
+            python scripts/validate_env.py
 
   build-frontend:
     needs: validate-env
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Build frontend image
-        uses: ./.github/actions/docker-build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          context: .
-          dockerfile: frontend/Dockerfile
-          image-tag: vectobeat-frontend:ci
-          secrets: |
-            DATA_ENCRYPTION_KEY=${{ env.DATA_ENCRYPTION_KEY }}
-          build-args: |
-            DATABASE_URL=${{ env.DATABASE_URL }}
-            BUILD_STRIPE_KEY=${{ env.BUILD_STRIPE_KEY }}
-
-      - name: Smoke test frontend container
+          persist-credentials: false
+      - name: Frontend-Image bauen
+        run: docker build -f frontend/Dockerfile -t vectobeat-frontend:ci .
+      - name: Smoke-Test
         run: docker run --rm vectobeat-frontend:ci node -v
+      - name: Image entfernen
+        if: always()
+        run: docker image rm -f vectobeat-frontend:ci || true
 
   build-bot:
     needs: validate-env
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Build bot image
-        uses: ./.github/actions/docker-build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          context: .
-          dockerfile: bot/Dockerfile
-          image-tag: vectobeat-bot:ci
-
-      - name: Smoke test bot container
+          persist-credentials: false
+      - name: Bot-Image bauen
+        run: docker build -f bot/Dockerfile -t vectobeat-bot:ci .
+      - name: Smoke-Test
         run: docker run --rm vectobeat-bot:ci python -m compileall src
+      - name: Image entfernen
+        if: always()
+        run: docker image rm -f vectobeat-bot:ci || true
+
+  compose:
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Syntaxprüfung der Compose-Datei. Die env_files liegen nur auf dem Server; deshalb
+      # ohne Auflösung von Umgebung und Dateien.
+      - name: docker compose config
+        run: docker compose --project-directory . -f deploy/compose.yaml config --quiet --no-env-resolution

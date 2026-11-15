@@ -1,50 +1,75 @@
-name: 🔐 Dependency Audit
+name: Dependency Audit
+
+# Privates Repository: läuft auf [self-hosted, server-main], Werkzeuge in gepinnten Images
+# (.github/scripts/ci-docker.sh). Pull Requests ohne Secrets, kein pull_request_target.
+# Ersatz für dependency-review (braucht GitHub Advanced Security im privaten Repo): npm audit
+# und pip-audit gegen die echten Abhängigkeitslisten.
 
 on:
   schedule:
-    - cron: "0 3 * * 1" # Every Monday at 03:00 UTC
+    - cron: "0 3 * * 1" # jeden Montag 03:00 UTC
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
-      - developement
+    branches: [main]
   push:
+    branches: [main]
     paths:
       - bot/requirements.txt
       - frontend/package-lock.json
       - frontend/package.json
       - ".github/workflows/security.yml"
-    branches:
-      - main
-      - developement
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   npm-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        
-      - name: Run npm security audit
-        uses: ./.github/actions/security-audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          audit-type: npm-audit
-          working-directory: frontend
+          persist-credentials: false
+      - name: npm audit (production dependencies)
+        run: |
+          bash .github/scripts/ci-docker.sh node:22-bookworm-slim@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da frontend <<'SH'
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=moderate
+          SH
 
   pip-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: bot
+    runs-on: [self-hosted, server-main]
+    # Fremde Pull Requests laufen nicht auf dem Organisations-Runner (root-gleich auf dem Host).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        
-      - name: Run pip security audit
-        uses: ./.github/actions/security-audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          audit-type: pip-audit
-          working-directory: bot
+          persist-credentials: false
+      # Wichtig: -r bot/requirements.txt. Ohne -r prüft pip-audit nur die eigene Umgebung
+      # des Runners und nicht die Abhängigkeiten des Bots.
+      - name: pip-audit (bot/requirements.txt)
+        run: |
+          bash .github/scripts/ci-docker.sh python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 . <<'SH'
+          pip install pip-audit
+          mkdir -p .ci-tmp
+          pip-audit -r bot/requirements.txt --desc --format=json --output=.ci-tmp/audit-results.json || {
+            echo "pip-audit hat Funde gemeldet:"
+            python -c "import json; d=json.load(open('.ci-tmp/audit-results.json')); [print(x['name'], x['version'], [(v['id'], v.get('fix_versions')) for v in x['vulns']]) for x in d['dependencies'] if x.get('vulns')]"
+            exit 1
+          }
+          SH
+      - name: Ergebnis als Artefakt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pip-audit-results
+          path: .ci-tmp/audit-results.json
+          if-no-files-found: ignore
+          retention-days: 30

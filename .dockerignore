@@ -56,3 +56,4 @@ tests/
 # Docker
 Dockerfile
 docker-compose.yml
+deploy/

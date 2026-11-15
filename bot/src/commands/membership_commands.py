@@ -25,7 +25,7 @@ class MembershipCommands(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        self._api_base = (CONFIG.control_panel_api.base_url or "http://127.0.0.1:3000").rstrip("/")
+        self._api_base = (CONFIG.control_panel_api.base_url or "http://127.0.0.1:3060").rstrip("/")
         timeout = max(6, CONFIG.control_panel_api.timeout_seconds)
         self._http_timeout = aiohttp.ClientTimeout(total=timeout)
         self._http_session: aiohttp.ClientSession | None = None

@@ -1,6 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Lavalink Installation Guide</h1>
+  <p><strong>Betrieb von VectoBeat:</strong> Auf server-main läuft Lavalink als <code>vb-lavalink</code> in <code>deploy/compose.yaml</code>, konfiguriert über <code>deploy/lavalink/application.yml</code> (siehe <code>docs/deployment.md</code>). Diese Anleitung gilt für eigene, getrennte Knoten.</p>
   <p>Deploy a resilient Lavalink v4 node suitable for VectoBeat or any enterprise music bot.</p>
 </div>
 

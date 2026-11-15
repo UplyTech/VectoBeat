@@ -2534,11 +2534,10 @@ export default function AdminControlPanelPage() {
             : null
         const runtimeInfoDerived = {
           nodeEnv: process.env.NODE_ENV || "unknown",
-          deployment: process.env.VERCEL_ENV || process.env.NEXT_RUNTIME || "local",
+          deployment: process.env.NEXT_RUNTIME || "local",
           nextRuntime: process.env.NEXT_RUNTIME || "edge/server",
           region:
             runtimeInfo?.region ||
-            process.env.VERCEL_REGION ||
             process.env.AWS_REGION ||
             process.env.FLY_REGION ||
             "local",

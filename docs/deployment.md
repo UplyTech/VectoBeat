@@ -1,28 +1,53 @@
 # Deployment Guide
 
-VectoBeat ships with a single `docker-compose.yml` at the repository root that builds exactly two service images: `frontend/Dockerfile` and `bot/Dockerfile` using the repository root as build context. Everything else (MySQL, Redis, Lavalink) is pulled as images from Docker Hub/GHCR. Keep all environment variables in the root `.env` so both services stay in sync in every environment.
+VectoBeat läuft auf dem UplyTech-Server (server-main) per Docker Compose. Die Compose-Datei ist `deploy/compose.yaml`; ausgeliefert wird sie über den wiederverwendbaren Workflow `UplyTech/server-main/.github/workflows/deploy-app.yml` (Aufruf in `.github/workflows/deploy.yml`, manuell per `workflow_dispatch`). Es gibt keinen SSH-Zugang aus GitHub und kein Root-Passwort in CI.
 
-## One-time setup
-- Copy `.env.example` to `.env` in the repo root and fill in secrets once. Do **not** create per-service `.env` files; CI fails if it finds any.
-- Ensure `bot/config.yml` matches the Lavalink values you set in `.env`.
-- Run `python3 scripts/validate_env.py` from the repo root to catch missing variables before a release.
+## Was Compose enthält und was nicht
 
-## Local & staging with Compose
-```bash
-docker compose up -d --build
-docker compose logs -f frontend bot
-```
-- Compose automatically loads the root `.env`, mounts `bot/config.yml`, and maps `bot/data` for persistence. Both images use the repo root as context so `plan-capabilities.json`, assets, and Prisma schema are available; `frontend/Dockerfile` runs `npm ci`, `prisma generate`, and `next build` automatically.
-- Use an override file (e.g. `docker-compose.override.yml`) to tune CPU/memory reservations without touching the base file.
-- Regenerate Prisma migrations before the first boot if you change the schema: `cd frontend && npx prisma migrate dev`.
+| Dienst | Quelle | Port |
+|---|---|---|
+| `vb-frontend` (Next.js) | gebaut aus `frontend/Dockerfile` | 3060, hinter Traefik unter `https://vectobeat.uplytech.de` |
+| `vb-bot` (discord.py) | gebaut aus `bot/Dockerfile` | Status-API 3061, Metriken 3052 (nur intern) |
+| `vb-lavalink` (Lavalink v4.2.2 mit Plugin youtube-source) | Image `ghcr.io/lavalink-devs/lavalink` per Digest, Konfiguration `deploy/lavalink/application.yml` | 2333, nur intern |
+| MySQL, Redis | **nicht** in dieser Compose-Datei: Stack `db` von server-main (Netz `db`, Hosts `mysql` und `redis`) | 3306, 6379 |
+| Traefik, Zertifikate | Stack `traefik` von server-main (Resolver `le`, HTTP-01) | 80, 443 |
 
-## Production
-- Build/push images from CI with the same Dockerfiles referenced by `docker-compose.yml`; avoid per-env Dockerfiles to reduce drift.
-- Provide a production `.env` through your orchestrator/secret store; it must expose the same keys as `.env.example`.
-- For multi-region or HA deployments, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
-- Enable `METRICS_ENABLED=true` for the bot and scrape `:3052/metrics`; pipe frontend metrics/logs into your APM of choice.
+Ports einheitlich: Frontend 3060 (auch `npm run dev`), Bot-Status-API 3061, Bot-Metriken 3052, Lavalink 2333.
 
-## Health & smoke checks
-- Frontend: `/` (healthcheck baked into Compose) and `/api/dashboard/overview` (auth required) once sessions are seeded.
-- Bot: `GET /status` (mapped to port `3051`) plus Grafana dashboards in `docs/grafana/`.
-- After upgrades, run the smoke flow in `docs/troubleshooting.md#smoke-checklist` against a fresh compose stack to confirm parity with the marketing site.
+Das Frontend erreicht den Bot intern über `http://vb-bot:3061`; ein öffentlicher Bot-Host entfällt.
+
+## Was auf dem Server vorbereitet sein muss (Wartungsfenster, nur durch den Inhaber bzw. nach Freigabe)
+
+1. **server-main-Änderungen** (eigener PR dort): MySQL-Konto und Datenbank `vectobeat`, Redis-ACL-Benutzer, Datenordner, Blackbox-Probe, `PROXIED`-Eintrag. Außerdem darf `secure-headers` nicht mehr global auf jeder Route liegen (sonst `noindex` und Admin-CSP auf der öffentlichen Seite), siehe UplyTech/server-main#63.
+2. **Datenordner** für den Bot, Eigentümer UID 10001 (feste UID im `bot/Dockerfile`):
+   ```bash
+   sudo install -d -m 0750 -o 10001 -g 10001 /srv/uplytech/apps/vectobeat/data
+   ```
+3. **Secrets** (nur auf dem Server, nie im Repo, nie in GitHub-Secrets):
+   ```bash
+   APP=vectobeat
+   sudo install -d -m 0750 -o root -g deploy /opt/uplytech-secrets/apps/$APP
+   sudo install -m 0640 -o root -g deploy /dev/null /opt/uplytech-secrets/apps/$APP/.env
+   sudo install -m 0640 -o root -g deploy /dev/null /opt/uplytech-secrets/apps/$APP/lavalink.env
+   sudoedit /opt/uplytech-secrets/apps/$APP/.env
+   sudoedit /opt/uplytech-secrets/apps/$APP/lavalink.env
+   ```
+   - `.env`: alle Variablen aus `.env.example`, die für den Betrieb nötig sind (Discord, Datenbank, Redis, Stripe im Testmodus, SMTP, API-Schlüssel). `LAVALINK_PASSWORD` muss mit `LAVALINK_SERVER_PASSWORD` aus `lavalink.env` übereinstimmen. `LAVALINK_NODES` leer lassen.
+   - `lavalink.env`: `LAVALINK_SERVER_PASSWORD` (Pflicht). Optional `YOUTUBE_OAUTH_ENABLED`, `YOUTUBE_OAUTH_REFRESH_TOKEN` nur mit Wegwerfkonto und nach rechtlicher Prüfung (UplyTech/VectoBeat#45).
+4. **DNS/Cloudflare**: Eintrag `vectobeat.uplytech.de` auf proxied (nach Vorgabe von server-main, `docs/cloudflare.md`).
+
+Erst danach: `gh workflow run deploy.yml -R UplyTech/VectoBeat`. Der Workflow kopiert das Repo nach `/opt/uplytech/apps/vectobeat/src`, baut die Images und startet mit `docker compose up -d --build --remove-orphans --wait`. Der Quellbaum wird bei jedem Lauf ersetzt; persistente Daten liegen deshalb unter `/srv/uplytech/apps/vectobeat`.
+
+Rückweg: `sudo docker compose -p vectobeat down` (Daten bleiben erhalten).
+
+## Prüfung nach dem Deploy
+- `sudo docker compose -p vectobeat ps` zeigt alle drei Dienste `healthy`.
+- Frontend: `https://vectobeat.uplytech.de/` (Header ohne `X-Robots-Tag: noindex`), Discord-Login, Stripe-Testkauf.
+- Bot: online im Testserver, `/status`, `/lavalink`; Bot-Status-API intern `http://vb-bot:3061/status`.
+- Prometheus-Scrape des Bots auf `:3052/metrics` (`METRICS_ENABLED=true`), Dashboards in `docs/grafana/`.
+- Smoke-Ablauf: `docs/troubleshooting.md#smoke-checklist`.
+
+## Bekannte offene Punkte
+- Das Frontend startet mit `npx prisma db push` (Issue #20); Umstellung auf geprüfte Migrationen steht aus.
+- Musikquelle YouTube: öffentlicher Betrieb erst nach rechtlicher Prüfung (#45).
+- Lokale Entwicklung: siehe `docs/development.md`; es gibt kein Compose mit MySQL/Redis für den lokalen Betrieb.

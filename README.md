@@ -64,7 +64,7 @@
 <h2 id="overview">🎯 Overview</h2>
 <p>
   VectoBeat is a production-ready Discord music bot that emphasises audibility, runtime transparency, and administrative control.
-  Lavalink powers audio transport and yt-dlp handles multi-source ingestion while the control panel enforces plan rules, queue sync, concierge/success pod workflows, and compliance exports.
+  Lavalink powers audio transport and multi-source ingestion while the control panel enforces plan rules, queue sync, concierge/success pod workflows, and compliance exports.
 </p>
 
 <table>
@@ -84,7 +84,6 @@
         <li>/voiceinfo with latency + permission audit</li>
         <li>Queue sync + telemetry webhooks with plan-aware redaction</li>
         <li>Structured logging and error surfacing</li>
-        <li>Vercel Speed Insights & Web Analytics</li>
       </ul>
     </td>
     <td width="33%">
@@ -192,7 +191,7 @@ npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/
 <h2 id="setup">⚙️ Setup</h2>
 
 <div style="background:rgba(14,165,233,0.1);border:1px solid #38bdf8;color:#ffffff;padding:0.75rem 1rem;border-radius:8px;margin:0.75rem 0;">Keep a single root <code>.env</code> for bot + frontend; CI fails on stray env files.</div>
-<div style="background:rgba(251,191,36,0.12);border:1px solid #fbbf24;color:#ffffff;padding:0.75rem 1rem;border-radius:8px;margin:0.75rem 0;">Compose builds use the repo root as context; ensure <code>plan-capabilities.json</code> and Prisma schema stay present when building images.</div>
+<div style="background:rgba(251,191,36,0.12);border:1px solid #fbbf24;color:#ffffff;padding:0.75rem 1rem;border-radius:8px;margin:0.75rem 0;">The Compose build uses the repo root as context; ensure <code>plan-capabilities.json</code> and Prisma schema stay present when building images.</div>
 <div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;color:#ffffff;padding:0.75rem 1rem;border-radius:8px;margin:0.75rem 0;">Never commit secrets: <code>.env</code> is gitignored. Rotate Discord/Stripe/SMTP keys if credentials leak.</div>
 
 <div align="center">
@@ -208,21 +207,19 @@ python3 scripts/validate_env.py</code></pre>
       <td width="33%">
         <h3>2️⃣ Local dev</h3>
         <p><strong>Bot:</strong> <code>cd bot && python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && set -a && source ../.env && set +a && python -m src.main</code></p>
-        <p><strong>Frontend:</strong> <code>cd frontend && npm install && set -a && source ../.env && set +a && npm run dev -p 3050</code></p>
+        <p><strong>Frontend:</strong> <code>cd frontend && npm install && set -a && source ../.env && set +a && npm run dev -p 3060</code></p>
       </td>
       <td width="33%">
-        <h3>3️⃣ Docker (parity)</h3>
-        <p>Full stack with MySQL, Redis, Lavalink.</p>
-        <pre><code>cp .env.example .env
-docker compose up -d --build
-docker compose logs -f frontend bot</code></pre>
+        <h3>3️⃣ Betrieb auf server-main</h3>
+        <p>Docker Compose über den Haus-Workflow, siehe <code>docs/deployment.md</code>. MySQL und Redis kommen aus dem Stack <code>db</code> des Servers, nicht aus dieser Compose-Datei.</p>
+        <pre><code>gh workflow run deploy.yml -R UplyTech/VectoBeat</code></pre>
       </td>
     </tr>
   </table>
 </div>
 
-<p style="text-align: center;">Services: frontend <code>3050</code>, bot status <code>3051</code>, bot metrics <code>3052</code>, Lavalink <code>2333</code>, MySQL <code>3306</code>, Redis <code>6379</code>.</p>
-<p style="text-align: center;">Compose builds from <code>frontend/Dockerfile</code> and <code>bot/Dockerfile</code> using the repo root as context; healthchecks restart until dependencies are ready.</p>
+<p style="text-align: center;">Services: frontend <code>3060</code>, bot status <code>3061</code>, bot metrics <code>3052</code>, Lavalink <code>2333</code>, MySQL <code>3306</code>, Redis <code>6379</code>.</p>
+<p style="text-align: center;"><code>deploy/compose.yaml</code> baut Frontend und Bot aus <code>frontend/Dockerfile</code> und <code>bot/Dockerfile</code> (Repo-Wurzel als Kontext) und startet Lavalink als drittes Image. MySQL und Redis sind nicht enthalten.</p>
 <p style="text-align: center;">Docs index, deployment, ops, and troubleshooting guides live under <code>docs/</code>.</p>
 
 <hr />
@@ -372,7 +369,7 @@ docker compose logs -f frontend bot</code></pre>
   <li>(Optional) Exercise queue scenarios via <code>python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml</code> when touching playback logic.</li>
   <li>Regenerate slash-command docs if commands change: <code>python scripts/generate_command_reference.py</code> (see <code>docs/command_reference.md</code>).</li>
   <li>Update diagrams when <code>docs/system_architecture.mmd</code> changes: <code>npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png -w 3840 -H 2160 -b transparent</code>.</li>
-  <li>Spin up the sandbox via <code>docker compose up -d --build</code> (see <code>docs/local_sandbox.md</code>) to verify Lavalink/Redis/MySQL locally.</li>
+  <li>Run the bot and frontend locally against your own MySQL, Redis and Lavalink (see <code>docs/local_sandbox.md</code>); the Compose file is for server-main only.</li>
   <li>Submit a pull request describing the motivation, approach, and testing performed.</li>
 </ol>
 
