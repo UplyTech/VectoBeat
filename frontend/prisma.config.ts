@@ -3,7 +3,8 @@ import dotenv from "dotenv"
 import fs from "node:fs"
 import path from "path"
 
-// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal -- feste Dateinamen
+// Feste Dateinamen, keine Nutzereingabe.
+// nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal
 const envCandidates = [".env", ".env.local", ".env.production"].map((file) => path.resolve(__dirname, file))
 const isLocalishUrl = (url?: string) =>
   typeof url === "string" && /@(?:localhost|127\.0\.0\.1|mysql)(?::\d+)?\//i.test(url)
