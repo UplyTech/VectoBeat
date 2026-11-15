@@ -192,7 +192,7 @@ export class PdfGenerator {
     })
 
     // Left: Branding
-    this.page.drawText("Powered by UplyTech | VectoBeat", {
+    this.page.drawText("Distributed by UplyTech | VectoBeat", {
       x: MARGIN,
       y: footerY,
       size: 8,

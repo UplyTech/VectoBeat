@@ -26,13 +26,6 @@ import { apiClient } from "@/lib/api-client"
 
 const PARTNERS = [
   {
-    name: "UplyTech",
-    role: "Cloud & Billing",
-    href: "https://www.uplytech.de",
-    description: "Infrastructure, scaling policy, and billing rails that keep VectoBeat performant and predictable.",
-    logo: "/partners/uplytech.webp",
-  },
-  {
     name: "Lavalink Community",
     role: "Audio Stack",
     href: "https://github.com/lavalink-devs/Lavalink",
@@ -372,6 +365,20 @@ export function PartnersClient() {
             <div className="grid lg:grid-cols-[1.25fr_1fr] gap-10 items-start">
               <div>
                 <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">Partners powering VectoBeat</h1>
+                <p className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-foreground/70">
+                  <Image src="/partners/uplytech.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-sm object-contain" />
+                  <span>
+                    Distributed by{" "}
+                    <a
+                      href="https://www.uplytech.de"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline underline-offset-2"
+                    >
+                      UplyTech
+                    </a>
+                  </span>
+                </p>
                 <p className="text-lg text-foreground/70 max-w-2xl leading-relaxed">
                   VectoBeat pairs premium audio with battle-tested collaborators. Join the network and launch integrations,
                   co-marketing, or infrastructure pilots with the team.
