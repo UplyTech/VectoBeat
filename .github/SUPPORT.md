@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="../assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Support Runbook</h1>
   <p><strong>Pathways for getting help, triaging incidents, and sharing diagnostics.</strong></p>
 </div>

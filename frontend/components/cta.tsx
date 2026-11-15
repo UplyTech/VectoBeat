@@ -2,8 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Music } from "lucide-react"
-import { SiGithub } from "react-icons/si"
+import { Music, BookOpen } from "lucide-react"
 import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
 
 export default function CTA() {
@@ -31,9 +30,9 @@ export default function CTA() {
                 variant="outline"
                 className="border-primary text-primary hover:bg-primary/10 text-base bg-transparent"
               >
-                <Link href="https://github.com/VectoDE/VectoBeat" target="_blank">
-                  <SiGithub className="w-5 h-5 mr-2" />
-                  View Documentation
+                <Link href="/commands">
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  View Commands
                 </Link>
               </Button>
             </div>

@@ -56,7 +56,7 @@ const PARTNERS = [
   {
     name: "Open Source Contributors",
     role: "Community",
-    href: "https://github.com/VectoDE/VectoBeat",
+    href: "https://github.com/UplyTech",
     description: "Engineers and moderators shaping features, writing docs, and stress-testing releases.",
     logo: "/partners/github.png",
   },

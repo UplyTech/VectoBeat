@@ -2,8 +2,12 @@ import fs from "fs"
 import path from "path"
 import { apiClient } from "./api-client"
 import { logError } from "./utils/error-handling"
+import bundledReleases from "./data/changelog-releases.json"
 
-const GITHUB_REPO = process.env.GITHUB_CHANGELOG_REPO || "VectoDE/VectoBeat"
+// Standard: gebündelte Release-Notizen (lib/data/changelog-releases.json, Pflege über
+// scripts/sync-changelog.mjs). Nur wenn GITHUB_CHANGELOG_REPO gesetzt ist (öffentliches Repo
+// oder Token vorhanden), werden die Releases live von GitHub gelesen.
+const GITHUB_REPO = process.env.GITHUB_CHANGELOG_REPO || ""
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN
 
 interface GitHubRelease {
@@ -14,7 +18,7 @@ interface GitHubRelease {
   body: string | null
   prerelease: boolean
   draft: boolean
-  html_url: string
+  html_url?: string
 }
 
 export type ChangelogEntry = {
@@ -111,39 +115,48 @@ const parseReleaseBody = (body: string | null) => {
   }
 }
 
-export const fetchChangelog = async (): Promise<ChangelogEntry[]> => {
-  try {
-    const releases = await apiClient<GitHubRelease[]>(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
-      },
-      next: {
-        revalidate: 60 * 30,
-      },
+const mapReleases = (releases: GitHubRelease[]): ChangelogEntry[] =>
+  releases
+    .filter((release) => !release.draft)
+    .map((release) => {
+      const { highlights, changes } = parseReleaseBody(release.body)
+      return {
+        id: release.id,
+        version: release.tag_name,
+        title: release.name || release.tag_name,
+        publishedAt: release.published_at,
+        type: classifyReleaseType(release.tag_name),
+        url: release.html_url ?? "",
+        body: release.body ?? "",
+        highlights,
+        changes,
+      }
     })
-    const parsed = releases
-      .filter((release) => !release.draft)
-      .map((release) => {
-        const { highlights, changes } = parseReleaseBody(release.body)
-        return {
-          id: release.id,
-          version: release.tag_name,
-          title: release.name || release.tag_name,
-          publishedAt: release.published_at,
-          type: classifyReleaseType(release.tag_name),
-          url: release.html_url,
-          body: release.body ?? "",
-          highlights,
-          changes,
-        }
-      })
 
-    if (parsed.length) {
-      return parsed
+export const fetchChangelog = async (): Promise<ChangelogEntry[]> => {
+  if (GITHUB_REPO) {
+    try {
+      const releases = await apiClient<GitHubRelease[]>(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`, {
+        headers: {
+          Accept: "application/vnd.github+json",
+          ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
+        },
+        next: {
+          revalidate: 60 * 30,
+        },
+      })
+      const parsed = mapReleases(releases)
+      if (parsed.length) {
+        return parsed
+      }
+    } catch (error) {
+      logError("Failed to fetch GitHub changelog, falling back to bundled releases", error)
     }
-  } catch (error) {
-    logError("Failed to fetch GitHub changelog, falling back to local file", error)
+  }
+
+  const bundled = mapReleases(bundledReleases as GitHubRelease[])
+  if (bundled.length) {
+    return bundled
   }
 
   return readLocalChangelog()
@@ -197,7 +210,7 @@ const readLocalChangelog = (): ChangelogEntry[] => {
         title: sanitizedVersion,
         publishedAt,
         type: classifyReleaseType(sanitizedVersion),
-        url: `https://github.com/${GITHUB_REPO}/releases/tag/${sanitizedVersion}`,
+        url: "",
         body,
         highlights,
         changes,

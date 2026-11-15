@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Security &amp; Responsible Disclosure</h1>
   <p>Enterprise-ready guidance for reporting vulnerabilities, shipping patches, and operating VectoBeat securely.</p>
 </div>

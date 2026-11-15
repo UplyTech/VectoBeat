@@ -72,9 +72,8 @@ const LINK_GROUPS = [
     title: "Community",
     links: [
       { label: "Forum", href: "/forum" },
-      { label: "GitHub", href: "https://github.com/VectoDE/VectoBeat", external: true },
       { label: "Changelog", href: "/changelog" },
-      { label: "Documentation", href: "https://github.com/VectoDE/VectoBeat#readme", external: true },
+      { label: "Commands", href: "/commands" },
       { label: "Add to Discord", href: DISCORD_BOT_INVITE_URL, external: true },
     ],
   },
