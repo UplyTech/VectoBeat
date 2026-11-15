@@ -1,6 +1,9 @@
 const FALLBACK_DISCORD_CLIENT_ID = "1435859299028172901"
 const FALLBACK_DISCORD_INVITE = "https://discord.com/developers/applications"
-const DISCORD_BOT_PERMISSIONS = "8"
+// Minimal permissions instead of Administrator (8). Bits per docs.discord.com/developers/topics/permissions:
+// View Channel 1<<10, Send Messages 1<<11, Embed Links 1<<14, Attach Files 1<<15,
+// Read Message History 1<<16, Connect 1<<20, Speak 1<<21, Use VAD 1<<25 = 36817920
+const DISCORD_BOT_PERMISSIONS = "36817920"
 const DISCORD_LOGIN_SCOPES = "identify%20guilds%20email"
 export const DISCORD_LOGIN_SCOPE_STRING = "identify guilds email"
 const DISCORD_BOT_SCOPE = `${DISCORD_LOGIN_SCOPES}%20bot%20applications.commands`
