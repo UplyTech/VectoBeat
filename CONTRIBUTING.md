@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Contributing Guide</h1>
   <p>Thank you for your interest in improving VectoBeat! Our goal is to maintain a professional, observability-driven music bot that delights operators and listeners alike.</p>
 </div>
@@ -47,9 +47,9 @@
 <h2>🚀 Getting Started</h2>
 <ol>
   <li><strong>Fork &amp; Clone</strong>
-    <pre><code>git clone https://github.com/VectoDE/VectoBeat.git
+    <pre><code>git clone https://github.com/UplyTech/VectoBeat.git
 cd VectoBeat
-git remote add upstream https://github.com/VectoDE/VectoBeat.git</code></pre>
+git remote add upstream https://github.com/UplyTech/VectoBeat.git</code></pre>
   </li>
   <li><strong>Environment</strong>
     <pre><code>cp .env.example .env

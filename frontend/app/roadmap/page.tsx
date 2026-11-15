@@ -248,16 +248,14 @@ export default function Roadmap() {
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-4xl font-bold mb-6">Have Feature Requests?</h2>
           <p className="text-xl text-foreground/70 mb-8">
-            Your feedback shapes our roadmap. Suggest features, report bugs, or contribute directly on GitHub.
+            Your feedback shapes our roadmap. Suggest features and report bugs through the support desk.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
-              href="https://github.com/VectoDE/VectoBeat/issues"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/support-desk"
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-all duration-300"
             >
-              GitHub Issues
+              Support Desk
             </a>
             <a
               href="https://discord.gg/vectobeat"

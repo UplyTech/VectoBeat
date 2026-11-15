@@ -55,19 +55,13 @@ const extractAndLinkCommits = (text: string) => {
     if (start > lastIndex) {
       parts.push(text.slice(lastIndex, start))
     }
-    const rawCommitUrl = `https://github.com/VectoDE/VectoBeat/commit/${hash}`
-    const safeCommitUrl = isSafeUrl(rawCommitUrl)
     parts.push(
-      <a
+      <span
         key={`commit-${match.index}-${hash}`}
-        href={safeCommitUrl ?? "#"}
-        target={safeCommitUrl ? "_blank" : undefined}
-        rel={safeCommitUrl ? "noopener noreferrer" : undefined}
-        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/20 hover:bg-primary/30 text-primary rounded font-mono text-xs transition-colors duration-200"
+        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/20 text-primary rounded font-mono text-xs"
       >
-        <span>{hash.slice(0, 7)}</span>
-        <span className="text-xs">↗</span>
-      </a>,
+        {hash.slice(0, 7)}
+      </span>,
     )
     lastIndex = start + hash.length
   }
@@ -107,7 +101,7 @@ export default async function ChangelogPage() {
         <div className="relative max-w-6xl mx-auto text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6">Version History</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            Real-time sync with the official GitHub repository. Every release, every change, every fix—directly from the source.
+            Every release, every change, every fix, taken straight from the official release notes.
           </p>
         </div>
       </section>
@@ -133,21 +127,21 @@ export default async function ChangelogPage() {
         <div className="max-w-6xl mx-auto">
           <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
-              <h3 className="text-lg font-bold mb-2">Official Repository</h3>
+              <h3 className="text-lg font-bold mb-2">Stay in the loop</h3>
               <p className="text-foreground/80">
-                The entire changelog is fetched automatically from GitHub. Follow the repository to be notified the moment new releases land.
+                New releases are announced in our Discord community the moment they land.
               </p>
             </div>
             {(() => {
-              const repoUrl = isSafeUrl("https://github.com/VectoDE/VectoBeat")
+              const discordUrl = isSafeUrl("https://discord.gg/vectobeat")
               return (
                 <Link
-                  href={repoUrl ?? "#"}
+                  href={discordUrl ?? "#"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
                 >
-                  Open GitHub
+                  Join Discord
                   <span>→</span>
                 </Link>
               )
@@ -184,12 +178,13 @@ export default async function ChangelogPage() {
                       {release.publishedAt ? new Date(release.publishedAt).toLocaleDateString() : "No date"}
                     </span>
                     {(() => {
-                      const safeReleaseUrl = isSafeUrl(release.url)
+                      const safeReleaseUrl = release.url ? isSafeUrl(release.url) : null
+                      if (!safeReleaseUrl) return null
                       return (
                         <Link
-                          href={safeReleaseUrl ?? "#"}
-                          target={safeReleaseUrl ? "_blank" : undefined}
-                          rel={safeReleaseUrl ? "noopener noreferrer" : undefined}
+                          href={safeReleaseUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="text-primary text-xs md:text-sm hover:underline"
                         >
                           Release →

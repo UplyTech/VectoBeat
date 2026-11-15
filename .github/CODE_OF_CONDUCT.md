@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="180" />
+  <img src="../assets/images/logo.png" alt="VectoBeat Logo" width="180" />
   <h1>Code of Conduct</h1>
   <p>VectoBeat adopts the Contributor Covenant to foster a welcoming, professional community.</p>
 </div>

@@ -3,7 +3,6 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { SiGithub } from "react-icons/si"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { Button } from "@/components/ui/button"
 
@@ -35,27 +34,12 @@ export default function Header() {
           <Link href="#stats" className="text-foreground/80 hover:text-primary transition-colors">
             Stats
           </Link>
-          <Link
-            href="https://github.com/VectoDE/VectoBeat"
-            target="_blank"
-            className="text-foreground/80 hover:text-primary transition-colors"
-          >
-            GitHub
+          <Link href="/changelog" className="text-foreground/80 hover:text-primary transition-colors">
+            Changelog
           </Link>
         </nav>
 
         <div className="flex items-center gap-3">
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="border-primary text-primary hover:bg-primary/10 bg-transparent"
-          >
-            <Link href="https://github.com/VectoDE/VectoBeat" target="_blank">
-              <SiGithub className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline">GitHub</span>
-            </Link>
-          </Button>
           <Button asChild size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Link href={loginUrl}>
               Login with Discord

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="280" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="280" />
   <p style="font-size: 1.2rem;"><strong>Music Bot for Discord</strong></p>
   <p style="max-width: 640px;">
     VectoBeat delivers premium audio playback, plan-aware control panel workflows, concierge/success pod tooling, and meticulous observability built on
@@ -10,8 +10,6 @@
     <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36768832&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
     <a href="https://discordbotlist.com/bots/vectobeat"><img src="https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?style=for-the-badge&logo=discord&logoColor=white" alt="DiscordBotList listing"></a>
     <a href="https://discord.gg/DtHPAEHxZk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord Support"></a>
-    <a href="https://github.com/VectoDE/VectoBeat/releases"><img src="https://img.shields.io/github/v/release/VectoDE/VectoBeat?style=for-the-badge&display_name=tag&color=0A84FF" alt="Latest Release"></a>
-    <a href="https://github.com/VectoDE/VectoBeat/stargazers"><img src="https://img.shields.io/github/stars/VectoDE/VectoBeat?style=for-the-badge&logo=github&color=yellow" alt="GitHub Stars"></a>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.1+-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5+-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
     <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
@@ -23,25 +21,25 @@
     <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-0A0A0A?style=for-the-badge" alt="License"></a>
   </p>
   <p>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/test.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/test.yml/badge.svg?branch=main" alt="Quality Gate" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/test.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/test.yml/badge.svg?branch=main" alt="Quality Gate" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/build.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/build.yml/badge.svg?branch=main" alt="Build Container" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/build.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/build.yml/badge.svg?branch=main" alt="Build Container" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/release-drafter.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/release-drafter.yml/badge.svg?branch=main" alt="Release Drafter" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/release-drafter.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/release-drafter.yml/badge.svg?branch=main" alt="Release Drafter" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/deploy.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/deploy.yml/badge.svg?branch=main" alt="Deploy VectoBeat" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/deploy.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/deploy.yml/badge.svg?branch=main" alt="Deploy VectoBeat" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/security.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/security.yml/badge.svg?branch=main" alt="Dependency Audit" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml/badge.svg?branch=main" alt="Dependency Audit" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/codeql.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL Advanced" />
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/codeql.yml">
+      <img src="https://github.com/UplyTech/VectoBeat/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL Advanced" />
     </a>
-    <a href="https://github.com/VectoDE/VectoBeat/security/dependabot">
+    <a href="https://github.com/UplyTech/VectoBeat/security/dependabot">
       <img src="https://img.shields.io/badge/Dependabot-Updates-blue?logo=dependabot" alt="Dependabot Updates" />
     </a>
   </p>
@@ -172,7 +170,7 @@
 <p align="center" style="font-size: 0.9rem;"><em>High-level interaction map between Discord, the VectoBeat runtime, Lavalink, and upstream media sources.</em></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/system-architecture.png" alt="VectoBeat System Architecture" width="720" />
+  <img src="assets/images/system-architecture.png" alt="VectoBeat System Architecture" width="720" />
 </p>
 <p style="font-size: 0.9rem; text-align: center;">
   A prose + Mermaid breakdown of the data flow lives in <code>docs/architecture.md</code> (source: <code>docs/system_architecture.mmd</code>).

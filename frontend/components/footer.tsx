@@ -72,9 +72,8 @@ const LINK_GROUPS = [
     title: "Community",
     links: [
       { label: "Forum", href: "/forum" },
-      { label: "GitHub", href: "https://github.com/VectoDE/VectoBeat", external: true },
       { label: "Changelog", href: "/changelog" },
-      { label: "Documentation", href: "https://github.com/VectoDE/VectoBeat#readme", external: true },
+      { label: "Commands", href: "/commands" },
       { label: "Add to Discord", href: DISCORD_BOT_INVITE_URL, external: true },
     ],
   },
@@ -314,6 +313,15 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <p className="text-foreground/70 text-sm">© {currentYear} VectoBeat by VectoDE. All rights reserved.</p>
+              <a
+                href="https://www.uplytech.de"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm text-foreground/70 hover:text-primary transition-colors"
+              >
+                <Image src="/partners/uplytech.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-sm object-contain" />
+                <span>Distributed by UplyTech</span>
+              </a>
               <div className="flex items-center gap-2">
                 <Button size="sm" onClick={openDonationDialog} disabled={donationLoading}>
                   {donationLoading ? "Opening Stripe…" : "Donate (Stripe)"}

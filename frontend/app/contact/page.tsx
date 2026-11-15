@@ -2,7 +2,7 @@
 
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { Mail, MessageSquare, Headphones, Github } from "lucide-react"
+import { Mail, MessageSquare, Headphones, LifeBuoy } from "lucide-react"
 import { useState } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -53,11 +53,11 @@ export default function ContactPage() {
       linkText: "Send Email",
     },
     {
-      icon: Github,
-      title: "GitHub Issues",
-      description: "Report bugs, suggest features, and contribute to VectoBeat&rsquo;s development",
-      link: "https://github.com/VectoDE/VectoBeat/issues",
-      linkText: "Visit GitHub",
+      icon: LifeBuoy,
+      title: "Support Desk",
+      description: "Report bugs, suggest features, and follow the status of your requests",
+      link: "/support-desk",
+      linkText: "Open Support Desk",
     },
     {
       icon: Headphones,

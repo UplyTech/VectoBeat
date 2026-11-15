@@ -171,7 +171,6 @@ export default async function Home() {
       logo: "https://vectobeat.uplytech.de/logo.png",
       sameAs: [
         "https://twitter.com/vectobeat",
-        "https://github.com/VectoDE/VectoBeat",
         "https://discord.gg/vectobeat",
       ],
     },
