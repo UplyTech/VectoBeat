@@ -1,33 +1,32 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# VectoBeat Code Owners (Org-Inhaber-Account @VectoDE, wie in UplyTech/VectoBot;
-# die UplyTech-Teams sind Rollenteams ohne Bezug zu diesen Pfaden)
+# VectoBeat Code Owners (Team @UplyTech/owners)
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 # Ensure every path has at least one active reviewer for enterprise readiness.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Global fallback – every file must have at least one maintainer review.
-* @VectoDE
+* @UplyTech/owners
 
 # Bot runtime (Python + Lavalink integration)
-/bot/ @VectoDE
+/bot/ @UplyTech/owners
 
 # Control panel (Next.js + Prisma)
-/frontend/ @VectoDE
+/frontend/ @UplyTech/owners
 
 # Documentation and assets
-/docs/ @VectoDE
-/README.md @VectoDE
-/FURTHER_DEVELOPMENT.md @VectoDE
-/assets/ @VectoDE
+/docs/ @UplyTech/owners
+/README.md @UplyTech/owners
+/FURTHER_DEVELOPMENT.md @UplyTech/owners
+/assets/ @UplyTech/owners
 
 # Infrastructure and automation
-/.github/ @VectoDE
-/docker-compose.yml @VectoDE
-/lavalink/ @VectoDE
-/bot/Dockerfile @VectoDE
-/frontend/Dockerfile @VectoDE
-/scripts/ @VectoDE
+/.github/ @UplyTech/owners
+/docker-compose.yml @UplyTech/owners
+/lavalink/ @UplyTech/owners
+/bot/Dockerfile @UplyTech/owners
+/frontend/Dockerfile @UplyTech/owners
+/scripts/ @UplyTech/owners
 
 # Shared config and capabilities
-/.env.example @VectoDE
-/plan-capabilities.json @VectoDE
+/.env.example @UplyTech/owners
+/plan-capabilities.json @UplyTech/owners
