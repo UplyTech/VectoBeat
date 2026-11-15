@@ -18,7 +18,7 @@ Das Frontend erreicht den Bot intern über `http://vb-bot:3061`; ein öffentlich
 
 ## Was auf dem Server vorbereitet sein muss (Wartungsfenster, nur durch den Inhaber bzw. nach Freigabe)
 
-1. **server-main-Änderungen** (eigener PR dort): MySQL-Konto und Datenbank `vectobeat`, Redis-ACL-Benutzer, Datenordner, Blackbox-Probe, `PROXIED`-Eintrag. Außerdem darf `secure-headers` nicht mehr global auf jeder Route liegen (sonst `noindex` und Admin-CSP auf der öffentlichen Seite), siehe UplyTech/server-main#63.
+1. **server-main-Änderungen** (eigener PR dort): MySQL-Konto und Datenbank `vectobeat`, Redis-Zugang nur mit Passwort (der Bot kennt keinen ACL-Benutzernamen, siehe `bot/config.yml` und `REDIS_PASSWORD`), Datenordner, Blackbox-Probe, `PROXIED`-Eintrag. Außerdem darf `secure-headers` nicht mehr global auf jeder Route liegen (sonst `noindex` und Admin-CSP auf der öffentlichen Seite), siehe UplyTech/server-main#63.
 2. **Datenordner** für den Bot, Eigentümer UID 10001 (feste UID im `bot/Dockerfile`):
    ```bash
    sudo install -d -m 0750 -o 10001 -g 10001 /srv/uplytech/apps/vectobeat/data
