@@ -7,7 +7,7 @@
   </p>
   <p>
     <a href="https://vectobeat.uplytech.de"><img src="https://img.shields.io/badge/VectoBeat-Visit%20Website-0A84FF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit VectoBeat website"></a>
-    <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36768832&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
+    <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36817920&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
     <a href="https://discordbotlist.com/bots/vectobeat"><img src="https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?style=for-the-badge&logo=discord&logoColor=white" alt="DiscordBotList listing"></a>
     <a href="https://discord.gg/DtHPAEHxZk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord Support"></a>
     <a href="https://github.com/VectoDE/VectoBeat/releases"><img src="https://img.shields.io/github/v/release/VectoDE/VectoBeat?style=for-the-badge&display_name=tag&color=0A84FF" alt="Latest Release"></a>
