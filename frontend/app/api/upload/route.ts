@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     const fileExtension = /^\.[a-z0-9]{1,8}$/.test(rawExtension) ? rawExtension : "";
     const fileName = `${uuidv4()}${fileExtension}`;
     // uploadDir ist konstant, fileName besteht aus UUID und geprüfter Endung.
-    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const filePath = path.join(uploadDir, fileName);
 
     // Konvertiere File zu Buffer und speichere
