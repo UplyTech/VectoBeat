@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
+import { matchesSecret } from "@/lib/api-auth"
 import { getUserRole, listBotActivityEvents, recordBotActivityEvent } from "@/lib/db"
 
 export async function GET(request: NextRequest) {
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
   let authorized = false
 
-  if (bearerToken && ingestToken && bearerToken === ingestToken) {
+  if (bearerToken && ingestToken && matchesSecret(bearerToken, [ingestToken])) {
     authorized = true
   } else if (discordId) {
     const auth = await verifyRequestForUser(request, discordId)

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next"
 import { deliverToGuildRoom, ensureSocketServer } from "@/lib/socket-server"
 import { getApiKeySecrets } from "@/lib/api-keys"
+import { matchesSecret } from "@/lib/api-auth"
 import { logError } from "@/lib/utils/error-handling"
 
 const AUTH_TOKEN_TYPES = ["server_settings", "status_events"]
@@ -18,7 +19,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   const header = req.headers.authorization
-  if (!header || !secrets.some((token) => header === `Bearer ${token}`)) {
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : ""
+  if (!token || !matchesSecret(token, secrets)) {
     return res.status(401).json({ error: "unauthorized" })
   }
 

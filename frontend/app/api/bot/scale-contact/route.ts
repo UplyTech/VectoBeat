@@ -3,6 +3,7 @@ import { getGuildSubscriptionTier, getScaleAccountContact, upsertScaleAccountCon
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
 import { getApiKeySecrets } from "@/lib/api-keys"
+import { matchesSecret } from "@/lib/api-auth"
 
 // The bot (ScaleContactService) signs with CONTROL_PANEL_API_KEY.
 const SECRET_TYPES = ["scale_contact_api_secret", "success_pod_api_secret", "server_settings", "status_api", "control_panel"]
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const header = request.headers.get("authorization")
   const token = header?.replace(/^Bearer\s+/i, "")
-  if (!token || !secrets.includes(token)) {
+  if (!token || !matchesSecret(token, secrets)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
   const guildId = sanitize(request.nextUrl.searchParams.get("guildId"), 32)
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
   const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const header = request.headers.get("authorization")
   const token = header?.replace(/^Bearer\s+/i, "")
-  if (!token || !secrets.includes(token)) {
+  if (!token || !matchesSecret(token, secrets)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
   let payload: any
