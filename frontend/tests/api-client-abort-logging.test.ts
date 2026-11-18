@@ -15,18 +15,20 @@ const hangingFetch = (_input: unknown, init?: RequestInit) =>
   })
 
 const captureErrors = async (run: () => Promise<unknown>) => {
+  // logError writes through console.error; capture it instead of printing.
+  const consoleRef = globalThis.console
   const originalFetch = globalThis.fetch
-  const originalError = console.error
+  const originalError = consoleRef.error
   const logged: string[] = []
   globalThis.fetch = hangingFetch as typeof fetch
-  console.error = (...args: unknown[]) => {
+  consoleRef.error = (...args: unknown[]) => {
     logged.push(args.map(String).join(" "))
   }
   try {
     await run().catch(() => undefined)
   } finally {
     globalThis.fetch = originalFetch
-    console.error = originalError
+    consoleRef.error = originalError
   }
   return logged
 }
