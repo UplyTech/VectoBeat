@@ -16,21 +16,37 @@ export const claimedDiscordId = (request: NextRequest, explicit?: unknown) => {
   return request.cookies.get("discord_user_id")?.value?.trim() || request.cookies.get("discord_id")?.value?.trim() || ""
 }
 
+type Verified = Awaited<ReturnType<typeof verifyRequestForUser>>
+
 type Guard =
-  | { ok: true; discordId: string; user: Awaited<ReturnType<typeof verifyRequestForUser>>["user"] }
+  | { ok: true; discordId: string; user: Verified["user"]; sessionHash: string | null; twoFactorPending: boolean }
   | { ok: false; response: NextResponse }
 
-/** The caller must hold a valid session or user key for exactly this discordId. */
-export const requireUser = async (request: NextRequest, explicitDiscordId?: unknown): Promise<Guard> => {
+type GuardOptions = {
+  /** Only for the 2FA challenge: accept a session whose challenge is still open. */
+  allowTwoFactorPending?: boolean
+}
+
+/**
+ * The caller must hold a valid session or user key for exactly this
+ * discordId. A session whose 2FA challenge is still open is refused (401,
+ * `two_factor_required`) unless the route explicitly allows it.
+ */
+export const requireUser = async (
+  request: NextRequest,
+  explicitDiscordId?: unknown,
+  options: GuardOptions = {},
+): Promise<Guard> => {
   const discordId = claimedDiscordId(request, explicitDiscordId)
   if (!discordId) {
     return { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) }
   }
-  const auth = await verifyRequestForUser(request, discordId)
+  const auth = await verifyRequestForUser(request, discordId, {}, { allowTwoFactorPending: options.allowTwoFactorPending })
   if (!auth.valid) {
-    return { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) }
+    const error = auth.twoFactorPending ? "two_factor_required" : "unauthorized"
+    return { ok: false, response: NextResponse.json({ error }, { status: 401 }) }
   }
-  return { ok: true, discordId, user: auth.user }
+  return { ok: true, discordId, user: auth.user, sessionHash: auth.sessionHash, twoFactorPending: Boolean(auth.twoFactorPending) }
 }
 
 export const isStaffRole = (role: string | null | undefined) => STAFF_ROLES.has(String(role ?? ""))

@@ -15,6 +15,15 @@ export async function GET(request: NextRequest) {
     if (!guard.ok) return guard.response
 
     const existing = await getUserSecurity(discordId)
+    // While 2FA is on the secret is never handed out again and not replaced:
+    // turning it off first needs a valid current code (PUT /api/account/security).
+    if (existing.twoFactorEnabled) {
+      return NextResponse.json(
+        { error: "Two-factor authentication is already enabled. Turn it off with a current code first." },
+        { status: 409 },
+      )
+    }
+
     if (existing.twoFactorSecret) {
       return NextResponse.json({
         secret: existing.twoFactorSecret,

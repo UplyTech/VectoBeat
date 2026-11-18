@@ -953,12 +953,8 @@ const profileShareUrl = profileShareSlug
 
   const ensureTwoFactor = useCallback(
     (sessionData: { id: string; requiresTwoFactor?: boolean; username?: string }) => {
+      // The server decides: requiresTwoFactor is true while this session's challenge is open.
       if (!sessionData.requiresTwoFactor) {
-        return true
-      }
-      const key = `two_factor_verified_${sessionData.id}`
-      const timestamp = localStorage.getItem(key)
-      if (timestamp && Date.now() - Number(timestamp) < 1000 * 60 * 30) {
         return true
       }
       appRouter.push(`/two-factor?context=login&username=${encodeURIComponent(sessionData.username || "VectoBeat")}`)
@@ -995,6 +991,39 @@ const profileShareUrl = profileShareSlug
       }
     },
     [formData.discordId],
+  )
+
+  // 2FA on: through setup and a first code. 2FA off: only with a current code (checked on the server).
+  const handleTwoFactorToggle = useCallback(
+    async (enable: boolean) => {
+      if (!formData.discordId) return
+      if (enable) {
+        appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)
+        return
+      }
+      const code = window.prompt("Enter the current 6-digit code from your authenticator app to turn off 2FA.")
+      if (!code) return
+      setSecuritySaving(true)
+      setSecurityError(null)
+      try {
+        const response = await fetch("/api/account/security", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ discordId: formData.discordId, twoFactorEnabled: false, code: code.trim() }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          throw new Error(payload.error || "Failed to turn off 2FA")
+        }
+        setSecurity((prev) => ({ ...prev, twoFactorEnabled: false }))
+      } catch (error) {
+        logError("Failed to turn off 2FA", error)
+        setSecurityError(error instanceof Error ? error.message : "Failed to turn off 2FA")
+      } finally {
+        setSecuritySaving(false)
+      }
+    },
+    [appRouter, formData.discordId, formData.username],
   )
 
   const handleDownloadData = useCallback(async () => {
@@ -1127,12 +1156,12 @@ const profileShareUrl = profileShareSlug
 
         const sessionData = await response.json()
 
-        if (!sessionData?.authenticated) {
-          throw new Error("unauthenticated")
-        }
-
         if (!ensureTwoFactor(sessionData) || cancelled) {
           return
+        }
+
+        if (!sessionData?.authenticated) {
+          throw new Error("unauthenticated")
         }
 
         const resolvedUserId = sessionData.id || userId || ""
@@ -1917,7 +1946,7 @@ const profileShareUrl = profileShareSlug
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
                             checked={security.twoFactorEnabled}
-                            onChange={(e) => handleSecurityUpdate({ twoFactorEnabled: e.target.checked })}
+                            onChange={(e) => void handleTwoFactorToggle(e.target.checked)}
                           />
                           <div className="flex-1">
                             <p className="font-semibold">Two-Factor Authentication</p>

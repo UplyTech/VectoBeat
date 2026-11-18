@@ -315,6 +315,10 @@ model UserSecurity {
   backupCodesRemaining Int     @default(5) @map("backup_codes_remaining")
   activeSessions     Int      @default(1) @map("active_sessions")
   lastPasswordChange DateTime? @map("last_password_change")
+  // TOTP attempt limit and replay guard (lib/two-factor-check.ts).
+  twoFactorFailedAttempts Int       @default(0) @map("two_factor_failed_attempts")
+  twoFactorLockedUntil    DateTime? @map("two_factor_locked_until")
+  twoFactorLastStep       Int?      @map("two_factor_last_step")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
@@ -365,6 +369,8 @@ model UserSession {
   createdAt  DateTime @default(now()) @map("created_at")
   lastActive DateTime @default(now()) @map("last_active")
   revokedAt  DateTime? @map("revoked_at")
+  // Set at login when the account has 2FA on; cleared by a valid TOTP challenge.
+  twoFactorPending Boolean @default(false) @map("two_factor_pending")
 
   @@unique([discordId, sessionHash], name: "user_sessions_discord_id_session_hash_key")
   @@index([discordId], name: "user_sessions_discord_id_idx")
