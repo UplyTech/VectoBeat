@@ -10,7 +10,10 @@ const AUTH_TOKEN_TYPES = ["server_settings", "status_events", "status_api"]
 
 export async function POST(request: NextRequest) {
   const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
-  if (!authorizeRequest(request, secrets)) {
+  // Service keys only: Authorization header, no query or extra headers, no
+  // user keys. The body's discordId is trusted because only the panel itself
+  // holds these keys.
+  if (!authorizeRequest(request, secrets, { headerKeys: [], queryKeys: [], allowUserApiKey: false })) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
 

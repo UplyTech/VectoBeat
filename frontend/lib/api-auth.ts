@@ -1,5 +1,24 @@
+import crypto from "node:crypto"
 import { type NextRequest } from "next/server"
 import { verifyUserApiKey } from "./db"
+
+/**
+ * Compares a presented token with the configured secrets in constant time per
+ * secret (SHA-256 digests have equal length, so timingSafeEqual applies) and
+ * checks every secret, so neither the content nor the position of a match
+ * shows in the response time.
+ */
+export const matchesSecret = (token: string, secrets: string[]) => {
+  if (!token) return false
+  const presented = crypto.createHash("sha256").update(token).digest()
+  let matched = false
+  for (const secret of secrets) {
+    if (!secret) continue
+    const expected = crypto.createHash("sha256").update(secret).digest()
+    if (crypto.timingSafeEqual(presented, expected)) matched = true
+  }
+  return matched
+}
 
 const DEFAULT_HEADER_KEYS = [
   "authorization",
@@ -132,7 +151,7 @@ export const authorizeRequest = (
 
   const token = normalizeToken(extractToken(request, options))
   if (!token) return false
-  if (allowedSecrets.includes(token)) return true
+  if (matchesSecret(token, allowedSecrets)) return true
 
   if (!options?.allowUserApiKey) return false
 
