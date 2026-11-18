@@ -26,7 +26,7 @@ branding:
 lavalink:
   host: "${LAVALINK_HOST:lavalink}"
   port: ${LAVALINK_PORT:2333}
-  password: "${LAVALINK_PASSWORD:default_password}"
+  password: "${LAVALINK_PASSWORD}"
   https: ${LAVALINK_HTTPS:false}
   name: "${LAVALINK_NAME:main}"
   region: "${LAVALINK_REGION:eu}"
@@ -35,7 +35,7 @@ lavalink:
 lavalink_nodes:
   - host: "${LAVALINK_HOST:lavalink}"
     port: ${LAVALINK_PORT:2333}
-    password: "${LAVALINK_PASSWORD:default_password}"
+    password: "${LAVALINK_PASSWORD}"
     https: ${LAVALINK_HTTPS:false}
     name: "${LAVALINK_NAME:main}"
     region: "${LAVALINK_REGION:eu}"

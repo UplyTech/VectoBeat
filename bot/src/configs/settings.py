@@ -166,6 +166,28 @@ if CONFIG.lavalink_nodes:
 else:
     CONFIG.lavalink_nodes = [CONFIG.lavalink]
 
+# Empty, the old config.yml fallback, or the Lavalink stock default.
+_INSECURE_LAVALINK_PASSWORDS = {"", "default_password", "youshallnotpass"}
+
+
+def require_lavalink_passwords(nodes: List[LavalinkConfig]) -> None:
+    """Stop the bot when a Lavalink node has no real password.
+
+    The password comes from ``LAVALINK_PASSWORD`` or, per node, from
+    ``LAVALINK_NODES``. There is deliberately no built-in fallback.
+    """
+    missing = [node.name for node in nodes if (node.password or "").strip() in _INSECURE_LAVALINK_PASSWORDS]
+    if missing:
+        raise SystemExit(
+            "VectoBeat: no Lavalink password for node(s) "
+            + ", ".join(missing)
+            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES."
+            " The bot does not start with an empty or default password."
+        )
+
+
+require_lavalink_passwords(CONFIG.lavalink_nodes)
+
 redis_host = os.getenv("REDIS_HOST")
 redis_port = os.getenv("REDIS_PORT")
 redis_pwd = os.getenv("REDIS_PASSWORD")
