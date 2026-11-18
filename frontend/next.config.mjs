@@ -14,13 +14,16 @@ const planCapabilitiesAbsolute =
 const planCapabilitiesData = JSON.parse(fs.readFileSync(planCapabilitiesAbsolute, "utf-8"))
 const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "./package.json"), "utf-8"))
 
+// React needs eval() for its debugging features in development only; production keeps the stricter policy.
+const devScriptEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://js.stripe.com https://m.stripe.network",
+      `script-src 'self' 'unsafe-inline'${devScriptEval} https://js.stripe.com https://m.stripe.network`,
       "script-src-elem 'self' 'unsafe-inline' https://js.stripe.com https://m.stripe.network",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
