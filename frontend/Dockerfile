@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 
 # Install dependencies
@@ -28,7 +28,7 @@ RUN STRIPE_SECRET_KEY="dummy_stripe_key" \
     npm run build
 
 # Stage 2: Runner
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
