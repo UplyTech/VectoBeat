@@ -1,20 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
+import { bearerTokenFrom, matchesSecret } from "@/lib/api-auth"
 
-const TOKEN =
+// The first configured key, read per request; none configured means no access.
+const ingestToken = () =>
   process.env.TELEMETRY_INGEST_TOKEN ||
   process.env.SERVER_SETTINGS_API_KEY ||
   process.env.CONTROL_PANEL_API_KEY ||
   ""
 
 const authorize = (request: NextRequest) => {
-  if (!TOKEN) return false
-  const header = request.headers.get("authorization") || ""
-  const token = header.replace(/^Bearer\s+/i, "").trim()
-  if (token && token === TOKEN) return true
-  const alt = request.headers.get("x-telemetry-token") || ""
-  return alt.trim() === TOKEN
+  const token = ingestToken()
+  if (!token) return false
+  const presented = bearerTokenFrom(request.headers.get("authorization")) || (request.headers.get("x-telemetry-token") || "").trim()
+  return matchesSecret(presented, [token])
 }
 
 const parseBody = async (request: NextRequest) => {

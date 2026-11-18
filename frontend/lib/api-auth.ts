@@ -8,6 +8,12 @@ import { verifyUserApiKey } from "./db"
  * checks every secret, so neither the content nor the position of a match
  * shows in the response time.
  */
+/** The token of an `Authorization: Bearer <token>` header, or "" when there is none. */
+export const bearerTokenFrom = (header: string | null | undefined) => {
+  const match = /^Bearer\s+(.+)$/i.exec((header ?? "").trim())
+  return match ? match[1].trim() : ""
+}
+
 export const matchesSecret = (token: string, secrets: string[]) => {
   if (!token) return false
   const presented = crypto.createHash("sha256").update(token).digest()
