@@ -23,6 +23,9 @@ const TYPE_ALIASES: Record<string, string> = {
   STATUS_API_PUSH_SECRET: "status_events",
   status_api_event_secret: "status_events",
   status_api_push_secret: "status_events",
+  status_usage: "status_usage",
+  STATUS_API_USAGE_SECRET: "status_usage",
+  status_api_usage_secret: "status_usage",
   queue_sync: "queue_sync",
   QUEUE_SYNC_API_KEY: "queue_sync",
   queue_sync_api_key: "queue_sync",
@@ -53,6 +56,8 @@ const TYPE_ENV_FALLBACKS: Record<string, string[]> = {
   server_settings: ["SERVER_SETTINGS_API_KEY"],
   status_api: ["STATUS_API_KEY", "BOT_STATUS_API_KEY"],
   status_events: ["STATUS_API_PUSH_SECRET", "STATUS_API_EVENT_SECRET"],
+  // The bot signs /api/bot/usage with STATUS_API_USAGE_SECRET when it is set.
+  status_usage: ["STATUS_API_USAGE_SECRET"],
   queue_sync: ["QUEUE_SYNC_API_KEY"],
   analytics: ["ANALYTICS_API_KEY"],
   telemetry: ["QUEUE_TELEMETRY_API_KEY", "TELEMETRY_API_KEY"],

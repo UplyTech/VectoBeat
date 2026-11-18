@@ -30,7 +30,7 @@ const toNumericSnapshot = (payload: Record<string, unknown>) => ({
 
 export async function POST(request: NextRequest) {
   try {
-    const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: false })
+    const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
     if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }

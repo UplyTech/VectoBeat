@@ -2,14 +2,10 @@ import { NextRequest } from "next/server"
 import { validateSessionHash, getStoredUserProfile, verifyUserApiKey, type StoredUserProfile } from "./db"
 import { hashSessionToken } from "./session"
 import { resolveClientIp, resolveClientLocation } from "./request-metadata"
+import { apiAuthBypassEnabled } from "./api-auth"
 
-export const authBypassEnabled = () => {
-  return (
-    process.env.DISABLE_API_AUTH === "1" ||
-    process.env.ALLOW_UNAUTHENTICATED === "1" ||
-    process.env.SKIP_API_AUTH === "1"
-  )
-}
+// Same switches as the API key check; never active in production.
+export const authBypassEnabled = () => apiAuthBypassEnabled()
 
 export const extractBearerToken = (request: NextRequest) => {
   const header = request.headers.get("authorization")

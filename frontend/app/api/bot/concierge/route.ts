@@ -10,7 +10,7 @@ import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
-const SECRET_TYPES = ["concierge_api_secret", "server_settings", "status_api", "automation_log_secret"]
+const SECRET_TYPES = ["concierge_api_secret", "server_settings", "status_api", "automation_log_secret", "control_panel"]
 
 const sanitize = (value: unknown, max = 255) => {
   if (typeof value !== "string") return ""
@@ -29,7 +29,7 @@ type RouteDeps = {
 
 export const createBotConciergeHandlers = (deps: RouteDeps = {}) => {
   const resolveSecrets = async () =>
-    deps.secret ? expandSecrets(deps.secret) : await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+    deps.secret ? expandSecrets(deps.secret) : await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const fetchUsage = deps.fetchUsage ?? getConciergeUsage
   const saveRequest = deps.saveRequest ?? recordConciergeRequest
   const markResolved = deps.markResolved ?? resolveConciergeRequest

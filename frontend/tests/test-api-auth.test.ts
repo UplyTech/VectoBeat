@@ -83,10 +83,10 @@ test("authorizeRequest – returns false when no token provided", () => {
     assert.equal(authorizeRequest(req, ["correct-token"]), false)
 })
 
-test("authorizeRequest – returns true when allowedSecrets is empty", () => {
-    // Empty allowlist = no credentials configured = passthrough
+test("authorizeRequest – returns false when allowedSecrets is empty", () => {
+    // No credentials configured means nobody gets in, not everybody.
     const req = buildReq("https://test.local/api")
-    assert.equal(authorizeRequest(req, []), true)
+    assert.equal(authorizeRequest(req, []), false)
 })
 
 test("authorizeRequest – allows localhost when allowLocalhost=true", () => {

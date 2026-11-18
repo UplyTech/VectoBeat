@@ -3,10 +3,10 @@ import { authorizeRequest } from "@/lib/api-auth"
 import { recordBotActivityEvent } from "@/lib/db"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
-const SECRET_TYPES = ["status_events", "status_api"]
+const SECRET_TYPES = ["status_events", "status_api", "control_panel"]
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   if (
     !authorizeRequest(request, secrets, {
       allowLocalhost: true,

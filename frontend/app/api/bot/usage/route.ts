@@ -3,7 +3,7 @@ import { authorizeRequest } from "@/lib/api-auth"
 import { getApiKeySecrets } from "@/lib/api-keys"
 import { getBotUsageTotals, upsertBotUsageTotals } from "@/lib/db"
 
-const SECRET_TYPES = ["status_api", "status_events", "control_panel"]
+const SECRET_TYPES = ["status_usage", "status_api", "status_events", "control_panel"]
 
 const parseOptionalNumber = (value: unknown) => {
   const number = typeof value === "number" ? value : Number(value)
@@ -19,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }

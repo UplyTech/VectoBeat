@@ -9,7 +9,7 @@ import { getApiKeySecrets } from "@/lib/api-keys"
 const AUTH_TOKEN_TYPES = ["control_panel", "server_settings", "status_api", "status_events"]
 
 const isAuthorizedByToken = async (request: NextRequest) => {
-  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   return authorizeRequest(request, secrets, {
     allowLocalhost: true,
     headerKeys: ["authorization", "x-api-key", "x-server-settings-key", "x-status-key", "x-analytics-key"],
