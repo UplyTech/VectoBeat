@@ -29,7 +29,13 @@ test.afterEach(() => {
   dbExports.verifyUserApiKey = originalVerify
 })
 
-type Case = { name: string; module: string; method: "GET" | "POST" | "PUT"; path: string; body?: Record<string, unknown> }
+type Case = {
+  name: string
+  module: string
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+  path: string
+  body?: Record<string, unknown>
+}
 
 const v = VICTIM
 const CASES: Case[] = [
@@ -38,17 +44,24 @@ const CASES: Case[] = [
   { name: "PUT /api/account/bot-settings", module: "@/app/api/account/bot-settings/route", method: "PUT", path: `/api/account/bot-settings?discordId=${ATTACKER}`, body: { discordId: v, settings: {} } },
   { name: "GET /api/control-panel/server-settings (foreign user)", module: "@/app/api/control-panel/server-settings/route", method: "GET", path: `/api/control-panel/server-settings?guildId=g-victim&discordId=${v}` },
   { name: "GET /api/control-panel/server-settings (foreign guild)", module: "@/app/api/control-panel/server-settings/route", method: "GET", path: `/api/control-panel/server-settings?guildId=g-victim&discordId=${ATTACKER}` },
+  { name: "PUT /api/control-panel/server-settings (foreign guild)", module: "@/app/api/control-panel/server-settings/route", method: "PUT", path: `/api/control-panel/server-settings?discordId=${ATTACKER}`, body: { guildId: "g-victim", discordId: ATTACKER, settings: {} } },
   { name: "GET /api/control-panel/api-tokens (foreign guild)", module: "@/app/api/control-panel/api-tokens/route", method: "GET", path: `/api/control-panel/api-tokens?guildId=g-victim&discordId=${ATTACKER}` },
+  { name: "POST /api/control-panel/api-tokens (foreign guild)", module: "@/app/api/control-panel/api-tokens/route", method: "POST", path: `/api/control-panel/api-tokens?guildId=g-victim&discordId=${ATTACKER}`, body: { guildId: "g-victim", discordId: ATTACKER, label: "x" } },
+  { name: "PATCH /api/control-panel/api-tokens (foreign guild)", module: "@/app/api/control-panel/api-tokens/route", method: "PATCH", path: `/api/control-panel/api-tokens?guildId=g-victim&discordId=${ATTACKER}`, body: { guildId: "g-victim", discordId: ATTACKER, tokenId: "t" } },
+  { name: "DELETE /api/control-panel/api-tokens (foreign guild)", module: "@/app/api/control-panel/api-tokens/route", method: "DELETE", path: `/api/control-panel/api-tokens?guildId=g-victim&discordId=${ATTACKER}&tokenId=t`, body: { guildId: "g-victim", discordId: ATTACKER, tokenId: "t" } },
   { name: "GET /api/control-panel/api-tokens/audit (foreign guild)", module: "@/app/api/control-panel/api-tokens/audit/route", method: "GET", path: `/api/control-panel/api-tokens/audit?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "GET /api/dashboard/analytics (foreign guild)", module: "@/app/api/dashboard/analytics/route", method: "GET", path: `/api/dashboard/analytics?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "GET /api/bot/server-settings", module: "@/app/api/bot/server-settings/route", method: "GET", path: `/api/bot/server-settings?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "POST /api/bot/server-settings", module: "@/app/api/bot/server-settings/route", method: "POST", path: `/api/bot/server-settings?discordId=${ATTACKER}`, body: { guildId: "g-victim", settings: {} } },
   { name: "GET /api/bot/plugins", module: "@/app/api/bot/plugins/route", method: "GET", path: `/api/bot/plugins?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "GET /api/bot/concierge", module: "@/app/api/bot/concierge/route", method: "GET", path: `/api/bot/concierge?guildId=g-victim&discordId=${ATTACKER}` },
+  { name: "POST /api/bot/concierge", module: "@/app/api/bot/concierge/route", method: "POST", path: `/api/bot/concierge?discordId=${ATTACKER}`, body: { guildId: "g-victim", discordId: ATTACKER, summary: "x" } },
+  { name: "GET /api/queue-sync", module: "@/app/api/queue-sync/route", method: "GET", path: `/api/queue-sync?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "POST /api/queue-sync", module: "@/app/api/queue-sync/route", method: "POST", path: `/api/queue-sync?discordId=${ATTACKER}`, body: { guildId: "g-victim" } },
   { name: "POST /api/bot/metrics", module: "@/app/api/bot/metrics/route", method: "POST", path: `/api/bot/metrics?discordId=${ATTACKER}`, body: {} },
   { name: "POST /api/bot/events", module: "@/app/api/bot/events/route", method: "POST", path: `/api/bot/events?discordId=${ATTACKER}`, body: {} },
   { name: "POST /api/bot/usage", module: "@/app/api/bot/usage/route", method: "POST", path: `/api/bot/usage?discordId=${ATTACKER}`, body: {} },
+  { name: "GET /api/analytics/ingest", module: "@/app/api/analytics/ingest/route", method: "GET", path: `/api/analytics/ingest?guildId=g-victim&discordId=${ATTACKER}` },
   { name: "POST /api/analytics/ingest", module: "@/app/api/analytics/ingest/route", method: "POST", path: `/api/analytics/ingest?discordId=${ATTACKER}`, body: {} },
   { name: "POST /api/telemetry/entitlements", module: "@/app/api/telemetry/entitlements/route", method: "POST", path: `/api/telemetry/entitlements?discordId=${ATTACKER}`, body: {} },
   { name: "GET /api/bot/recommendations", module: "@/app/api/bot/recommendations/route", method: "GET", path: `/api/bot/recommendations?discordId=${ATTACKER}&seedTrackId=t` },
