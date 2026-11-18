@@ -184,7 +184,9 @@ export async function POST(
 
   if (statusUpdate) {
     await updateContactMessage(ticketId, { status: statusUpdate })
-    if (isPartnerTicket && statusUpdate === "accepted") {
+    // Partner role only when staff really moves the ticket to "accepted",
+    // not when an already accepted ticket is saved again.
+    if (caller.isStaff && isPartnerTicket && statusUpdate === "accepted" && ticket.status !== "accepted") {
       try {
         const fullTicket = await getContactMessageThread(ticketId)
         const requester = fullTicket?.messages?.find((msg: any) => msg.role === "member" && msg.authorId)?.authorId
