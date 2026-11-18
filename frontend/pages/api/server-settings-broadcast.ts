@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "method_not_allowed" })
   }
 
-  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   const header = req.headers.authorization
   if (!header || !secrets.some((token) => header === `Bearer ${token}`)) {
     return res.status(401).json({ error: "unauthorized" })

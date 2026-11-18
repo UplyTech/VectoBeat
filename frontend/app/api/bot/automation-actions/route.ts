@@ -2,10 +2,11 @@ import { type NextRequest, NextResponse } from "next/server"
 import { recordAutomationAction } from "@/lib/db"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
-const SECRET_TYPES = ["automation_log_secret", "status_events", "server_settings", "status_api"]
+// The bot (AutomationAuditService) signs with CONTROL_PANEL_API_KEY.
+const SECRET_TYPES = ["automation_log_secret", "status_events", "server_settings", "status_api", "control_panel"]
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const header = request.headers.get("authorization")
   const token = header?.replace(/^Bearer\s+/i, "")
   if (!token || !secrets.includes(token)) {

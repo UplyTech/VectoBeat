@@ -9,7 +9,8 @@ import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
-const SECRET_TYPES = ["success_pod_api_secret", "automation_log_secret", "server_settings", "status_api"]
+// The bot (SuccessPodService) signs with CONTROL_PANEL_API_KEY.
+const SECRET_TYPES = ["success_pod_api_secret", "automation_log_secret", "server_settings", "status_api", "control_panel"]
 
 const sanitize = (value?: string | null, max = 255) => {
   if (typeof value !== "string") return ""
@@ -19,7 +20,7 @@ const sanitize = (value?: string | null, max = 255) => {
 }
 
 export async function GET(request: NextRequest) {
-  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const header = request.headers.get("authorization")
   const token = header?.replace(/^Bearer\s+/i, "")
   if (!token || !secrets.includes(token)) {
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(SECRET_TYPES, { includeEnv: true })
   const header = request.headers.get("authorization")
   const token = header?.replace(/^Bearer\s+/i, "")
   if (!token || !secrets.includes(token)) {

@@ -70,6 +70,12 @@ const ROUTES: RouteCase[] = [
   { name: "GET /api/control-panel/api-tokens", module: "@/app/api/control-panel/api-tokens/route", method: "GET", path: "/api/control-panel/api-tokens?guildId=g1&discordId=u1", key: KEYS.CONTROL_PANEL_API_KEY },
   { name: "GET /api/control-panel/api-tokens/audit", module: "@/app/api/control-panel/api-tokens/audit/route", method: "GET", path: "/api/control-panel/api-tokens/audit?guildId=g1&discordId=u1", key: KEYS.CONTROL_PANEL_API_KEY },
   { name: "GET /api/dashboard/analytics", module: "@/app/api/dashboard/analytics/route", method: "GET", path: "/api/dashboard/analytics?guildId=g1&discordId=u1", key: KEYS.CONTROL_PANEL_API_KEY },
+  // Bot services built on ControlPanelAPIConfig sign with CONTROL_PANEL_API_KEY.
+  { name: "POST /api/bot/automation-actions", module: "@/app/api/bot/automation-actions/route", method: "POST", path: "/api/bot/automation-actions", key: KEYS.CONTROL_PANEL_API_KEY, body: {} },
+  { name: "GET /api/bot/scale-contact", module: "@/app/api/bot/scale-contact/route", method: "GET", path: "/api/bot/scale-contact?guildId=g1", key: KEYS.CONTROL_PANEL_API_KEY },
+  { name: "POST /api/bot/scale-contact", module: "@/app/api/bot/scale-contact/route", method: "POST", path: "/api/bot/scale-contact", key: KEYS.CONTROL_PANEL_API_KEY, body: {} },
+  { name: "GET /api/bot/success-pod", module: "@/app/api/bot/success-pod/route", method: "GET", path: "/api/bot/success-pod?guildId=g1", key: KEYS.CONTROL_PANEL_API_KEY },
+  { name: "POST /api/bot/success-pod", module: "@/app/api/bot/success-pod/route", method: "POST", path: "/api/bot/success-pod", key: KEYS.CONTROL_PANEL_API_KEY, body: {} },
 ]
 
 // A public host, so the development-only localhost shortcut never applies.
