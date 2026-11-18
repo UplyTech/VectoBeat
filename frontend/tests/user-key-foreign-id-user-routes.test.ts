@@ -63,7 +63,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/auth/discord/callback/route.ts": "OAuth callback, verified by Discord's code exchange and state",
   "app/api/auth/discord/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/logout/route.ts": "ends the caller's own session (cookie)",
-  "app/api/auth/sso/route.ts": "SSO discovery for a domain (public IdP URL); POST answers 501",
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
@@ -82,6 +81,7 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/blog/[id]/route.ts GET": "public blog post by id or slug with its comments and reactions",
   "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
   "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
+  "app/api/auth/sso/route.ts POST": "SAML ACS stub, answers 501 without reading the request",
   "app/api/discord/interactions/route.ts GET": "health answer {ok:true} for Discord's endpoint check, no data",
 }
 
