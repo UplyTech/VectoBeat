@@ -8,7 +8,12 @@
  *    trusted the discordId would hand out admin access.
  * 2. Public GETs that only personalise for a verified user answer exactly as
  *    for an anonymous request.
- * 3. Guild routes refuse the attacker's own key for a guild they do not hold.
+ * 3. Guild routes (every app/api route that reads a guildId and has any
+ *    auth check, found automatically) refuse the attacker's own key for a
+ *    guild they do not hold.
+ * 4. pages/api handlers refuse the attacker's user key.
+ * 5. Every app/api route has an auth check, unless it is listed in
+ *    PUBLIC_ROUTES with the reason it is public.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -36,23 +41,68 @@ const PUBLIC_GETS = new Set([
   "app/api/verify-session/route.ts",
 ])
 
-// Routes that act on a guildId taken from the request.
-const GUILD_ROUTES: Array<[string, (typeof METHODS)[number]]> = [
-  ["app/api/success-pod/route.ts", "GET"],
-  ["app/api/success-pod/route.ts", "POST"],
-  ["app/api/scale/contact/route.ts", "GET"],
-  ["app/api/concierge/route.ts", "GET"],
-  ["app/api/concierge/route.ts", "POST"],
-  ["app/api/dashboard/analytics/route.ts", "GET"],
-  ["app/api/analytics/export/route.ts", "GET"],
-  ["app/api/control-panel/automation-actions/route.ts", "GET"],
-]
+// Public writes that only use a verified caller's data; a foreign discordId
+// gets the anonymous flow. Covered by the named test file.
+const PUBLIC_WRITES: Record<string, string> = {
+  "app/api/donate/route.ts": "public donation checkout; saved address only for the verified owner (stripe-routes-auth.test.ts)",
+}
+
+// Anything that checks a caller: user session/key, guild access, service
+// key, staff role, Stripe or Discord signature.
+const AUTH_CHECK =
+  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent|isRequestVerified\(/
+
+// app/api routes without any of those checks, each with the reason it is
+// public. A new route without a check fails the inventory test below.
+const PUBLIC_ROUTES: Record<string, string> = {
+  "app/api/auth/discord/login/route.ts": "starts the Discord OAuth login",
+  "app/api/auth/discord/callback/route.ts": "OAuth callback, verified by Discord's code exchange and state",
+  "app/api/auth/discord/logout/route.ts": "ends the caller's own session (cookie)",
+  "app/api/logout/route.ts": "ends the caller's own session (cookie)",
+  "app/api/auth/sso/route.ts": "SSO discovery for a domain (public IdP URL); POST answers 501",
+  "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
+  "app/api/commands/route.ts": "public bot command list",
+  "app/api/contact/route.ts": "public contact form",
+  "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up",
+  "app/api/metrics/track/route.ts": "anonymous page-view tracking",
+  "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
+  "app/api/security/headers/route.ts": "public description of the site's security headers",
+  "app/api/security/patches/route.ts": "public security changelog",
+  "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
+  "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
+}
 
 const ROOT = path.join(process.cwd(), "app", "api")
-const ROUTES = (fs.readdirSync(ROOT, { recursive: true }) as string[])
+const ALL_ROUTES = (fs.readdirSync(ROOT, { recursive: true }) as string[])
   .map((file) => "app/api/" + file.split(path.sep).join("/"))
-  .filter((file) => file.endsWith("/route.ts") && fs.readFileSync(file, "utf8").includes("verifyRequestForUser"))
+  .filter((file) => file.endsWith("/route.ts"))
   .sort()
+const source = (file: string) => fs.readFileSync(file, "utf8")
+const ROUTES = ALL_ROUTES.filter((file) => source(file).includes("verifyRequestForUser"))
+
+// A guildId taken from the request: query, path params or the JSON body.
+const GUILD_FROM_REQUEST =
+  /get\(\s*["'](guildId|guild_id|serverId)["']\s*\)|\b(body|payload|data|parsed|json|params|query|input|raw|updates)\??\.(guildId|guild_id)\b|\)\.guildId\b|\{[^}]*\bguildId\b[^}]*\}\s*=\s*(await\s+)?(body|payload|data|parsed|json|params|await\s+(req|request)\.json\(\)|await\s+params)/
+
+// Routes that act on a guildId from the request and check callers somehow.
+const GUILD_ROUTES = ALL_ROUTES.filter((file) => GUILD_FROM_REQUEST.test(source(file)) && AUTH_CHECK.test(source(file)))
+
+// Guild routes where a 2xx for a foreign guild is correct, with the reason.
+const GUILD_ROUTE_EXCEPTIONS: Record<string, string> = {}
+
+const PAGES_ROOT = path.join(process.cwd(), "pages", "api")
+const PAGES_ROUTES = fs.existsSync(PAGES_ROOT)
+  ? (fs.readdirSync(PAGES_ROOT, { recursive: true }) as string[])
+      .map((file) => "pages/api/" + file.split(path.sep).join("/"))
+      .filter((file) => /\.(ts|js)$/.test(file))
+      .sort()
+  : []
+
+// pages/api handlers without their own check, with the reason.
+const PUBLIC_PAGES: Record<string, string> = {
+  "pages/api/socket.ts": "attaches the Socket.IO server; each socket is checked on connect and per room",
+  "pages/api/init-socket.ts": "re-export of pages/api/socket.ts",
+}
 
 type Patchable = Record<string, unknown>
 const dbExports = db as unknown as Patchable
@@ -121,7 +171,7 @@ const withoutTimestamps = (value: unknown): unknown => {
   return value
 }
 
-const ctx = () => ({ params: Promise.resolve({ id: "x" }) })
+const ctx = () => ({ params: Promise.resolve({ id: "x", guildId: FOREIGN_GUILD, slug: "x" }) })
 
 test("route discovery finds the verifyRequestForUser routes", () => {
   assert.ok(ROUTES.length >= 50, `found only ${ROUTES.length} routes`)
@@ -134,6 +184,7 @@ for (const file of ROUTES) {
     const mod = load(file)
     for (const method of METHODS) {
       if (typeof mod[method] !== "function") continue
+      if (method !== "GET" && file in PUBLIC_WRITES) continue
       const res = await mod[method](build(file, method, VICTIM, true), ctx())
       if (method === "GET" && PUBLIC_GETS.has(file)) {
         const anonymous = await mod[method](build(file, method, null, false), ctx())
@@ -146,10 +197,91 @@ for (const file of ROUTES) {
   })
 }
 
-for (const [file, method] of GUILD_ROUTES) {
-  test(`${method} ${file}: the attacker's own key is refused for a foreign guild`, async () => {
+test("every app/api route checks its caller or is listed as public with a reason", () => {
+  const unchecked = ALL_ROUTES.filter((file) => !AUTH_CHECK.test(source(file)))
+  const unlisted = unchecked.filter((file) => !(file in PUBLIC_ROUTES))
+  assert.deepEqual(unlisted, [], "routes without any auth check; add a check or list them in PUBLIC_ROUTES with a reason")
+  for (const [file, reason] of Object.entries(PUBLIC_ROUTES)) {
+    assert.ok(ALL_ROUTES.includes(file), `${file} is listed as public but does not exist`)
+    assert.ok(reason.length > 10, `${file} needs a reason`)
+  }
+})
+
+test("guild route discovery finds the guild routes", () => {
+  assert.ok(GUILD_ROUTES.length >= 30, `found only ${GUILD_ROUTES.length} guild routes`)
+  for (const file of [
+    "app/api/success-pod/route.ts",
+    "app/api/concierge/route.ts",
+    "app/api/plugins/install/route.ts",
+    "app/api/control-panel/server-settings/route.ts",
+    "app/api/admin/subscriptions/route.ts",
+  ]) {
+    assert.ok(GUILD_ROUTES.includes(file), `${file} not discovered`)
+  }
+})
+
+for (const file of GUILD_ROUTES) {
+  if (file in GUILD_ROUTE_EXCEPTIONS) continue
+  test(`${file}: the attacker's own key is refused for a foreign guild`, async () => {
     victimIsAdmin = false
-    const res = await load(file)[method](build(file, method, ATTACKER, true), ctx())
-    assert.ok([403, 404].includes(res.status), `expected 403/404, got ${res.status}`)
+    const mod = load(file)
+    for (const method of METHODS) {
+      if (typeof mod[method] !== "function") continue
+      const res = await mod[method](build(file, method, ATTACKER, true), ctx())
+      assert.ok(REFUSED.includes(res.status), `${method} expected a refusal, got ${res.status}`)
+    }
+  })
+}
+
+// Minimal NextApiRequest/NextApiResponse pair for pages/api handlers.
+const callPagesHandler = async (file: string, method: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const handler = (require("@/" + file.replace(/\.(ts|js)$/, "")) as { default: (req: unknown, res: unknown) => Promise<void> }).default
+  let status = 200
+  const res = {
+    statusCode: 200,
+    status(code: number) {
+      status = code
+      this.statusCode = code
+      return this
+    },
+    json() {
+      return this
+    },
+    setHeader() {
+      return this
+    },
+    end() {
+      return this
+    },
+    socket: {},
+  }
+  await handler(
+    {
+      method,
+      headers: { authorization: `Bearer ${ATTACKER_KEY}`, cookie: `discord_user_id=${ATTACKER}` },
+      query: { discordId: ATTACKER, guildId: FOREIGN_GUILD },
+      body: { discordId: ATTACKER, guildId: FOREIGN_GUILD, settings: {} },
+      cookies: { discord_user_id: ATTACKER },
+    },
+    res,
+  )
+  return status
+}
+
+test("pages/api discovery covers every handler", () => {
+  for (const file of PAGES_ROUTES) {
+    const checked = AUTH_CHECK.test(source(file))
+    assert.ok(checked || file in PUBLIC_PAGES, `${file} has no auth check and is not listed in PUBLIC_PAGES`)
+  }
+})
+
+for (const file of PAGES_ROUTES) {
+  if (file in PUBLIC_PAGES) continue
+  test(`${file}: the attacker's user key is refused`, async () => {
+    for (const method of ["GET", "POST"]) {
+      const status = await callPagesHandler(file, method)
+      assert.ok(REFUSED.includes(status), `${method} expected a refusal, got ${status}`)
+    }
   })
 }
