@@ -25,14 +25,42 @@ export type SocketHandshakeLike = {
 // The parts of a Socket.IO client the room handlers use.
 export type RoomClientLike = {
   handshake: SocketHandshakeLike
+  data?: any
   on: (event: string, listener: (...args: any[]) => void) => unknown
   emit: (event: string, ...args: any[]) => unknown
   join: (room: string) => unknown
   leave: (room: string) => unknown
 }
 
+// The parts of a socket in a room that guarded delivery uses.
+export type GuildRoomSocketLike = {
+  handshake: SocketHandshakeLike
+  data?: any
+  emit: (event: string, ...args: any[]) => unknown
+  leave: (room: string) => unknown
+}
+
+export type GuildRoomServerLike = {
+  in: (room: string) => { fetchSockets: () => Promise<GuildRoomSocketLike[]> }
+}
+
 type RoomAccessDeps = {
   verifyAccess?: typeof verifyControlPanelGuildAccess
+  now?: () => number
+}
+
+// How long a successful guild check counts for a socket in a room. After that the
+// next delivery to the room checks session and guild access again. This bounds
+// how long a revoked session or lost guild access keeps receiving updates and
+// keeps the check to at most one per socket and room per interval.
+export const ROOM_ACCESS_TTL_MS = 60_000
+
+type RoomAccessState = Record<string, number>
+
+const roomAccessState = (client: { data?: any }): RoomAccessState => {
+  if (!client.data || typeof client.data !== "object") client.data = {}
+  if (!client.data.roomAccess || typeof client.data.roomAccess !== "object") client.data.roomAccess = {}
+  return client.data.roomAccess as RoomAccessState
 }
 
 const DISCORD_ID_COOKIES = ["discord_user_id", "discord_id", "discordId"]
@@ -79,6 +107,7 @@ export const authorizeGuildRoomJoin = async (
 type RoomKind = "queue" | "settings"
 
 export const registerGuildRoomHandlers = (client: RoomClientLike, deps: RoomAccessDeps = {}) => {
+  const now = deps.now ?? Date.now
   const join = async (kind: RoomKind, guildId: unknown) => {
     const id = readString(guildId)
     if (!id) return
@@ -93,19 +122,83 @@ export const registerGuildRoomHandlers = (client: RoomClientLike, deps: RoomAcce
       client.emit(`${kind}:join_denied`, { guildId: id, code: access.code })
       return
     }
+    roomAccessState(client)[`${kind}:${id}`] = now() + ROOM_ACCESS_TTL_MS
     client.join(`${kind}:${id}`)
     client.emit(`${kind}:joined`, { guildId: id })
   }
 
   const leave = (kind: RoomKind, guildId: unknown) => {
     const id = readString(guildId)
-    if (id) client.leave(`${kind}:${id}`)
+    if (!id) return
+    delete roomAccessState(client)[`${kind}:${id}`]
+    client.leave(`${kind}:${id}`)
   }
 
   client.on("queue:join", (guildId: unknown) => join("queue", guildId))
   client.on("queue:leave", (guildId: unknown) => leave("queue", guildId))
   client.on("settings:join", (guildId: unknown) => join("settings", guildId))
   client.on("settings:leave", (guildId: unknown) => leave("settings", guildId))
+}
+
+/**
+ * Checks that a socket in a guild room may still receive updates. Within
+ * ROOM_ACCESS_TTL_MS of the last successful check nothing is queried; after
+ * that the session and guild check from the join runs again. A failed or
+ * erroring check removes the socket from the room.
+ */
+export const revalidateRoomAccess = async (
+  socket: GuildRoomSocketLike,
+  kind: RoomKind,
+  guildId: string,
+  deps: RoomAccessDeps = {},
+): Promise<boolean> => {
+  const now = deps.now ?? Date.now
+  const room = `${kind}:${guildId}`
+  const state = roomAccessState(socket)
+  const expiresAt = state[room]
+  if (typeof expiresAt === "number" && expiresAt > now()) {
+    return true
+  }
+  let allowed = false
+  try {
+    const access = await authorizeGuildRoomJoin(socket.handshake, guildId, deps)
+    allowed = access.ok
+  } catch (error) {
+    logError(`Socket ${kind} room recheck failed`, error)
+  }
+  if (allowed) {
+    state[room] = now() + ROOM_ACCESS_TTL_MS
+    return true
+  }
+  delete state[room]
+  socket.leave(room)
+  socket.emit(`${kind}:access_revoked`, { guildId })
+  return false
+}
+
+/**
+ * Sends an event to a guild room, but only to sockets whose access still holds.
+ * Use this instead of io.to(room).emit for queue and settings rooms.
+ */
+export const deliverToGuildRoom = async (
+  io: GuildRoomServerLike,
+  kind: RoomKind,
+  guildId: string,
+  event: string,
+  payload: unknown,
+  deps: RoomAccessDeps = {},
+) => {
+  const sockets = await io.in(`${kind}:${guildId}`).fetchSockets()
+  let delivered = 0
+  await Promise.all(
+    sockets.map(async (socket) => {
+      if (await revalidateRoomAccess(socket, kind, guildId, deps)) {
+        socket.emit(event, payload)
+        delivered += 1
+      }
+    }),
+  )
+  return delivered
 }
 
 const ensureMeta = (server: WithServer) => {
