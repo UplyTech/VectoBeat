@@ -30,7 +30,11 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        const returnUrl = customReturnUrl || `${normalizedAppUrl}/account`
+        // Only a path on this site: no redirect to other origins after the portal.
+        const returnUrl =
+            typeof customReturnUrl === "string" && customReturnUrl.startsWith("/") && !customReturnUrl.startsWith("//")
+                ? `${normalizedAppUrl}${customReturnUrl}`
+                : `${normalizedAppUrl}/account`
 
         const session = await stripe.billingPortal.sessions.create({
             customer: (contact as any).stripeCustomerId,
