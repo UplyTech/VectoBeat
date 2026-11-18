@@ -7,6 +7,7 @@ import {
   getContactMessageById,
   recordBotActivityEvent,
   getUserSubscriptions,
+  getUserContact,
   setUserRole,
   type SubscriptionSummary,
   type SerializedContactMessageThread,
@@ -14,6 +15,36 @@ import {
 import { verifyRequestForUser } from "@/lib/auth"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
 import { normalizeTierId } from "@/lib/memberships"
+
+// Staff see and answer every ticket; everyone else only their own.
+const STAFF_ROLES = new Set(["admin", "operator"])
+// Accepting or declining a ticket (which can grant the partner role) is staff only.
+const MEMBER_STATUS_VALUES = new Set(["open", "resolved", "closed"])
+
+type VerifiedUser = Awaited<ReturnType<typeof verifyRequestForUser>>["user"]
+
+const authenticate = async (request: NextRequest) => {
+  const discordId = request.nextUrl.searchParams.get("discordId")?.trim() || ""
+  if (!discordId) return null
+  const auth = await verifyRequestForUser(request, discordId)
+  if (!auth.valid) return null
+  const role = await getUserRole(discordId)
+  return { discordId, role, isStaff: STAFF_ROLES.has(role), user: auth.user }
+}
+
+const ownsTicket = async (
+  discordId: string,
+  user: VerifiedUser,
+  ticketEmail: string | null | undefined,
+  messages: SerializedContactMessageThread[] | null | undefined,
+) => {
+  if (messages?.some((msg) => msg.role === "member" && msg.authorId === discordId)) return true
+  const email = ticketEmail?.trim().toLowerCase()
+  if (!email) return false
+  const contact = await getUserContact(discordId)
+  const own = [contact.email, user?.email].map((value) => value?.trim().toLowerCase()).filter(Boolean)
+  return own.includes(email)
+}
 
 export async function GET(
   request: NextRequest,
@@ -24,15 +55,13 @@ export async function GET(
     return NextResponse.json({ error: "Ticket ID required" }, { status: 400 })
   }
 
-  const discordId = request.nextUrl.searchParams.get("discordId")
-  const auth = await verifyRequestForUser(request, discordId ?? "")
-  if (!auth.valid && !discordId) {
+  const caller = await authenticate(request)
+  if (!caller) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = discordId ? await getUserRole(discordId) : "member"
   const ticket = await getContactMessageThread(ticketId)
-  if (!ticket) {
+  if (!ticket || (!caller.isStaff && !(await ownsTicket(caller.discordId, caller.user, ticket.email, ticket.messages)))) {
     return NextResponse.json({ error: "Ticket not found" }, { status: 404 })
   }
 
@@ -64,11 +93,6 @@ export async function GET(
     }
   }
 
-  if (role === "member" && ticket.email && auth.valid && discordId) {
-    // basic verification happens in getContactMessageThread, but double check
-    // to avoid leaking other tickets
-  }
-
   return NextResponse.json({ ...ticket, subscription })
 }
 
@@ -81,22 +105,30 @@ export async function POST(
     return NextResponse.json({ error: "Ticket ID required" }, { status: 400 })
   }
 
+  const caller = await authenticate(request)
+  if (!caller) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  const { discordId, role } = caller
+
   const body = await request.formData()
   const messageValue = body.get("message")
   const normalizedMessage = typeof messageValue === "string" ? messageValue.trim() : ""
   const statusInput = body.get("status")
   const statusUpdate = typeof statusInput === "string" ? statusInput : null
 
-  const discordId = request.nextUrl.searchParams.get("discordId")
-  const auth = await verifyRequestForUser(request, discordId ?? "")
-  if (!auth.valid && !discordId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const role = discordId ? await getUserRole(discordId) : "member"
   const ticket = await getContactMessageById(ticketId)
   if (!ticket) {
     return NextResponse.json({ error: "Ticket not found" }, { status: 404 })
+  }
+  if (!caller.isStaff) {
+    const thread = await getContactMessageThread(ticketId)
+    if (!(await ownsTicket(discordId, caller.user, ticket.email, thread?.messages))) {
+      return NextResponse.json({ error: "Ticket not found" }, { status: 404 })
+    }
+    if (statusUpdate && statusUpdate !== ticket.status && !MEMBER_STATUS_VALUES.has(statusUpdate)) {
+      return NextResponse.json({ error: "status_not_allowed" }, { status: 403 })
+    }
   }
   const isPartnerTicket =
     ticket.topic?.toLowerCase().includes("partner") ||
@@ -124,7 +156,7 @@ export async function POST(
   if (normalizedMessage || attachments.length) {
     entry = await appendContactMessageThread({
       ticketId,
-      authorId: discordId ?? null,
+      authorId: discordId,
       authorName: body.get("authorName")?.toString() ?? null,
       role,
       body: normalizedMessage,
@@ -184,7 +216,7 @@ export async function POST(
     metadata: {
       ticketId,
       status: statusUpdate ?? ticket.status,
-      authorId: discordId ?? null,
+      authorId: discordId,
       hasMessage: Boolean(normalizedMessage),
       attachments: attachments.map((a) => ({ name: a.name, type: a.type, size: a.size })),
     },
