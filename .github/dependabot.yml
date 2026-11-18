@@ -25,6 +25,10 @@ updates:
           - "patch"
 
   - package-ecosystem: "npm"
+    # TypeScript 7 drops the classic compiler API that typescript-eslint and next build rely on.
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     directory: "/frontend"
     schedule:
       interval: "weekly"

@@ -1,0 +1,112 @@
+# Pull-request validation on GitHub-hosted runners.
+#
+# The own runner (validate.yml / ci.yml) only ever runs main: it is root-equivalent on the host and
+# must not execute branch code. This workflow gives pull requests, including Dependabot updates,
+# a real check without that risk: `pull_request` (never `pull_request_target`), a throwaway
+# `ubuntu-latest` VM, read-only token, nothing secret in reach.
+name: PR CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Control panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install (exactly the lockfile)
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Prisma client
+        working-directory: frontend
+        env:
+          CI: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          AUTH_SECRET: "ci-build-only"
+          STRIPE_SECRET_KEY: "dummy_stripe_key"
+          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
+        run: npx prisma generate
+      - name: Type-check
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        env:
+          CI: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          AUTH_SECRET: "ci-build-only"
+          STRIPE_SECRET_KEY: "dummy_stripe_key"
+          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
+        run: npm run type-check
+      - name: Lint
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        env:
+          CI: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          AUTH_SECRET: "ci-build-only"
+          STRIPE_SECRET_KEY: "dummy_stripe_key"
+          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
+        run: npm run lint
+      - name: Tests
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        env:
+          CI: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          AUTH_SECRET: "ci-build-only"
+          STRIPE_SECRET_KEY: "dummy_stripe_key"
+          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
+        run: npm test
+      - name: Build
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        env:
+          CI: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+          AUTH_SECRET: "ci-build-only"
+          STRIPE_SECRET_KEY: "dummy_stripe_key"
+          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
+        run: npm run build
+
+  bot:
+    name: Bot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: bot
+        run: pip install -r requirements.txt
+      - name: Compile
+        working-directory: bot
+        run: python -m compileall -q src
+      - name: pytest
+        if: ${{ !cancelled() }}
+        working-directory: bot
+        run: pytest -q
