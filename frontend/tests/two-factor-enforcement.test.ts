@@ -6,8 +6,10 @@
  *   it; only the challenge (and logout, which needs no check) accept it.
  * - The challenge marks the session as confirmed only with a valid TOTP code.
  * - A code's time step is accepted once (no replay).
- * - Five failed codes lock the account's challenge for 15 minutes; parallel
- *   requests cannot get more guesses than that.
+ * - Five failed codes end a pending login session (revoked); the owner can
+ *   still sign in with a new session. Over all sessions an account gets at
+ *   most 20 checks per 15 minutes, then its challenge locks. Parallel
+ *   requests cannot get more guesses than the limits.
  * - Turning 2FA off needs a valid current code; the secret cannot be set from
  *   outside, is not returned by GET, and setup does not hand it out while 2FA
  *   is on.
@@ -104,7 +106,7 @@ const model = (name: string, defaults: Row) => ({
 })
 
 const fakePrisma = {
-  userSession: model("userSession", { revokedAt: null, twoFactorPending: false, lastActive: new Date() }),
+  userSession: model("userSession", { revokedAt: null, twoFactorPending: false, twoFactorFailedAttempts: 0, lastActive: new Date() }),
   userSecurity: model("userSecurity", {
     twoFactorEnabled: false,
     twoFactorSecret: null,
@@ -255,25 +257,59 @@ test("a code is accepted once; its time step cannot be replayed", async () => {
   assert.equal((await challenge(second, codeAt())).status, 200)
 })
 
-test("five failed codes lock the challenge for 15 minutes, also for the right code", async () => {
-  const token = await login(true)
-  for (let i = 0; i < 5; i += 1) {
-    assert.equal((await challenge(token, wrongCode())).status, 400, `attempt ${i + 1}`)
+test("(a) an attacker's pending session is revoked after five wrong codes; the owner's new session still signs in", async () => {
+  const attacker = await login(true)
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal((await challenge(attacker, wrongCode())).status, 400, `attempt ${i + 1}`)
   }
-  const locked = await challenge(token, codeAt())
-  assert.equal(locked.status, 429)
-  assert.ok(Number(locked.headers.get("retry-after")) > 0)
-  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(token)), "pending")
-  clock += 15 * 60_000 + 1_000
-  assert.equal((await challenge(token, codeAt())).status, 200)
+  assert.equal((await challenge(attacker, wrongCode())).status, 401, "fifth failure ends the session")
+  const revoked = tables.userSession.find((row) => row.sessionHash === hashSessionToken(attacker))
+  assert.ok(revoked?.revokedAt, "attacker session not revoked")
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(attacker)), null)
+  // Even the right code no longer helps the revoked session.
+  assert.equal((await challenge(attacker, codeAt())).status, 401)
+
+  const owner = await login(true)
+  assert.equal((await challenge(owner, codeAt())).status, 200)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(owner)), "active")
 })
 
-test("parallel guesses cannot exceed the attempt limit", async () => {
+test("(b) the account limit applies across sessions: 20 checks per 15 minutes, then a lock", async () => {
+  for (let s = 0; s < 4; s += 1) {
+    const session = await login(true)
+    for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
+  }
+  assert.equal(tables.userSecurity[0].twoFactorFailedAttempts, 20)
+  const next = await login(true)
+  const locked = await challenge(next, codeAt())
+  assert.equal(locked.status, 429)
+  assert.ok(Number(locked.headers.get("retry-after")) > 0)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(next)), "pending")
+  clock += 15 * 60_000 + 1_000
+  assert.equal((await challenge(next, codeAt())).status, 200)
+})
+
+test("the account window expires: failures older than 15 minutes do not count", async () => {
+  for (let s = 0; s < 3; s += 1) {
+    const session = await login(true)
+    for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
+  }
+  clock += 15 * 60_000 + 1_000
+  for (let s = 0; s < 2; s += 1) {
+    const session = await login(true)
+    for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
+  }
+  const owner = await login(true)
+  assert.equal((await challenge(owner, codeAt())).status, 200)
+})
+
+test("parallel guesses on one session cannot exceed the session limit", async () => {
   const token = await login(true)
   const results = await Promise.all(Array.from({ length: 20 }, () => challenge(token, wrongCode())))
-  const tried = results.filter((res) => res.status === 400).length
-  assert.ok(tried <= 5, `${tried} codes were checked`)
-  assert.equal((await challenge(token, codeAt())).status, 429)
+  const checked = results.filter((res) => res.status === 400).length
+  assert.ok(checked <= 5, `${checked} codes were checked`)
+  assert.ok(tables.userSecurity[0].twoFactorFailedAttempts <= 5, "more than five codes reached the account counter")
+  assert.equal((await challenge(token, codeAt())).status, 401)
 })
 
 test("turning 2FA off needs a valid current code; the secret cannot be set or read", async () => {

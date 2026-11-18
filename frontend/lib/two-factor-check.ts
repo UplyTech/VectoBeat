@@ -1,30 +1,50 @@
-import { consumeTwoFactorStep, getTwoFactorAttemptState, lockTwoFactor, reserveTwoFactorAttempt } from "./db"
+import {
+  consumeTwoFactorStep,
+  getTwoFactorAttemptState,
+  lockTwoFactor,
+  reserveSessionTwoFactorAttempt,
+  reserveTwoFactorAttempt,
+  revokeSessionByHash,
+} from "./db"
 import { matchTwoFactorStep } from "./two-factor"
 
-/** Failed codes per account before the challenge locks. */
-export const TWO_FACTOR_MAX_ATTEMPTS = 5
-/** How long the challenge stays locked after the last allowed failure. */
-export const TWO_FACTOR_LOCK_MS = 15 * 60 * 1000
+/** Failed codes a pending login session may send before it is revoked. */
+export const TWO_FACTOR_SESSION_MAX_ATTEMPTS = 5
+/** Failed codes per account and window, over all sessions, before the account's challenge locks. */
+export const TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS = 20
+/** Window of the account limit, and how long the lock lasts. */
+export const TWO_FACTOR_WINDOW_MS = 15 * 60 * 1000
 
 export type TwoFactorCheckResult =
   | { ok: true; step: number }
-  | { ok: false; status: 400 | 429; error: string; retryAfterSeconds?: number }
+  | { ok: false; status: 400 | 401 | 429; error: string; retryAfterSeconds?: number }
 
 const lockedResult = (until: Date, now: number): TwoFactorCheckResult => ({
   ok: false,
   status: 429,
-  error: "Too many invalid codes. Try again later.",
+  error: "Too many invalid codes for this account. Try again later.",
   retryAfterSeconds: Math.max(1, Math.ceil((until.getTime() - now) / 1000)),
 })
 
+const sessionEnded = (): TwoFactorCheckResult => ({
+  ok: false,
+  status: 401,
+  error: "Too many invalid codes. This login was ended; sign in again.",
+})
+
 /**
- * Checks a TOTP code for an account, with the attempt limit and replay guard:
+ * Checks a TOTP code for an account, with attempt limits and a replay guard.
  *
- * - While the account's challenge is locked every code is refused (429).
- * - Each check first takes an attempt slot; the slot after the fifth locks
- *   the challenge for 15 minutes, so parallel requests get no extra guesses.
+ * - Per pending login session (`pendingSessionHash`): after five failed codes
+ *   the session is revoked. An attacker with a stolen Discord login only
+ *   burns their own session; the owner can still sign in with a new one.
+ * - Per account: at most 20 checks per 15-minute window over all sessions,
+ *   against guessing through many sessions; then the challenge locks for
+ *   15 minutes (429 with Retry-After).
+ * - Both slots are taken before the code is compared, so parallel requests
+ *   get no extra guesses.
  * - A valid code is accepted only if its time step is newer than the last
- *   accepted one; that resets the counter.
+ *   accepted one.
  *
  * `requireEnabled` is false only for the setup step that turns 2FA on with
  * the freshly generated secret.
@@ -32,7 +52,7 @@ const lockedResult = (until: Date, now: number): TwoFactorCheckResult => ({
 export const checkTwoFactorCode = async (
   discordId: string,
   code: unknown,
-  options: { requireEnabled: boolean },
+  options: { requireEnabled: boolean; pendingSessionHash?: string | null },
 ): Promise<TwoFactorCheckResult> => {
   const now = Date.now()
   const state = await getTwoFactorAttemptState(discordId)
@@ -43,12 +63,24 @@ export const checkTwoFactorCode = async (
     return lockedResult(state.lockedUntil, now)
   }
 
-  const attempt = await reserveTwoFactorAttempt(discordId, new Date(now))
-  if (attempt === null) {
+  const sessionHash = options.pendingSessionHash || null
+  let sessionAttempt = 0
+  if (sessionHash) {
+    const reserved = await reserveSessionTwoFactorAttempt(discordId, sessionHash)
+    if (reserved === null) return sessionEnded()
+    sessionAttempt = reserved
+    if (sessionAttempt > TWO_FACTOR_SESSION_MAX_ATTEMPTS) {
+      await revokeSessionByHash(discordId, sessionHash)
+      return sessionEnded()
+    }
+  }
+
+  const accountAttempt = await reserveTwoFactorAttempt(discordId, new Date(now), TWO_FACTOR_WINDOW_MS)
+  if (accountAttempt === null) {
     return { ok: false, status: 400, error: "Invalid verification code." }
   }
-  if (attempt > TWO_FACTOR_MAX_ATTEMPTS) {
-    const until = new Date(now + TWO_FACTOR_LOCK_MS)
+  if (accountAttempt > TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS) {
+    const until = new Date(now + TWO_FACTOR_WINDOW_MS)
     await lockTwoFactor(discordId, until)
     return lockedResult(until, now)
   }
@@ -58,8 +90,12 @@ export const checkTwoFactorCode = async (
     return { ok: true, step }
   }
 
-  if (attempt >= TWO_FACTOR_MAX_ATTEMPTS) {
-    await lockTwoFactor(discordId, new Date(now + TWO_FACTOR_LOCK_MS))
+  if (accountAttempt >= TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS) {
+    await lockTwoFactor(discordId, new Date(now + TWO_FACTOR_WINDOW_MS))
+  }
+  if (sessionHash && sessionAttempt >= TWO_FACTOR_SESSION_MAX_ATTEMPTS) {
+    await revokeSessionByHash(discordId, sessionHash)
+    return sessionEnded()
   }
   return { ok: false, status: 400, error: "Invalid verification code." }
 }

@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/route-guards"
 /**
  * Login step two. The only route that accepts a session whose 2FA challenge
  * is still open; a valid code marks exactly this session as confirmed on the
- * server. Attempt limit and replay guard: lib/two-factor-check.ts.
+ * server. Attempt limits (per session and per account) and replay guard:
+ * lib/two-factor-check.ts.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -18,7 +19,11 @@ export async function POST(request: NextRequest) {
     const guard = await requireUser(request, discordId, { allowTwoFactorPending: true })
     if (!guard.ok) return guard.response
 
-    const result = await checkTwoFactorCode(guard.discordId, token, { requireEnabled: true })
+    // A pending login session has its own limit and is revoked when it runs out.
+    const result = await checkTwoFactorCode(guard.discordId, token, {
+      requireEnabled: true,
+      pendingSessionHash: guard.twoFactorPending ? guard.sessionHash : null,
+    })
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
     }

@@ -3733,18 +3733,26 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
 }
 
 /**
- * Takes one attempt slot before a code is checked: clears an expired lock,
- * then increments the counter atomically and returns the new count. Taking
- * the slot first means parallel requests cannot check more codes than the
- * limit allows. Returns null when the counter cannot be written.
+ * Takes one account-wide attempt slot before a code is checked. The counter
+ * covers a window of `windowMs`: an expired window or lock starts a new
+ * one. The increment is atomic, so parallel requests cannot check more codes
+ * than the limit allows. Returns the count in the current window, or null
+ * when the counter cannot be written.
  */
-export const reserveTwoFactorAttempt = async (discordId: string, now: Date): Promise<number | null> => {
+export const reserveTwoFactorAttempt = async (discordId: string, now: Date, windowMs: number): Promise<number | null> => {
   try {
     const db = getPool()
     if (!db) return null
     await db.userSecurity.updateMany({
       where: { discordId, twoFactorLockedUntil: { lte: now } },
-      data: { twoFactorLockedUntil: null, twoFactorFailedAttempts: 0 },
+      data: { twoFactorLockedUntil: null, twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
+    })
+    await db.userSecurity.updateMany({
+      where: {
+        discordId,
+        OR: [{ twoFactorWindowStart: null }, { twoFactorWindowStart: { lte: new Date(now.getTime() - windowMs) } }],
+      },
+      data: { twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
     })
     const row = await db.userSecurity.update({
       where: { discordId },
@@ -3754,6 +3762,26 @@ export const reserveTwoFactorAttempt = async (discordId: string, now: Date): Pro
     return row.twoFactorFailedAttempts
   } catch (error) {
     logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
+    return null
+  }
+}
+
+/**
+ * Takes one attempt slot of a session whose 2FA challenge is still open.
+ * Returns the session's count, or null when the session is gone, revoked or
+ * no longer pending.
+ */
+export const reserveSessionTwoFactorAttempt = async (discordId: string, sessionHash: string): Promise<number | null> => {
+  try {
+    const db = getPool()
+    if (!db) return null
+    const where = { discordId, sessionHash, revokedAt: null, twoFactorPending: true }
+    const result = await db.userSession.updateMany({ where, data: { twoFactorFailedAttempts: { increment: 1 } } })
+    if (result.count === 0) return null
+    const row = await db.userSession.findFirst({ where, select: { twoFactorFailedAttempts: true } })
+    return row ? row.twoFactorFailedAttempts : null
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to count session two-factor attempt:", error)
     return null
   }
 }
@@ -3782,7 +3810,7 @@ export const consumeTwoFactorStep = async (discordId: string, step: number) => {
     if (!db) return false
     const result = await db.userSecurity.updateMany({
       where: { discordId, OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] },
-      data: { twoFactorLastStep: step, twoFactorFailedAttempts: 0, twoFactorLockedUntil: null },
+      data: { twoFactorLastStep: step, twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
     })
     return result.count > 0
   } catch (error) {
