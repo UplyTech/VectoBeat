@@ -1,7 +1,7 @@
 import type { NextApiResponse } from "next"
 import { NextRequest } from "next/server"
 import { Server as IOServer } from "socket.io"
-import { getAllMetrics } from "@/lib/metrics"
+import { getAllMetrics, toPublicCombined } from "@/lib/metrics"
 import { verifyControlPanelGuildAccess, type GuildAccessResult } from "@/lib/control-panel-auth"
 import { logError } from "./utils/error-handling"
 
@@ -238,7 +238,8 @@ export const ensureSocketServer = async (
   if (options.withMetrics && !meta.metricsInterval) {
     const broadcastMetrics = async () => {
       try {
-        const payload = await getAllMetrics()
+        // Every socket gets this, signed in or not: public view only.
+        const payload = toPublicCombined(await getAllMetrics())
         io.emit("stats:update", payload)
       } catch (error) {
         logError("Failed to broadcast analytics", error)

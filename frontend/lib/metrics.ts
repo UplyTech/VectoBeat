@@ -81,6 +81,8 @@ export type AnalyticsOverview = {
   botSummary: Array<{ label: string; value: string; detail: string }>
   botHistory: Array<{ recordedAt: string; guildCount: number; activeListeners: number; totalStreams: number; avgResponseMs: number }>
   activeVoiceConnections: Array<{ guildId: string; guildName?: string; channelId: string; channelName?: string; listeners: number }>
+  // Counts only; the public view replaces activeVoiceConnections with this.
+  voiceConnectionSummary?: { channels: number; listeners: number }
   performanceMetrics: Array<{ metric: string; value: string; detail: string }>
   engagementMetrics: Array<{ metric: string; value: string; detail: string }>
   pageViews24h: number
@@ -94,6 +96,60 @@ export type CombinedMetrics = {
   home: HomeMetrics
   analytics: AnalyticsOverview
 }
+
+// Drops query string and fragment so tokens, ids or search terms in URLs are not published.
+export const stripQuery = (path: string) => {
+  const cut = path.search(/[?#]/)
+  const base = cut === -1 ? path : path.slice(0, cut)
+  return base || "/"
+}
+
+const mergeByKey = <T extends { views: number }>(rows: T[], keyOf: (row: T) => string) => {
+  const merged = new Map<string, T>()
+  for (const row of rows) {
+    const key = keyOf(row)
+    const existing = merged.get(key)
+    if (existing) existing.views += row.views
+    else merged.set(key, { ...row })
+  }
+  return Array.from(merged.values()).sort((a, b) => b.views - a.views)
+}
+
+/**
+ * What anonymous visitors and sockets get: voice connections only as counts
+ * (no guild or channel ids or names), page and referrer paths without query
+ * strings. The full overview stays for verified admins.
+ */
+export const toPublicAnalytics = (analytics: AnalyticsOverview): AnalyticsOverview => {
+  const voice = Array.isArray(analytics.activeVoiceConnections) ? analytics.activeVoiceConnections : []
+  return {
+    ...analytics,
+    activeVoiceConnections: [],
+    voiceConnectionSummary: analytics.voiceConnectionSummary ?? {
+      channels: voice.length,
+      listeners: voice.reduce((sum, entry) => sum + (Number(entry.listeners) || 0), 0),
+    },
+    topPages: mergeByKey(
+      (analytics.topPages ?? []).map((row) => ({ path: stripQuery(row.path), views: row.views })),
+      (row) => row.path,
+    ),
+    referrerPaths: mergeByKey(
+      (analytics.referrerPaths ?? []).map((row) => ({ host: row.host, path: stripQuery(row.path), views: row.views })),
+      (row) => `${row.host} ${row.path}`,
+    ),
+  }
+}
+
+export const toPublicHomeMetrics = (home: HomeMetrics): HomeMetrics => {
+  const rest: HomeMetrics = { ...home }
+  delete rest.activeVoiceConnections
+  return rest
+}
+
+export const toPublicCombined = (metrics: CombinedMetrics): CombinedMetrics => ({
+  home: toPublicHomeMetrics(metrics.home),
+  analytics: toPublicAnalytics(metrics.analytics),
+})
 
 const palette = ["#FF8C00", "#6B46C1", "#1DB954", "#FF4D6D", "#0EA5E9", "#F97316", "#22C55E", "#8B5CF6", "#F43F5E"]
 
