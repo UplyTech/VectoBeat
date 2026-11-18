@@ -1,4 +1,4 @@
-import { getApiKeySecrets } from "./api-keys"
+import { withStatusApiAuth } from "./bot-auth"
 import { apiClient } from "./api-client"
 import { logError } from "./utils/error-handling"
 
@@ -30,7 +30,6 @@ const ENDPOINT_COOLDOWN_MS = 30_000
 const FETCH_TIMEOUT_MS = 4_000
 const ALLOW_LOCAL_FALLBACKS =
   process.env.ALLOW_LOCAL_STATUS_FALLBACKS === "1" || process.env.NODE_ENV !== "production"
-const AUTH_TOKEN_TYPES = ["status_api", "status_events", "control_panel", "server_settings"]
 
 let cachedBotGuilds: {
   data: Set<string>
@@ -62,34 +61,6 @@ const normalizeEndpoint = (value: string) => {
     return parsed.toString()
   } catch {
     return ""
-  }
-}
-
-const buildAuthHeaders = (tokens: string[]): HeadersInit | undefined => {
-  if (!tokens.length) return undefined
-  const primary = tokens[0]
-  return {
-    Authorization: `Bearer ${primary}`,
-    "x-api-key": primary,
-    "x-bot-status-api-key": primary,
-    "x-status-api-key": primary,
-    "x-control-panel-key": primary,
-    "x-server-settings-key": primary,
-  }
-}
-
-const appendTokenQuery = (endpoint: string, tokens: string[]) => {
-  if (!tokens.length) return endpoint
-  try {
-    const url = new URL(endpoint)
-    const hasTokenParam =
-      url.searchParams.has("token") || url.searchParams.has("key") || url.searchParams.has("api_key")
-    if (!hasTokenParam) {
-      url.searchParams.set("token", tokens[0])
-    }
-    return url.toString()
-  } catch {
-    return endpoint
   }
 }
 
@@ -153,7 +124,6 @@ export const getBotStatus = async () => {
     return cachedBotStatus.data
   }
 
-  const authTokens = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   const candidates = buildStatusCandidates()
   if (candidates.length === 0) {
     cachedBotStatus.expires = now + 10 * 1000
@@ -162,13 +132,15 @@ export const getBotStatus = async () => {
 
   let lastError: unknown = null
   for (const endpoint of candidates) {
-    const target = appendTokenQuery(endpoint, authTokens)
     try {
-      const payload = await apiClient<any>(target, {
-        headers: buildAuthHeaders(authTokens),
-        cache: "no-store",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      })
+      // Key only in the Authorization header: the bot no longer reads it from the query string.
+      const payload = await withStatusApiAuth((authHeaders) =>
+        apiClient<any>(endpoint, {
+          headers: authHeaders,
+          cache: "no-store",
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        }),
+      )
       preferredEndpoint = endpoint
       cachedBotStatus = {
         data: payload,
@@ -244,7 +216,6 @@ const buildControlCandidates = () => {
 
 const postToBotControl = async (path: string, body: Record<string, any>): Promise<boolean> => {
   const nowMs = Date.now()
-  const tokens = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   const candidates = buildControlCandidates()
   let lastError: unknown = null
   for (const endpoint of candidates) {
@@ -253,15 +224,17 @@ const postToBotControl = async (path: string, body: Record<string, any>): Promis
       continue
     }
     try {
-      await apiClient<any>(target, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...buildAuthHeaders(tokens),
-        },
-        signal: AbortSignal.timeout(5000),
-        body: JSON.stringify(body),
-      })
+      await withStatusApiAuth((authHeaders) =>
+        apiClient<any>(target, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...authHeaders,
+          },
+          signal: AbortSignal.timeout(5000),
+          body: JSON.stringify(body),
+        }),
+      )
       preferredEndpoint = endpoint
       endpointCooldowns.set(endpoint, nowMs + ENDPOINT_COOLDOWN_MS)
       return true
