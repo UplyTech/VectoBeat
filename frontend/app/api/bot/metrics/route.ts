@@ -68,10 +68,12 @@ export async function GET() {
 
   let liveSnapshot: any = null
   try {
+    // Outbound call to the bot: fall back to the keys from the environment like
+    // lib/bot-status.ts does, otherwise setups without stored credentials get 401.
     const statusToken =
-      (await getApiKeySecret("status_api", { includeEnv: false })) ||
-      (await getApiKeySecret("status_events", { includeEnv: false })) ||
-      (await getApiKeySecret("control_panel", { includeEnv: false })) ||
+      (await getApiKeySecret("status_api")) ||
+      (await getApiKeySecret("status_events")) ||
+      (await getApiKeySecret("control_panel")) ||
       null
     const headers: Record<string, string> = {}
     if (statusToken) {
