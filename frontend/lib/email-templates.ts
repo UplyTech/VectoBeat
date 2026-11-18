@@ -5,13 +5,38 @@ marked.setOptions({
   breaks: true,
 })
 
-const escapeHtml = (value: string): string =>
-  value
+export const escapeHtml = (value: string): string =>
+  String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;")
+
+/**
+ * Makes a user-supplied value inert inside a markdown mail: no emphasis, links,
+ * images, quotes or lists can be smuggled in, and ":" and "@" are escaped so
+ * GFM does not turn URLs or addresses into links. Line breaks become spaces.
+ */
+export const escapeMarkdown = (value: unknown): string =>
+  String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/([\\`*_{}\[\]()#+\-.!|>~<&:@])/g, "\\$1")
+
+// Raw HTML in markdown is printed as text, never rendered, and links may only
+// point to http(s) or mailto targets.
+marked.use({
+  renderer: {
+    html(raw: string) {
+      return escapeHtml(raw)
+    },
+  },
+  walkTokens(token) {
+    if ((token.type === "link" || token.type === "image") && !/^(https?:|mailto:)/i.test(token.href ?? "")) {
+      token.href = "#"
+    }
+  },
+})
 
 interface EmailTemplateOptions {
   title: string

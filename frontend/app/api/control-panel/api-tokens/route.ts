@@ -6,6 +6,7 @@ import type { MembershipTier } from "@/lib/memberships"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import { DEFAULT_API_SCOPES, sanitizeScopes } from "@/lib/api-scopes"
 import { sendNotificationEmail } from "@/lib/mailer"
+import { escapeHtml } from "@/lib/email-templates"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
@@ -268,7 +269,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
       await notify(
         undefined,
         "VectoBeat API token revoked",
-        `<p>The token <strong>${target.label}</strong> was revoked.</p>`,
+        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was revoked.</p>`,
       )
     }
     return NextResponse.json({ ok: true })
@@ -341,7 +342,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
       await notify(
         undefined,
         `API token ${action}`,
-        `<p>The token <strong>${target.label}</strong> was ${action}.</p>`,
+        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was ${action}.</p>`,
       )
     } else if (action === "mark_leak" || action === "clear_leak") {
       const leakDetected = action === "mark_leak"
@@ -361,7 +362,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
       await notify(
         undefined,
         leakDetected ? "API token leak reported" : "API token leak cleared",
-        `<p>The token <strong>${target.label}</strong> was ${leakDetected ? "marked as leaked" : "cleared"}.</p>`,
+        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was ${leakDetected ? "marked as leaked" : "cleared"}.</p>`,
       )
     } else if (action === "set_expiry") {
       const expiresAt = typeof body?.expiresAt === "string" ? body.expiresAt : null

@@ -119,18 +119,18 @@ const defaultHandlers = createSuccessPodHandlers()
 export const GET = defaultHandlers.GET
 export const POST = defaultHandlers.POST
 
-const notifySuccessPodEmail = async (
+export const notifySuccessPodEmail = async (
   request: SuccessPodRequestRecord,
   metadata: { guildName: string; contact: string },
   mailer: typeof sendNotificationEmail = sendNotificationEmail,
 ) => {
   try {
     const html = `
-      <p><strong>Guild:</strong> ${metadata.guildName} (${request.guildId})</p>
-      <p><strong>Plan:</strong> ${request.tier ?? "scale"}</p>
-      <p><strong>Contact:</strong> ${metadata.contact || request.contact || "Not provided"}</p>
+      <p><strong>Guild:</strong> ${escapeHtml(metadata.guildName)} (${escapeHtml(request.guildId)})</p>
+      <p><strong>Plan:</strong> ${escapeHtml(String(request.tier ?? "scale"))}</p>
+      <p><strong>Contact:</strong> ${escapeHtml(metadata.contact || request.contact || "Not provided")}</p>
       <p><strong>Summary:</strong></p>
-      <p>${request.summary.replace(/\n/g, "<br/>")}</p>
+      <p>${escapeHtml(request.summary).replace(/\n/g, "<br/>")}</p>
     `
     await mailer({
       to: SUCCESS_POD_EMAIL,
