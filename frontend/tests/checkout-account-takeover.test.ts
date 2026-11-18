@@ -213,3 +213,26 @@ test("step 3: the Stripe webhook does not copy the checkout email into the conta
     assert.equal(contact.email, undefined)
   }
 })
+
+test("checkout GET shows a session's name, email and plan only to the account that started it", async () => {
+  patch(stripe.checkout.sessions, "retrieve", async (id: string) => ({
+    id,
+    status: "complete",
+    metadata: { discordId: id === "cs_victim" ? VICTIM : ATTACKER },
+    customer_details: { email: id === "cs_victim" ? VICTIM_EMAIL : ATTACKER_EMAIL, name: "x" },
+    subscription: null,
+  }))
+  const get = (id: string, session = true) =>
+    createCheckoutHandlers({ verifyUser }).GET(
+      new NextRequest(
+        new Request(`https://vectobeat.example/api/checkout?session_id=${id}`, {
+          headers: session ? { authorization: "Bearer attacker-session" } : {},
+        }),
+      ),
+    )
+  assert.equal((await get("cs_victim")).status, 404)
+  assert.equal((await get("cs_attacker", false)).status, 404)
+  const own = await get("cs_attacker")
+  assert.equal(own.status, 200)
+  assert.equal((await own.json()).customerEmail, ATTACKER_EMAIL)
+})

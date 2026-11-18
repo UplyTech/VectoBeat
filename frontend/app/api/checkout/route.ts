@@ -318,6 +318,12 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       expand: ["subscription"],
     })
 
+    // Name, email and plan of a checkout: only for the account that started it.
+    const ownerId = typeof session.metadata?.discordId === "string" ? session.metadata.discordId.trim() : ""
+    if (!ownerId || !(await verifyUser(request, ownerId)).valid) {
+      return NextResponse.json({ error: "Checkout session not found" }, { status: 404 })
+    }
+
     const subscription =
       typeof session.subscription === "string"
         ? null
