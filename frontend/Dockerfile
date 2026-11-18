@@ -14,6 +14,10 @@ COPY plan-capabilities.json ./plan-capabilities.json
 # Only for prisma generate and the build; the runtime value comes from the env file.
 ARG DATABASE_URL=mysql://build:build@127.0.0.1:3306/vectobeat
 ENV DATABASE_URL=${DATABASE_URL}
+# The CSP header is written into the build output (next.config.mjs headers()),
+# so extra image origins have to be known here, not at runtime.
+ARG CSP_IMG_SOURCES=
+ENV CSP_IMG_SOURCES=${CSP_IMG_SOURCES}
 
 # Generate Prisma client and build application
 RUN STRIPE_SECRET_KEY="dummy_stripe_key" \
