@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { apiClient } from "@/lib/api-client"
+import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
 
 type ConsentPreferences = {
   analytics: boolean
 }
 
-type StoredConsent = ConsentPreferences & { acceptedAt: number }
+type StoredConsent = LocalConsentRecord
+
+type SyncResult = { ok: boolean; serverUpdatedAt: string | null }
 
 type SessionInfo = {
   token: string
@@ -36,7 +39,11 @@ const readConsentCookie = (): StoredConsent | null => {
       if (Date.now() - parsed.acceptedAt > CONSENT_INTERVAL_MS) {
         return null
       }
-      return parsed as StoredConsent
+      return {
+        analytics: parsed.analytics,
+        acceptedAt: parsed.acceptedAt,
+        serverUpdatedAt: typeof parsed.serverUpdatedAt === "string" ? parsed.serverUpdatedAt : null,
+      }
     }
     return null
   } catch {
@@ -44,11 +51,15 @@ const readConsentCookie = (): StoredConsent | null => {
   }
 }
 
-const writeConsentCookie = (consent: ConsentPreferences) => {
+const writeConsentCookie = (
+  consent: ConsentPreferences,
+  options: { acceptedAt?: number; serverUpdatedAt?: string | null } = {},
+) => {
   if (typeof window === "undefined") return
   const record: StoredConsent = {
     analytics: consent.analytics,
-    acceptedAt: Date.now(),
+    acceptedAt: options.acceptedAt ?? Date.now(),
+    serverUpdatedAt: options.serverUpdatedAt ?? null,
   }
   try {
     window.localStorage.setItem(COOKIE_NAME, JSON.stringify(record))
@@ -86,17 +97,20 @@ export function CookieBanner() {
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null)
 
   const pushProfileConsent = useCallback(
-    async (analyticsValue: boolean, options?: { silent?: boolean; sessionOverride?: SessionInfo | null }) => {
+    async (
+      analyticsValue: boolean,
+      options?: { silent?: boolean; sessionOverride?: SessionInfo | null },
+    ): Promise<SyncResult> => {
       const sessionPayload = options?.sessionOverride ?? sessionInfo
       if (!sessionPayload) {
         if (!options?.silent) {
           setSyncError(null)
         }
-        return true
+        return { ok: true, serverUpdatedAt: null }
       }
 
       try {
-        await apiClient<any>("/api/account/privacy", {
+        const saved = await apiClient<any>("/api/account/privacy", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -113,13 +127,13 @@ export function CookieBanner() {
           setSyncError(null)
         }
 
-        return true
+        return { ok: true, serverUpdatedAt: typeof saved?.updatedAt === "string" ? saved.updatedAt : null }
       } catch (error) {
         console.error("[VectoBeat] Failed to sync analytics consent:", error)
         if (!options?.silent) {
           setSyncError("We could not update your privacy settings. Please try again.")
         }
-        return false
+        return { ok: false, serverUpdatedAt: null }
       }
     },
     [sessionInfo],
@@ -171,20 +185,47 @@ export function CookieBanner() {
               },
             )
             if (typeof payload?.analyticsOptIn === "boolean") {
-              const serverConsent = { analytics: Boolean(payload.analyticsOptIn) }
+              const serverConsent = {
+                analytics: Boolean(payload.analyticsOptIn),
+                updatedAt: typeof payload.updatedAt === "string" ? payload.updatedAt : null,
+              }
               if (stored) {
-                // Align server profile with the consent already stored locally.
-                if (stored.analytics !== serverConsent.analytics) {
+                // Values differ: the newer decision wins on both sides, so a
+                // revocation in the account settings is not overwritten locally.
+                const winner =
+                  stored.analytics === serverConsent.analytics
+                    ? null
+                    : resolveConsentConflict(stored, serverConsent)
+                if (winner === "server") {
+                  baseline = { analytics: serverConsent.analytics }
+                  const serverTime = Date.parse(serverConsent.updatedAt ?? "")
+                  writeConsentCookie(baseline, {
+                    acceptedAt: Number.isFinite(serverTime) ? Math.min(serverTime, Date.now()) : Date.now(),
+                    serverUpdatedAt: serverConsent.updatedAt,
+                  })
+                } else if (winner === "local") {
                   const syncFn = pushProfileConsentRef.current
                   if (syncFn) {
-                    await syncFn(stored.analytics, {
+                    const result = await syncFn(stored.analytics, {
                       silent: true,
                       sessionOverride: sessionCandidate,
                     })
+                    if (result.ok && result.serverUpdatedAt) {
+                      writeConsentCookie(stored, {
+                        acceptedAt: stored.acceptedAt,
+                        serverUpdatedAt: result.serverUpdatedAt,
+                      })
+                    }
                   }
+                } else if (serverConsent.updatedAt && stored.serverUpdatedAt !== serverConsent.updatedAt) {
+                  // Same value: remember the server time for the next comparison.
+                  writeConsentCookie(stored, {
+                    acceptedAt: stored.acceptedAt,
+                    serverUpdatedAt: serverConsent.updatedAt,
+                  })
                 }
               } else {
-                baseline = serverConsent
+                baseline = { analytics: serverConsent.analytics }
               }
             }
           } catch (error) {
@@ -200,7 +241,8 @@ export function CookieBanner() {
         } else {
           revokeConsent()
         }
-        setVisible(shouldShowBanner)
+        // Keep the banner open if "Cookie settings" was clicked while loading.
+        setVisible((open) => open || shouldShowBanner)
         setMounted(true)
       }
     }
@@ -211,14 +253,25 @@ export function CookieBanner() {
     }
   }, [enforceConsent, revokeConsent])
 
+  // "Cookie settings" in the footer reopens the banner. Showing it changes
+  // nothing; the stored choice only changes when the visitor picks a button.
+  useEffect(() => {
+    const handleOpen = () => {
+      setSyncError(null)
+      setVisible(true)
+    }
+    document.addEventListener(OPEN_CONSENT_EVENT, handleOpen)
+    return () => document.removeEventListener(OPEN_CONSENT_EVENT, handleOpen)
+  }, [])
+
   async function commitConsent(next: ConsentPreferences) {
     setConsent(next)
     setSaving(true)
     setSyncError(null)
 
     const synced = await pushProfileConsent(next.analytics)
-    if (synced) {
-      writeConsentCookie(next)
+    if (synced.ok) {
+      writeConsentCookie(next, { serverUpdatedAt: synced.serverUpdatedAt })
       enforceConsent(next)
       setVisible(false)
     }

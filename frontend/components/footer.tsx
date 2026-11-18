@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiClient } from "@/lib/api-client"
+import { openConsentSettings } from "@/lib/consent"
 
 const LINK_GROUPS = [
   {
@@ -290,6 +291,17 @@ export default function Footer() {
                       </Link>
                     </li>
                   ),
+                )}
+                {group.key === "legal" && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openConsentSettings}
+                      className="text-left hover:text-primary transition-colors"
+                    >
+                      Cookie settings
+                    </button>
+                  </li>
                 )}
                 {group.key === "resources" && isLoggedIn && (
                   <li>

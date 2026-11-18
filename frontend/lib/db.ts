@@ -2075,13 +2075,19 @@ interface UserPrivacySettings {
   searchVisibility: boolean
   analyticsOptIn: boolean
   dataSharing: boolean
+  // When the stored row was last written (ISO string), null without a row. The
+  // cookie banner compares it with its local decision so the newer one wins.
+  updatedAt: string | null
 }
+
+type UserPrivacyUpdate = Partial<Omit<UserPrivacySettings, "updatedAt">>
 
 const privacyDefaults: UserPrivacySettings = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
   dataSharing: false,
+  updatedAt: null,
 }
 
 export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySettings> => {
@@ -2104,6 +2110,7 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
       searchVisibility: row.searchVisibility ?? privacyDefaults.searchVisibility,
       analyticsOptIn: row.analyticsOptIn ?? privacyDefaults.analyticsOptIn,
       dataSharing: row.dataSharing ?? privacyDefaults.dataSharing,
+      updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load privacy settings:", error)
@@ -2113,9 +2120,9 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
 
 export const updateUserPrivacy = async (
   discordId: string,
-  updates: Partial<UserPrivacySettings>,
+  updates: UserPrivacyUpdate,
 ): Promise<UserPrivacySettings> => {
-  const merged = { ...(await getUserPrivacy(discordId)), ...updates }
+  const merged: UserPrivacySettings = { ...(await getUserPrivacy(discordId)), ...updates }
 
   try {
     const db = getPool()
@@ -2123,7 +2130,7 @@ export const updateUserPrivacy = async (
       return merged
     }
 
-    await db.userPrivacy.upsert({
+    const row = await db.userPrivacy.upsert({
       where: { discordId },
       update: {
         profilePublic: merged.profilePublic,
@@ -2139,6 +2146,7 @@ export const updateUserPrivacy = async (
         dataSharing: merged.dataSharing,
       },
     })
+    merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
   } catch (error) {
     logDbError("[VectoBeat] Failed to update privacy settings:", error)
   }
