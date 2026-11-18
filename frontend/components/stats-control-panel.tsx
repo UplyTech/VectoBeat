@@ -84,7 +84,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
     const connect = async () => {
       try {
         console.log("[VectoBeat] Initializing analytics socket...")
-        await apiClient<any>("/api/socket")
+        await apiClient<any>("/api/init-socket")
         socket = io({ path: "/api/socket", transports: ["websocket"] })
 
         socket.on("connect", () => {

@@ -739,7 +739,7 @@ export default function ControlPanelPage() {
 
     const connect = async () => {
       try {
-        await apiClient<any>("/api/socket")
+        await apiClient<any>("/api/init-socket")
         socket = io({ path: "/api/socket" })
         if (!active) {
           socket.disconnect()

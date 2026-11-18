@@ -174,7 +174,7 @@ export function HomeMetricsPanel({ initialMetrics, copy, statsCopy }: HomeMetric
     const setup = async () => {
       try {
         console.log("[VectoBeat] Initializing metrics socket...")
-        await apiClient("/api/socket")
+        await apiClient("/api/init-socket")
         socket = io({ path: "/api/socket", transports: ["websocket"] })
 
         socket.on("connect", () => {

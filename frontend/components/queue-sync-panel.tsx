@@ -77,7 +77,7 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
       }
       try {
         setStatus("connecting")
-        await apiClient<any>("/api/socket")
+        await apiClient<any>("/api/init-socket")
         socket = io({ path: "/api/socket" })
         socket.emit("queue:join", guildId)
 
