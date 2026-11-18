@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { authorizeRequest } from "@/lib/api-auth"
-import { getBotMetricHistory, recordBotMetricSnapshot } from "@/lib/db"
+import { verifyRequestForUser } from "@/lib/auth"
+import { getBotMetricHistory, getUserRole, recordBotMetricSnapshot } from "@/lib/db"
 import { getApiKeySecret, getApiKeySecrets } from "@/lib/api-keys"
 import { apiClient } from "@/lib/api-client"
 
@@ -10,6 +11,22 @@ const parseNumber = (value: unknown, fallback = 0) => {
   const number = Number(value)
   return Number.isFinite(number) ? number : fallback
 }
+
+// The numeric fields a stored bot metric snapshot carries. Anonymous callers only
+// ever see these; guild ids, names, member counts, icons and player state stay
+// behind the admin check.
+const toNumericSnapshot = (payload: Record<string, unknown>) => ({
+  guildCount: parseNumber(payload.guildCount),
+  activeListeners: parseNumber(payload.activePlayers ?? payload.listeners),
+  totalStreams: parseNumber(payload.totalStreams ?? payload.streams ?? payload.streamCount),
+  uptimePercent: parseNumber(payload.uptimePercent ?? payload.uptime ?? payload.uptimeSeconds),
+  avgResponseMs: parseNumber(payload.latency ?? payload.latencyMs ?? payload.averageLatency),
+  voiceConnections: parseNumber(payload.voiceConnections ?? payload.activeVoice ?? payload.connectedVoiceChannels),
+  incidents24h: parseNumber(payload.incidents24h ?? payload.incidents),
+  commands24h: parseNumber(payload.commands24h ?? payload.commandCount24h ?? payload.commands),
+  shardsOnline: parseNumber(payload.shardsOnline),
+  shardsTotal: parseNumber(payload.shardsTotal ?? payload.shardCount),
+})
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,18 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "invalid_json" }, { status: 400 })
     }
 
-    const snapshot = {
-      guildCount: parseNumber(payload.guildCount),
-      activeListeners: parseNumber(payload.activePlayers ?? payload.listeners),
-      totalStreams: parseNumber(payload.totalStreams ?? payload.streams ?? payload.streamCount),
-      uptimePercent: parseNumber(payload.uptimePercent ?? payload.uptime ?? payload.uptimeSeconds),
-      avgResponseMs: parseNumber(payload.latency ?? payload.latencyMs ?? payload.averageLatency),
-      voiceConnections: parseNumber(payload.voiceConnections ?? payload.activeVoice ?? payload.connectedVoiceChannels),
-      incidents24h: parseNumber(payload.incidents24h ?? payload.incidents),
-      commands24h: parseNumber(payload.commands24h ?? payload.commandCount24h ?? payload.commands),
-      shardsOnline: parseNumber(payload.shardsOnline),
-      shardsTotal: parseNumber(payload.shardsTotal ?? payload.shardCount),
-    }
+    const snapshot = toNumericSnapshot(payload)
 
     await recordBotMetricSnapshot(snapshot)
 
@@ -47,17 +53,14 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
-  const history = await getBotMetricHistory(1)
-  const latest = history.at(-1) ?? null
-
-  const trimTrailingSlashes = (url: string) => {
-    while (url.endsWith("/")) {
-      url = url.slice(0, -1)
-    }
-    return url
+const trimTrailingSlashes = (url: string) => {
+  while (url.endsWith("/")) {
+    url = url.slice(0, -1)
   }
+  return url
+}
 
+const fetchLiveBotStatus = async (): Promise<Record<string, unknown> | null> => {
   // Prefer a live status pull so uptimePercent reflects downtime between pushes.
   const defaultStatusUrl =
     process.env.BOT_STATUS_API_URL ||
@@ -66,7 +69,6 @@ export async function GET() {
       : null) ||
     "http://localhost:3051/status"
 
-  let liveSnapshot: any = null
   try {
     // Outbound call to the bot: fall back to the keys from the environment like
     // lib/bot-status.ts does, otherwise setups without stored credentials get 401.
@@ -82,19 +84,69 @@ export async function GET() {
       headers["x-bot-status-api-key"] = statusToken
       headers["x-status-api-key"] = statusToken
     }
-    liveSnapshot = await apiClient(defaultStatusUrl, {
+    return await apiClient<Record<string, unknown>>(defaultStatusUrl, {
       headers,
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     })
   } catch (error) {
     console.error("[VectoBeat] Failed to fetch live bot status for metrics:", error)
+    return null
+  }
+}
+
+type MetricsRouteDeps = {
+  verifyUser?: typeof verifyRequestForUser
+  fetchRole?: typeof getUserRole
+  fetchHistory?: typeof getBotMetricHistory
+  fetchLiveStatus?: () => Promise<Record<string, unknown> | null>
+}
+
+export const createBotMetricsHandlers = (deps: MetricsRouteDeps = {}) => {
+  const verifyUser = deps.verifyUser ?? verifyRequestForUser
+  const fetchRole = deps.fetchRole ?? getUserRole
+  const fetchHistory = deps.fetchHistory ?? getBotMetricHistory
+  const fetchLiveStatus = deps.fetchLiveStatus ?? fetchLiveBotStatus
+
+  // Same check as the other admin endpoints (logs, runtime): a valid session for
+  // the given discordId plus the admin or operator role.
+  const isAdminRequest = async (request: NextRequest) => {
+    const discordId = request.nextUrl.searchParams.get("discordId")
+    if (!discordId) return false
+    const auth = await verifyUser(request, discordId)
+    if (!auth.valid) return false
+    const role = await fetchRole(discordId)
+    return role === "admin" || role === "operator"
   }
 
-  const snapshot = liveSnapshot || latest
+  const GET = async (request: NextRequest) => {
+    const [history, liveSnapshot, isAdmin] = await Promise.all([
+      fetchHistory(1),
+      fetchLiveStatus(),
+      isAdminRequest(request).catch(() => false),
+    ])
+    const latest = history.at(-1) ?? null
 
-  return NextResponse.json({
-    snapshot,
-    history,
-  })
+    if (isAdmin) {
+      return NextResponse.json({
+        snapshot: liveSnapshot || latest,
+        history,
+      })
+    }
+
+    const publicSnapshot = liveSnapshot
+      ? { recordedAt: new Date().toISOString(), ...toNumericSnapshot(liveSnapshot) }
+      : latest
+
+    return NextResponse.json({
+      snapshot: publicSnapshot,
+      history,
+    })
+  }
+
+  return { GET }
 }
+
+const defaultHandlers = createBotMetricsHandlers()
+
+export const GET = defaultHandlers.GET
