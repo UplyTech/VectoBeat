@@ -26,13 +26,13 @@ test("verifyUserApiKey accepts the derived key and rejects a changed signature",
     return original(token, secrets)
   }
   try {
-    const discordId = "123456789012345678"
-    const key = await getUserApiKey(discordId)
+    const accountId = "123456789012345678"
+    const key = await getUserApiKey(accountId)
     assert.ok(key, "no user key derived")
-    assert.equal(verifyUserApiKey(key, discordId), true)
+    assert.equal(verifyUserApiKey(key, accountId), true)
     const last = key.slice(-1)
     const tampered = key.slice(0, -1) + (last === "a" ? "b" : "a")
-    assert.equal(verifyUserApiKey(tampered, discordId), false)
+    assert.equal(verifyUserApiKey(tampered, accountId), false)
     assert.equal(verifyUserApiKey(key, "999999999999999999"), false)
     assert.ok(calls >= 2, `matchesSecret was called ${calls} times`)
   } finally {
