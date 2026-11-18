@@ -91,8 +91,13 @@ export default async function RootLayout({
       <body className={`font-sans antialiased`}>
         {children}
         <CookieBanner />
-        <Analytics />
-        <SpeedInsights />
+        {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
+        {process.env.VERCEL ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
         <Suspense fallback={null}>
           <SiteAnalyticsTracker />
         </Suspense>
