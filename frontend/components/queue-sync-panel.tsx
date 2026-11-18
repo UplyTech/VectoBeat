@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { io, type Socket } from "socket.io-client"
 import type { QueueSnapshot, QueueTrackSummary } from "@/types/queue-sync"
 import { apiClient } from "@/lib/api-client"
-import { bindGuildRoom, socketAuthCallback } from "@/lib/socket-client-auth"
+import { bindGuildRoom, readSocketClientAuth, socketAuthCallback } from "@/lib/socket-client-auth"
 
 interface QueueSyncPanelProps {
   guildId: string
@@ -60,7 +60,14 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
     let unbindRoom: (() => void) | null = null
     const fetchInitial = async () => {
       try {
-        const payload = await apiClient<QueueSnapshot>(`/api/queue-sync?guildId=${guildId}`, { cache: "no-store" })
+        // Same identity as the socket handshake; the session cookie is sent too.
+        const { token, discordId } = readSocketClientAuth()
+        if (!discordId) return
+        const params = new URLSearchParams({ guildId, discordId })
+        const payload = await apiClient<QueueSnapshot>(`/api/queue-sync?${params.toString()}`, {
+          cache: "no-store",
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        })
         if (mounted) {
           setState(payload)
         }
