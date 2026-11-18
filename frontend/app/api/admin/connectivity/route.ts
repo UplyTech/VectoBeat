@@ -73,7 +73,8 @@ const fetchWithTimeout = async (url: string, token: string | null = null, extraH
     return true
   }
   const controller = new AbortController()
-  const id = setTimeout(() => controller.abort(), 3000)
+  // Abort with a TimeoutError reason so apiClient logs it as a timeout, not as a caller abort.
+  const id = setTimeout(() => controller.abort(new DOMException("Request timed out after 3000 ms", "TimeoutError")), 3000)
   try {
     const headers: HeadersInit = { ...extraHeaders }
     if (token) {

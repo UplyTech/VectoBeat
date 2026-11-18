@@ -30,6 +30,21 @@ async function handleResponse<T>(response: Response): Promise<T> {
   throw new ApiError(errorText || "API request failed", response.status, response.statusText)
 }
 
+/**
+ * True when the request was cut off by a timeout rather than by the caller.
+ * AbortSignal.timeout() rejects with a "TimeoutError"; a hand-rolled timeout
+ * marks itself by aborting with a "TimeoutError" reason, e.g.
+ * controller.abort(new DOMException("...", "TimeoutError")). A plain
+ * controller.abort() counts as the caller's own abort.
+ */
+export const isTimeoutAbort = (error: unknown, signal?: AbortSignal | null) => {
+  const errorName = (error as { name?: unknown } | null)?.name
+  if (errorName === "TimeoutError") return true
+  if (!signal?.aborted) return false
+  const reasonName = (signal.reason as { name?: unknown } | null | undefined)?.name
+  return reasonName === "TimeoutError"
+}
+
 export async function apiClient<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
   const { data, headers: customHeaders, ...restOptions } = options
 
@@ -56,10 +71,12 @@ export async function apiClient<T>(endpoint: string, options: FetchOptions = {})
   } catch (error: any) {
     if (error instanceof ApiError || error?.name === "ApiError") {
       logError(`[API Client] ${error.status} ${error.statusText}: ${error.message}`, error)
+    } else if (isTimeoutAbort(error, restOptions.signal)) {
+      logError(`[API Client] Timeout for endpoint ${endpoint}`, error)
     } else if (error?.name === "AbortError" || error?.name === "DOMException") {
       // A caller that aborts its own request (e.g. on unmount) is not an error worth logging.
       if (!restOptions.signal?.aborted) {
-        logError(`[API Client] Timeout or Abort for endpoint ${endpoint}`, error)
+        logError(`[API Client] Abort for endpoint ${endpoint}`, error)
       }
     } else {
       logError(`[API Client] Network or other error for endpoint ${endpoint}`, error)
