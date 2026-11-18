@@ -8,6 +8,7 @@ import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./serv
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
 import { getBotGuildPresence } from "./bot-status"
+import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
 import type { AnalyticsOverview, HomeMetrics } from "./metrics"
 import type { QueueSnapshot } from "@/types/queue-sync"
@@ -75,8 +76,8 @@ const parseUserApiKey = (apiKey: string | null | undefined) => {
 export const verifyUserApiKey = (apiKey: string | null | undefined, expectedDiscordId: string) => {
   const parsed = parseUserApiKey(apiKey)
   if (!parsed || parsed.discordId !== expectedDiscordId) return false
-  const expected = deriveUserApiKey(expectedDiscordId)
-  return expected === apiKey
+  // Constant-time comparison: the response time must not reveal how much of the signature matched.
+  return matchesSecret(apiKey ?? "", [deriveUserApiKey(expectedDiscordId)])
 }
 
 const normalizeApiKeyType = (value: string) => value.trim().toLowerCase()
