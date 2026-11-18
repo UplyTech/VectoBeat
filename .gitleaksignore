@@ -32,7 +32,8 @@ c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.t
 c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:discord-client-id:16
 c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:discord-client-id:21
 #
-# Deliberately NOT listed: bot/config.yml in e67479d (lavalink.password and
-# lavalink_nodes[0].password). That was a literal password, replaced by
-# ${LAVALINK_PASSWORD} later. It stays reported until the password has been
-# changed on the Lavalink node or confirmed as no longer in use.
+# bot/config.yml in e67479d (lavalink.password and lavalink_nodes[0].password):
+# a literal password, replaced by ${LAVALINK_PASSWORD} later.
+# former Lavalink node decommissioned, credential invalid (owner confirmed 2026-11-18)
+e67479d6e3930376391085da72a72687a53f62c5:bot/config.yml:generic-api-key:29
+e67479d6e3930376391085da72a72687a53f62c5:bot/config.yml:generic-api-key:38
