@@ -55,3 +55,10 @@ test("the status push key of the sender is accepted too", async () => {
     assert.equal((await post("push-key-test")).status, 400)
   })
 })
+
+test("the bot's status API key is not accepted", async () => {
+  await withKeys({ STATUS_API_KEY: "status-key-test", BOT_STATUS_API_KEY: "bot-status-key-test" }, async () => {
+    assert.equal((await post("status-key-test")).status, 401)
+    assert.equal((await post("bot-status-key-test")).status, 401)
+  })
+})
