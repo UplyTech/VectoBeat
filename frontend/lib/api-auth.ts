@@ -105,7 +105,17 @@ export const extractToken = (
 export const authorizeRequest = (
   request: NextRequest,
   allowedSecrets: string[],
-  options?: { allowLocalhost?: boolean; headerKeys?: string[]; queryKeys?: string[] },
+  options?: {
+    allowLocalhost?: boolean
+    headerKeys?: string[]
+    queryKeys?: string[]
+    // A user's personal API key, bound to the discordId the request names.
+    // Off by default: service routes (bot, internal broadcasts) must not open
+    // to user keys, and routes that skip their guild check once a key matched
+    // would trust the key for every guild. No route enables it today; user
+    // keys are accepted for the user's own data by verifyRequestForUser.
+    allowUserApiKey?: boolean
+  },
 ) => {
   if (apiAuthBypassEnabled()) {
     return true
@@ -124,7 +134,9 @@ export const authorizeRequest = (
   if (!token) return false
   if (allowedSecrets.includes(token)) return true
 
-  // Allow user-scoped API keys as a fallback when provided with a discordId hint.
+  if (!options?.allowUserApiKey) return false
+
+  // User-scoped API key, only for routes that opted in.
   const discordId =
     request.headers.get("x-discord-id")?.trim() ||
     request.nextUrl.searchParams.get("discordId")?.trim() ||
