@@ -1005,12 +1005,29 @@ interface UpsertSubscriptionPayload {
   monthlyPrice: number
   currentPeriodStart: Date
   currentPeriodEnd: Date
+  /** Only an explicit admin action may move an existing subscription to another account. */
+  allowOwnerChange?: boolean
 }
+
+/**
+ * A stored subscription keeps its account. Writing it under a different
+ * discordId is refused unless the caller asks for it explicitly.
+ */
+export const subscriptionOwnerChangeRefused = (
+  existingOwner: string | null | undefined,
+  payload: Pick<UpsertSubscriptionPayload, "discordId" | "allowOwnerChange">,
+) => Boolean(existingOwner) && existingOwner !== payload.discordId && !payload.allowOwnerChange
 
 export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => {
   try {
     const db = getPool()
     if (!db) {
+      return null
+    }
+
+    const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true } })
+    if (subscriptionOwnerChangeRefused(existing?.discordId, payload)) {
+      console.warn("[VectoBeat] Refused to move subscription to another account:", payload.id)
       return null
     }
 
