@@ -8,13 +8,21 @@ export interface ContactInfo {
   phone?: string
 }
 
+// The fields PUT /api/preferences accepts (its allowedKeys); anything else is dropped there.
 export interface Preferences {
-  theme?: string
-  compactMode?: boolean
-  reducedMotion?: boolean
-  language?: string
-  timezone?: string
-  currency?: string
+  emailUpdates?: boolean
+  productUpdates?: boolean
+  weeklyDigest?: boolean
+  smsAlerts?: boolean
+  preferredLanguage?: string
+  fullName?: string | null
+  birthDate?: string | null
+  addressCountry?: string | null
+  addressState?: string | null
+  addressCity?: string | null
+  addressStreet?: string | null
+  addressHouseNumber?: string | null
+  addressPostalCode?: string | null
 }
 
 export interface NotificationSettings {
@@ -37,6 +45,16 @@ export interface BillingInfo {
   nextBillingDate?: string
 }
 
+/**
+ * PUT /api/preferences with the fields at the top level, next to discordId:
+ * the route only has a PUT handler and reads `{ discordId, ...updates }`.
+ */
+export const updatePreferencesRequest = (discordId: string, preferences: Preferences): Promise<void> =>
+  apiClient<void>(`/api/preferences`, {
+    method: 'PUT',
+    body: JSON.stringify({ ...preferences, discordId })
+  })
+
 export const useAccountApi = () => {
   const fetchContactInfo = useCallback(async (discordId: string): Promise<ContactInfo> => {
     return apiClient<ContactInfo>(`/api/account/contact?discordId=${discordId}`, {
@@ -57,12 +75,10 @@ export const useAccountApi = () => {
     })
   }, [])
 
-  const updatePreferences = useCallback(async (discordId: string, preferences: Preferences): Promise<void> => {
-    return apiClient<void>(`/api/preferences`, {
-      method: 'POST',
-      body: JSON.stringify({ discordId, preferences })
-    })
-  }, [])
+  const updatePreferences = useCallback(
+    async (discordId: string, preferences: Preferences): Promise<void> => updatePreferencesRequest(discordId, preferences),
+    []
+  )
 
   const fetchNotifications = useCallback(async (discordId: string): Promise<NotificationSettings> => {
     return apiClient<NotificationSettings>(`/api/notifications?discordId=${discordId}`, {
