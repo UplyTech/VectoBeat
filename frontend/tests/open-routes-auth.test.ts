@@ -139,7 +139,7 @@ test("blog upload is staff only and never keeps the file name's extension", asyn
   assert.equal((await upload.POST(req("POST", "/api/upload", { form: form(), key: keyFor(OWNER), cookieId: OWNER }))).status, 403)
   const fs = await import("node:fs")
   const source = fs.readFileSync("app/api/upload/route.ts", "utf8")
-  assert.match(source, /const fileExtension = EXTENSION_BY_TYPE\[file\.type\]/)
+  assert.match(source, /EXTENSION_BY_TYPE\.get\(detected\.mime\)/)
   assert.doesNotMatch(source, /path\.extname\(file\.name\)/)
 })
 
