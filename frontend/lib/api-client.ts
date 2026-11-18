@@ -57,7 +57,10 @@ export async function apiClient<T>(endpoint: string, options: FetchOptions = {})
     if (error instanceof ApiError || error?.name === "ApiError") {
       logError(`[API Client] ${error.status} ${error.statusText}: ${error.message}`, error)
     } else if (error?.name === "AbortError" || error?.name === "DOMException") {
-      logError(`[API Client] Timeout or Abort for endpoint ${endpoint}`, error)
+      // A caller that aborts its own request (e.g. on unmount) is not an error worth logging.
+      if (!restOptions.signal?.aborted) {
+        logError(`[API Client] Timeout or Abort for endpoint ${endpoint}`, error)
+      }
     } else {
       logError(`[API Client] Network or other error for endpoint ${endpoint}`, error)
     }
