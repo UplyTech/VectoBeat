@@ -68,7 +68,6 @@ export async function POST(request: NextRequest) {
       (typeof updates.stripeCustomerId === "string" && updates.stripeCustomerId.trim()) ||
       (await ensureStripeCustomerForUser({
         discordId: targetDiscordId,
-        email: contact?.email ?? undefined,
         phone: contact?.phone ?? undefined,
         name: updates.guildName || updates.name || null,
         contact,

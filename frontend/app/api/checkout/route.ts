@@ -133,7 +133,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     // by the email typed into the form.
     const customerId = await ensureCustomer({
       discordId,
-      email: customerEmail,
       verifiedEmail: auth.user?.email ?? null,
       name:
         typeof customerName === "string" && customerName.trim()
