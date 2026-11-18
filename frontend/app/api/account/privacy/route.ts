@@ -48,8 +48,15 @@ export const createPrivacyHandlers = (deps: RouteDeps = {}) => {
         }
       }
 
-      const privacy = await savePrivacy(discordId, sanitized)
-      return NextResponse.json(privacy)
+      let privacy
+      try {
+        privacy = await savePrivacy(discordId, sanitized)
+      } catch (error) {
+        // Not stored: the client must not treat the decision as saved.
+        console.error("[VectoBeat] Privacy settings not saved:", error)
+        return NextResponse.json({ error: "privacy_not_saved", saved: false }, { status: 503 })
+      }
+      return NextResponse.json({ ...privacy, saved: true })
     } catch (error) {
       console.error("[VectoBeat] Failed to update privacy:", error)
       return NextResponse.json({ error: "Failed to update privacy settings" }, { status: 500 })

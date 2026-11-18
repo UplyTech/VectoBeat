@@ -2124,12 +2124,14 @@ export const updateUserPrivacy = async (
 ): Promise<UserPrivacySettings> => {
   const merged: UserPrivacySettings = { ...(await getUserPrivacy(discordId)), ...updates }
 
-  try {
-    const db = getPool()
-    if (!db) {
-      return merged
-    }
+  // A consent decision must not look saved when it was not, so both "no
+  // database" and a failed write throw instead of returning the merged values.
+  const db = getPool()
+  if (!db) {
+    throw new PrivacyNotSavedError("database unavailable")
+  }
 
+  try {
     const row = await db.userPrivacy.upsert({
       where: { discordId },
       update: {
@@ -2149,9 +2151,17 @@ export const updateUserPrivacy = async (
     merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
   } catch (error) {
     logDbError("[VectoBeat] Failed to update privacy settings:", error)
+    throw new PrivacyNotSavedError("write failed")
   }
 
   return merged
+}
+
+export class PrivacyNotSavedError extends Error {
+  constructor(reason: string) {
+    super(`Privacy settings were not saved: ${reason}`)
+    this.name = "PrivacyNotSavedError"
+  }
 }
 
 interface UserProfileSettingRecord {

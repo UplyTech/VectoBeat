@@ -123,6 +123,10 @@ export function CookieBanner() {
           cache: "no-store",
         })
 
+        if (saved?.saved === false) {
+          throw new Error("privacy_not_saved")
+        }
+
         if (!options?.silent) {
           setSyncError(null)
         }
@@ -131,7 +135,7 @@ export function CookieBanner() {
       } catch (error) {
         console.error("[VectoBeat] Failed to sync analytics consent:", error)
         if (!options?.silent) {
-          setSyncError("We could not update your privacy settings. Please try again.")
+          setSyncError("Your choice was not saved. Please try again in a moment.")
         }
         return { ok: false, serverUpdatedAt: null }
       }
@@ -274,6 +278,10 @@ export function CookieBanner() {
       writeConsentCookie(next, { serverUpdatedAt: synced.serverUpdatedAt })
       enforceConsent(next)
       setVisible(false)
+    } else if (!next.analytics) {
+      // Not saved, so nothing is stored and the banner stays open. A decline
+      // still applies for this page view: nothing is measured until it is saved.
+      syncConsent(defaultConsent)
     }
 
     setSaving(false)

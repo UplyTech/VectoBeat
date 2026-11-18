@@ -5,6 +5,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { OPEN_CONSENT_EVENT, openConsentSettings, resolveConsentConflict } from "@/lib/consent"
 import { createPrivacyHandlers } from "@/app/api/account/privacy/route"
+import { PrivacyNotSavedError, updateUserPrivacy } from "@/lib/db"
 import Footer from "@/components/footer"
 import { CookieBanner } from "@/components/cookie-banner"
 
@@ -121,4 +122,34 @@ test("privacy PUT does not let the client set the timestamp", async () => {
   )
   assert.equal(res.status, 200)
   assert.deepEqual(saved, { analyticsOptIn: true })
+})
+
+test("privacy PUT reports an error when the decision was not stored", async () => {
+  const { PUT } = createPrivacyHandlers({
+    verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
+    savePrivacy: async () => {
+      throw new PrivacyNotSavedError("write failed")
+    },
+  })
+  const res = await PUT(
+    new NextRequest(new Request("https://vectobeat.test/api/account/privacy", {
+      method: "PUT",
+      headers: { authorization: "Bearer t", "content-type": "application/json" },
+      body: JSON.stringify({ discordId: "u1", analyticsOptIn: false }),
+    })),
+  )
+  assert.equal(res.status, 503)
+  const body = await res.json()
+  assert.equal(body.saved, false)
+  assert.equal(body.analyticsOptIn, undefined, "no values that look saved")
+})
+
+test("updateUserPrivacy throws instead of pretending to have saved", async () => {
+  const previous = process.env.DATABASE_URL
+  delete process.env.DATABASE_URL
+  try {
+    await assert.rejects(updateUserPrivacy("u1", { analyticsOptIn: false }), PrivacyNotSavedError)
+  } finally {
+    if (previous !== undefined) process.env.DATABASE_URL = previous
+  }
 })

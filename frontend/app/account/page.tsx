@@ -852,11 +852,13 @@ const profileShareUrl = profileShareSlug
           }),
         })
         if (!response.ok) {
-          const payload = await response.json()
+          const payload = await response.json().catch(() => ({}))
           throw new Error(payload.error || "Failed to update privacy settings")
         }
       } catch (error) {
         logError("Failed to update privacy settings", error)
+        // Not stored: show the value that is actually saved again.
+        setPrivacy((prev) => ({ ...prev, [key]: !value }))
         setPrivacyError("Failed to save privacy settings")
       } finally {
         setPrivacySaving(false)
