@@ -19,11 +19,8 @@ export async function POST(request: NextRequest) {
     const guard = await requireUser(request, discordId, { allowTwoFactorPending: true })
     if (!guard.ok) return guard.response
 
-    // A pending login session has its own limit and is revoked when it runs out.
-    const result = await checkTwoFactorCode(guard.discordId, token, {
-      requireEnabled: true,
-      pendingSessionHash: guard.twoFactorPending ? guard.sessionHash : null,
-    })
+    // The session has its own limit and is revoked when it runs out.
+    const result = await checkTwoFactorCode(guard.discordId, token, { requireEnabled: true, sessionHash: guard.sessionHash })
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
     }

@@ -346,6 +346,30 @@ test("turning 2FA off needs a valid current code; the secret cannot be set or re
   assert.equal(tables.userSecurity[0].loginAlerts, false)
 })
 
+test("an active session that sends wrong codes to turn 2FA off is revoked after five", async () => {
+  const token = await login(true)
+  assert.equal((await challenge(token, codeAt())).status, 200)
+  const put = (code: string) =>
+    route("account/security").PUT(req("PUT", "/api/account/security", token, { discordId: OWNER, twoFactorEnabled: false, code }))
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal((await put(wrongCode())).status, 400, `attempt ${i + 1}`)
+  }
+  assert.equal((await put(wrongCode())).status, 401, "fifth failure ends the session")
+  clock += 30_000
+  const sixth = await put(codeAt())
+  assert.equal(sixth.status, 401, "sixth attempt, even with the right code")
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(token)), null)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
+})
+
+test("a valid code resets the session's failure count", async () => {
+  const token = await login(true)
+  for (let i = 0; i < 4; i += 1) await challenge(token, wrongCode())
+  assert.equal((await challenge(token, codeAt())).status, 200)
+  const row = tables.userSession.find((entry) => entry.sessionHash === hashSessionToken(token))
+  assert.equal(row?.twoFactorFailedAttempts, 0)
+})
+
 test("the login callback records the session as pending when the account has 2FA", () => {
   const source = fs.readFileSync("app/api/auth/discord/callback/route.ts", "utf8")
   assert.match(source, /recordLoginSession\(\{[^}]*twoFactorPending:\s*security\.twoFactorEnabled/)

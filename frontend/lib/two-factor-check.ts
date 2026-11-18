@@ -4,11 +4,12 @@ import {
   lockTwoFactor,
   reserveSessionTwoFactorAttempt,
   reserveTwoFactorAttempt,
+  resetSessionTwoFactorAttempts,
   revokeSessionByHash,
 } from "./db"
 import { matchTwoFactorStep } from "./two-factor"
 
-/** Failed codes a pending login session may send before it is revoked. */
+/** Failed codes a session (pending or active) may send before it is revoked. */
 export const TWO_FACTOR_SESSION_MAX_ATTEMPTS = 5
 /** Failed codes per account and window, over all sessions, before the account's challenge locks. */
 export const TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS = 20
@@ -29,15 +30,17 @@ const lockedResult = (until: Date, now: number): TwoFactorCheckResult => ({
 const sessionEnded = (): TwoFactorCheckResult => ({
   ok: false,
   status: 401,
-  error: "Too many invalid codes. This login was ended; sign in again.",
+  error: "Too many invalid codes. This session was ended; sign in again.",
 })
 
 /**
  * Checks a TOTP code for an account, with attempt limits and a replay guard.
  *
- * - Per pending login session (`pendingSessionHash`): after five failed codes
- *   the session is revoked. An attacker with a stolen Discord login only
- *   burns their own session; the owner can still sign in with a new one.
+ * - Per session (`sessionHash`, pending login or active): after five failed
+ *   codes the session is revoked. An attacker with a stolen Discord login or
+ *   session cookie only burns that session; the owner can still sign in with
+ *   a new one. Calls without a session (user API key) only have the account
+ *   limit.
  * - Per account: at most 20 checks per 15-minute window over all sessions,
  *   against guessing through many sessions; then the challenge locks for
  *   15 minutes (429 with Retry-After).
@@ -52,7 +55,7 @@ const sessionEnded = (): TwoFactorCheckResult => ({
 export const checkTwoFactorCode = async (
   discordId: string,
   code: unknown,
-  options: { requireEnabled: boolean; pendingSessionHash?: string | null },
+  options: { requireEnabled: boolean; sessionHash: string | null },
 ): Promise<TwoFactorCheckResult> => {
   const now = Date.now()
   const state = await getTwoFactorAttemptState(discordId)
@@ -63,7 +66,7 @@ export const checkTwoFactorCode = async (
     return lockedResult(state.lockedUntil, now)
   }
 
-  const sessionHash = options.pendingSessionHash || null
+  const sessionHash = options.sessionHash || null
   let sessionAttempt = 0
   if (sessionHash) {
     const reserved = await reserveSessionTwoFactorAttempt(discordId, sessionHash)
@@ -87,6 +90,7 @@ export const checkTwoFactorCode = async (
 
   const step = matchTwoFactorStep(state.secret, typeof code === "string" ? code : "", now)
   if (step !== null && (await consumeTwoFactorStep(discordId, step))) {
+    if (sessionHash) await resetSessionTwoFactorAttempts(discordId, sessionHash)
     return { ok: true, step }
   }
 
