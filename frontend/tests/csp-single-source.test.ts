@@ -57,7 +57,7 @@ test("production CSP locks down base-uri, forms, framing and plugins", () => {
 test("production img-src lists the used hosts instead of any https source", () => {
   const img = directive(productionCsp(), "img-src")
   assert.ok(!img.includes("https:"), "img-src must not allow every https host")
-  for (const source of ["'self'", "data:", "blob:", "https://cdn.discordapp.com", "https://api.qrserver.com"]) {
+  for (const source of ["'self'", "data:", "blob:", "https://cdn.discordapp.com"]) {
     assert.ok(img.includes(source), `img-src misses ${source}`)
   }
 })

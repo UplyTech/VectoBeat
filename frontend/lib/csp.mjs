@@ -12,9 +12,6 @@ const DISCORD_IMAGE_HOSTS = [
   "https://images.discordapp.net",
 ]
 
-// QR code image on /two-factor.
-const QR_IMAGE_HOST = "https://api.qrserver.com"
-
 const PRODUCTION_CONNECT = [
   "https://discord.com",
   "https://api.stripe.com",
@@ -57,7 +54,7 @@ export const buildContentSecurityPolicy = (env = process.env) => {
   const isProduction = env.NODE_ENV === "production"
   // React needs eval() for its debugging features in development only.
   const devScriptEval = env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
-  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, QR_IMAGE_HOST, ...splitList(env.CSP_IMG_SOURCES)]
+  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, ...splitList(env.CSP_IMG_SOURCES)]
   const connectSources = ["'self'", ...PRODUCTION_CONNECT, ...(isProduction ? [] : DEVELOPMENT_CONNECT)]
 
   return [
