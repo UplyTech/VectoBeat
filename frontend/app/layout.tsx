@@ -4,8 +4,7 @@ import { Suspense } from "react"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
 const _geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
@@ -89,12 +88,8 @@ export default async function RootLayout({
         {children}
         <CookieBanner />
         {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
-        {process.env.VERCEL ? (
-          <>
-            <Analytics />
-            <SpeedInsights />
-          </>
-        ) : null}
+        {/* Loaded only after analytics consent from the cookie banner. */}
+        {process.env.VERCEL ? <ConsentGatedInsights /> : null}
         <Suspense fallback={null}>
           <SiteAnalyticsTracker />
         </Suspense>
