@@ -34,6 +34,7 @@ REQUIRED_KEYS = {
         "LAVALINK_PASSWORD",
         "REDIS_HOST",
         "REDIS_PORT",
+        "REDIS_PASSWORD",
     ],
     "frontend": [
         "NEXT_PUBLIC_URL",
@@ -61,6 +62,8 @@ PLACEHOLDER_VALUES = {
     "whsec_xxx",
     "pk_test_xxx",
     "mysql://user:password@mysql:3306/vectobeat",
+    "default_password",
+    "youshallnotpass",
 }
 
 

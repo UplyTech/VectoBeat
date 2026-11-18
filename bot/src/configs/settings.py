@@ -202,6 +202,22 @@ if redis_host or redis_port or redis_pwd or redis_db or redis_ca_path:
         ca_path=redis_ca_path or CONFIG.redis.ca_path,
     )
 
+# Empty, or the old config.yml fallback. Redis holds the guild playlists and
+# is a shared instance, so it is never used without a password.
+_INSECURE_REDIS_PASSWORDS = {"", "default_password"}
+
+
+def require_redis_password(config: RedisConfig) -> None:
+    """Stop the bot when Redis has no real password (same rule as Lavalink)."""
+    if (config.password or "").strip() in _INSECURE_REDIS_PASSWORDS:
+        raise SystemExit(
+            "VectoBeat: no Redis password. Set REDIS_PASSWORD."
+            " The bot does not start with an empty or default password."
+        )
+
+
+require_redis_password(CONFIG.redis)
+
 autoplay_limit = os.getenv("AUTOPLAY_DISCOVERY_LIMIT")
 autoplay_random = os.getenv("AUTOPLAY_RANDOM_PICK")
 if autoplay_limit or autoplay_random:
