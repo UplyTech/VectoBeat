@@ -128,12 +128,28 @@ if host or port or pwd or https or name or region:
         region=region or CONFIG.lavalink.region,
     )
 
-nodes_env = os.getenv("LAVALINK_NODES")
-if nodes_env:
+
+def parse_lavalink_nodes(raw_value: str):
+    """Parse LAVALINK_NODES; stop with its own message when it is not a JSON list.
+
+    Silently ignoring a typo here used to drop every configured node and fall
+    back to LAVALINK_HOST, which then failed with a misleading password error.
+    """
     try:
-        parsed = json.loads(nodes_env)
-    except json.JSONDecodeError:
-        parsed = None
+        parsed_value = json.loads(raw_value)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(
+            f"VectoBeat: LAVALINK_NODES is not valid JSON ({exc.msg}, line {exc.lineno} column {exc.colno})."
+            ' Expected a list like [{"name":"main","host":"...","port":2333,"password":"...","https":false}].'
+        ) from None
+    if not isinstance(parsed_value, list):
+        raise SystemExit("VectoBeat: LAVALINK_NODES must be a JSON list of node objects.")
+    return parsed_value
+
+
+nodes_env = os.getenv("LAVALINK_NODES")
+if nodes_env and nodes_env.strip():
+    parsed = parse_lavalink_nodes(nodes_env)
 
     if isinstance(parsed, list):
         nodes: List[LavalinkConfig] = []
