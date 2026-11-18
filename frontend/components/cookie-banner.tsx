@@ -127,12 +127,10 @@ export function CookieBanner() {
 
   const pushProfileConsentRef = useRef<typeof pushProfileConsent | null>(null)
 
+  // Applies a consent that is already stored. Storing happens in commitConsent, so a
+  // declined analytics choice stays recorded and the banner does not come back on
+  // every page load.
   const enforceConsent = useCallback((value: ConsentPreferences) => {
-    if (value.analytics) {
-      writeConsentCookie(value)
-    } else {
-      clearConsentCookie()
-    }
     syncConsent(value)
   }, [])
 
@@ -220,6 +218,7 @@ export function CookieBanner() {
 
     const synced = await pushProfileConsent(next.analytics)
     if (synced) {
+      writeConsentCookie(next)
       enforceConsent(next)
       setVisible(false)
     }
