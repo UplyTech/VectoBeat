@@ -875,14 +875,21 @@ export default function AdminControlPanelPage() {
   const loadSystemHealth = useCallback(async () => {
     setSystemHealthError(null)
     try {
-      const payload = await apiClient<any>("/api/bot/metrics", { cache: "no-store" })
+      // Guild-level detail is only returned for a verified admin session.
+      const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {}
+      const query = discordId ? `?discordId=${encodeURIComponent(discordId)}` : ""
+      const payload = await apiClient<any>(`/api/bot/metrics${query}`, {
+        headers,
+        credentials: "include",
+        cache: "no-store",
+      })
       setSystemHealth(payload)
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error("Failed to load system health:", error)
       setSystemHealthError(error instanceof Error ? error.message : "Unable to load health metrics")
     }
-  }, [])
+  }, [authToken, discordId])
 
   const loadHealthMetrics = useCallback(async () => {
     if (!discordId) return

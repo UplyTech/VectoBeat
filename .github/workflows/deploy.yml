@@ -1,84 +1,96 @@
-name: 🚀 Deploy VectoBeat
+name: Deploy
+
+# Deploys VectoBeat on Server Main: a local `docker compose` run on the own runner
+# (the runner reaches the host Docker daemon), behind the host Traefik. There is
+# no SSH, no root password and no remote shell. The runtime configuration is the
+# content of the environment secret VECTOBEAT_ENV (the contents of a .env file);
+# it is written next to the checkout for the duration of the job and removed
+# afterwards. Manual only.
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "main or a tag on main"
+        required: false
+        default: "main"
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    name: Deploy with docker compose
+    runs-on: [self-hosted, server-main]
+    timeout-minutes: 45
+    environment: production
     env:
-      DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-      DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_TARGET_PATH: ${{ secrets.DEPLOY_TARGET_PATH }}
+      COMPOSE_PROJECT_NAME: vectobeat
     steps:
-      - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # Full history, so that origin/main is known for the check below.
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Verify deploy secrets
+      # Production only runs what is on main: a branch or a tag whose commit
+      # is not contained in main is refused.
+      - name: The commit is on main
         run: |
-          missing=()
-          [ -z "$DEPLOY_SSH_HOST" ] && missing+=('DEPLOY_SSH_HOST')
-          [ -z "$DEPLOY_SSH_USER" ] && missing+=('DEPLOY_SSH_USER')
-          [ -z "$DEPLOY_SSH_KEY" ] && missing+=('DEPLOY_SSH_KEY')
-          [ -z "$DEPLOY_TARGET_PATH" ] && missing+=('DEPLOY_TARGET_PATH')
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "Missing deploy secrets: ${missing[*]}"
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$(git rev-parse --short HEAD) is not on main; only main or tags from main are deployed"
             exit 1
           fi
 
-      - name: Set up SSH key and agent
-        id: ssh-setup
-        run: |
-          mkdir -p ~/.ssh
-          key_file=~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_SSH_KEY" | sed 's/\\n/\n/g' | tr -d '\r' > "$key_file"
-          chmod 600 "$key_file"
-          ssh-keygen -y -f "$key_file" >/dev/null 2>&1 || { echo "Invalid SSH key supplied in DEPLOY_SSH_KEY"; exit 1; }
-          eval "$(ssh-agent -s)"
-          ssh-add "$key_file"
-          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
-          echo "key_path=$key_file" >> "$GITHUB_OUTPUT"
-
-      - name: Fix permissions before sync
+      - name: Write the runtime configuration
         env:
-          ROOT_USER: ${{ secrets.DEPLOY_SSH_ROOT_USER }}
-          ROOT_PASS: ${{ secrets.DEPLOY_SSH_ROOT_PASSWORD }}
+          VECTOBEAT_ENV: ${{ secrets.VECTOBEAT_ENV }}
         run: |
-          ssh -o StrictHostKeyChecking=no \
-            "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" \
-            "echo '$ROOT_PASS' | su -c 'chown -R ${DEPLOY_SSH_USER}:${DEPLOY_SSH_USER} ${DEPLOY_TARGET_PATH}' '$ROOT_USER'"
+          if [ -z "$VECTOBEAT_ENV" ]; then
+            echo "::error::environment secret VECTOBEAT_ENV is empty (the contents of the production .env file)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$VECTOBEAT_ENV" > .env
 
-      - name: Sync repository to server
+      - name: Keep the running images for a rollback
         run: |
-          ssh -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" "mkdir -p '${DEPLOY_TARGET_PATH}'"
-          rsync -az --delete --exclude '.git' --exclude 'bot/data' \
-            -e "ssh -o StrictHostKeyChecking=no" \
-            ./ "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}:${DEPLOY_TARGET_PATH}/"
+          for image in vectobeat-frontend vectobeat-bot; do
+            if docker image inspect "$image:current" >/dev/null 2>&1; then
+              docker tag "$image:current" "$image:rollback"
+              echo "$image: rollback image kept"
+            else
+              echo "$image: no previous image"
+            fi
+          done
 
-      - name: Create .env file
+      - name: Build, start and wait for healthy containers
+        id: up
         env:
-          ENV_FILE_CONTENT: ${{ secrets.ENV_FILE }}
+          VECTOBEAT_TAG: current
+        run: docker compose up -d --build --remove-orphans --wait --wait-timeout 420
+
+      - name: Logs on failure
+        if: failure() && steps.up.outcome == 'failure'
+        run: docker compose logs --tail=80 frontend bot
+
+      - name: Roll back
+        if: failure() && steps.up.outcome == 'failure'
+        env:
+          VECTOBEAT_TAG: rollback
         run: |
-          if [ -n "$ENV_FILE_CONTENT" ]; then
-            echo "$ENV_FILE_CONTENT" > .env
-            scp -o StrictHostKeyChecking=no .env "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}:${DEPLOY_TARGET_PATH}/.env"
-            rm .env
+          if docker image inspect vectobeat-frontend:rollback >/dev/null 2>&1 && docker image inspect vectobeat-bot:rollback >/dev/null 2>&1; then
+            docker compose up -d --no-build
+            echo "rolled back to the previous images"
           else
-            echo "No ENV_FILE secret provided, skipping .env creation."
+            echo "::warning::no previous images to roll back to"
           fi
 
-      - name: Run deploy.sh as root
-        env:
-          ROOT_USER: ${{ secrets.DEPLOY_SSH_ROOT_USER }}
-          ROOT_PASS: ${{ secrets.DEPLOY_SSH_ROOT_PASSWORD }}
-        run: |
-          ssh -o StrictHostKeyChecking=no \
-            "${DEPLOY_SSH_USER}@${DEPLOY_SSH_HOST}" \
-            "cd '${DEPLOY_TARGET_PATH}' && chmod +x deploy.sh && echo '$ROOT_PASS' | su -c 'PROJECT_ROOT=\"${DEPLOY_TARGET_PATH}\" FILE_OWNER=\"${DEPLOY_SSH_USER}\" ./deploy.sh' '$ROOT_USER'"
+      - name: Remove the runtime configuration
+        if: always()
+        run: rm -f .env

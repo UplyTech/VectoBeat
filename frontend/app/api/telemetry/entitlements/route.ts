@@ -12,7 +12,7 @@ import { getApiKeySecrets } from "@/lib/api-keys"
 const AUDIT_SECRET_TYPES = ["entitlement_audit_secret", "status_events", "server_settings"]
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(AUDIT_SECRET_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(AUDIT_SECRET_TYPES, { includeEnv: true })
   if (!authorizeRequest(request, secrets)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }

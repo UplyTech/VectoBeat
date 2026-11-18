@@ -84,7 +84,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
     const connect = async () => {
       try {
         console.log("[VectoBeat] Initializing analytics socket...")
-        await apiClient<any>("/api/socket")
+        await apiClient<any>("/api/init-socket")
         socket = io({ path: "/api/socket", transports: ["websocket"] })
 
         socket.on("connect", () => {
@@ -171,6 +171,8 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
     views: entry.views,
   }))
   const activeVoiceConnections = Array.isArray(data.activeVoiceConnections) ? data.activeVoiceConnections : []
+  // The public feed carries only counts; the per-guild list is admin-only.
+  const voiceSummary = data.voiceConnectionSummary
   const summaryCards = data.summaryCards
   return (
     <>
@@ -329,6 +331,16 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                     )
                   })}
                 </div>
+              </div>
+            </div>
+          ) : voiceSummary && voiceSummary.channels > 0 ? (
+            <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
+              <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
+                <h3 className="text-xl font-bold mb-4">Active Voice Connections</h3>
+                <p className="text-sm text-foreground/70">
+                  {formatNumber(voiceSummary.channels)} voice {voiceSummary.channels === 1 ? "channel" : "channels"} with{" "}
+                  {formatNumber(voiceSummary.listeners)} {voiceSummary.listeners === 1 ? "listener" : "listeners"} right now.
+                </p>
               </div>
             </div>
           ) : null}

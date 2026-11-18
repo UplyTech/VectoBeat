@@ -11,7 +11,7 @@ const toNumber = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback
 
 export async function POST(request: NextRequest) {
-  const secrets = await getApiKeySecrets(ANALYTICS_TOKEN_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(ANALYTICS_TOKEN_TYPES, { includeEnv: true })
   if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
     return unauthorized()
   }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const secrets = await getApiKeySecrets(ANALYTICS_TOKEN_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(ANALYTICS_TOKEN_TYPES, { includeEnv: true })
   if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
     return unauthorized()
   }

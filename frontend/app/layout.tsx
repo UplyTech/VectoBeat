@@ -4,8 +4,7 @@ import { Suspense } from "react"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
 const _geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
@@ -82,17 +81,15 @@ export default async function RootLayout({
     >
       <head>
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta
-          httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://discord.com https://api.stripe.com;"
-        />
+        {/* The Content-Security-Policy is sent as a header for every path from next.config.mjs. */}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
       <body className={`font-sans antialiased`}>
         {children}
         <CookieBanner />
-        <Analytics />
-        <SpeedInsights />
+        {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
+        {/* Loaded only after analytics consent from the cookie banner. */}
+        {process.env.VERCEL ? <ConsentGatedInsights /> : null}
         <Suspense fallback={null}>
           <SiteAnalyticsTracker />
         </Suspense>

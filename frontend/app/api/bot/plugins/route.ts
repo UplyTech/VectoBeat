@@ -9,7 +9,7 @@ const prisma = getPrismaClient();
 const AUTH_TOKEN_TYPES = ["control_panel", "server_settings"];
 
 async function isAuthorized(req: NextRequest): Promise<boolean> {
-  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: false });
+  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true });
   // Add fallback for development/testing if needed via environment variables directly
   // But generally getApiKeySecrets handles env vars if configured.
   // We use the same header keys as server-settings for consistency

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Security &amp; Responsible Disclosure</h1>
   <p>Enterprise-ready guidance for reporting vulnerabilities, shipping patches, and operating VectoBeat securely.</p>
 </div>
@@ -43,7 +43,8 @@
   <li><strong>Keep reports private.</strong> Do not open public issues or discussions for vulnerabilities.</li>
   <li><strong>Contact the security desk:</strong>
     <ul>
-      <li>Email: <a href="mailto:timhauke@uplytech.de">timhauke@uplytech.de</a></li>
+      <li>Email: <a href="mailto:security@uplytech.de">security@uplytech.de</a></li>
+      <li>GitHub: a private security advisory in <code>UplyTech/VectoBeat</code> (repository members)</li>
       <li>Discord: DM any maintainer in <a href="https://discord.gg/DtHPAEHxZk">VectoBeat Support</a></li>
     </ul>
   </li>
@@ -135,8 +136,10 @@
 
 <h2>📦 Dependency &amp; CI Hygiene</h2>
 <ul>
-  <li>Dependabot (`.github/dependabot.yml`) raises weekly PRs for pip, Docker, and GitHub Actions ecosystems.</li>
-  <li>The `security` GitHub Actions workflow executes static analysis and dependency audits on every push.</li>
+  <li>Dependabot (<code>.github/dependabot.yml</code>) raises weekly PRs for npm, pip, Docker, and GitHub Actions.</li>
+  <li>The <code>security.yml</code> workflow runs gitleaks over the full history, <code>npm audit</code> and <code>pip-audit</code> on every push to <code>main</code> and weekly. OpenSSF Scorecard runs weekly (<code>scorecard.yml</code>).</li>
+  <li>All workflows run on the organisation's own runner. Pull requests are not built automatically, because the runner is root-equivalent: code from a branch runs there only after a human has merged it.</li>
+  <li>Releases are signed: image digests, <code>SHA256SUMS</code> and the SLSA provenance carry signatures that verify against <code>release-signing.pub</code> (see README).</li>
   <li>When adding new dependencies, run <code>pip install --upgrade -r requirements.txt</code>, regenerate lock files if applicable, and capture the reasoning in your PR.</li>
 </ul>
 

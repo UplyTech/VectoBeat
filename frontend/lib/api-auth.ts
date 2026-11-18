@@ -17,11 +17,18 @@ const DEFAULT_HEADER_KEYS = [
 
 const DEFAULT_QUERY_KEYS = ["token", "key", "api_key"]
 
-const AUTH_BYPASS =
-  process.env.NODE_ENV === "production" ||
-  process.env.DISABLE_API_AUTH === "1" ||
-  process.env.ALLOW_UNAUTHENTICATED === "1" ||
-  process.env.SKIP_API_AUTH === "1"
+const isProduction = () => process.env.NODE_ENV === "production"
+
+/**
+ * Local switches that turn API authentication off. They are ignored in
+ * production, so a stray variable in a deployed environment cannot open the API.
+ * Evaluated on every call so tests can flip NODE_ENV.
+ */
+export const apiAuthBypassEnabled = () =>
+  !isProduction() &&
+  (process.env.DISABLE_API_AUTH === "1" ||
+    process.env.ALLOW_UNAUTHENTICATED === "1" ||
+    process.env.SKIP_API_AUTH === "1")
 
 export const normalizeToken = (token?: string | null): string => {
   if (!token) return ""
@@ -45,6 +52,10 @@ export const expandSecrets = (...values: Array<string | null | undefined>) =>
     .map((value) => normalizeToken(value))
     .filter(Boolean)
 
+// Host and X-Forwarded-For are set by the client (or passed through by a proxy),
+// and Next.js route handlers expose no socket address to check against. This is
+// therefore only a convenience for local development and is never consulted in
+// production (see authorizeRequest).
 const isLocalRequest = (request: NextRequest) => {
   const host = (request.headers.get("host") || "").toLowerCase()
   if (host.includes("localhost") || host.startsWith("127.0.0.1") || host.startsWith("[::1]") || host.startsWith("::1")) {
@@ -96,15 +107,17 @@ export const authorizeRequest = (
   allowedSecrets: string[],
   options?: { allowLocalhost?: boolean; headerKeys?: string[]; queryKeys?: string[] },
 ) => {
-  if (AUTH_BYPASS) {
-    return true
-  }
-  if (!allowedSecrets.length) {
+  if (apiAuthBypassEnabled()) {
     return true
   }
 
-  if (options?.allowLocalhost && isLocalRequest(request)) {
+  if (options?.allowLocalhost && !isProduction() && isLocalRequest(request)) {
     return true
+  }
+
+  // No configured key means nobody can call the endpoint, not everybody.
+  if (!allowedSecrets.length) {
+    return false
   }
 
   const token = normalizeToken(extractToken(request, options))

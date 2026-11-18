@@ -11,7 +11,8 @@ COPY frontend ./
 COPY plan-capabilities.json ./plan-capabilities.json
 
 # Build arguments and environment variables
-ARG DATABASE_URL
+# Only for prisma generate and the build; the runtime value comes from the env file.
+ARG DATABASE_URL=mysql://build:build@127.0.0.1:3306/vectobeat
 ENV DATABASE_URL=${DATABASE_URL}
 
 # Generate Prisma client and build application

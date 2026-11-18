@@ -1506,10 +1506,15 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
   }
 }
 
+export const sessionCheckWithoutDatabase = (env: Record<string, string | undefined> = process.env) =>
+  env.NODE_ENV === "development"
+
 export const validateSessionHash = async (discordId: string, sessionHash: string, metadata?: { ipAddress?: string | null; userAgent?: string | null; location?: string | null }) => {
   try {
     const db = getPool()
-    if (!db) return true
+    // Without a database no session can be checked. Only local development
+    // (NODE_ENV=development) may continue without one; everything else rejects.
+    if (!db) return sessionCheckWithoutDatabase()
 
     const session = await db.userSession.findFirst({
       where: {
@@ -2075,13 +2080,19 @@ interface UserPrivacySettings {
   searchVisibility: boolean
   analyticsOptIn: boolean
   dataSharing: boolean
+  // When the stored row was last written (ISO string), null without a row. The
+  // cookie banner compares it with its local decision so the newer one wins.
+  updatedAt: string | null
 }
+
+type UserPrivacyUpdate = Partial<Omit<UserPrivacySettings, "updatedAt">>
 
 const privacyDefaults: UserPrivacySettings = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
   dataSharing: false,
+  updatedAt: null,
 }
 
 export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySettings> => {
@@ -2104,6 +2115,7 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
       searchVisibility: row.searchVisibility ?? privacyDefaults.searchVisibility,
       analyticsOptIn: row.analyticsOptIn ?? privacyDefaults.analyticsOptIn,
       dataSharing: row.dataSharing ?? privacyDefaults.dataSharing,
+      updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load privacy settings:", error)
@@ -2113,17 +2125,19 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
 
 export const updateUserPrivacy = async (
   discordId: string,
-  updates: Partial<UserPrivacySettings>,
+  updates: UserPrivacyUpdate,
 ): Promise<UserPrivacySettings> => {
-  const merged = { ...(await getUserPrivacy(discordId)), ...updates }
+  const merged: UserPrivacySettings = { ...(await getUserPrivacy(discordId)), ...updates }
+
+  // A consent decision must not look saved when it was not, so both "no
+  // database" and a failed write throw instead of returning the merged values.
+  const db = getPool()
+  if (!db) {
+    throw new PrivacyNotSavedError("database unavailable")
+  }
 
   try {
-    const db = getPool()
-    if (!db) {
-      return merged
-    }
-
-    await db.userPrivacy.upsert({
+    const row = await db.userPrivacy.upsert({
       where: { discordId },
       update: {
         profilePublic: merged.profilePublic,
@@ -2139,11 +2153,20 @@ export const updateUserPrivacy = async (
         dataSharing: merged.dataSharing,
       },
     })
+    merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
   } catch (error) {
     logDbError("[VectoBeat] Failed to update privacy settings:", error)
+    throw new PrivacyNotSavedError("write failed")
   }
 
   return merged
+}
+
+export class PrivacyNotSavedError extends Error {
+  constructor(reason: string) {
+    super(`Privacy settings were not saved: ${reason}`)
+    this.name = "PrivacyNotSavedError"
+  }
 }
 
 interface UserProfileSettingRecord {

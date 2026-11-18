@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next"
-import { ensureSocketServer } from "@/lib/socket-server"
+import { deliverToGuildRoom, ensureSocketServer } from "@/lib/socket-server"
 import { getApiKeySecrets } from "@/lib/api-keys"
 import { logError } from "@/lib/utils/error-handling"
 
@@ -32,8 +32,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const io = await ensureSocketServer(res)
-    io.to(`settings:${guildId}`).emit("server-settings:update", { guildId, settings, tier })
-    io.emit("server-settings:update", { guildId, settings, tier })
+    // Only sockets whose session and guild access still hold get the update.
+    await deliverToGuildRoom(io, "settings", guildId, "server-settings:update", { guildId, settings, tier })
     return res.status(200).json({ ok: true })
   } catch (error) {
     logError("Failed to broadcast server settings", error)

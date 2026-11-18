@@ -13,7 +13,7 @@ type RouteDeps = {
   saveBotSettings?: typeof updateBotSettings
 }
 
-const INTERNAL_SECRET_TYPES = ["server_settings", "status_api", "status_events"]
+const INTERNAL_SECRET_TYPES = ["server_settings", "status_api", "status_events", "control_panel"]
 
 export const createBotSettingsHandlers = (deps: RouteDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
@@ -26,7 +26,7 @@ export const createBotSettingsHandlers = (deps: RouteDeps = {}) => {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
 
-    const internalSecrets = await getApiKeySecrets(INTERNAL_SECRET_TYPES, { includeEnv: false })
+    const internalSecrets = await getApiKeySecrets(INTERNAL_SECRET_TYPES, { includeEnv: true })
     const isInternal = internalSecrets.length > 0 && authorizeRequest(request, internalSecrets, { allowLocalhost: true })
     if (!isInternal) {
       const auth = await verifyUser(request, discordId)
@@ -46,7 +46,7 @@ export const createBotSettingsHandlers = (deps: RouteDeps = {}) => {
         return NextResponse.json({ error: "discordId is required" }, { status: 400 })
       }
 
-      const internalSecrets = await getApiKeySecrets(INTERNAL_SECRET_TYPES, { includeEnv: false })
+      const internalSecrets = await getApiKeySecrets(INTERNAL_SECRET_TYPES, { includeEnv: true })
       const isInternal = internalSecrets.length > 0 && authorizeRequest(request, internalSecrets, { allowLocalhost: true })
       if (!isInternal) {
         const auth = await verifyUser(request, discordId)

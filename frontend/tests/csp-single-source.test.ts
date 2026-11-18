@@ -1,0 +1,79 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import { execFileSync } from "node:child_process"
+import { pathToFileURL } from "node:url"
+
+const frontendRoot = path.resolve(__dirname, "..")
+
+// next.config.mjs is an ES module; load it in a child process with the given NODE_ENV.
+const loadHeaderRules = (nodeEnv: string) => {
+  const script =
+    "import(process.argv[1]).then(async (m) => { process.stdout.write(JSON.stringify(await m.default.headers())) })"
+  const configUrl = pathToFileURL(path.join(frontendRoot, "next.config.mjs")).href
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", script, configUrl], {
+    cwd: frontendRoot,
+    env: { ...process.env, NODE_ENV: nodeEnv } as NodeJS.ProcessEnv,
+    encoding: "utf8",
+  })
+  return JSON.parse(output) as Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+}
+
+test("layout carries no Content-Security-Policy meta tag", () => {
+  const layout = fs.readFileSync(path.join(frontendRoot, "app", "layout.tsx"), "utf8")
+  assert.doesNotMatch(layout, /httpEquiv=["']Content-Security-Policy["']/i)
+})
+
+test("next.config sends the CSP header on every path without unsafe-eval in production", () => {
+  const rules = loadHeaderRules("production")
+  const cspRules = rules.filter((rule) => rule.headers.some((header) => header.key === "Content-Security-Policy"))
+  assert.equal(cspRules.length, 1)
+  assert.equal(cspRules[0].source, "/(.*)")
+  const csp = cspRules[0].headers.find((header) => header.key === "Content-Security-Policy")!.value
+  assert.doesNotMatch(csp, /'unsafe-eval'/)
+  assert.match(csp, /default-src 'self'/)
+})
+
+const directive = (csp: string, name: string) =>
+  csp
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name} `))
+    ?.slice(name.length + 1)
+    .split(" ") ?? []
+
+const productionCsp = () =>
+  loadHeaderRules("production")[0].headers.find((header) => header.key === "Content-Security-Policy")!.value
+
+test("production CSP locks down base-uri, forms, framing and plugins", () => {
+  const csp = productionCsp()
+  assert.deepEqual(directive(csp, "base-uri"), ["'self'"])
+  assert.deepEqual(directive(csp, "form-action"), ["'self'"])
+  assert.deepEqual(directive(csp, "frame-ancestors"), ["'self'"])
+  assert.deepEqual(directive(csp, "object-src"), ["'none'"])
+})
+
+test("production img-src lists the used hosts instead of any https source", () => {
+  const img = directive(productionCsp(), "img-src")
+  assert.ok(!img.includes("https:"), "img-src must not allow every https host")
+  for (const source of ["'self'", "data:", "blob:", "https://cdn.discordapp.com", "https://api.qrserver.com"]) {
+    assert.ok(img.includes(source), `img-src misses ${source}`)
+  }
+})
+
+test("fixed server IP and localhost are only allowed for connections in development", () => {
+  const prodConnect = directive(productionCsp(), "connect-src")
+  assert.ok(!prodConnect.some((source) => /45\.84\.196\.19|localhost|127\.0\.0\.1/.test(source)))
+  const devCsp = loadHeaderRules("development")[0].headers.find((h) => h.key === "Content-Security-Policy")!.value
+  const devConnect = directive(devCsp, "connect-src")
+  assert.ok(devConnect.includes("ws://localhost:*"))
+  assert.ok(devConnect.includes("https://45.84.196.19:3060"))
+})
+
+test("lib/security.ts uses the same policy as the site header", async () => {
+  const { getSecurityHeaders } = await import("@/lib/security")
+  const { buildContentSecurityPolicy } = await import("@/lib/csp.mjs")
+  assert.equal(getSecurityHeaders()["Content-Security-Policy"], buildContentSecurityPolicy(process.env))
+  assert.equal(getSecurityHeaders()["X-Frame-Options"], "SAMEORIGIN")
+})

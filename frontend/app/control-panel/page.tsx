@@ -36,6 +36,7 @@ import { API_SCOPE_DEFINITIONS, DEFAULT_API_SCOPES } from "@/lib/api-scopes"
 
 import { PluginMarketplace } from "@/components/plugin-marketplace"
 import { apiClient } from "@/lib/api-client"
+import { bindGuildRoom, socketAuthCallback } from "@/lib/socket-client-auth"
 
 interface Subscription {
   id: string
@@ -333,6 +334,7 @@ export default function ControlPanelPage() {
   const [serverSettingsLoading, setServerSettingsLoading] = useState(false)
   const [serverSettingsSaving, setServerSettingsSaving] = useState(false)
   const [serverSettingsError, setServerSettingsError] = useState<string | null>(null)
+  const [settingsLiveNotice, setSettingsLiveNotice] = useState<string | null>(null)
   const [settingsSocket, setSettingsSocket] = useState<Socket | null>(null)
   const [advancedAnalytics, setAdvancedAnalytics] = useState<any | null>(null)
   const [advancedAnalyticsLoading, setAdvancedAnalyticsLoading] = useState(false)
@@ -739,8 +741,8 @@ export default function ControlPanelPage() {
 
     const connect = async () => {
       try {
-        await apiClient<any>("/api/socket")
-        socket = io({ path: "/api/socket" })
+        await apiClient<any>("/api/init-socket")
+        socket = io({ path: "/api/socket", auth: socketAuthCallback })
         if (!active) {
           socket.disconnect()
           return
@@ -833,15 +835,17 @@ export default function ControlPanelPage() {
     }
 
     settingsSocket.on("server-settings:update", handleSettingsUpdate)
-    if (selectedGuildId) {
-      settingsSocket.emit("settings:join", selectedGuildId)
-    }
+    const unbindRoom = selectedGuildId
+      ? bindGuildRoom(settingsSocket, "settings", selectedGuildId, {
+          onJoined: () => setSettingsLiveNotice(null),
+          onNoAccess: () =>
+            setSettingsLiveNotice("Live updates for this server are paused. Reload or sign in again to resume them."),
+        })
+      : null
 
     return () => {
       settingsSocket.off("server-settings:update", handleSettingsUpdate)
-      if (selectedGuildId) {
-        settingsSocket.emit("settings:leave", selectedGuildId)
-      }
+      unbindRoom?.()
     }
   }, [selectedGuildId, selectedGuildTier, settingsSocket])
 
@@ -2018,6 +2022,11 @@ export default function ControlPanelPage() {
             {serverSettingsError && (
               <p className="text-xs text-destructive mb-3" role="alert">
                 {serverSettingsError}
+              </p>
+            )}
+            {settingsLiveNotice && (
+              <p className="text-xs text-foreground/60 mb-3" role="status">
+                {settingsLiveNotice}
               </p>
             )}
             {serverSettingsLoading ? (

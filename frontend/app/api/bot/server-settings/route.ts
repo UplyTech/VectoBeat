@@ -22,7 +22,7 @@ const BOT_ACTOR_ID =
   "vectobeat-bot"
 
 const isAuthorized = async (request: NextRequest) => {
-  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: false })
+  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
   return authorizeRequest(request, secrets, {
     allowLocalhost: true,
     headerKeys: ["authorization", "x-api-key", "x-server-settings-key", "x-status-key", "x-analytics-key"],

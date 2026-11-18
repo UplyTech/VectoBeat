@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="280" />
+  <img src="assets/images/logo.png" alt="VectoBeat Logo" width="280" />
   <p style="font-size: 1.2rem;"><strong>Music Bot for Discord</strong></p>
   <p style="max-width: 640px;">
     VectoBeat delivers premium audio playback, plan-aware control panel workflows, concierge/success pod tooling, and meticulous observability built on
@@ -10,12 +10,10 @@
     <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36768832&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
     <a href="https://discordbotlist.com/bots/vectobeat"><img src="https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?style=for-the-badge&logo=discord&logoColor=white" alt="DiscordBotList listing"></a>
     <a href="https://discord.gg/DtHPAEHxZk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord Support"></a>
-    <a href="https://github.com/VectoDE/VectoBeat/releases"><img src="https://img.shields.io/github/v/release/VectoDE/VectoBeat?style=for-the-badge&display_name=tag&color=0A84FF" alt="Latest Release"></a>
-    <a href="https://github.com/VectoDE/VectoBeat/stargazers"><img src="https://img.shields.io/github/stars/VectoDE/VectoBeat?style=for-the-badge&logo=github&color=yellow" alt="GitHub Stars"></a>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.1+-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5+-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
-    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
-    <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
+    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
+    <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
     <a href="https://discordpy.readthedocs.io/"><img src="https://img.shields.io/badge/discord.py-2.x-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py"></a>
     <a href="https://github.com/lavalink-devs/Lavalink"><img src="https://img.shields.io/badge/Lavalink-v4-ff8f00?style=for-the-badge&logo=sonicwall&logoColor=white" alt="Lavalink"></a>
     <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Containers-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
@@ -23,27 +21,13 @@
     <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-0A0A0A?style=for-the-badge" alt="License"></a>
   </p>
   <p>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/test.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/test.yml/badge.svg?branch=main" alt="Quality Gate" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/build.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/build.yml/badge.svg?branch=main" alt="Build Container" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/release-drafter.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/release-drafter.yml/badge.svg?branch=main" alt="Release Drafter" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/deploy.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/deploy.yml/badge.svg?branch=main" alt="Deploy VectoBeat" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/security.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/security.yml/badge.svg?branch=main" alt="Dependency Audit" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/actions/workflows/codeql.yml">
-      <img src="https://github.com/VectoDE/VectoBeat/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL Advanced" />
-    </a>
-    <a href="https://github.com/VectoDE/VectoBeat/security/dependabot">
-      <img src="https://img.shields.io/badge/Dependabot-Updates-blue?logo=dependabot" alt="Dependabot Updates" />
-    </a>
+    Workflows (repository members only, the repository is private):
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml">CI</a> ·
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml">Security</a> ·
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/quality.yml">Quality</a> ·
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/scorecard.yml">OpenSSF Scorecard</a> ·
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/release.yml">Release</a> ·
+    <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/deploy.yml">Deploy</a>
   </p>
 </div>
 
@@ -56,6 +40,8 @@
   <a href="#setup" style="margin: 0 0.5rem;">Setup</a> ·
   <a href="#slash-commands" style="margin: 0 0.5rem;">Commands</a> ·
   <a href="#operations" style="margin: 0 0.5rem;">Operations</a> ·
+  <a href="#deployment" style="margin: 0 0.5rem;">Deployment</a> ·
+  <a href="#openssf" style="margin: 0 0.5rem;">Security</a> ·
   <a href="#contributing" style="margin: 0 0.5rem;">Contributing</a>
 </div>
 
@@ -172,7 +158,7 @@
 <p align="center" style="font-size: 0.9rem;"><em>High-level interaction map between Discord, the VectoBeat runtime, Lavalink, and upstream media sources.</em></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/system-architecture.png" alt="VectoBeat System Architecture" width="720" />
+  <img src="assets/images/system-architecture.png" alt="VectoBeat System Architecture" width="720" />
 </p>
 <p style="font-size: 0.9rem; text-align: center;">
   A prose + Mermaid breakdown of the data flow lives in <code>docs/architecture.md</code> (source: <code>docs/system_architecture.mmd</code>).
@@ -211,18 +197,15 @@ python3 scripts/validate_env.py</code></pre>
         <p><strong>Frontend:</strong> <code>cd frontend && npm install && set -a && source ../.env && set +a && npm run dev -p 3050</code></p>
       </td>
       <td width="33%">
-        <h3>3️⃣ Docker (parity)</h3>
-        <p>Full stack with MySQL, Redis, Lavalink.</p>
-        <pre><code>cp .env.example .env
-docker compose up -d --build
-docker compose logs -f frontend bot</code></pre>
+        <h3>3️⃣ Docker</h3>
+        <p><code>docker-compose.yml</code> describes production on Server Main: control panel and bot only. MySQL and Redis come from the host <code>db</code> stack, TLS from the host Traefik, Lavalink nodes from <code>LAVALINK_NODES</code>. See <a href="#deployment">Deployment</a>.</p>
       </td>
     </tr>
   </table>
 </div>
 
-<p style="text-align: center;">Services: frontend <code>3050</code>, bot status <code>3051</code>, bot metrics <code>3052</code>, Lavalink <code>2333</code>, MySQL <code>3306</code>, Redis <code>6379</code>.</p>
-<p style="text-align: center;">Compose builds from <code>frontend/Dockerfile</code> and <code>bot/Dockerfile</code> using the repo root as context; healthchecks restart until dependencies are ready.</p>
+<p style="text-align: center;">Local defaults: frontend <code>3050</code>, bot status <code>3051</code>, bot metrics <code>3052</code>. In the containers: control panel <code>3060</code>, bot status API <code>3061</code>.</p>
+<p style="text-align: center;">Compose builds from <code>frontend/Dockerfile</code> and <code>bot/Dockerfile</code> using the repo root as context.</p>
 <p style="text-align: center;">Docs index, deployment, ops, and troubleshooting guides live under <code>docs/</code>.</p>
 
 <hr />
@@ -362,19 +345,57 @@ docker compose logs -f frontend bot</code></pre>
 <hr />
 
 <h2 id="contributing">🤝 Contributing</h2>
-<p>Contributions are welcome! Please review <a href=".github/CODE_OF_CONDUCT.md">CODE_OF_CONDUCT.md</a> and the <a href=".github/CONTRIBUTING.md">Contributing Guide</a>, then follow the steps below.</p>
+<p>Contributions are welcome. Please review the <a href=".github/CODE_OF_CONDUCT.md">Code of Conduct</a> and the <a href="CONTRIBUTING.md">Contributing Guide</a>, then follow the steps below.</p>
 
 <ol>
-  <li>Fork the repository and clone your fork.</li>
+  <li>Clone <code>UplyTech/VectoBeat</code> (private; ask a maintainer for access).</li>
   <li>Create a feature branch <code>git checkout -b feature/amazing-improvement</code>.</li>
   <li>Bot checks: <code>cd bot && python -m compileall src && pytest -q</code> (plus <code>../scripts/typecheck.sh</code> if pyright is installed).</li>
-  <li>Frontend checks: <code>cd frontend && npm run lint && npm run test:server-settings</code>.</li>
+  <li>Frontend checks: <code>cd frontend && npm run lint && npm run type-check && npm test && npm run build</code>.</li>
   <li>(Optional) Exercise queue scenarios via <code>python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml</code> when touching playback logic.</li>
   <li>Regenerate slash-command docs if commands change: <code>python scripts/generate_command_reference.py</code> (see <code>docs/command_reference.md</code>).</li>
   <li>Update diagrams when <code>docs/system_architecture.mmd</code> changes: <code>npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png -w 3840 -H 2160 -b transparent</code>.</li>
-  <li>Spin up the sandbox via <code>docker compose up -d --build</code> (see <code>docs/local_sandbox.md</code>) to verify Lavalink/Redis/MySQL locally.</li>
   <li>Submit a pull request describing the motivation, approach, and testing performed.</li>
 </ol>
+
+<hr />
+
+<h2 id="deployment">🚢 Deployment</h2>
+<p>
+  VectoBeat runs on Server Main, a rented server of UplyTech. The workflow <code>deploy.yml</code> is started by hand (<em>Actions → Deploy → Run workflow</em>) and runs on the organisation's own runner:
+</p>
+<ol>
+  <li>It writes the environment secret <code>VECTOBEAT_ENV</code> (environment <code>production</code>, the contents of a <code>.env</code> file) next to the checkout.</li>
+  <li>It keeps the running images as <code>:rollback</code>, then runs <code>docker compose up -d --build --wait</code>.</li>
+  <li>If the containers do not become healthy, it starts the previous images again. The <code>.env</code> file is removed in every case.</li>
+</ol>
+<p>
+  The host Traefik terminates TLS for <code>vectobeat.uplytech.de</code> (control panel) and <code>bot-vectobeat.uplytech.de</code> (bot status API) and finds both containers on the external network <code>proxy</code>. MySQL and Redis are reached as <code>mysql</code> and <code>redis</code> on the external network <code>db</code>. There is no SSH deploy and no reverse proxy in this repository.
+</p>
+
+<hr />
+
+<h2 id="openssf">🔏 Security and OpenSSF</h2>
+<ul>
+  <li><strong>CI</strong> (<code>ci.yml</code>, <code>security.yml</code>, <code>quality.yml</code>) runs on the organisation's own runner after a merge to <code>main</code>, in pinned container images. There are no pull-request builds on purpose: the runner is root-equivalent, so code from a branch must not run there before a human has read it.</li>
+  <li><strong>OpenSSF Scorecard</strong> runs weekly from the official image (<code>scorecard.yml</code>); the JSON result is kept as a workflow artefact. The repository is private, so there is no public Scorecard badge and no SARIF upload. CodeQL is not run for the same reason (it needs GitHub Advanced Security on private repositories).</li>
+  <li><strong>OpenSSF Best Practices badge</strong> (bestpractices.dev): pending owner registration.</li>
+  <li><strong>Supply chain</strong>: actions pinned to commit SHAs, Dependabot weekly (npm, pip, Docker, Actions), gitleaks over the full history, npm and pip audits. Reports go through <a href="SECURITY.md">SECURITY.md</a>.</li>
+  <li><strong>Releases</strong>: a <code>v*</code> tag builds both images, pushes them to GHCR and signs the image digests with the UplyTech release key. <code>SHA256SUMS</code>, <code>provenance.intoto.json</code> (SLSA provenance) and the <code>.sig</code> files are attached to the GitHub release. The public key is <a href="release-signing.pub"><code>release-signing.pub</code></a>.</li>
+</ul>
+
+```bash
+base64 -d bot.digest.sig > bot.digest.sig.der
+openssl dgst -sha256 -verify release-signing.pub -signature bot.digest.sig.der bot.digest
+docker pull "$(cat bot.digest)"
+```
+
+<hr />
+
+<h2 id="license">📄 License</h2>
+<p>
+  Copyright (c) 2021-present UplyTech. Licensed under the <a href="LICENSE">Apache License 2.0</a>; see also <a href="NOTICE">NOTICE</a>. Changes are listed in <a href="CHANGELOG.md">CHANGELOG.md</a>.
+</p>
 
 <hr />
 
@@ -382,7 +403,6 @@ docker compose logs -f frontend bot</code></pre>
 <ul>
   <li>Open issues for bugs or feature requests.</li>
   <li>Join the community Discord for live support and roadmap discussions.</li>
-  <li>Star the repository to support the project’s visibility.</li>
 </ul>
 
 <p align="center" style="margin-top: 2rem;">
