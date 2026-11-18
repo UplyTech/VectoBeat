@@ -1506,10 +1506,15 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
   }
 }
 
+export const sessionCheckWithoutDatabase = (env: Record<string, string | undefined> = process.env) =>
+  env.NODE_ENV === "development"
+
 export const validateSessionHash = async (discordId: string, sessionHash: string, metadata?: { ipAddress?: string | null; userAgent?: string | null; location?: string | null }) => {
   try {
     const db = getPool()
-    if (!db) return true
+    // Without a database no session can be checked. Only local development
+    // (NODE_ENV=development) may continue without one; everything else rejects.
+    if (!db) return sessionCheckWithoutDatabase()
 
     const session = await db.userSession.findFirst({
       where: {
