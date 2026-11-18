@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
+import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 import {
   getGuildSubscriptionTier,
   getSuccessPodRequests,
@@ -28,7 +28,7 @@ const sanitize = (value?: string | null, max = 255) => {
 }
 
 type RouteDeps = {
-  verifyUser?: typeof verifyRequestForUser
+  verifyAccess?: typeof verifyControlPanelGuildAccess
   fetchTier?: typeof getGuildSubscriptionTier
   fetchRequests?: typeof getSuccessPodRequests
   saveRequest?: typeof recordSuccessPodRequest
@@ -36,7 +36,7 @@ type RouteDeps = {
 }
 
 export const createSuccessPodHandlers = (deps: RouteDeps = {}) => {
-  const verifyUser = deps.verifyUser ?? verifyRequestForUser
+  const verifyAccess = deps.verifyAccess ?? verifyControlPanelGuildAccess
   const fetchTier = deps.fetchTier ?? getGuildSubscriptionTier
   const fetchRequests = deps.fetchRequests ?? getSuccessPodRequests
   const saveRequest = deps.saveRequest ?? recordSuccessPodRequest
@@ -49,9 +49,11 @@ export const createSuccessPodHandlers = (deps: RouteDeps = {}) => {
       if (!guildId || !discordId) {
         return NextResponse.json({ error: "guildId_and_discordId_required" }, { status: 400 })
       }
-      const auth = await verifyUser(request, discordId)
-      if (!auth.valid) {
-        return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+      // The caller must hold the guild (own active subscription or Discord admin),
+      // not just a valid session or user key for their own discordId.
+      const access = await verifyAccess(request, discordId, guildId)
+      if (!access.ok) {
+        return NextResponse.json({ error: access.code }, { status: access.status })
       }
       const tier = (await fetchTier(guildId)) as MembershipTier
       const plan = getPlanCapabilities(tier)
@@ -77,9 +79,11 @@ export const createSuccessPodHandlers = (deps: RouteDeps = {}) => {
       if (!guildId || !discordId || !summary) {
         return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
       }
-      const auth = await verifyUser(request, discordId)
-      if (!auth.valid) {
-        return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+      // The caller must hold the guild (own active subscription or Discord admin),
+      // not just a valid session or user key for their own discordId.
+      const access = await verifyAccess(request, discordId, guildId)
+      if (!access.ok) {
+        return NextResponse.json({ error: access.code }, { status: access.status })
       }
       const tier = (await fetchTier(guildId)) as MembershipTier
       const plan = getPlanCapabilities(tier)
