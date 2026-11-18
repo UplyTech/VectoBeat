@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { resolveRateLimitIp } from "./lib/client-ip"
 
 // --- Rate Limiter Logic ---
 // Simple in-memory rate limiter (per instance)
@@ -9,7 +10,7 @@ const RATE_LIMIT_MAX = 100 // 100 requests per minute
 const ipRequests = new Map<string, { count: number; expiresAt: number }>()
 
 // Clean up expired entries periodically
-setInterval(() => {
+const cleanupTimer = setInterval(() => {
   const now = Date.now()
   for (const [ip, data] of ipRequests.entries()) {
     if (now > data.expiresAt) {
@@ -17,6 +18,8 @@ setInterval(() => {
     }
   }
 }, 60 * 1000)
+// Do not keep a process alive just for the cleanup (tests, shutdown).
+;(cleanupTimer as { unref?: () => void }).unref?.()
 
 // --- Cookie Logic Constants ---
 const ONE_YEAR = 60 * 60 * 24 * 365
@@ -26,7 +29,8 @@ export async function proxy(request: NextRequest) {
 
   // 1. Rate Limiter (applies to /api routes)
   if (pathname.startsWith('/api')) {
-    const ip = request.headers.get("x-forwarded-for") || "127.0.0.1"
+    // Not the raw header: a client could rotate it to get a fresh bucket.
+    const ip = resolveRateLimitIp(request.headers)
     const now = Date.now()
 
     // Clean expired for this IP immediately
