@@ -167,7 +167,9 @@ class StatusAPIService:
 
         Fail-closed: without a configured key only the read-only status
         endpoint can be opened, and only with ``allow_unauthenticated``. The
-        reconcile and control endpoints always need the key.
+        reconcile and control endpoints always need the key. The key is read
+        only from the Authorization header, never from the query string, where
+        it would end up in access and proxy logs.
         """
         if read_only and self.config.allow_unauthenticated:
             return True
@@ -178,9 +180,6 @@ class StatusAPIService:
         auth_header = request.headers.get("Authorization") or ""
         if auth_header.startswith("Bearer "):
             candidates.append(auth_header[len("Bearer "):])
-        query_token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-        if query_token:
-            candidates.append(query_token)
         matched = False
         for candidate in candidates:
             if hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8")):
