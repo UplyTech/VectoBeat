@@ -32,8 +32,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const io = await ensureSocketServer(res)
+    // Only sockets that passed the guild check in settings:join get the update.
     io.to(`settings:${guildId}`).emit("server-settings:update", { guildId, settings, tier })
-    io.emit("server-settings:update", { guildId, settings, tier })
     return res.status(200).json({ ok: true })
   } catch (error) {
     logError("Failed to broadcast server settings", error)

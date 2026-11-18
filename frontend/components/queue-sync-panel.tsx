@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { io, type Socket } from "socket.io-client"
 import type { QueueSnapshot, QueueTrackSummary } from "@/types/queue-sync"
 import { apiClient } from "@/lib/api-client"
+import { socketAuthCallback } from "@/lib/socket-client-auth"
 
 interface QueueSyncPanelProps {
   guildId: string
@@ -78,7 +79,7 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
       try {
         setStatus("connecting")
         await apiClient<any>("/api/init-socket")
-        socket = io({ path: "/api/socket" })
+        socket = io({ path: "/api/socket", auth: socketAuthCallback })
         socket.emit("queue:join", guildId)
 
         socket.on("connect", () => {

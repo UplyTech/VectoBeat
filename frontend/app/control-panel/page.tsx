@@ -36,6 +36,7 @@ import { API_SCOPE_DEFINITIONS, DEFAULT_API_SCOPES } from "@/lib/api-scopes"
 
 import { PluginMarketplace } from "@/components/plugin-marketplace"
 import { apiClient } from "@/lib/api-client"
+import { socketAuthCallback } from "@/lib/socket-client-auth"
 
 interface Subscription {
   id: string
@@ -740,7 +741,7 @@ export default function ControlPanelPage() {
     const connect = async () => {
       try {
         await apiClient<any>("/api/init-socket")
-        socket = io({ path: "/api/socket" })
+        socket = io({ path: "/api/socket", auth: socketAuthCallback })
         if (!active) {
           socket.disconnect()
           return

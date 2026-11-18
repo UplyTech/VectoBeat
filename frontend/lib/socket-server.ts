@@ -1,6 +1,8 @@
 import type { NextApiResponse } from "next"
+import { NextRequest } from "next/server"
 import { Server as IOServer } from "socket.io"
 import { getAllMetrics } from "@/lib/metrics"
+import { verifyControlPanelGuildAccess, type GuildAccessResult } from "@/lib/control-panel-auth"
 import { logError } from "./utils/error-handling"
 
 type SocketMeta = {
@@ -13,6 +15,98 @@ type WithServer = {
 }
 
 const SOCKET_PATH = "/api/socket"
+
+// The parts of a Socket.IO handshake the room check reads.
+export type SocketHandshakeLike = {
+  headers: Record<string, string | string[] | undefined>
+  auth?: Record<string, unknown> | null
+}
+
+// The parts of a Socket.IO client the room handlers use.
+export type RoomClientLike = {
+  handshake: SocketHandshakeLike
+  on: (event: string, listener: (...args: any[]) => void) => unknown
+  emit: (event: string, ...args: any[]) => unknown
+  join: (room: string) => unknown
+  leave: (room: string) => unknown
+}
+
+type RoomAccessDeps = {
+  verifyAccess?: typeof verifyControlPanelGuildAccess
+}
+
+const DISCORD_ID_COOKIES = ["discord_user_id", "discord_id", "discordId"]
+
+const readString = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null)
+
+/**
+ * Rebuilds the handshake as a request so the room check runs through the same
+ * session and guild checks as the control-panel API routes: the bearer token
+ * comes from `auth.token` or the `discord_token` cookie, the user from
+ * `auth.discordId` or the `discord_user_id` cookie.
+ */
+export const handshakeToRequest = (handshake: SocketHandshakeLike) => {
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(handshake.headers || {})) {
+    if (typeof value === "string") headers.set(name, value)
+    else if (Array.isArray(value)) headers.set(name, value.join(", "))
+  }
+  const authToken = readString(handshake.auth?.token)
+  if (authToken) {
+    headers.set("authorization", `Bearer ${authToken}`)
+  }
+  const request = new NextRequest(new Request(`http://localhost${SOCKET_PATH}`, { headers }))
+  const discordId =
+    readString(handshake.auth?.discordId) ||
+    DISCORD_ID_COOKIES.map((name) => readString(request.cookies.get(name)?.value)).find(Boolean) ||
+    null
+  return { request, discordId }
+}
+
+export const authorizeGuildRoomJoin = async (
+  handshake: SocketHandshakeLike,
+  guildId: string,
+  deps: RoomAccessDeps = {},
+): Promise<GuildAccessResult> => {
+  const { request, discordId } = handshakeToRequest(handshake)
+  if (!discordId) {
+    return { ok: false, status: 401, code: "unauthorized" }
+  }
+  const verifyAccess = deps.verifyAccess ?? verifyControlPanelGuildAccess
+  return verifyAccess(request, discordId, guildId)
+}
+
+type RoomKind = "queue" | "settings"
+
+export const registerGuildRoomHandlers = (client: RoomClientLike, deps: RoomAccessDeps = {}) => {
+  const join = async (kind: RoomKind, guildId: unknown) => {
+    const id = readString(guildId)
+    if (!id) return
+    let access: GuildAccessResult
+    try {
+      access = await authorizeGuildRoomJoin(client.handshake, id, deps)
+    } catch (error) {
+      logError(`Socket ${kind} room check failed`, error)
+      access = { ok: false, status: 500, code: "unauthorized" }
+    }
+    if (!access.ok) {
+      client.emit(`${kind}:join_denied`, { guildId: id, code: access.code })
+      return
+    }
+    client.join(`${kind}:${id}`)
+    client.emit(`${kind}:joined`, { guildId: id })
+  }
+
+  const leave = (kind: RoomKind, guildId: unknown) => {
+    const id = readString(guildId)
+    if (id) client.leave(`${kind}:${id}`)
+  }
+
+  client.on("queue:join", (guildId: unknown) => join("queue", guildId))
+  client.on("queue:leave", (guildId: unknown) => leave("queue", guildId))
+  client.on("settings:join", (guildId: unknown) => join("settings", guildId))
+  client.on("settings:leave", (guildId: unknown) => leave("settings", guildId))
+}
 
 const ensureMeta = (server: WithServer) => {
   if (!server.meta) {
@@ -38,32 +132,7 @@ export const ensureSocketServer = async (
 
     io.on("connection", (client) => {
       client.emit("stats:connected", { ok: true })
-
-      client.on("queue:join", (guildId: string) => {
-        if (typeof guildId === "string" && guildId.trim()) {
-          client.join(`queue:${guildId}`)
-          client.emit("queue:joined", { guildId })
-        }
-      })
-
-      client.on("queue:leave", (guildId: string) => {
-        if (typeof guildId === "string" && guildId.trim()) {
-          client.leave(`queue:${guildId}`)
-        }
-      })
-
-      client.on("settings:join", (guildId: string) => {
-        if (typeof guildId === "string" && guildId.trim()) {
-          client.join(`settings:${guildId}`)
-          client.emit("settings:joined", { guildId })
-        }
-      })
-
-      client.on("settings:leave", (guildId: string) => {
-        if (typeof guildId === "string" && guildId.trim()) {
-          client.leave(`settings:${guildId}`)
-        }
-      })
+      registerGuildRoomHandlers(client)
     })
 
     socket.server.io = io
