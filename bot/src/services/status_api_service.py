@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import asyncio.subprocess
+import hmac
 import json
 import logging
 from collections import deque
@@ -161,12 +162,34 @@ class StatusAPIService:
         self.record_stream_event(guild_id=guild_id, track=track_payload)
 
     # ------------------------------------------------------------------ request handlers
+    def _authorized(self, request: web.Request, *, read_only: bool = False) -> bool:
+        """Check the status API key in constant time.
+
+        Fail-closed: without a configured key only the read-only status
+        endpoint can be opened, and only with ``allow_unauthenticated``. The
+        reconcile and control endpoints always need the key.
+        """
+        if read_only and self.config.allow_unauthenticated:
+            return True
+        expected = (self.config.api_key or "").strip()
+        if not expected:
+            return False
+        candidates = []
+        auth_header = request.headers.get("Authorization") or ""
+        if auth_header.startswith("Bearer "):
+            candidates.append(auth_header[len("Bearer "):])
+        query_token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
+        if query_token:
+            candidates.append(query_token)
+        matched = False
+        for candidate in candidates:
+            if hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8")):
+                matched = True
+        return matched
+
     async def _handle_status(self, request: web.Request) -> web.Response:
-        if self.config.api_key and not self.config.allow_unauthenticated:
-            auth_header = request.headers.get("Authorization")
-            token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-            if auth_header != f"Bearer {self.config.api_key}" and token != self.config.api_key:
-                return web.json_response({"error": "unauthorized"}, status=401)
+        if not self._authorized(request, read_only=True):
+            return web.json_response({"error": "unauthorized"}, status=401)
 
         payload = await self._snapshot()
         return web.json_response(payload)
@@ -699,11 +722,8 @@ class StatusAPIService:
         return states
 
     async def _handle_reconcile(self, request: web.Request) -> web.Response:
-        if self.config.api_key and not self.config.allow_unauthenticated:
-            auth_header = request.headers.get("Authorization")
-            token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-            if auth_header != f"Bearer {self.config.api_key}" and token != self.config.api_key:
-                return web.json_response({"error": "unauthorized"}, status=401)
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
         try:
             payload = await request.json()
         except Exception:
@@ -727,11 +747,8 @@ class StatusAPIService:
         return web.json_response({"ok": True})
 
     async def _handle_reconcile_settings(self, request: web.Request) -> web.Response:
-        if self.config.api_key and not self.config.allow_unauthenticated:
-            auth_header = request.headers.get("Authorization")
-            token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-            if auth_header != f"Bearer {self.config.api_key}" and token != self.config.api_key:
-                return web.json_response({"error": "unauthorized"}, status=401)
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
 
         try:
             payload = await request.json()
@@ -758,11 +775,8 @@ class StatusAPIService:
         return web.json_response({"ok": True})
 
     async def _handle_reconcile_defaults(self, request: web.Request) -> web.Response:
-        if self.config.api_key and not self.config.allow_unauthenticated:
-            auth_header = request.headers.get("Authorization")
-            token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-            if auth_header != f"Bearer {self.config.api_key}" and token != self.config.api_key:
-                return web.json_response({"error": "unauthorized"}, status=401)
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
 
         try:
             payload = await request.json()
@@ -782,11 +796,8 @@ class StatusAPIService:
         return web.json_response({"ok": True})
 
     async def _handle_control_action(self, request: web.Request) -> web.Response:
-        if self.config.api_key and not self.config.allow_unauthenticated:
-            auth_header = request.headers.get("Authorization")
-            token = request.query.get("token") or request.query.get("key") or request.query.get("api_key")
-            if auth_header != f"Bearer {self.config.api_key}" and token != self.config.api_key:
-                return web.json_response({"error": "unauthorized"}, status=401)
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
 
         action = (request.match_info.get("action") or "").lower().strip()
         if not action:
