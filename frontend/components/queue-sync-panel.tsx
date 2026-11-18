@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { io, type Socket } from "socket.io-client"
 import type { QueueSnapshot, QueueTrackSummary } from "@/types/queue-sync"
 import { apiClient } from "@/lib/api-client"
-import { socketAuthCallback } from "@/lib/socket-client-auth"
+import { bindGuildRoom, socketAuthCallback } from "@/lib/socket-client-auth"
 
 interface QueueSyncPanelProps {
   guildId: string
@@ -12,7 +12,7 @@ interface QueueSyncPanelProps {
   realtime?: boolean
 }
 
-type PanelStatus = "idle" | "connecting" | "live" | "snapshot" | "disabled"
+type PanelStatus = "idle" | "connecting" | "live" | "snapshot" | "disabled" | "denied"
 
 const initialStatus = (enabled: boolean, realtime: boolean): PanelStatus => {
   if (!enabled) {
@@ -57,6 +57,7 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
     }
     let mounted = true
     let socket: Socket | null = null
+    let unbindRoom: (() => void) | null = null
     const fetchInitial = async () => {
       try {
         const payload = await apiClient<QueueSnapshot>(`/api/queue-sync?guildId=${guildId}`, { cache: "no-store" })
@@ -80,11 +81,14 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
         setStatus("connecting")
         await apiClient<any>("/api/init-socket")
         socket = io({ path: "/api/socket", auth: socketAuthCallback })
-        socket.emit("queue:join", guildId)
-
-        socket.on("connect", () => {
-          if (!mounted) return
-          setStatus("live")
+        // Joins on every (re)connect; live only once the server confirmed access.
+        unbindRoom = bindGuildRoom(socket, "queue", guildId, {
+          onJoined: () => {
+            if (mounted) setStatus("live")
+          },
+          onNoAccess: () => {
+            if (mounted) setStatus("denied")
+          },
         })
 
         socket.on("queue:update", (payload: QueueSnapshot) => {
@@ -111,8 +115,8 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
 
     return () => {
       mounted = false
+      unbindRoom?.()
       if (socket) {
-        socket.emit("queue:leave", guildId)
         socket.disconnect()
       }
     }
@@ -129,8 +133,18 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
         ? "bg-sky-500/15 text-sky-200 border border-sky-500/40"
         : "bg-amber-500/15 text-amber-200 border border-amber-500/40"
   const badgeLabel =
-    status === "live" ? "Streaming" : status === "connecting" ? "Connecting..." : status === "snapshot" ? "Snapshot" : "Idle"
-  const description = realtime
+    status === "live"
+      ? "Streaming"
+      : status === "connecting"
+        ? "Connecting..."
+        : status === "snapshot"
+          ? "Snapshot"
+          : status === "denied"
+            ? "Paused"
+            : "Idle"
+  const description = status === "denied"
+    ? "Live updates are paused for this server. Sign in again if you still manage it."
+    : realtime
     ? state
       ? "Live queue data across all devices."
       : "Waiting for the next queue update..."

@@ -17,3 +17,46 @@ export const readSocketClientAuth = (): SocketClientAuth => {
 
 // Socket.IO calls this on every (re)connect, so a later sign-in is picked up.
 export const socketAuthCallback = (cb: (data: object) => void) => cb(readSocketClientAuth())
+
+type GuildRoomSocket = {
+  connected: boolean
+  on: (event: string, listener: (...args: any[]) => void) => unknown
+  off: (event: string, listener: (...args: any[]) => void) => unknown
+  emit: (event: string, ...args: any[]) => unknown
+}
+
+/**
+ * Keeps a socket in a guild room: joins now (if connected) and again after every
+ * reconnect, since the server drops rooms with the connection. Reports the
+ * server's answer for this guild. Returns a cleanup that leaves the room.
+ */
+export const bindGuildRoom = (
+  socket: GuildRoomSocket,
+  kind: "queue" | "settings",
+  guildId: string,
+  handlers: { onJoined?: () => void; onNoAccess?: (code?: string) => void } = {},
+) => {
+  const join = () => {
+    socket.emit(`${kind}:join`, guildId)
+  }
+  const handleJoined = (payload: { guildId?: string }) => {
+    if (payload?.guildId === guildId) handlers.onJoined?.()
+  }
+  const handleNoAccess = (payload: { guildId?: string; code?: string }) => {
+    if (payload?.guildId === guildId) handlers.onNoAccess?.(payload.code)
+  }
+
+  socket.on("connect", join)
+  socket.on(`${kind}:joined`, handleJoined)
+  socket.on(`${kind}:join_denied`, handleNoAccess)
+  socket.on(`${kind}:access_revoked`, handleNoAccess)
+  if (socket.connected) join()
+
+  return () => {
+    socket.off("connect", join)
+    socket.off(`${kind}:joined`, handleJoined)
+    socket.off(`${kind}:join_denied`, handleNoAccess)
+    socket.off(`${kind}:access_revoked`, handleNoAccess)
+    socket.emit(`${kind}:leave`, guildId)
+  }
+}
