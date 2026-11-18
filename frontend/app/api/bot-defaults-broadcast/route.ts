@@ -1,19 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { emitBotControl } from "@/lib/bot-control"
-import { authBypassEnabled } from "@/lib/auth"
+import { authorizeRequest } from "@/lib/api-auth"
+import { getApiKeySecrets } from "@/lib/api-keys"
 
-const AUTH_TOKEN =
-  process.env.SERVER_SETTINGS_API_KEY || process.env.STATUS_API_PUSH_SECRET || process.env.STATUS_API_KEY || ""
-
-const isAuthorized = (request: NextRequest) => {
-  if (authBypassEnabled()) return true
-  if (!AUTH_TOKEN) return true
-  const header = request.headers.get("authorization")
-  return header === `Bearer ${AUTH_TOKEN}`
-}
+// Called by the panel itself (lib/server-settings-sync.ts) with the
+// server_settings or status_events key. Same keys as before, now from the
+// database and the environment; no key configured means nobody gets in.
+const AUTH_TOKEN_TYPES = ["server_settings", "status_events", "status_api"]
 
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) {
+  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
+  if (!authorizeRequest(request, secrets)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
 
