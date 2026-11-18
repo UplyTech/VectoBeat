@@ -1,7 +1,51 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
-import { createBotMetricsHandlers } from "@/app/api/bot/metrics/route"
+import { LIVE_STATUS_CACHE_MS, createBotMetricsHandlers } from "@/app/api/bot/metrics/route"
+
+test("GET /api/bot/metrics reuses the live status within the cache window", async () => {
+  let pulls = 0
+  let clock = 1_000
+  const { GET } = createBotMetricsHandlers({
+    fetchHistory: async () => [],
+    fetchLiveStatus: async () => {
+      pulls += 1
+      return { guildCount: pulls }
+    },
+    now: () => clock,
+  })
+  const request = () => new NextRequest(new Request("https://vectobeat.test/api/bot/metrics"))
+
+  await Promise.all([GET(request()), GET(request()), GET(request())])
+  assert.equal(pulls, 1, "concurrent requests share one pull")
+
+  clock += LIVE_STATUS_CACHE_MS - 1
+  const cached = await (await GET(request())).json()
+  assert.equal(pulls, 1)
+  assert.equal(cached.snapshot.guildCount, 1)
+
+  clock += 2
+  const fresh = await (await GET(request())).json()
+  assert.equal(pulls, 2)
+  assert.equal(fresh.snapshot.guildCount, 2)
+})
+
+test("a failed live pull is cached too and falls back to the stored snapshot", async () => {
+  let pulls = 0
+  const { GET } = createBotMetricsHandlers({
+    fetchHistory: async () => [],
+    fetchLiveStatus: async () => {
+      pulls += 1
+      throw new Error("bot down")
+    },
+    now: () => 0,
+  })
+  const request = () => new NextRequest(new Request("https://vectobeat.test/api/bot/metrics"))
+  await GET(request())
+  const body = await (await GET(request())).json()
+  assert.equal(pulls, 1)
+  assert.equal(body.snapshot, null)
+})
 
 const buildRequest = (url: string, token?: string) =>
   new NextRequest(new Request(url, { headers: token ? { authorization: `Bearer ${token}` } : {} }))

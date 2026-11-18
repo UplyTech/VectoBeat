@@ -100,13 +100,44 @@ type MetricsRouteDeps = {
   fetchRole?: typeof getUserRole
   fetchHistory?: typeof getBotMetricHistory
   fetchLiveStatus?: () => Promise<Record<string, unknown> | null>
+  now?: () => number
+}
+
+// The endpoint is public, so every hit would otherwise go through to the bot.
+export const LIVE_STATUS_CACHE_MS = 8_000
+
+/**
+ * Wraps the live status pull: results (including a failed pull) are reused for
+ * LIVE_STATUS_CACHE_MS, and concurrent callers share one request in flight.
+ */
+export const cacheLiveStatus = (
+  load: () => Promise<Record<string, unknown> | null>,
+  now: () => number = Date.now,
+) => {
+  let cached: { value: Record<string, unknown> | null; expiresAt: number } | null = null
+  let inFlight: Promise<Record<string, unknown> | null> | null = null
+  return async () => {
+    if (cached && cached.expiresAt > now()) return cached.value
+    if (!inFlight) {
+      inFlight = load()
+        .catch(() => null)
+        .then((value) => {
+          cached = { value, expiresAt: now() + LIVE_STATUS_CACHE_MS }
+          return value
+        })
+        .finally(() => {
+          inFlight = null
+        })
+    }
+    return inFlight
+  }
 }
 
 export const createBotMetricsHandlers = (deps: MetricsRouteDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
   const fetchRole = deps.fetchRole ?? getUserRole
   const fetchHistory = deps.fetchHistory ?? getBotMetricHistory
-  const fetchLiveStatus = deps.fetchLiveStatus ?? fetchLiveBotStatus
+  const fetchLiveStatus = cacheLiveStatus(deps.fetchLiveStatus ?? fetchLiveBotStatus, deps.now)
 
   // Same check as the other admin endpoints (logs, runtime): a valid session for
   // the given discordId plus the admin or operator role.
