@@ -25,7 +25,8 @@ const OWNER = "111111111111111111"
 const VICTIM = "999999999999999999"
 const OWNER_KEY = `vbk_${OWNER}_signature`
 
-const calls = { portal: [] as string[], listed: 0, created: [] as Array<Record<string, unknown>>, prefs: [] as string[] }
+type Calls = { portal: string[]; listed: number; created: Array<Record<string, unknown>>; prefs: string[] }
+const calls: Calls = { portal: [], listed: 0, created: [], prefs: [] }
 const originals: Array<[Record<string, unknown>, string, unknown]> = []
 const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
   originals.push([target, name, target[name]])
@@ -84,7 +85,7 @@ test("billing portal refuses a request without the account's session", async () 
   const { POST } = load("@/app/api/billing/portal/route")
   assert.equal((await POST(post("https://vectobeat.example/api/billing/portal", { discordId: VICTIM }))).status, 401)
   assert.equal((await POST(post("https://vectobeat.example/api/billing/portal", { discordId: VICTIM }, OWNER_KEY))).status, 401)
-  assert.deepEqual(calls.portal, [])
+  assert.equal(calls.portal.length, 0)
   assert.equal((await POST(post("https://vectobeat.example/api/billing/portal", { discordId: OWNER }, OWNER_KEY))).status, 200)
   assert.equal(calls.portal.length, 1)
   assert.ok(calls.portal[0].startsWith(`cus_${OWNER} `))
