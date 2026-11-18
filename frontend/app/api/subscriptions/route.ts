@@ -4,7 +4,6 @@ import {
   getUserSubscriptions,
   getUserContact,
   upsertSubscription,
-  upsertUserContact,
   type SubscriptionSummary,
 } from "@/lib/db"
 import { stripe } from "@/lib/stripe"
@@ -18,33 +17,23 @@ const centsToMonthly = (unitAmount?: number | null, interval?: string | null) =>
   return amount
 }
 
+// Only the customer already linked to this account. No lookup by email:
+// whoever knows an address must not pull in that customer's subscriptions.
 const resolveStripeCustomerId = async (discordId: string) => {
   const contact = await getUserContact(discordId)
   if (contact && "stripeCustomerId" in contact && contact.stripeCustomerId) {
     return { contact, stripeCustomerId: contact.stripeCustomerId }
   }
-
-  const fallbackEmail = contact?.email
-  if (!fallbackEmail) {
-    return { contact, stripeCustomerId: null }
-  }
-
-  const candidates = await stripe.customers.list({ email: fallbackEmail, limit: 1 })
-  const customer = candidates.data[0]
-  if (customer?.id) {
-    await upsertUserContact({
-      discordId,
-      email: customer.email ?? fallbackEmail,
-      phone: customer.phone ?? contact?.phone ?? null,
-      stripeCustomerId: customer.id,
-    })
-    return { contact: { ...contact, stripeCustomerId: customer.id }, stripeCustomerId: customer.id }
-  }
-
   return { contact, stripeCustomerId: null }
 }
 
-const syncSubscriptionsFromStripe = async (discordId: string) => {
+/** A Stripe subscription is synced into this account only if it names no other account. */
+export const subscriptionBelongsTo = (metadata: Record<string, string | undefined> | null | undefined, discordId: string) => {
+  const owner = (metadata?.discordId || metadata?.userId || "").trim()
+  return !owner || owner === discordId
+}
+
+export const syncSubscriptionsFromStripe = async (discordId: string) => {
   const { stripeCustomerId } = await resolveStripeCustomerId(discordId)
   if (!stripeCustomerId) {
     return
@@ -58,7 +47,9 @@ const syncSubscriptionsFromStripe = async (discordId: string) => {
   })
 
   await Promise.all(
-    subscriptions.data.map((subscription: any) => {
+    subscriptions.data
+      .filter((subscription: any) => subscriptionBelongsTo(subscription.metadata, discordId))
+      .map((subscription: any) => {
       const item = subscription.items.data[0]
       const price = item?.price
       const metadata = subscription.metadata || {}

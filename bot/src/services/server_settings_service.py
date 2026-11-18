@@ -175,7 +175,7 @@ class ServerSettingsService:
         if not self.enabled or not self._session:
             return None
         params = {"guildId": str(guild_id), "label": label}
-        headers = {"x-discord-id": str(guild_id)}
+        headers = {"x-discord-id": str(guild_id), **self._headers()}
         try:
             async with self._session.get(
                 f"{self.config.base_url}{self._incident_endpoint}",

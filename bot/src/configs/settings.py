@@ -128,12 +128,28 @@ if host or port or pwd or https or name or region:
         region=region or CONFIG.lavalink.region,
     )
 
-nodes_env = os.getenv("LAVALINK_NODES")
-if nodes_env:
+
+def parse_lavalink_nodes(raw_value: str):
+    """Parse LAVALINK_NODES; stop with its own message when it is not a JSON list.
+
+    Silently ignoring a typo here used to drop every configured node and fall
+    back to LAVALINK_HOST, which then failed with a misleading password error.
+    """
     try:
-        parsed = json.loads(nodes_env)
-    except json.JSONDecodeError:
-        parsed = None
+        parsed_value = json.loads(raw_value)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(
+            f"VectoBeat: LAVALINK_NODES is not valid JSON ({exc.msg}, line {exc.lineno} column {exc.colno})."
+            ' Expected a list like [{"name":"main","host":"...","port":2333,"password":"...","https":false}].'
+        ) from None
+    if not isinstance(parsed_value, list):
+        raise SystemExit("VectoBeat: LAVALINK_NODES must be a JSON list of node objects.")
+    return parsed_value
+
+
+nodes_env = os.getenv("LAVALINK_NODES")
+if nodes_env and nodes_env.strip():
+    parsed = parse_lavalink_nodes(nodes_env)
 
     if isinstance(parsed, list):
         nodes: List[LavalinkConfig] = []
@@ -166,6 +182,28 @@ if CONFIG.lavalink_nodes:
 else:
     CONFIG.lavalink_nodes = [CONFIG.lavalink]
 
+# Empty, the old config.yml fallback, or the Lavalink stock default.
+_INSECURE_LAVALINK_PASSWORDS = {"", "default_password", "youshallnotpass"}
+
+
+def require_lavalink_passwords(nodes: List[LavalinkConfig]) -> None:
+    """Stop the bot when a Lavalink node has no real password.
+
+    The password comes from ``LAVALINK_PASSWORD`` or, per node, from
+    ``LAVALINK_NODES``. There is deliberately no built-in fallback.
+    """
+    missing = [node.name for node in nodes if (node.password or "").strip() in _INSECURE_LAVALINK_PASSWORDS]
+    if missing:
+        raise SystemExit(
+            "VectoBeat: no Lavalink password for node(s) "
+            + ", ".join(missing)
+            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES."
+            " The bot does not start with an empty or default password."
+        )
+
+
+require_lavalink_passwords(CONFIG.lavalink_nodes)
+
 redis_host = os.getenv("REDIS_HOST")
 redis_port = os.getenv("REDIS_PORT")
 redis_pwd = os.getenv("REDIS_PASSWORD")
@@ -179,6 +217,22 @@ if redis_host or redis_port or redis_pwd or redis_db or redis_ca_path:
         db=int(redis_db) if redis_db else CONFIG.redis.db,
         ca_path=redis_ca_path or CONFIG.redis.ca_path,
     )
+
+# Empty, or the old config.yml fallback. Redis holds the guild playlists and
+# is a shared instance, so it is never used without a password.
+_INSECURE_REDIS_PASSWORDS = {"", "default_password"}
+
+
+def require_redis_password(config: RedisConfig) -> None:
+    """Stop the bot when Redis has no real password (same rule as Lavalink)."""
+    if (config.password or "").strip() in _INSECURE_REDIS_PASSWORDS:
+        raise SystemExit(
+            "VectoBeat: no Redis password. Set REDIS_PASSWORD."
+            " The bot does not start with an empty or default password."
+        )
+
+
+require_redis_password(CONFIG.redis)
 
 autoplay_limit = os.getenv("AUTOPLAY_DISCOVERY_LIMIT")
 autoplay_random = os.getenv("AUTOPLAY_RANDOM_PICK")

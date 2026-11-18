@@ -2,6 +2,7 @@ import crypto from "crypto"
 import { TextDecoder } from "util"
 import { NextRequest, NextResponse } from "next/server"
 import { fileTypeFromBuffer } from "file-type"
+import { requireUser } from "@/lib/route-guards"
 
 const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024 // 15MB cap
 const BLOCKED_MIME = new Set([
@@ -64,7 +65,10 @@ const extractTextPreview = (buffer: Buffer) => {
   return decoder.decode(slice)
 }
 
+// Support Desk attachment scan: signed-in users only (15 MB per call).
 export async function POST(request: NextRequest) {
+  const guard = await requireUser(request)
+  if (!guard.ok) return guard.response
   const form = await request.formData()
   const file = form.get("file")
   const fileName = form.get("name")?.toString() ?? "upload.bin"

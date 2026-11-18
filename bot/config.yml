@@ -26,7 +26,7 @@ branding:
 lavalink:
   host: "${LAVALINK_HOST:lavalink}"
   port: ${LAVALINK_PORT:2333}
-  password: "${LAVALINK_PASSWORD:default_password}"
+  password: "${LAVALINK_PASSWORD}"
   https: ${LAVALINK_HTTPS:false}
   name: "${LAVALINK_NAME:main}"
   region: "${LAVALINK_REGION:eu}"
@@ -35,7 +35,7 @@ lavalink:
 lavalink_nodes:
   - host: "${LAVALINK_HOST:lavalink}"
     port: ${LAVALINK_PORT:2333}
-    password: "${LAVALINK_PASSWORD:default_password}"
+    password: "${LAVALINK_PASSWORD}"
     https: ${LAVALINK_HTTPS:false}
     name: "${LAVALINK_NAME:main}"
     region: "${LAVALINK_REGION:eu}"
@@ -66,7 +66,8 @@ redis:
   # Redis playlist persistence backend
   host: "${REDIS_HOST:redis}"
   port: ${REDIS_PORT:6379}
-  password: "${REDIS_PASSWORD:default_password}"
+  # No fallback: the bot stops when REDIS_PASSWORD is empty or a known default.
+  password: "${REDIS_PASSWORD}"
   db: ${REDIS_DB:0}
   ca_path: "${REDIS_CA_PATH}"
 

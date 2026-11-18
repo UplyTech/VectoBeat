@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe"
 import { getUserContact } from "@/lib/db"
+import { verifyRequestForUser } from "@/lib/auth"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -12,6 +13,12 @@ export async function POST(request: NextRequest) {
     const { discordId } = await request.json()
     if (!discordId) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
+    }
+
+    // The portal can change payment methods and cancel subscriptions.
+    const auth = await verifyRequestForUser(request, discordId)
+    if (!auth.valid) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }
 
     const contact = await getUserContact(discordId)

@@ -1,5 +1,30 @@
+import crypto from "node:crypto"
 import { type NextRequest } from "next/server"
 import { verifyUserApiKey } from "./db"
+
+/**
+ * Compares a presented token with the configured secrets in constant time per
+ * secret (SHA-256 digests have equal length, so timingSafeEqual applies) and
+ * checks every secret, so neither the content nor the position of a match
+ * shows in the response time.
+ */
+/** The token of an `Authorization: Bearer <token>` header, or "" when there is none. */
+export const bearerTokenFrom = (header: string | null | undefined) => {
+  const match = /^Bearer\s+(.+)$/i.exec((header ?? "").trim())
+  return match ? match[1].trim() : ""
+}
+
+export const matchesSecret = (token: string, secrets: string[]) => {
+  if (!token) return false
+  const presented = crypto.createHash("sha256").update(token).digest()
+  let matched = false
+  for (const secret of secrets) {
+    if (!secret) continue
+    const expected = crypto.createHash("sha256").update(secret).digest()
+    if (crypto.timingSafeEqual(presented, expected)) matched = true
+  }
+  return matched
+}
 
 const DEFAULT_HEADER_KEYS = [
   "authorization",
@@ -105,7 +130,17 @@ export const extractToken = (
 export const authorizeRequest = (
   request: NextRequest,
   allowedSecrets: string[],
-  options?: { allowLocalhost?: boolean; headerKeys?: string[]; queryKeys?: string[] },
+  options?: {
+    allowLocalhost?: boolean
+    headerKeys?: string[]
+    queryKeys?: string[]
+    // A user's personal API key, bound to the discordId the request names.
+    // Off by default: service routes (bot, internal broadcasts) must not open
+    // to user keys, and routes that skip their guild check once a key matched
+    // would trust the key for every guild. No route enables it today; user
+    // keys are accepted for the user's own data by verifyRequestForUser.
+    allowUserApiKey?: boolean
+  },
 ) => {
   if (apiAuthBypassEnabled()) {
     return true
@@ -122,9 +157,11 @@ export const authorizeRequest = (
 
   const token = normalizeToken(extractToken(request, options))
   if (!token) return false
-  if (allowedSecrets.includes(token)) return true
+  if (matchesSecret(token, allowedSecrets)) return true
 
-  // Allow user-scoped API keys as a fallback when provided with a discordId hint.
+  if (!options?.allowUserApiKey) return false
+
+  // User-scoped API key, only for routes that opted in.
   const discordId =
     request.headers.get("x-discord-id")?.trim() ||
     request.nextUrl.searchParams.get("discordId")?.trim() ||

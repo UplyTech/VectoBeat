@@ -6,6 +6,7 @@ import Image from "next/image"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { apiClient } from "@/lib/api-client"
+import { totpQrDataUrl } from "@/lib/totp-qr"
 
 function TwoFactorSetupContent() {
   const searchParams = useSearchParams()
@@ -95,9 +96,8 @@ function TwoFactorSetupContent() {
     }
   }
 
-  const qrImage = otpauth
-    ? `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(otpauth)}&size=220x220`
-    : null
+  // Built in the browser; the otpauth URI (with the secret) is not sent anywhere.
+  const qrImage = totpQrDataUrl(otpauth)
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

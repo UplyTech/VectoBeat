@@ -16,6 +16,9 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        # Build-time only, see .env.example.
+        CSP_IMG_SOURCES: ${CSP_IMG_SOURCES:-}
     image: vectobeat-frontend:${VECTOBEAT_TAG:-current}
     env_file:
       - ./.env

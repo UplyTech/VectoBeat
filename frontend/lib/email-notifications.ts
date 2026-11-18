@@ -1,5 +1,5 @@
 import { sendNotificationEmail } from "@/lib/mailer"
-import { renderMarkdownEmail } from "@/lib/email-templates"
+import { escapeMarkdown as md, renderMarkdownEmail } from "@/lib/email-templates"
 import { listNewsletterSubscribers } from "@/lib/db"
 
 const appUrl =
@@ -15,7 +15,7 @@ export const sendWelcomeEmail = async ({
   name: string
 }) => {
   const markdown = `
-**Welcome aboard, ${name}!**
+**Welcome aboard, ${md(name)}!**
 
 You now have access to:
 
@@ -58,9 +58,9 @@ A new login was detected on your account.
 
 | Detail | Value |
 | --- | --- |
-| Location | ${location || "Unknown"} |
-| IP Address | ${ipAddress || "Unknown"} |
-| Device | ${userAgent || "Unavailable"} |
+| Location | ${md(location || "Unknown")} |
+| IP Address | ${md(ipAddress || "Unknown")} |
+| Device | ${md(userAgent || "Unavailable")} |
 
 If this was you, no further action is required. Otherwise, revoke the session immediately from **Account → Security** and reset your Discord password.
 `
@@ -100,7 +100,11 @@ export const sendTicketEventEmail = async ({
   messagePreview?: string | null
 }) => {
   const ticketUrl = `${normalizedAppUrl}/support-desk`
-  const normalizedSubject = subject || "Support Ticket"
+  // Name, subject, reply text and status come from users: plain text only.
+  const normalizedSubject = md(subject || "Support Ticket")
+  const safeName = md(customerName)
+  const safeTicketId = md(ticketId)
+  const safeStatus = md(status)
 
   let heading: string
   let markdown: string
@@ -109,9 +113,9 @@ export const sendTicketEventEmail = async ({
   if (event === "created") {
     heading = "We received your ticket"
     markdown = `
-**Thanks for reaching out, ${customerName}!**
+**Thanks for reaching out, ${safeName}!**
 
-Your ticket **${normalizedSubject}** (${ticketId}) is now open. A specialist will respond shortly.
+Your ticket **${normalizedSubject}** (${safeTicketId}) is now open. A specialist will respond shortly.
 
 You can attach additional context anytime from the Support Desk:
 ${ticketUrl}
@@ -120,9 +124,9 @@ ${ticketUrl}
   } else if (event === "response") {
     heading = responder ? `${responder} replied to your ticket` : "New reply on your ticket"
     markdown = `
-**${heading}**
+**${md(heading)}**
 
-> ${messagePreview || "The latest reply is available in your Support Desk inbox."}
+> ${md(messagePreview || "The latest reply is available in your Support Desk inbox.")}
 
 Check the full conversation, upload more evidence, or close the request when you're satisfied:
 ${ticketUrl}
@@ -131,7 +135,7 @@ ${ticketUrl}
   } else {
     heading = `Ticket status updated: ${status}`
     markdown = `
-Your ticket **${normalizedSubject}** (${ticketId}) is now marked as **${status}**.
+Your ticket **${normalizedSubject}** (${safeTicketId}) is now marked as **${safeStatus}**.
 
 Visit the Support Desk if you'd like to reopen the conversation or add final notes:
 ${ticketUrl}
@@ -146,7 +150,7 @@ ${ticketUrl}
 
   return sendNotificationEmail({
     to,
-    subject: `[VectoBeat Support] ${normalizedSubject}`,
+    subject: `[VectoBeat Support] ${subject || "Support Ticket"}`,
     preview,
     html,
   })
@@ -201,7 +205,7 @@ export const sendContactReplyEmail = async ({
 }) => {
   const normalizedSubject = subject?.trim() || "Your VectoBeat message"
   const markdown = `
-Hi ${name || "there"},
+Hi ${md(name || "there")},
 
 You contacted VectoBeat and we’ve replied below:
 
@@ -241,9 +245,9 @@ export const sendBlogPostAnnouncement = async ({
   const postUrl = `${normalizedAppUrl}/blog/${slug}`
   const subject = `New on VectoBeat: ${postTitle}`
   const markdown = `
-**${postTitle}**
+**${md(postTitle)}**
 
-${excerpt || "We just published a fresh update on our blog."}
+${md(excerpt || "We just published a fresh update on our blog.")}
 
 Read the full post:
 ${postUrl}

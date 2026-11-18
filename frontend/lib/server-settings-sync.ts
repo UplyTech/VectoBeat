@@ -8,9 +8,10 @@ const getInternalBaseUrl = () =>
   process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
 
 const resolveBroadcastToken = async () => {
-  const serverSettingsKey = await getApiKeySecret("server_settings", { includeEnv: false })
+  // Same lookup as the receiving routes: database first, then the environment.
+  const serverSettingsKey = await getApiKeySecret("server_settings", { includeEnv: true })
   if (serverSettingsKey) return serverSettingsKey
-  const statusPushKey = await getApiKeySecret("status_events", { includeEnv: false })
+  const statusPushKey = await getApiKeySecret("status_events", { includeEnv: true })
   return statusPushKey ?? ""
 }
 

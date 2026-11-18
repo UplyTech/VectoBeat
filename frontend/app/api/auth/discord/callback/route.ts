@@ -4,6 +4,7 @@ import { getUserSecurity, persistUserProfile, recordLoginSession } from "@/lib/d
 import { resolveClientLocation } from "@/lib/request-metadata"
 import { hashSessionToken } from "@/lib/session"
 import { apiClient } from "@/lib/api-client"
+import { verifiedDiscordEmail } from "@/lib/discord-email"
 
 const CODE_VERIFIER_COOKIE = "discord_pkce_verifier"
 const REDIRECT_COOKIE = "discord_pkce_redirect"
@@ -205,6 +206,9 @@ export async function GET(request: NextRequest) {
       },
     })
 
+    // Only a Discord-verified email is stored or passed on.
+    const email = verifiedDiscordEmail(userData)
+
     // Persist user profile and guilds
     const mappedGuilds = Array.isArray(guilds)
       ? guilds.map((g: any) => {
@@ -227,7 +231,7 @@ export async function GET(request: NextRequest) {
       username: userData.username,
       displayName: userData.global_name || userData.username,
       discriminator: userData.discriminator,
-      email: userData.email || null,
+      email,
       phone: userData.phone || null,
       avatar: userData.avatar,
       avatarUrl: userData.avatar
@@ -247,7 +251,7 @@ export async function GET(request: NextRequest) {
     redirectUrl.searchParams.set("user_id", userData.id)
     redirectUrl.searchParams.set("username", userData.username)
     redirectUrl.searchParams.set("avatar", userData.avatar || "")
-    redirectUrl.searchParams.set("email", userData.email || "")
+    redirectUrl.searchParams.set("email", email || "")
     if (userData.phone) {
       redirectUrl.searchParams.set("phone", userData.phone)
     }

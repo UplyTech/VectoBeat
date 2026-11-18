@@ -57,7 +57,7 @@ test("production CSP locks down base-uri, forms, framing and plugins", () => {
 test("production img-src lists the used hosts instead of any https source", () => {
   const img = directive(productionCsp(), "img-src")
   assert.ok(!img.includes("https:"), "img-src must not allow every https host")
-  for (const source of ["'self'", "data:", "blob:", "https://cdn.discordapp.com", "https://api.qrserver.com"]) {
+  for (const source of ["'self'", "data:", "blob:", "https://cdn.discordapp.com"]) {
     assert.ok(img.includes(source), `img-src misses ${source}`)
   }
 })
@@ -76,4 +76,30 @@ test("lib/security.ts uses the same policy as the site header", async () => {
   const { buildContentSecurityPolicy } = await import("@/lib/csp.mjs")
   assert.equal(getSecurityHeaders()["Content-Security-Policy"], buildContentSecurityPolicy(process.env))
   assert.equal(getSecurityHeaders()["X-Frame-Options"], "SAMEORIGIN")
+})
+
+test("CSP_IMG_SOURCES is documented and passed as a build-time setting", () => {
+  const repoRoot = path.resolve(frontendRoot, "..")
+  const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8")
+  assert.match(envExample, /Build-time only[\s\S]*CSP_IMG_SOURCES=/)
+  const dockerfile = fs.readFileSync(path.join(frontendRoot, "Dockerfile"), "utf8")
+  const builderStage = dockerfile.split(/^FROM .* AS runner$/m)[0]
+  assert.match(builderStage, /^ARG CSP_IMG_SOURCES=/m)
+  const compose = fs.readFileSync(path.join(repoRoot, "docker-compose.yml"), "utf8")
+  assert.match(compose, /CSP_IMG_SOURCES: \$\{CSP_IMG_SOURCES:-\}/)
+})
+
+test("an extra image origin set at build time ends up in img-src", () => {
+  const script =
+    "import(process.argv[1]).then(async (m) => { process.stdout.write(JSON.stringify(await m.default.headers())) })"
+  const configUrl = pathToFileURL(path.join(frontendRoot, "next.config.mjs")).href
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", script, configUrl], {
+    cwd: frontendRoot,
+    env: { ...process.env, NODE_ENV: "production", CSP_IMG_SOURCES: "https://img.example.org" } as NodeJS.ProcessEnv,
+    encoding: "utf8",
+  })
+  const csp = (JSON.parse(output) as Array<{ headers: Array<{ key: string; value: string }> }>)[0].headers.find(
+    (h) => h.key === "Content-Security-Policy",
+  )!.value
+  assert.ok(directive(csp, "img-src").includes("https://img.example.org"))
 })

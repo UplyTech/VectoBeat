@@ -1,0 +1,39 @@
+# Checked gitleaks findings that are not secrets. Each line is the exact
+# fingerprint (commit:file:rule:line); new findings are still reported.
+#
+# .env.example: empty values. The rule took the next line's text as the value
+# (e.g. "DISCORD_INTERACTIONS_PUBLIC_KEY=", "COMPLIANCE_S3_BUCKET=").
+92efaa644f62bcc8fa8b7091d5ae65d3da9b0773:.env.example:generic-api-key:45
+efedc0f002039e2b4bf4cdfcec93d3bfe9eb6f30:.env.example:generic-api-key:45
+d077e6deab3681d4137d7ef012c0717b1782809a:.env.example:generic-api-key:183
+96241cd5a71e25242c20b269f811a2e787803264:.env.example:discord-client-secret:8
+96241cd5a71e25242c20b269f811a2e787803264:.env.example:generic-api-key:204
+96241cd5a71e25242c20b269f811a2e787803264:.env.example:generic-api-key:235
+#
+# Discord server and user IDs: public identifiers, not credentials.
+f01520b61f837edd07df6c2cdd1bcb6c3ff56b18:TODO.md:discord-client-id:1
+f01520b61f837edd07df6c2cdd1bcb6c3ff56b18:frontend/components/discord-widget.tsx:discord-client-id:28
+1ff24778cc8fd8b81ada5a265ea948971ba54c0e:frontend/components/discord-widget.tsx:discord-client-id:28
+57066036764bd9cf4f98a30517aea98861905026:frontend/components/discord-widget.tsx:discord-client-id:28
+96241cd5a71e25242c20b269f811a2e787803264:frontend/components/discord-widget.tsx:discord-client-id:28
+#
+# Archived Snyk pull request texts: the tracking pixel URL carries Snyk's own
+# public analytics write key, the same in every Snyk PR.
+c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2185
+c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2229
+c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2273
+c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2317
+c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2361
+#
+# Test fixtures: a made-up user key ("vbk_<id>_signature") and the made-up
+# Discord ID 123456789012345678 in tests/api-auth-user-key.test.ts.
+c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:generic-api-key:9
+c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:discord-client-id:15
+c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:discord-client-id:16
+c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:discord-client-id:21
+#
+# bot/config.yml in e67479d (lavalink.password and lavalink_nodes[0].password):
+# a literal password, replaced by ${LAVALINK_PASSWORD} later.
+# former Lavalink node decommissioned, credential invalid (owner confirmed 2026-11-18)
+e67479d6e3930376391085da72a72687a53f62c5:bot/config.yml:generic-api-key:29
+e67479d6e3930376391085da72a72687a53f62c5:bot/config.yml:generic-api-key:38

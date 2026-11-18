@@ -45,13 +45,6 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
     discordId = subscription.customer?.toString?.() ?? ""
   }
   const guildId = extractGuildId(metadata, discordId || subscription.id)
-  const customerEmail =
-    metadata.customerEmail ||
-    (subscription as any).customer_email ||
-    (subscription as any).customer_details?.email ||
-    (typeof subscription.customer === "object" && subscription.customer
-      ? ((subscription.customer as Stripe.Customer).email as string | null) || undefined
-      : undefined)
   const customerPhone =
     metadata.customerPhone ||
     (subscription as any).customer_details?.phone ||
@@ -77,7 +70,8 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
   if (discordId || guildId) {
     await upsertUserContact({
       discordId: discordId || guildId,
-      email: customerEmail ?? null,
+      // No email: the billing email is typed into the checkout form and is not
+      // verified, while the contact email proves ownership of tickets.
       phone: customerPhone ?? null,
       stripeCustomerId: stripeCustomerId ?? undefined,
     })

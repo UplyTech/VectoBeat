@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { stripe } from "@/lib/stripe"
 import type Stripe from "stripe"
 import { getUserPreferences } from "@/lib/db"
+import { verifyRequestForUser } from "@/lib/auth"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -105,23 +106,10 @@ const buildAddressFromPrefs = (prefs: any): Stripe.AddressParam | null => {
   }
 }
 
-const findOrCreateCustomer = async (email?: string, name?: string | null, address?: Stripe.AddressParam | null) => {
+// Always a fresh customer: an existing customer found by a typed-in email may
+// belong to someone else, and its name and address must not be changed here.
+const createDonationCustomer = async (email?: string, name?: string | null, address?: Stripe.AddressParam | null) => {
   if (!email) return null
-  const existing = await stripe.customers.list({ email, limit: 1 })
-  const base = existing.data[0]
-  if (base) {
-    const updatePayload: Stripe.CustomerUpdateParams = {}
-    if (name && name.trim() && name.trim() !== base.name) {
-      updatePayload.name = name.trim()
-    }
-    if (address) {
-      updatePayload.address = address
-    }
-    if (Object.keys(updatePayload).length > 0) {
-      return stripe.customers.update(base.id, updatePayload)
-    }
-    return base
-  }
   return stripe.customers.create({
     email,
     name: name?.trim() || undefined,
@@ -143,7 +131,9 @@ export async function POST(request: NextRequest) {
     let billingName = name || "VectoBeat supporter"
     let billingAddress: Stripe.AddressParam | null = null
 
-    if (discordId) {
+    // Saved name and address only for the signed-in owner of the discordId.
+    const verified = discordId ? (await verifyRequestForUser(request, discordId)).valid : false
+    if (verified) {
       const prefs = await getUserPreferences(discordId)
       billingName = billingName || prefs.fullName || ""
       billingAddress = buildAddressFromPrefs(prefs)
@@ -169,7 +159,7 @@ export async function POST(request: NextRequest) {
       adjustable_quantity: { enabled: false },
     }
 
-    const customer = await findOrCreateCustomer(billingEmail || email, billingName || name, billingAddress)
+    const customer = await createDonationCustomer(billingEmail || email, billingName || name, billingAddress)
 
     const sessionPayload: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",

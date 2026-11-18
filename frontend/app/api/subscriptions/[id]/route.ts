@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { deleteSubscriptionById, getSubscriptionById, updateSubscriptionById } from "@/lib/db"
+import { requireStaff } from "@/lib/route-guards"
 
 type SubscriptionRouteParams = { params: Promise<{ id: string }> }
 
@@ -28,7 +29,11 @@ const parseString = (value: unknown) => {
   return trimmed.length ? trimmed : null
 }
 
-export async function GET(_request: NextRequest, { params }: SubscriptionRouteParams) {
+// Raw subscription records (tier, price, period): staff only, like
+// /api/admin/subscriptions. Users read theirs via /api/subscriptions.
+export async function GET(request: NextRequest, { params }: SubscriptionRouteParams) {
+  const guard = await requireStaff(request)
+  if (!guard.ok) return guard.response
   try {
     const { id } = await params
     const subscription = await getSubscriptionById(id)
@@ -44,6 +49,8 @@ export async function GET(_request: NextRequest, { params }: SubscriptionRoutePa
 }
 
 export async function PUT(request: NextRequest, { params }: SubscriptionRouteParams) {
+  const guard = await requireStaff(request)
+  if (!guard.ok) return guard.response
   try {
     const { id } = await params
 
@@ -127,7 +134,9 @@ export async function PUT(request: NextRequest, { params }: SubscriptionRoutePar
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: SubscriptionRouteParams) {
+export async function DELETE(request: NextRequest, { params }: SubscriptionRouteParams) {
+  const guard = await requireStaff(request)
+  if (!guard.ok) return guard.response
   try {
     const { id } = await params
     const success = await deleteSubscriptionById(id)

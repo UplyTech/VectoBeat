@@ -24,9 +24,16 @@ const captureErrors = async (run: () => Promise<unknown>) => {
   consoleRef.error = (...args: unknown[]) => {
     logged.push(args.map(String).join(" "))
   }
+  // AbortSignal.timeout() uses an unref'd timer, and the mocked fetch holds no
+  // handle either. On Node 22 (CI image node:22-bookworm-slim) the event loop
+  // empties before the timeout fires and the runner cancels the test
+  // ("Promise resolution is still pending but the event loop has already
+  // resolved"). A ref'd timer keeps the loop alive until the request settles.
+  const keepAlive = setInterval(() => undefined, 1_000)
   try {
     await run().catch(() => undefined)
   } finally {
+    clearInterval(keepAlive)
     globalThis.fetch = originalFetch
     consoleRef.error = originalError
   }

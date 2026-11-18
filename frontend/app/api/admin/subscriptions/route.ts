@@ -157,6 +157,8 @@ export async function POST(request: NextRequest) {
         monthlyPrice,
         currentPeriodStart,
         currentPeriodEnd,
+        // Explicit admin action: may assign the subscription to this account.
+        allowOwnerChange: true,
       })
 
       if (!subscription) {

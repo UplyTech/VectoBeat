@@ -4,6 +4,8 @@ import { resolveStripePrice } from "@/lib/stripe-prices"
 import { type NextRequest, NextResponse } from "next/server"
 import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import { upsertUserContact, getUserPreferences } from "@/lib/db"
+import { verifyRequestForUser } from "@/lib/auth"
+import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
 
 const appUrl =
@@ -18,51 +20,23 @@ const normalizeCountry = (value?: string | null): string | undefined => {
   return trimmed.toUpperCase().slice(0, 2)
 }
 
-const getOrCreateCustomer = async (
-  email: string,
-  options?: { discordId?: string | null; name?: string | null; phone?: string | null; address?: Stripe.AddressParam },
-) => {
-  const existing = await stripe.customers.list({
-    email,
-    limit: 1,
-  })
-
-  const baseCustomer =
-    existing.data.length > 0
-      ? existing.data[0]
-      : await stripe.customers.create({
-        email,
-        metadata: {
-          discordId: options?.discordId || "",
-        },
-      })
-
-  const updatePayload: Stripe.CustomerUpdateParams = {}
-  if (options?.name && options.name.trim() && options.name.trim() !== baseCustomer.name) {
-    updatePayload.name = options.name.trim()
-  }
-  if (options?.phone && options.phone.trim() && options.phone.trim() !== baseCustomer.phone) {
-    updatePayload.phone = options.phone.trim()
-  }
-  if (options?.address) {
-    updatePayload.address = options.address
-  }
-
-  if (Object.keys(updatePayload).length > 0) {
-    return stripe.customers.update(baseCustomer.id, updatePayload)
-  }
-
-  return baseCustomer
+type CheckoutDeps = {
+  verifyUser?: typeof verifyRequestForUser
+  ensureCustomer?: typeof ensureStripeCustomerForUser
 }
 
-export async function POST(request: NextRequest) {
+export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
+  const verifyUser = deps.verifyUser ?? verifyRequestForUser
+  const ensureCustomer = deps.ensureCustomer ?? ensureStripeCustomerForUser
+
+  const POST = async (request: NextRequest) => {
   try {
     const body = await request.json()
     const {
       tierId,
       billingCycle = "monthly",
       customerEmail,
-      discordId,
+      discordId: claimedDiscordId,
       guildId,
       guildName,
       customerName,
@@ -83,6 +57,24 @@ export async function POST(request: NextRequest) {
 
     if (!customerEmail || typeof customerEmail !== "string") {
       return NextResponse.json({ error: "Missing customer email" }, { status: 400 })
+    }
+
+    // A checkout always belongs to the signed-in account: the discordId must
+    // carry a valid session or user key, and the guild must be one the caller
+    // administers on Discord.
+    if (typeof claimedDiscordId !== "string" || !claimedDiscordId.trim()) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+    }
+    const auth = await verifyUser(request, claimedDiscordId.trim())
+    if (!auth.valid) {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+    }
+    const discordId = claimedDiscordId.trim()
+    if (typeof guildId === "string" && guildId.length > 0) {
+      const ownGuild = (auth.user?.guilds ?? []).find((guild) => guild.id === guildId)
+      if (!ownGuild?.isAdmin) {
+        return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
+      }
     }
 
     const priceResolution = resolveStripePrice(tierId, billingCycle)
@@ -120,7 +112,7 @@ export async function POST(request: NextRequest) {
       }
       : undefined
 
-    const preferences = discordId ? await getUserPreferences(discordId) : null
+    const preferences = await getUserPreferences(discordId)
     const preferenceCountry = normalizeCountry(preferences?.addressCountry || null)
     const preferenceAddress: Stripe.AddressParam | undefined =
       preferenceCountry
@@ -136,8 +128,13 @@ export async function POST(request: NextRequest) {
         : undefined
 
     const resolvedAddress = normalizedAddress || preferenceAddress
-    const customer = await getOrCreateCustomer(customerEmail, {
+    // The customer already linked to this account, or one with the account's
+    // own verified email, or a new one. Never someone else's customer found
+    // by the email typed into the form.
+    const customerId = await ensureCustomer({
       discordId,
+      email: customerEmail,
+      verifiedEmail: auth.user?.email ?? null,
       name:
         typeof customerName === "string" && customerName.trim()
           ? customerName
@@ -145,9 +142,14 @@ export async function POST(request: NextRequest) {
             ? preferences.fullName.trim()
             : null,
       phone: typeof customerPhone === "string" ? customerPhone : null,
-      address: resolvedAddress,
     })
-    const targetGuildId = typeof guildId === "string" && guildId.length > 0 ? guildId : discordId || ""
+    if (!customerId) {
+      return NextResponse.json({ error: "Unable to prepare the billing profile" }, { status: 500 })
+    }
+    if (resolvedAddress) {
+      await stripe.customers.update(customerId, { address: resolvedAddress })
+    }
+    const targetGuildId = typeof guildId === "string" && guildId.length > 0 ? guildId : discordId
     const billingInterval: "month" | "year" = billingCycle === "monthly" ? "month" : "year"
 
     const currency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
@@ -243,7 +245,7 @@ export async function POST(request: NextRequest) {
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
-      customer: customer.id,
+      customer: customerId,
       customer_update: {
         // Always allow Stripe to attach/overwrite the address so tax ID collection works for fresh customers.
         address: "auto",
@@ -280,14 +282,13 @@ export async function POST(request: NextRequest) {
     sessionParams.success_url = successUrl
     sessionParams.cancel_url = cancelUrl
 
-    if (discordId) {
-      await upsertUserContact({
-        discordId,
-        email: customer.email ?? customerEmail,
-        phone: customer.phone ?? customerPhone ?? null,
-        stripeCustomerId: customer.id,
-      })
-    }
+    // The contact email is not taken from the form: it proves ownership of
+    // tickets and billing data. ensureCustomer already linked the customer.
+    await upsertUserContact({
+      discordId,
+      phone: typeof customerPhone === "string" && customerPhone.trim() ? customerPhone.trim() : null,
+      stripeCustomerId: customerId,
+    })
 
     const session = await stripe.checkout.sessions.create(sessionParams)
 
@@ -304,7 +305,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
+  const GET = async (request: NextRequest) => {
   try {
     const { searchParams } = new URL(request.url)
     const sessionId = searchParams.get("session_id")
@@ -316,6 +317,12 @@ export async function GET(request: NextRequest) {
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
       expand: ["subscription"],
     })
+
+    // Name, email and plan of a checkout: only for the account that started it.
+    const ownerId = typeof session.metadata?.discordId === "string" ? session.metadata.discordId.trim() : ""
+    if (!ownerId || !(await verifyUser(request, ownerId)).valid) {
+      return NextResponse.json({ error: "Checkout session not found" }, { status: 404 })
+    }
 
     const subscription =
       typeof session.subscription === "string"
@@ -350,3 +357,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: message }, { status })
   }
 }
+
+  return { POST, GET }
+}
+
+const defaultHandlers = createCheckoutHandlers()
+export const POST = defaultHandlers.POST
+export const GET = defaultHandlers.GET

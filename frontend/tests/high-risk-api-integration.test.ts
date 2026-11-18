@@ -48,7 +48,7 @@ test("concierge denies when guild not accessible", async () => {
 
 test("success pod creation uses plan gate and returns request", async () => {
   const { POST } = createSuccessPodHandlers({
-    verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
+    verifyAccess: async () => ({ ok: true, tier: "scale", subscription: { id: "s1", discordServerId: "g1" } as any, user: null }),
     fetchTier: async () => "scale",
     saveRequest: async (payload) => ({ id: "req1", ...payload } as any),
     mail: async () => ({ delivered: true }),
