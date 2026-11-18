@@ -1,10 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getAutoQueueStats, listLearningLogs } from "@/lib/auto-queue"
-
-// Note: In a real app, we'd use middleware or a helper to check for admin session.
-// For now, we'll assume the request is authorized if it reaches this admin-scoped route.
+import { requireStaff } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
+    const guard = await requireStaff(request)
+    if (!guard.ok) return guard.response
     try {
         const searchParams = request.nextUrl.searchParams
         const action = searchParams.get("action")

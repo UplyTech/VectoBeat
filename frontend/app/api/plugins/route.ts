@@ -1,9 +1,18 @@
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { getPrismaClient } from "@/lib/db"
+import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
+import { claimedDiscordId } from "@/lib/route-guards"
 
-export async function GET(req: Request) {
+// The catalogue is public; which plugins a guild has installed is not.
+export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const guildId = searchParams.get("guildId")
+  if (guildId) {
+    const access = await verifyControlPanelGuildAccess(req, claimedDiscordId(req), guildId)
+    if (!access.ok) {
+      return NextResponse.json({ error: access.code }, { status: access.status === 400 ? 401 : access.status })
+    }
+  }
 
   const prisma = getPrismaClient()
   if (!prisma) {

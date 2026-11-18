@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { PDFDocument, StandardFonts, rgb, type Color } from "pdf-lib"
 import { stripe } from "@/lib/stripe"
+import { getUserContact, getUserRole } from "@/lib/db"
+import { isStaffRole, requireUser } from "@/lib/route-guards"
 import type Stripe from "stripe"
 import { readFile } from "fs/promises"
 import { join } from "path"
@@ -117,8 +119,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "sessionId or subscriptionId is required" }, { status: 400 })
     }
 
+    // The PDF holds name, email and postal address: only for the paying
+    // account (its Stripe customer) or staff. Links send the session cookies.
+    const guard = await requireUser(request)
+    if (!guard.ok) return guard.response
+
     const invoiceData = sessionId ? await retrieveFromCheckout(sessionId) : await retrieveFromSubscription(subscriptionId!)
     if (!invoiceData) {
+      return NextResponse.json({ error: "Unable to load invoice data." }, { status: 404 })
+    }
+    const ownCustomerId = (await getUserContact(guard.discordId)).stripeCustomerId
+    const isOwner = Boolean(ownCustomerId) && invoiceData.customerId === ownCustomerId
+    if (!isOwner && !isStaffRole(await getUserRole(guard.discordId))) {
       return NextResponse.json({ error: "Unable to load invoice data." }, { status: 404 })
     }
 

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserSecurity, updateUserSecurity } from "@/lib/db"
 import { generateTwoFactorSecret } from "@/lib/two-factor"
+import { requireUser } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,6 +10,9 @@ export async function GET(request: NextRequest) {
     if (!discordId) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
+    // Returns the TOTP secret: only for the account itself.
+    const guard = await requireUser(request, discordId)
+    if (!guard.ok) return guard.response
 
     const existing = await getUserSecurity(discordId)
     if (existing.twoFactorSecret) {

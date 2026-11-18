@@ -2,8 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import { requireStaff } from '@/lib/route-guards';
 
+// The extension comes from the checked MIME type, never from the file name,
+// so no .html or .svg can land in public/uploads.
+const EXTENSION_BY_TYPE: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+// Blog images from the admin panel: staff only.
 export async function POST(request: NextRequest) {
+  const guard = await requireStaff(request);
+  if (!guard.ok) return guard.response;
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
@@ -13,8 +26,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validiere Dateityp
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowedTypes.includes(file.type)) {
+    if (!(file.type in EXTENSION_BY_TYPE)) {
       return NextResponse.json({ error: 'Nur Bilder sind erlaubt' }, { status: 400 });
     }
 
@@ -29,7 +41,7 @@ export async function POST(request: NextRequest) {
     await mkdir(uploadDir, { recursive: true });
 
     // Generiere eindeutigen Dateinamen
-    const fileExtension = path.extname(file.name);
+    const fileExtension = EXTENSION_BY_TYPE[file.type];
     const fileName = `${uuidv4()}${fileExtension}`;
     const filePath = path.join(uploadDir, fileName);
 

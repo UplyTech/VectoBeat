@@ -1,13 +1,21 @@
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { getPrismaClient } from "@/lib/db"
+import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
+import { claimedDiscordId } from "@/lib/route-guards"
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const { pluginId, guildId, action } = body
 
     if (!pluginId || !guildId || !action) {
         return NextResponse.json({ error: "Missing required parameters" }, { status: 400 })
+    }
+
+    // Only someone who manages the guild may install or remove its plugins.
+    const access = await verifyControlPanelGuildAccess(req, claimedDiscordId(req, body?.discordId), String(guildId))
+    if (!access.ok) {
+        return NextResponse.json({ error: access.code }, { status: access.status === 400 ? 401 : access.status })
     }
 
     const prisma = getPrismaClient()

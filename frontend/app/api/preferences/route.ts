@@ -1,11 +1,15 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserPreferences, updateUserPreferences } from "@/lib/db"
+import { requireUser } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
   if (!discordId) {
     return NextResponse.json({ error: "discordId query param required" }, { status: 400 })
   }
+  // Name, birth date and postal address: only for the account itself.
+  const guard = await requireUser(request, discordId)
+  if (!guard.ok) return guard.response
 
   const prefs = await getUserPreferences(discordId)
   return NextResponse.json(prefs)
@@ -18,6 +22,9 @@ export async function PUT(request: NextRequest) {
     if (!discordId) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
+
+    const guard = await requireUser(request, discordId)
+    if (!guard.ok) return guard.response
 
     const allowedKeys = [
       "emailUpdates",
