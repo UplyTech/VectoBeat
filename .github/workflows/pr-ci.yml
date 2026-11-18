@@ -3,7 +3,7 @@
 # The own runner (validate.yml / ci.yml) only ever runs main: it is root-equivalent on the host and
 # must not execute branch code. This workflow gives pull requests, including Dependabot updates,
 # a real check without that risk: `pull_request` (never `pull_request_target`), a throwaway
-# `ubuntu-latest` VM, read-only token, no secrets.
+# `ubuntu-latest` VM, read-only token, nothing secret in reach.
 name: PR CI
 
 on:
