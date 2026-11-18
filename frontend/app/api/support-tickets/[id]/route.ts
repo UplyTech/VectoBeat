@@ -15,11 +15,10 @@ import {
 import { verifyRequestForUser } from "@/lib/auth"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
 import { normalizeTierId } from "@/lib/memberships"
+import { memberMaySetTicketStatus } from "@/lib/ticket-status"
 
 // Staff see and answer every ticket; everyone else only their own.
 const STAFF_ROLES = new Set(["admin", "operator"])
-// Accepting or declining a ticket (which can grant the partner role) is staff only.
-const MEMBER_STATUS_VALUES = new Set(["open", "resolved", "closed"])
 
 type VerifiedUser = Awaited<ReturnType<typeof verifyRequestForUser>>["user"]
 
@@ -126,7 +125,8 @@ export async function POST(
     if (!(await ownsTicket(discordId, caller.user, ticket.email, thread?.messages))) {
       return NextResponse.json({ error: "Ticket not found" }, { status: 404 })
     }
-    if (statusUpdate && statusUpdate !== ticket.status && !MEMBER_STATUS_VALUES.has(statusUpdate)) {
+    // Accepting or declining (partner role) and archiving are staff only.
+    if (statusUpdate && !memberMaySetTicketStatus(statusUpdate, ticket.status)) {
       return NextResponse.json({ error: "status_not_allowed" }, { status: 403 })
     }
   }

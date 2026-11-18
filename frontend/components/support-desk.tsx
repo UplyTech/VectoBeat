@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { buildDiscordLoginUrl } from "@/lib/config"
 import type { TicketDetail, TicketMessage } from "@/lib/types/support"
 import { apiClient } from "@/lib/api-client"
+import { memberMaySetTicketStatus, memberTicketStatusOptions, normalizeTicketStatus } from "@/lib/ticket-status"
 
 type Ticket = {
   id: string
@@ -29,17 +30,8 @@ type AttachmentPreview = {
 
 const CATEGORY_OPTIONS = ["General", "Billing", "Incident", "Feature Request", "Partner"]
 const PRIORITY_OPTIONS = ["normal", "high", "urgent"]
-const STATUS_OPTIONS = [
-  { value: "waiting", label: "Waiting" },
-  { value: "accepted", label: "Accepted" },
-  { value: "declined", label: "Declined" },
-  { value: "open", label: "Open" },
-  { value: "resolved", label: "Resolved" },
-  { value: "closed", label: "Closed" },
-  { value: "archived", label: "Archived" },
-]
-const USER_STATUS_OPTIONS = STATUS_OPTIONS.filter((option) => option.value !== "archived")
-const USER_STATUS_VALUES = new Set(USER_STATUS_OPTIONS.map((option) => option.value))
+// Members get only what the API allows them: open, resolved, closed, or the
+// current status unchanged (e.g. "waiting" stays selectable as is).
 
 const statusBadgeClass = (status: string) => {
   switch (status) {
@@ -346,7 +338,7 @@ export function SupportDeskPanel() {
         })
         setThread(payload as TicketDetail)
         if (payload?.status) {
-          setReplyStatus(USER_STATUS_VALUES.has(payload.status) ? payload.status : "open")
+          setReplyStatus(normalizeTicketStatus(payload.status))
         }
       } catch (err) {
         setThread(null)
@@ -437,14 +429,13 @@ export function SupportDeskPanel() {
   useEffect(() => {
     const statusSource = thread?.status || selectedTicket?.status
     if (!statusSource) return
-    const normalized = USER_STATUS_VALUES.has(statusSource) ? statusSource : "open"
+    const normalized = normalizeTicketStatus(statusSource)
     setReplyStatus((current) => (current === normalized ? current : normalized))
   }, [selectedTicket?.status, thread?.status])
 
   const trimmedReplyMessage = replyMessage.trim()
   const currentTicketStatus = useMemo(() => {
-    const source = thread?.status || selectedTicket?.status || "open"
-    return USER_STATUS_VALUES.has(source) ? source : "open"
+    return normalizeTicketStatus(thread?.status || selectedTicket?.status)
   }, [selectedTicket?.status, thread?.status])
   const scanInProgress = attachmentPreviews.some((preview) => preview.status === "scanning")
   const hasBlockedAttachment = attachmentPreviews.some((preview) => preview.status === "blocked")
@@ -591,7 +582,7 @@ export function SupportDeskPanel() {
       const formData = new FormData()
       formData.set("message", trimmedReplyMessage)
       formData.set("authorName", sessionInfo.name)
-      const normalizedStatus = USER_STATUS_VALUES.has(replyStatus) ? replyStatus : "open"
+      const normalizedStatus = memberMaySetTicketStatus(replyStatus, currentTicketStatus) ? replyStatus : currentTicketStatus
       formData.set("status", normalizedStatus)
       replyAttachments.forEach(({ file }, index) => {
         formData.append(`attachment_${index}`, file)
@@ -1137,7 +1128,7 @@ export function SupportDeskPanel() {
                         onChange={(event) => setReplyStatus(event.target.value)}
                         className="rounded-md border border-border/70 bg-card/70 px-3 py-1.5 text-xs font-semibold text-foreground/80 shadow-sm focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition"
                       >
-                        {USER_STATUS_OPTIONS.map((option) => (
+                        {memberTicketStatusOptions(currentTicketStatus).map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.label}
                           </option>
