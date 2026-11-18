@@ -1,6 +1,7 @@
 /**
  * N4-1: the partner role is granted only when staff really changes a partner
- * ticket to "accepted".
+ * ticket to "accepted". N4-5: the support reply mail and the author name
+ * follow the caller's DB role, not the free-text authorName in the form.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -97,4 +98,27 @@ test("a non-staff caller never triggers the partner role, even on an unchanged a
   const res = await route().POST(post(PARTNER, { status: "accepted", message: "thanks" }), params)
   assert.equal(res.status, 201)
   assert.deepEqual(effects.roles, [])
+})
+
+test("a partner reply is named from the profile and sends no support mail", async () => {
+  const res = await route().POST(post(PARTNER, { message: "hello", authorName: "VectoBeat Support" }), params)
+  assert.equal(res.status, 201)
+  assert.deepEqual(effects.authors, ["Pat Partner"])
+  assert.equal(effects.mails.filter((m) => m.event === "response").length, 0)
+})
+
+test("a member reply falls back to the username, not the typed name", async () => {
+  const res = await route().POST(post(OWNER, { message: "hello", authorName: "VectoBeat Support" }), params)
+  assert.equal(res.status, 201)
+  assert.deepEqual(effects.authors, [`user${OWNER.slice(0, 3)}`])
+  assert.equal(effects.mails.length, 0)
+})
+
+test("a staff reply sends the response mail with the staff name", async () => {
+  const res = await route().POST(post(ADMIN, { message: "fixed", authorName: "Tim" }), params)
+  assert.equal(res.status, 201)
+  assert.deepEqual(effects.authors, ["Tim"])
+  const mails = effects.mails.filter((m) => m.event === "response")
+  assert.equal(mails.length, 1)
+  assert.equal(mails[0].responder, "Tim")
 })

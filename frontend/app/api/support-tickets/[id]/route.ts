@@ -152,12 +152,18 @@ export async function POST(
     return NextResponse.json({ error: "Add a message, attachment, or status change." }, { status: 400 })
   }
 
+  // Staff may sign with a free-text name; everyone else is named from their
+  // own profile, so a member cannot post as "VectoBeat Support".
+  const typedAuthorName = body.get("authorName")?.toString().trim() || null
+  const profileName = caller.user?.displayName?.trim() || caller.user?.username?.trim() || null
+  const authorName = caller.isStaff ? typedAuthorName ?? profileName : profileName
+
   let entry = null
   if (normalizedMessage || attachments.length) {
     entry = await appendContactMessageThread({
       ticketId,
       authorId: discordId,
-      authorName: body.get("authorName")?.toString() ?? null,
+      authorName,
       role,
       body: normalizedMessage,
       attachments: attachments.length ? attachments : null,
@@ -168,7 +174,9 @@ export async function POST(
     }
   }
 
-  if (entry && ticket.email && role !== "member") {
+  // The "reply from support" mail is decided by the caller's DB role, not by
+  // anything in the form: only staff replies send it.
+  if (entry && ticket.email && caller.isStaff) {
     const preview = normalizedMessage || (attachments.length ? "New attachments shared via Support Desk." : "")
     void sendTicketEventEmail({
       to: ticket.email,
@@ -177,7 +185,7 @@ export async function POST(
       subject: ticket.subject,
       status: ticket.status,
       event: "response",
-      responder: body.get("authorName")?.toString() || "VectoBeat Support",
+      responder: authorName || "VectoBeat Support",
       messagePreview: preview.slice(0, 400),
     })
   }
