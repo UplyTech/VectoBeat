@@ -9,6 +9,7 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   MAX_AVATAR_BYTES,
+  readLimited,
   clearAvatarCache,
   fetchDiscordAvatar,
   normalizeDiscordAvatarUrl,
@@ -157,4 +158,41 @@ test("security S1: the avatar lookup reads only visibility and avatar URL and wr
   assert.equal(JSON.stringify(tables), before, "no row was created or changed")
   const route = fs.readFileSync(path.join(__dirname, "..", "app", "api", "profile", "[slug]", "avatar", "route.ts"), "utf8")
   assert.doesNotMatch(route, /getPublicProfileBySlug/)
+})
+
+test("security S2: the size limit applies while streaming, also without Content-Length", async () => {
+  const chunk = new Uint8Array(64 * 1024)
+  let reads = 0
+  let cancelled = false
+  const endless = {
+    arrayBuffer: async () => {
+      throw new Error("must not buffer the whole body")
+    },
+    body: {
+      getReader: () => ({
+        read: async () => {
+          reads += 1
+          return { done: false, value: chunk }
+        },
+        cancel: async () => {
+          cancelled = true
+        },
+      }),
+    },
+  }
+  assert.equal(await readLimited(endless, MAX_AVATAR_BYTES), null)
+  assert.ok(cancelled, "the stream was cancelled")
+  assert.equal(reads, MAX_AVATAR_BYTES / chunk.byteLength + 1, "stopped right after the limit")
+
+  let served = false
+  const small = {
+    arrayBuffer: async () => new ArrayBuffer(0),
+    body: {
+      getReader: () => ({
+        read: async () => (served ? { done: true } : ((served = true), { done: false, value: PNG })),
+        cancel: async () => undefined,
+      }),
+    },
+  }
+  assert.deepEqual(await readLimited(small, MAX_AVATAR_BYTES), PNG)
 })

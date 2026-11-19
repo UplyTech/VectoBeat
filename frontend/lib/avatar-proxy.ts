@@ -21,7 +21,49 @@ type FetchLike = (
   status: number
   headers: { get: (name: string) => string | null }
   arrayBuffer: () => Promise<ArrayBuffer>
+  body?: { getReader: () => StreamReader } | null
 }>
+
+type StreamReader = {
+  read: () => Promise<{ done: boolean; value?: Uint8Array }>
+  cancel: (reason?: unknown) => Promise<void>
+}
+
+/**
+ * Reads at most `limit` bytes and stops as soon as the body grows past it,
+ * with or without Content-Length (security review S2). Returns null when
+ * the body is too large.
+ */
+export const readLimited = async (
+  res: { arrayBuffer: () => Promise<ArrayBuffer>; body?: { getReader: () => StreamReader } | null },
+  limit: number,
+): Promise<Uint8Array | null> => {
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const whole = new Uint8Array(await res.arrayBuffer())
+    return whole.byteLength > limit ? null : whole
+  }
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (!value) continue
+    total += value.byteLength
+    if (total > limit) {
+      await reader.cancel("avatar too large").catch(() => undefined)
+      return null
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return out
+}
 
 /**
  * Returns the normalised Discord avatar URL, or null if the value is not a
@@ -84,13 +126,13 @@ export const fetchDiscordAvatar = async (
   const declared = Number(res.headers.get("content-length") ?? "")
   if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) return null
 
-  let body: Uint8Array
+  let body: Uint8Array | null
   try {
-    body = new Uint8Array(await res.arrayBuffer())
+    body = await readLimited(res, MAX_AVATAR_BYTES)
   } catch {
     return null
   }
-  if (body.byteLength === 0 || body.byteLength > MAX_AVATAR_BYTES) return null
+  if (!body || body.byteLength === 0) return null
 
   const image = { body, contentType }
   remember(url, image, now)
