@@ -1,7 +1,8 @@
 /**
  * R6-11: only a failed control call puts its endpoint on the cooldown. After
- * a successful control call the status read must still reach the same
- * endpoint. A stand-in for the bot on 127.0.0.1; no other network access.
+ * a failed one the status read skips the endpoint; after a successful one
+ * (which also lifts the cooldown) it reaches the same endpoint again.
+ * A stand-in for the bot on 127.0.0.1; no other network access.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -39,6 +40,18 @@ test.before(async () => {
 })
 test.after(() => {
   server.close()
+})
+
+test("a failed control call puts the endpoint on cooldown for status reads", async () => {
+  failControl = true
+  try {
+    assert.equal(await botStatus.sendBotControlAction("restart"), false)
+  } finally {
+    failControl = false
+  }
+  seen.length = 0
+  assert.equal(await botStatus.getBotStatus(), null)
+  assert.ok(!seen.some((entry) => entry.startsWith("GET /status")), "the status read used the endpoint during its cooldown")
 })
 
 test("a successful control call does not put the endpoint on cooldown for status reads", async () => {
