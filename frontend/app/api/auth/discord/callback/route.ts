@@ -93,7 +93,15 @@ const resolveStateRedirect = (
   }
 
   if (stateValue.startsWith("/")) {
-    return new URL(stateValue, resolvePreferredOrigin(request))
+    // R7-3: only a path on the site itself. "//host", "/\host" and values
+    // the URL parser turns into another host (tabs, newlines) are refused;
+    // the resolved origin must be the site's own.
+    if (stateValue.startsWith("//") || stateValue.includes("\\")) {
+      return null
+    }
+    const origin = resolvePreferredOrigin(request)
+    const resolved = new URL(stateValue, origin)
+    return resolved.origin === new URL(origin).origin ? resolved : null
   }
 
   try {
