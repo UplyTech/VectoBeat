@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, SUPPORT_EMAIL, mailLink, providerLine } from "./company"
+import { CONSUMER_CONTRACT_PHONE, LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, SUPPORT_EMAIL, mailLink, providerLine } from "./company"
 import { p, type LegalDocumentSet } from "./types"
 
 const supportMail = mailLink(SUPPORT_EMAIL)
@@ -20,7 +20,7 @@ export const terms: LegalDocumentSet = {
         title: "§ 1 Geltungsbereich und Anbieter",
         blocks: [
           p(`(1) Diese AGB gelten für den Discord-Bot VectoBeat, das Panel unter ${PANEL_HOST}, die Programmierschnittstellen, das Forum und den Blog (zusammen „Dienst“).`),
-          p(`(2) Anbieter ist ${providerLine("de")}, E-Mail ${supportMail} („wir“). Weitere Angaben stehen im [Impressum](/imprint).`),
+          p(`(2) Anbieter ist ${providerLine("de")}, Telefon ${CONSUMER_CONTRACT_PHONE}, E-Mail ${supportMail} („wir“). Weitere Angaben stehen im [Impressum](/imprint).`),
           p("(3) Der Dienst richtet sich an Verbraucher und Unternehmer. Verbraucher ist jede natürliche Person, die den Vertrag überwiegend weder für gewerbliche noch für selbständige berufliche Zwecke schließt (§ 13 BGB). Regeln nur für Unternehmer sind als solche gekennzeichnet."),
           p("(4) Abweichende Bedingungen des Kunden gelten nicht. Daneben gelten die Bedingungen von Discord, auf dessen Plattform der Bot läuft."),
         ],
@@ -208,7 +208,7 @@ export const terms: LegalDocumentSet = {
         title: "§ 1 Scope and provider",
         blocks: [
           p(`(1) These terms apply to the VectoBeat Discord bot, the panel at ${PANEL_HOST}, the APIs, the forum and the blog (together the "service").`),
-          p(`(2) The provider is ${providerLine("en")}, email ${supportMail} ("we"). Further details are in the [legal notice](/imprint?lang=en).`),
+          p(`(2) The provider is ${providerLine("en")}, phone ${CONSUMER_CONTRACT_PHONE}, email ${supportMail} ("we"). Further details are in the [legal notice](/imprint?lang=en).`),
           p("(3) The service is aimed at consumers and businesses. A consumer is any natural person who concludes the contract for purposes that are predominantly neither commercial nor self-employed professional (Section 13 BGB). Rules that apply only to businesses are marked as such."),
           p("(4) Deviating terms of the customer do not apply. Discord's terms also apply, as the bot runs on its platform."),
         ],

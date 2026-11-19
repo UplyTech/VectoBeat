@@ -1,8 +1,12 @@
-import { LEGAL_UPDATED, PROVIDER, SUPPORT_EMAIL, mailLink } from "./company"
+import { CONSUMER_CONTRACT_PHONE, LEGAL_UPDATED, PROVIDER, SUPPORT_EMAIL, mailLink } from "./company"
 import { p, ul, type LegalDocumentSet } from "./types"
 
-const addressDe = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryDe}, E-Mail: ${mailLink(SUPPORT_EMAIL)}`
-const addressEn = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryEn}, email: ${mailLink(SUPPORT_EMAIL)}`
+// Annex 1, note 2: name, address, phone number and email in the notice.
+const addressDe = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryDe}, Telefon: ${CONSUMER_CONTRACT_PHONE}, E-Mail: ${mailLink(SUPPORT_EMAIL)}`
+const addressEn = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryEn}, phone: ${CONSUMER_CONTRACT_PHONE}, email: ${mailLink(SUPPORT_EMAIL)}`
+// Annex 2 (model form): name, address and, where applicable, email; no phone.
+const formAddressDe = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryDe}, E-Mail: ${mailLink(SUPPORT_EMAIL)}`
+const formAddressEn = `${PROVIDER.name}, ${PROVIDER.tradeName}, ${PROVIDER.street}, ${PROVIDER.postalCity}, ${PROVIDER.countryEn}, email: ${mailLink(SUPPORT_EMAIL)}`
 
 /**
  * Statutory model (Annex 1 to Art. 246a § 1(2) sentence 2 EGBGB, services).
@@ -48,7 +52,7 @@ export const withdrawal: LegalDocumentSet = {
         title: "Muster-Widerrufsformular",
         blocks: [
           p("(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)"),
-          p(`An: ${addressDe}`),
+          p(`An: ${formAddressDe}`),
           p("Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung (*)"),
           ul(
             "Bestellt am (*)/erhalten am (*)",
@@ -98,7 +102,7 @@ export const withdrawal: LegalDocumentSet = {
         title: "Model withdrawal form",
         blocks: [
           p("(Complete and return this form only if you wish to withdraw from the contract.)"),
-          p(`To: ${addressEn}`),
+          p(`To: ${formAddressEn}`),
           p("I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract for the provision of the following service (*)"),
           ul(
             "Ordered on (*)/received on (*)",

@@ -1,7 +1,8 @@
 /**
  * Provider facts used by every legal text, the footer and mails.
  * Decisions of the owner from issue #55 (18.11.2026):
- * - address: the one from NOTICE (F2), no phone number (F3),
+ * - address: the one from NOTICE (F2), no phone number (F3) except in
+ *   the withdrawal notice and the pre-contract information (H1, 19.11.2026),
  * - two role addresses at uplytech.de only (F4),
  * - hosting on a rented server at 24fire, mail via own mailcow (F5, F6).
  * Facts that are not settled yet stay as `[[OFFEN: …]]`.
@@ -16,6 +17,14 @@ export const PROVIDER = {
   countryDe: "Deutschland",
   countryEn: "Germany",
 } as const
+
+/**
+ * Phone number for consumer contracts only (review H1, owner decision
+ * 19.11.2026): withdrawal notice (Annex 1 EGBGB, note 2) and the pre-contract
+ * information in the terms (Art. 246a § 1(1) no. 3 EGBGB). F3 still applies
+ * everywhere else: not in the imprint, the footer or contact pages.
+ */
+export const CONSUMER_CONTRACT_PHONE = "+49 1575 1578216"
 
 export const SUPPORT_EMAIL = "support@uplytech.de"
 export const PRIVACY_EMAIL = "privacy@uplytech.de"
