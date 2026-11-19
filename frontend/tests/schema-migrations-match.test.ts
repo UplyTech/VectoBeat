@@ -44,9 +44,11 @@ test("every column of the 2026-11-19 migrations is in the model of its table", (
         checked += 1
       }
     }
-    for (const alter of sql.matchAll(/ALTER TABLE `(\w+)` ADD COLUMN `(\w+)`/g)) {
-      assert.ok(columnsOf(models.get(alter[1]) ?? "").has(alter[2]), `${dir}: ${alter[1]}.${alter[2]} missing in the model`)
-      checked += 1
+    for (const alter of sql.matchAll(/ALTER TABLE `(\w+)`([^;]*);/g)) {
+      for (const column of alter[2].matchAll(/ADD COLUMN `(\w+)`/g)) {
+        assert.ok(columnsOf(models.get(alter[1]) ?? "").has(column[1]), `${dir}: ${alter[1]}.${column[1]} missing in the model`)
+        checked += 1
+      }
     }
   }
   assert.ok(checked > 10)

@@ -5,11 +5,11 @@ export type CancellationLanguage = "de" | "en"
 export const CANCELLATION_COPY = {
   de: {
     title: "Verträge hier kündigen",
-    lead: "Hier kündigst du einen bezahlten Plan von VectoBeat, auch ohne Anmeldung. Nach dem Absenden siehst du sofort eine Eingangsbestätigung zum Speichern.",
-    name: "Vor- und Nachname",
+    lead: "Hier kündigst du einen bezahlten Plan von VectoBeat, auch ohne Anmeldung. Nötig ist nur deine E-Mail-Adresse. Nach dem Absenden siehst du sofort eine Eingangsbestätigung zum Speichern und bekommst sie auch per E-Mail.",
+    name: "Vor- und Nachname (freiwillig)",
     email: "E-Mail-Adresse für die Bestätigung",
     discordId: "Discord-ID, 17 bis 20 Ziffern (freiwillig, hilft bei der Zuordnung)",
-    contract: "Welcher Vertrag? Plan und Server, z. B. „Pro für Server Musikzimmer“",
+    contract: "Welcher Vertrag? Plan und Server, z. B. „Pro für Server Musikzimmer“ (freiwillig)",
     kind: "Art der Kündigung",
     ordinary: "Ordentliche Kündigung",
     extraordinary: "Außerordentliche Kündigung",
@@ -21,7 +21,7 @@ export const CANCELLATION_COPY = {
     sending: "Wird gesendet …",
     receivedTitle: "Deine Kündigung ist eingegangen",
     receivedAt: "Eingegangen am",
-    save: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Gehört die Adresse zu einem Konto bei uns, bestätigen wir zusätzlich per E-Mail.",
+    save: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Wir schicken sie dir auch per E-Mail, zusammen mit einem Link, mit dem du die Kündigung zum Ende der Laufzeit bestätigst.",
     reference: "Referenz",
     print: "Seite drucken oder als PDF speichern",
     errors: {
@@ -37,11 +37,11 @@ export const CANCELLATION_COPY = {
   },
   en: {
     title: "Cancel contracts here",
-    lead: "Cancel a paid VectoBeat plan here, also without signing in. After sending you see a confirmation of receipt right away, to save.",
-    name: "First and last name",
+    lead: "Cancel a paid VectoBeat plan here, also without signing in. Only your email address is required. After sending you see a confirmation of receipt right away, to save, and you also get it by email.",
+    name: "First and last name (optional)",
     email: "Email address for the confirmation",
     discordId: "Discord ID, 17 to 20 digits (optional, helps us find your contract)",
-    contract: "Which contract? Plan and server, e.g. \"Pro for server Music Room\"",
+    contract: "Which contract? Plan and server, e.g. \"Pro for server Music Room\" (optional)",
     kind: "Kind of cancellation",
     ordinary: "Ordinary cancellation",
     extraordinary: "Extraordinary cancellation",
@@ -53,7 +53,7 @@ export const CANCELLATION_COPY = {
     sending: "Sending …",
     receivedTitle: "Your cancellation has been received",
     receivedAt: "Received on",
-    save: "Please save or print this page, it is your confirmation of receipt. If the address belongs to an account with us, we also confirm by email.",
+    save: "Please save or print this page, it is your confirmation of receipt. We also send it to you by email, with a link to confirm the cancellation at the end of the term.",
     reference: "Reference",
     print: "Print this page or save it as PDF",
     errors: {

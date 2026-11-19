@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { PROVIDER, SUPPORT_EMAIL } from "./legal/company"
 import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
 import { sendNotificationEmail } from "./mailer"
@@ -16,11 +16,13 @@ import { allowMailTo, allowSupportMail } from "./cancellation-rate-limit"
  * page shows its full content with that time, to save or print (§ 312k Abs. 3; the
  * confirmation in text form is Abs. 4).
  *
- * Security review: the form is public, so it must not work as a mail relay.
- * The confirmation email goes only to an address that belongs to a known
- * account (user_contacts), and it holds fixed text only: reference, time of
- * receipt, kind of cancellation and requested end. Name, contract and reason
- * are typed in freely and never go into a mail to the customer.
+ * Owner decision 19.11.2026: only the email address is required. Every
+ * entered address gets a confirmation of receipt (Abs. 4) with fixed text and
+ * a one-time link "Kündigung zum Laufzeitende bestätigen" (7 days, stored as
+ * hash only, see lib/cancellation-confirm.ts). Name, contract and reason are
+ * typed in freely and never go into a mail, so the form is no mail relay.
+ * Mails are capped per recipient and globally; above a cap the declaration is
+ * still stored and confirmed on the page.
  */
 
 import { CANCELLATION_COPY, type CancellationKind, type CancellationLanguage } from "./contract-cancellation-copy"
@@ -40,7 +42,7 @@ export type CancellationInput = {
 }
 
 /** How the receipt was confirmed: by email, or only on the page (and why). */
-export type ConfirmationChannel = "email" | "page_unknown_address" | "page_limit" | "page_failed"
+export type ConfirmationChannel = "email" | "page_limit" | "page_failed"
 
 export type CancellationRecord = CancellationInput & {
   id: string
@@ -49,7 +51,16 @@ export type CancellationRecord = CancellationInput & {
   channel?: ConfirmationChannel
   /** How the contract holder was recognised (server-side only). */
   holder?: "discord_id" | "email"
+  /** One-time token of the confirmation link; only in memory and in the mail, stored as hash. */
+  confirmToken?: string
 }
+
+/** Validity of the confirmation link. */
+export const CONFIRM_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export const hashConfirmToken = (token: string) => createHash("sha256").update(token).digest("hex")
+const SITE_URL = () => (process.env.NEXT_PUBLIC_URL || "https://vectobeat.uplytech.de").replace(/\/$/, "")
+export const confirmLink = (token: string, language: CancellationLanguage) =>
+  `${SITE_URL()}/vertraege-kuendigen/bestaetigen?token=${encodeURIComponent(token)}${language === "en" ? "&lang=en" : ""}`
 
 /** Reference printed on the page and in the mail, from the stored id. */
 export const cancellationReference = (id: string) => `K-${id.replace(/-/g, "").slice(0, 12).toUpperCase()}`
@@ -86,10 +97,9 @@ export const parseCancellation = (
   const kind: CancellationKind = body.kind === "extraordinary" ? "extraordinary" : "ordinary"
   const reason = clean(body.reason, 1000) || null
   const rawEnd = clean(body.endAt, 10)
-  if (!name) return { ok: false, error: "name" }
+  // Owner decision: only the email address is required.
   if (!EMAIL.test(email)) return { ok: false, error: "email" }
   if (discordId && !DISCORD_SNOWFLAKE.test(discordId)) return { ok: false, error: "discordId" }
-  if (!contract) return { ok: false, error: "contract" }
   if (kind === "extraordinary" && !reason) return { ok: false, error: "reason" }
   let endAt: CancellationInput["endAt"] = "earliest"
   if (rawEnd && rawEnd !== "earliest") {
@@ -122,9 +132,9 @@ export const cancellationSummary = (record: CancellationRecord) => {
     [t.receivedAt, `${formatReceived(record.receivedAt, record.language)} (${record.language === "de" ? "Uhrzeit Berlin" : "Berlin time"})`],
     [t.kind, record.kind === "ordinary" ? t.ordinary : t.extraordinary],
     ...(record.reason ? [[t.reason, record.reason]] : []),
-    [t.contract, record.contract],
+    ...(record.contract ? [[t.contract, record.contract]] : []),
     [t.endAt, formatEnd(record.endAt, record.language)],
-    [t.name, record.name],
+    ...(record.name ? [[t.name, record.name]] : []),
     [t.email, record.email],
     ...(record.discordId ? [[t.discordId, record.discordId]] : []),
   ] as Array<[string, string]>
@@ -144,17 +154,30 @@ export const customerConfirmationMail = (record: CancellationRecord) => {
     [t.kind, record.kind === "ordinary" ? t.ordinary : t.extraordinary],
     [t.endAt, formatEnd(record.endAt, record.language)],
   ]
-    .map(([label, value]) => `- **${md(label)}:** ${md(value)}`)
-    .join("\n")
-  const markdown = de
-    ? `Hallo,\n\nwir haben deine Kündigung über „Verträge hier kündigen“ erhalten:\n\n${lines}\n\nDen vollständigen Inhalt deiner Erklärung haben wir mit dem Eingangszeitpunkt gespeichert; er wurde dir nach dem Absenden auf der Bestätigungsseite angezeigt. Wir ordnen die Kündigung deinem Vertrag zu und bestätigen dir in einer weiteren E-Mail, zu welchem Tag er nach § 7 unserer AGB endet. Bis dahin kannst du den Plan weiter nutzen.\n\nHast du nicht gekündigt? Dann antworte bitte auf diese E-Mail.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
-    : `Hello,\n\nwe have received your cancellation sent with "Cancel contracts here":\n\n${lines}\n\nWe stored the full content of your declaration with the time of receipt; it was shown to you on the confirmation page after sending. We match the cancellation to your contract and confirm in a further email on which day it ends under section 7 of our terms. You can keep using the plan until then.\n\nDid you not cancel? Then please reply to this email.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
+  const link = record.confirmToken ? confirmLink(record.confirmToken, record.language) : null
+  const body = (esc: (value: string) => string, bold: (value: string) => string, linkTo: (label: string, url: string) => string) => {
+    const list = lines.map(([label, value]) => `- ${bold(`${esc(label)}:`)} ${esc(value)}`).join("\n")
+    const confirm = link
+      ? de
+        ? `\n\nMit diesem Link beenden wir laufende Abos, die zu dieser E-Mail-Adresse gehören, automatisch zum Ende der Laufzeit. Er gilt 7 Tage und nur einmal:\n\n${linkTo("Kündigung zum Laufzeitende bestätigen", link)}\n\nOhne Klick bleibt deine Kündigung trotzdem wirksam eingegangen; dann ordnen wir sie von Hand deinem Vertrag zu und schreiben dir das Enddatum.`
+        : `\n\nWith this link we end running subscriptions that belong to this email address automatically at the end of the term. It is valid for 7 days and works once:\n\n${linkTo("Confirm cancellation at the end of the term", link)}\n\nWithout a click your cancellation has still been received; we then match it to your contract by hand and write to you with the end date.`
+      : ""
+    return de
+      ? `Hallo,\n\nwir haben deine Kündigung über „Verträge hier kündigen“ erhalten. Sie gilt mit dem Absenden als eingegangen:\n\n${list}${confirm}\n\nDen vollständigen Inhalt deiner Erklärung haben wir mit dem Eingangszeitpunkt gespeichert; er wurde dir nach dem Absenden auf der Bestätigungsseite angezeigt. Bis zum Ende der Laufzeit kannst du den Plan weiter nutzen.\n\nHast du nicht gekündigt? Dann klicke nicht auf den Link und antworte bitte an ${esc(SUPPORT_EMAIL)}.\n\n${esc(PROVIDER.tradeName)}, ${esc(SUPPORT_EMAIL)}`
+      : `Hello,\n\nwe have received your cancellation sent with "Cancel contracts here". It counts as received when you sent it:\n\n${list}${confirm}\n\nWe stored the full content of your declaration with the time of receipt; it was shown to you on the confirmation page after sending. You can keep using the plan until the end of the term.\n\nDid you not cancel? Then do not click the link and please reply to ${esc(SUPPORT_EMAIL)}.\n\n${esc(PROVIDER.tradeName)}, ${esc(SUPPORT_EMAIL)}`
+  }
+  const subject = de ? "Eingangsbestätigung deiner Kündigung bei VectoBeat" : "Confirmation of receipt of your VectoBeat cancellation"
   return {
-    subject: de ? "Eingangsbestätigung deiner Kündigung bei VectoBeat" : "Confirmation of receipt of your VectoBeat cancellation",
+    subject,
+    text: body(
+      (value) => value,
+      (value) => value,
+      (label, url) => `${label}: ${url}`,
+    ),
     html: renderMarkdownEmail({
       title: de ? "Kündigung eingegangen" : "Cancellation received",
       intro: de ? "Eingangsbestätigung nach § 312k Abs. 4 BGB" : "Confirmation of receipt (Section 312k(4) BGB)",
-      markdown,
+      markdown: body(md, (value) => `**${value}**`, (label, url) => `[${md(label)}](${url})`),
     }),
   }
 }
@@ -198,8 +221,6 @@ type Deps = {
   db?: Record<string, any> | null
   send?: typeof sendNotificationEmail
   now?: Date
-  /** True if the address belongs to a known account; default: user_contacts. */
-  knownAddress?: (email: string) => Promise<boolean>
   /** Limit for the customer mail (per recipient and global); default: lib/cancellation-rate-limit. */
   allowMail?: (email: string) => Promise<boolean>
   /** False when the client is over its limit: the declaration is stored, but no customer mail goes out. */
@@ -219,33 +240,20 @@ const holderAddressIn = (db: Record<string, any>) => async (record: Cancellation
   return byEmail?.email ? { email: String(byEmail.email).toLowerCase(), via: "email" as const } : null
 }
 
-const knownAddressIn = (db: Record<string, any>) => async (email: string) => {
-  const contact = await db.userContact.findFirst({ where: { email }, select: { discordId: true } })
-  return Boolean(contact)
-}
-
 /**
- * Mail part, run after the response: looks up the address, sends the
- * customer mail if allowed, stores the channel and forwards to support. The
- * caller never learns the channel (security review: no account enumeration).
+ * Mail part, run after the response: sends the customer mail if the caps
+ * allow it, tells a recognised account holder, stores the channel and
+ * forwards to support. The caller never learns the channel.
  */
 const deliverConfirmation = async (record: CancellationRecord, db: Record<string, any>, deps: Deps) => {
   const send = deps.send ?? sendNotificationEmail
-  let known = false
-  try {
-    known = await (deps.knownAddress ?? knownAddressIn(db))(record.email)
-  } catch (error) {
-    logError("[VectoBeat] Could not look up the cancellation address:", error)
-  }
-  if (!known) {
-    record.channel = "page_unknown_address"
-  } else if (deps.clientAllowed === false) {
+  if (deps.clientAllowed === false) {
     record.channel = "page_limit"
   } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
     record.channel = "page_limit"
   } else {
     const mail = customerConfirmationMail(record)
-    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
+    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
     record.confirmationSent = Boolean(delivered?.delivered)
     record.channel = record.confirmationSent ? "email" : "page_failed"
   }
@@ -287,7 +295,8 @@ export const submitCancellation = async (
   const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
   if (!db) throw new Error("Database unavailable")
   const receivedAt = deps.now ?? new Date()
-  const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false }
+  const confirmToken = randomBytes(32).toString("base64url")
+  const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false, confirmToken }
   await db.contractCancellation.create({
     data: {
       id: record.id,
@@ -300,6 +309,8 @@ export const submitCancellation = async (
       endAt: record.endAt,
       language: record.language,
       receivedAt,
+      confirmTokenHash: hashConfirmToken(confirmToken),
+      confirmTokenExpiresAt: new Date(receivedAt.getTime() + CONFIRM_TOKEN_TTL_MS),
     },
   })
   const delivery = new Promise<void>((resolve) => setImmediate(resolve))

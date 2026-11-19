@@ -109,7 +109,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
         ) : null}
         <div className="space-y-2">
           <Label htmlFor="cancel-contract">{t.contract}</Label>
-          <Input id="cancel-contract" name="contract" required maxLength={300} />
+          <Input id="cancel-contract" name="contract" maxLength={300} />
         </div>
         <fieldset className="space-y-2">
           <legend className="font-medium">{t.endAt}</legend>
@@ -127,7 +127,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
         </fieldset>
         <div className="space-y-2">
           <Label htmlFor="cancel-name">{t.name}</Label>
-          <Input id="cancel-name" name="name" autoComplete="name" required maxLength={120} />
+          <Input id="cancel-name" name="name" autoComplete="name" maxLength={120} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="cancel-discord">{t.discordId}</Label>

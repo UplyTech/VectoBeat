@@ -899,6 +899,11 @@ model ContractCancellation {
   confirmationSentAt DateTime? @map("confirmation_sent_at")
   // email | page_unknown_address | page_limit | page_failed; server-side only.
   confirmationChannel String?  @map("confirmation_channel") @db.VarChar(24)
+  // Link "Kündigung zum Laufzeitende bestätigen": SHA-256 of the one-time token.
+  confirmTokenHash      String?   @unique @map("confirm_token_hash") @db.VarChar(64)
+  confirmTokenExpiresAt DateTime? @map("confirm_token_expires_at")
+  confirmedAt           DateTime? @map("confirmed_at")
+  cancelledSubscriptions Int?     @map("cancelled_subscriptions")
 
   @@index([receivedAt], name: "contract_cancellations_received_idx")
   @@map("contract_cancellations")
