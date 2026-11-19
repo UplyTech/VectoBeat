@@ -200,11 +200,15 @@ export const holderNoticeMail = (record: CancellationRecord) => {
   const de = record.language === "de"
   const when = `${formatReceived(record.receivedAt, record.language)} (${de ? "Uhrzeit Berlin" : "Berlin time"})`
   const reference = cancellationReference(record.id)
-  const markdown = de
-    ? `Hallo,\n\nfür dein VectoBeat-Konto ist über „Verträge hier kündigen“ eine Kündigung eingegangen.\n\n- **Referenz:** ${md(reference)}\n- **Eingegangen am:** ${md(when)}\n\nWarst du das nicht? Dann antworte bitte an ${md(SUPPORT_EMAIL)}. Wir ändern an deinem Vertrag nichts, bevor wir die Kündigung mit deinen Kontodaten abgeglichen haben.\n\n${md(PROVIDER.tradeName)}`
-    : `Hello,\n\na cancellation for your VectoBeat account was received via "Cancel contracts here".\n\n- **Reference:** ${md(reference)}\n- **Received on:** ${md(when)}\n\nWas this not you? Then please reply to ${md(SUPPORT_EMAIL)}. We change nothing in your contract before we have matched the cancellation with your account details.\n\n${md(PROVIDER.tradeName)}`
+  // Review N7b: same fixed text as plain text part (esc = identity, bold = plain).
+  const body = (esc: (value: string) => string, bold: (value: string) => string) =>
+    de
+      ? `Hallo,\n\nfür dein VectoBeat-Konto ist über „Verträge hier kündigen“ eine Kündigung eingegangen.\n\n- ${bold("Referenz:")} ${esc(reference)}\n- ${bold("Eingegangen am:")} ${esc(when)}\n\nWarst du das nicht? Dann antworte bitte an ${esc(SUPPORT_EMAIL)}. Wir ändern an deinem Vertrag nichts, bevor wir die Kündigung mit deinen Kontodaten abgeglichen haben.\n\n${esc(PROVIDER.tradeName)}`
+      : `Hello,\n\na cancellation for your VectoBeat account was received via "Cancel contracts here".\n\n- ${bold("Reference:")} ${esc(reference)}\n- ${bold("Received on:")} ${esc(when)}\n\nWas this not you? Then please reply to ${esc(SUPPORT_EMAIL)}. We change nothing in your contract before we have matched the cancellation with your account details.\n\n${esc(PROVIDER.tradeName)}`
+  const markdown = body(md, (value) => `**${value}**`)
   return {
     subject: de ? "Kündigung für dein VectoBeat-Konto eingegangen" : "Cancellation received for your VectoBeat account",
+    text: body((value) => value, (value) => value),
     html: renderMarkdownEmail({
       title: de ? "Kündigung für dein Konto" : "Cancellation for your account",
       intro: de ? "Hinweis an die Adresse deines Kontos" : "Notice to the address of your account",
@@ -330,7 +334,7 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
       record.holder = holder.via
       if (holder.email !== record.email && (await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(holder.email))) {
         const notice = holderNoticeMail(record)
-        await send({ to: holder.email, subject: notice.subject, html: notice.html, preview: notice.subject })
+        await send({ to: holder.email, subject: notice.subject, html: notice.html, text: notice.text, preview: notice.subject })
       }
     }
   } catch (error) {

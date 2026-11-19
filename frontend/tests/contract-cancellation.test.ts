@@ -373,3 +373,17 @@ test("security review F8: the route takes only same-origin JSON", async () => {
   const route = fs.readFileSync(path.join(root, "app", "api", "contract-cancellation", "route.ts"), "utf8")
   assert.ok(route.indexOf("isSameOriginRequest(request)") < route.indexOf("request.json()"))
 })
+
+test("review N7b: the holder notice has a plain text part with the same fixed text", async () => {
+  const { holderNoticeMail } = await import("@/lib/contract-cancellation")
+  const record = { ...VALID, id: "0f0e0d0c-0b0a-4908-8706-050403020100", receivedAt: new Date("2026-11-19T10:00:00Z"), confirmationSent: false } as never
+  for (const language of ["de", "en"] as const) {
+    const notice = holderNoticeMail({ ...(record as object), language } as never)
+    assert.ok(notice.text, language)
+    assert.match(notice.text, /K-0F0E0D0C0B0A/)
+    assert.doesNotMatch(notice.text, /\*\*|\\/, "no markdown in the text part")
+    assert.doesNotMatch(notice.text, /Erika|Musikzimmer/, "no typed-in fields")
+  }
+  const source = fs.readFileSync(path.join(__dirname, "..", "lib", "contract-cancellation.ts"), "utf8")
+  assert.match(source, /html: notice\.html, text: notice\.text/)
+})
