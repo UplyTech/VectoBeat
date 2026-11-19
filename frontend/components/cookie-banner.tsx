@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { apiClient } from "@/lib/api-client"
 import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
+import { COOKIE_BANNER_COPY } from "@/lib/cookie-banner-copy"
+import { legalHref, useUiLanguage } from "@/lib/ui-language"
 
 type ConsentPreferences = {
   analytics: boolean
@@ -95,6 +97,8 @@ export function CookieBanner() {
   const [saving, setSaving] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null)
+  const uiLanguage = useUiLanguage()
+  const copy = COOKIE_BANNER_COPY[uiLanguage]
 
   const pushProfileConsent = useCallback(
     async (
@@ -135,12 +139,12 @@ export function CookieBanner() {
       } catch (error) {
         console.error("[VectoBeat] Failed to sync analytics consent:", error)
         if (!options?.silent) {
-          setSyncError("Your choice was not saved. Please try again in a moment.")
+          setSyncError(copy.syncError)
         }
         return { ok: false, serverUpdatedAt: null }
       }
     },
-    [sessionInfo],
+    [sessionInfo, copy.syncError],
   )
 
   const pushProfileConsentRef = useRef<typeof pushProfileConsent | null>(null)
@@ -304,26 +308,32 @@ export function CookieBanner() {
     return null
   }
 
+  const buttonClass =
+    "inline-flex justify-center rounded-lg border border-primary/60 px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary/10 transition-colors disabled:opacity-60"
+
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-6">
-      <div className="mx-auto max-w-5xl rounded-2xl border border-border/70 bg-card/95 backdrop-blur-lg shadow-2xl">
+      <div
+        className="mx-auto max-w-5xl rounded-2xl border border-border/70 bg-card/95 backdrop-blur-lg shadow-2xl"
+        role="dialog"
+        aria-labelledby="cookie-banner-title"
+        lang={uiLanguage}
+      >
         <div className="p-6 md:p-8 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">VectoBeat Trust Center</p>
-            <p className="text-2xl font-semibold text-foreground">Your privacy, your controls</p>
-            <p className="text-sm text-foreground/70">
-              We rely on two categories of cookies: essential services keep authentication, payments, and abuse-protection working;
-              optional analytics cookies let us measure performance and shape the roadmap. Your selection is stored in your VectoBeat
-              profile so every support touchpoint uses the same source of truth.
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{copy.eyebrow}</p>
+            <p id="cookie-banner-title" className="text-2xl font-semibold text-foreground">
+              {copy.title}
             </p>
-            <p className="text-xs text-foreground/50">
-              Manage these settings later via{" "}
+            <p className="text-sm text-foreground/70">{copy.intro}</p>
+            <p className="text-xs text-foreground/60">
+              {copy.manageBefore}{" "}
               <Link href="/account#privacy" className="text-primary hover:underline">
-                Account → Privacy
-              </Link>{" "}
-              or review our{" "}
-              <Link href="/privacy" className="text-primary hover:underline">
-                Privacy Policy
+                {copy.manageAccount}
+              </Link>
+              {copy.manageMiddle}{" "}
+              <Link href={legalHref("/privacy", uiLanguage)} className="text-primary hover:underline">
+                {copy.privacyLink}
               </Link>
               .
             </p>
@@ -332,21 +342,17 @@ export function CookieBanner() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-semibold text-foreground">Essential services</p>
-                <span className="text-xs font-semibold uppercase tracking-widest text-foreground/50">Always on</span>
+                <p className="text-sm font-semibold text-foreground">{copy.essentialTitle}</p>
+                <span className="text-xs font-semibold uppercase tracking-widest text-foreground/60">{copy.essentialBadge}</span>
               </div>
-              <p className="text-xs text-foreground/70">
-                Required for Discord login, session security, CSRF protection, and regional load balancing. Cannot be switched off.
-              </p>
+              <p className="text-xs text-foreground/70">{copy.essentialText}</p>
             </div>
 
             <div className="rounded-2xl border border-border/60 bg-background/80 p-4 space-y-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-foreground">Product analytics</p>
-                  <p className="text-xs text-foreground/70">
-                    Anonymized, first-party telemetry (no ads, no third parties). Helps us monitor stability and plan features.
-                  </p>
+                  <p className="text-sm font-semibold text-foreground">{copy.analyticsTitle}</p>
+                  <p className="text-xs text-foreground/70">{copy.analyticsText}</p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-foreground/70">
                   <input
@@ -357,12 +363,9 @@ export function CookieBanner() {
                     className="h-5 w-5 rounded border-border/60 bg-background text-primary focus:ring-primary"
                     disabled={saving}
                   />
-                  <span>{consent.analytics ? "Enabled" : "Disabled"}</span>
+                  <span>{consent.analytics ? copy.analyticsOn : copy.analyticsOff}</span>
                 </label>
               </div>
-              <p className="text-[11px] text-foreground/60">
-                When disabled we still monitor uptime using aggregated, cookie-free infrastructure logs.
-              </p>
             </div>
           </div>
 
@@ -373,33 +376,16 @@ export function CookieBanner() {
           )}
 
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p className="text-xs text-foreground/60">
-              Your choice takes effect immediately across the website, blog, control panel, and support desk.
-            </p>
+            <p className="text-xs text-foreground/60">{copy.effectNote}</p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={handleDeclineAll}
-                disabled={saving}
-                className="inline-flex justify-center rounded-lg border border-border/70 px-4 py-2 text-sm font-semibold text-foreground hover:bg-card/60 transition-colors disabled:opacity-60"
-              >
-                Decline analytics
+              <button type="button" onClick={handleDeclineAll} disabled={saving} className={buttonClass}>
+                {copy.decline}
               </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="inline-flex justify-center rounded-lg border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors disabled:opacity-60"
-              >
-                Save selection
+              <button type="button" onClick={handleSave} disabled={saving} className={buttonClass}>
+                {copy.save}
               </button>
-              <button
-                type="button"
-                onClick={handleAcceptAll}
-                disabled={saving}
-                className="inline-flex justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
-              >
-                Accept all
+              <button type="button" onClick={handleAcceptAll} disabled={saving} className={buttonClass}>
+                {copy.accept}
               </button>
             </div>
           </div>

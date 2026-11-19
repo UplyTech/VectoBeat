@@ -154,3 +154,33 @@ test("updateUserPrivacy throws instead of pretending to have saved", async () =>
     if (previous !== undefined) process.env.DATABASE_URL = previous
   }
 })
+
+test("review M2: banner texts exist in German and English and the button names match the privacy policy", async () => {
+  const { COOKIE_BANNER_COPY } = await import("@/lib/cookie-banner-copy")
+  const { privacy } = await import("@/lib/legal/privacy")
+  const { documentText } = await import("@/lib/legal/types")
+  assert.deepEqual(Object.keys(COOKIE_BANNER_COPY.de).sort(), Object.keys(COOKIE_BANNER_COPY.en).sort())
+  assert.equal(COOKIE_BANNER_COPY.de.accept, "Akzeptieren")
+  assert.equal(COOKIE_BANNER_COPY.de.decline, "Ablehnen")
+  assert.equal(COOKIE_BANNER_COPY.en.accept, "Accept")
+  assert.match(documentText(privacy.de), new RegExp(`im Banner „${COOKIE_BANNER_COPY.de.accept}“`))
+  assert.match(documentText(privacy.en), new RegExp(`"${COOKIE_BANNER_COPY.en.accept}" in the banner`))
+  for (const text of Object.values(COOKIE_BANNER_COPY.de)) {
+    assert.doesNotMatch(text, /\bSie\b|\bIhre?\b/, "panel copy uses du")
+  }
+  for (const lang of ["de", "en"] as const) {
+    const all = Object.values(COOKIE_BANNER_COPY[lang]).join(" ")
+    assert.doesNotMatch(all, /anonymi[sz]ed|anonym\b|load balancing|Trust Center/i, `${lang}: no overstated claims`)
+  }
+})
+
+test("review M2: decline and accept look the same", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const source = fs.readFileSync(path.join(__dirname, "..", "components", "cookie-banner.tsx"), "utf8")
+  const buttons = source.match(/<button[^>]*onClick=\{handle(DeclineAll|Save|AcceptAll)\}[^>]*>/g) ?? []
+  assert.equal(buttons.length, 3)
+  const classes = buttons.map((tag) => tag.match(/className=\{?"?([^}"]+)/)?.[1])
+  assert.equal(new Set(classes).size, 1, "same class for all three buttons")
+  assert.match(source, /COOKIE_BANNER_COPY\[uiLanguage\]/)
+})
