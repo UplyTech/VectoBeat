@@ -23,7 +23,7 @@ delete process.env.PAYMENTS_ENABLED
 /* eslint-disable @typescript-eslint/no-require-imports */
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
-const { paymentsEnabled } = require("@/lib/payments") as typeof import("@/lib/payments")
+const { paymentsEnabled, resetPortalConfigurationCache } = require("@/lib/payments") as typeof import("@/lib/payments")
 const { createCheckoutHandlers } = require("@/app/api/checkout/route")
 const billingPortal = require("@/app/api/billing/portal/route") as { POST: (req: NextRequest) => Promise<Response> }
 const stripePortal = require("@/app/api/stripe/portal/route") as { POST: (req: NextRequest) => Promise<Response> }
@@ -35,6 +35,8 @@ const OWNER = "111111111111111111"
 const KEY = `vbk_${OWNER}_signature`
 const stripeCalls: string[] = []
 let subscriptions: unknown[] = []
+const portalParams: Array<Record<string, unknown>> = []
+const configurations: Array<Record<string, any>> = []
 const originals: Array<[Record<string, unknown>, string, unknown]> = []
 const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
   originals.push([target, name, target[name]])
@@ -43,6 +45,9 @@ const patch = (target: Record<string, unknown>, name: string, value: unknown) =>
 
 test.beforeEach(() => {
   stripeCalls.length = 0
+  portalParams.length = 0
+  configurations.length = 0
+  resetPortalConfigurationCache()
   subscriptions = []
   delete process.env.PAYMENTS_ENABLED
   patch(db, "verifyUserApiKey", (key: string, id: string) => key === KEY && id === OWNER)
@@ -50,7 +55,12 @@ test.beforeEach(() => {
   patch(db, "getUserRole", async () => "admin")
   patch(db, "getUserContact", async (id: string) => ({ email: null, phone: null, stripeCustomerId: `cus_${id}` }))
   patch(db, "getUserSubscriptions", async () => subscriptions)
-  patch(stripe.billingPortal.sessions, "create", async () => {
+  patch(stripe.billingPortal.configurations, "create", async (params: Record<string, any>) => {
+    configurations.push(params)
+    return { id: "bpc_restricted" }
+  })
+  patch(stripe.billingPortal.sessions, "create", async (params: Record<string, unknown>) => {
+    portalParams.push(params)
     stripeCalls.push("portal")
     return { url: "https://billing.example.test/portal" }
   })
@@ -155,4 +165,30 @@ test("both plan pages pass the server switch to the cards", () => {
   for (const file of ["app/page.tsx", "app/pricing/page.tsx"]) {
     assert.match(fs.readFileSync(file, "utf8"), /<HomePlanCarousel paymentsEnabled=\{paymentsEnabled\(\)\} \/>/, file)
   }
+})
+
+test("security review F6: only active or trialing subscriptions keep the portal, without plan changes", async () => {
+  const url = "https://vectobeat.example/api/billing/portal"
+  for (const status of ["canceled", "incomplete_expired", "past_due", "unpaid", "incomplete"]) {
+    subscriptions = [{ id: "sub_1", status }]
+    assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 503, status)
+  }
+  for (const status of ["active", "trialing"]) {
+    subscriptions = [{ id: "sub_0", status: "canceled" }, { id: "sub_1", status }]
+    assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 200, status)
+  }
+  assert.equal((await stripePortal.POST(post("https://vectobeat.example/api/stripe/portal", { discordId: OWNER }))).status, 200)
+  // One configuration per process, plan changes off, cancellation and payment method on.
+  assert.equal(configurations.length, 1)
+  assert.equal(configurations[0].features.subscription_update.enabled, false)
+  assert.equal(configurations[0].features.subscription_cancel.enabled, true)
+  assert.equal(configurations[0].features.payment_method_update.enabled, true)
+  assert.equal(portalParams.length, 3)
+  for (const params of portalParams) assert.equal(params.configuration, "bpc_restricted")
+
+  // With sales on, the account's default configuration applies.
+  process.env.PAYMENTS_ENABLED = "true"
+  portalParams.length = 0
+  assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 200)
+  assert.equal(portalParams[0].configuration, undefined)
 })

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import type Stripe from "stripe"
 import { getUserSubscriptions } from "./db"
 
 /**
@@ -23,8 +24,60 @@ export const paymentsDisabledResponse = () =>
  * have a subscription, so they can still change the payment method or
  * cancel (§ 312k BGB). Everyone else gets `payments_disabled`.
  */
+/** Subscription states that keep the portal while sales are off (security review F6). */
+export const PORTAL_STATUSES = new Set(["active", "trialing"])
+
 export const portalAllowed = async (discordId: string, env: Record<string, string | undefined> = process.env) => {
   if (paymentsEnabled(env)) return true
   const subscriptions = await getUserSubscriptions(discordId)
-  return Array.isArray(subscriptions) && subscriptions.length > 0
+  return (
+    Array.isArray(subscriptions) &&
+    subscriptions.some((subscription) => PORTAL_STATUSES.has(String((subscription as { status?: unknown })?.status ?? "")))
+  )
+}
+
+/**
+ * Portal configuration while sales are off (security review F6): payment
+ * method, invoices and cancellation stay, plan changes are switched off so
+ * nobody can buy an upgrade through the portal. Created in code once per
+ * process; with PAYMENTS_ENABLED the default configuration of the Stripe
+ * account applies.
+ */
+export const RESTRICTED_PORTAL_FEATURES = {
+  customer_update: { enabled: false },
+  invoice_history: { enabled: true },
+  payment_method_update: { enabled: true },
+  subscription_cancel: { enabled: true, mode: "at_period_end" },
+  subscription_update: { enabled: false },
+} as const
+
+type PortalConfigClient = {
+  billingPortal: {
+    configurations: { create: (params: Stripe.BillingPortal.ConfigurationCreateParams) => Promise<{ id: string }> }
+  }
+}
+
+let restrictedConfiguration: Promise<string> | null = null
+
+export const resetPortalConfigurationCache = () => {
+  restrictedConfiguration = null
+}
+
+export const portalConfigurationFor = async (
+  client: PortalConfigClient,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ configuration?: string }> => {
+  if (paymentsEnabled(env)) return {}
+  if (!restrictedConfiguration) {
+    restrictedConfiguration = client.billingPortal.configurations
+      .create({
+        features: RESTRICTED_PORTAL_FEATURES as unknown as Stripe.BillingPortal.ConfigurationCreateParams.Features,
+        metadata: { vectobeat: "payments_disabled" },
+      })
+      .then((configuration) => configuration.id)
+    restrictedConfiguration.catch(() => {
+      restrictedConfiguration = null
+    })
+  }
+  return { configuration: await restrictedConfiguration }
 }
