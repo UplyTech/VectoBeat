@@ -342,3 +342,19 @@ test("review L2: no legal-form placeholder; the VAT placeholder names the busine
   assert.match(en, /business identification number/)
   assert.equal(listOpenPlaceholders(imprint.de).length, listOpenPlaceholders(imprint.en).length)
 })
+
+test("only legal form, VAT and the price tax note stay open; they wait for the UplyTech API (#80)", async () => {
+  const { OPEN } = await import("@/lib/legal/company")
+  const source = fs.readFileSync(path.join(__dirname, "..", "lib", "legal", "company.ts"), "utf8")
+  assert.match(source, /UplyTech API \(issue #80\)/)
+  assert.deepEqual(Object.keys(OPEN).sort(), ["priceTaxDe", "priceTaxEn", "vatDe", "vatEn"])
+  for (const value of Object.values(OPEN)) assert.match(value, /^\[\[OFFEN: /)
+  // Terms and privacy policy have no other open item left.
+  for (const set of [terms, privacy]) {
+    for (const lang of ["de", "en"] as const) {
+      for (const marker of listOpenPlaceholders(set[lang])) {
+        assert.ok((Object.values(OPEN) as string[]).includes(marker), `unexpected open item: ${marker}`)
+      }
+    }
+  }
+})

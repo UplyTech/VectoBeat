@@ -41,6 +41,13 @@ export const providerLine = (lang: "de" | "en") =>
     lang === "de" ? PROVIDER.countryDe : PROVIDER.countryEn
   }`
 
+/**
+ * Still open on purpose (owner, 19.11.2026): legal form, VAT ID or business
+ * identification number and the tax note for prices. Nothing is registered
+ * yet; once it is, these facts will come from the UplyTech API (issue #80)
+ * instead of being typed in here. Until then they stay `[[OFFEN: …]]` so the
+ * pages show them as open, and the tax note is settled with the tax adviser.
+ */
 export const OPEN = {
   vatDe: "[[OFFEN: USt-IdNr. bzw. Wirtschafts-Identifikationsnummer (§ 5 Abs. 1 Nr. 6 DDG), falls vergeben; sonst Hinweis nach § 19 UStG, nach Klärung mit dem Steuerberater]]",
   vatEn: "[[OFFEN: VAT ID or business identification number (Section 5(1) no. 6 DDG), if assigned; otherwise note under Section 19 UStG, after clarification with the tax adviser]]",
