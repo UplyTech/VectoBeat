@@ -1,0 +1,113 @@
+/**
+ * Review M4: account deletion works, needs a typed confirmation, keeps only
+ * what the privacy policy names, and refuses while a paid plan runs.
+ * In-memory database, no network.
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import { NextRequest, NextResponse } from "next/server"
+import { createFakePrisma, type Row } from "./fake-prisma"
+import { DELETED_AUTHOR_NAME, deleteUserAccount } from "@/lib/account-deletion"
+import { createAccountDeleteHandler } from "@/app/api/account/delete/route"
+import { privacy } from "@/lib/legal/privacy"
+import { documentText } from "@/lib/legal/types"
+
+globalThis.fetch = (async () => {
+  throw new Error("network access is disabled in this test")
+}) as typeof fetch
+
+const ME = "111111111111111111"
+const OTHER = "222222222222222222"
+
+const seed = (): Record<string, Row[]> => ({
+  userProfile: [{ id: "p1", discordId: ME }, { id: "p2", discordId: OTHER }],
+  userContact: [{ id: "c1", discordId: ME, email: "Me@Example.test" }],
+  userSession: [{ id: "s1", discordId: ME }, { id: "s2", discordId: OTHER }],
+  userLoginEvent: [{ id: "l1", discordId: ME }],
+  userSecurity: [{ id: "sec1", discordId: ME }],
+  userLinkedAccount: [{ id: "la1", discordId: ME }],
+  blogComment: [{ id: "bc1", authorId: ME }, { id: "bc2", authorId: OTHER }],
+  forumPost: [{ id: "fp1", authorId: ME }, { id: "fp2", authorId: OTHER }],
+  forumThread: [{ id: "ft1", authorId: ME, authorName: "me" }],
+  newsletterSubscriber: [{ id: "n1", email: "me@example.test" }, { id: "n2", email: "other@example.test" }],
+  subscription: [{ id: "sub-old", discordId: ME, status: "canceled" }],
+  contactMessage: [{ id: "t1", email: "me@example.test" }],
+  userInfraction: [{ id: "i1", discordId: ME }],
+})
+
+test("deletes or anonymises the account's personal data and keeps what the policy names", async () => {
+  const tables = seed()
+  const result = await deleteUserAccount(ME, createFakePrisma(tables))
+  assert.equal(result.ok, true)
+  for (const model of ["userProfile", "userSession"]) {
+    assert.deepEqual(tables[model].map((row) => row.discordId), [OTHER], model)
+  }
+  for (const model of ["userContact", "userLoginEvent", "userSecurity", "userLinkedAccount"]) {
+    assert.equal(tables[model].length, 0, model)
+  }
+  assert.deepEqual(tables.blogComment.map((row) => row.id), ["bc2"])
+  assert.deepEqual(tables.forumPost.map((row) => row.id), ["fp2"])
+  assert.deepEqual(tables.forumThread[0], { id: "ft1", authorId: null, authorName: DELETED_AUTHOR_NAME })
+  assert.deepEqual(tables.newsletterSubscriber.map((row) => row.id), ["n2"])
+  // Kept until their own periods (privacy policy § 17).
+  assert.equal(tables.subscription.length, 1)
+  assert.equal(tables.contactMessage.length, 1)
+  assert.equal(tables.userInfraction.length, 1)
+})
+
+test("a running paid plan blocks the deletion and nothing is deleted", async () => {
+  const tables = seed()
+  tables.subscription.push({ id: "sub-live", discordId: ME, status: "active" })
+  const result = await deleteUserAccount(ME, createFakePrisma(tables))
+  assert.deepEqual(result, { ok: false, reason: "active_subscription" })
+  assert.equal(tables.userProfile.length, 2)
+})
+
+const request = (body: unknown) =>
+  new NextRequest(
+    new Request("https://vectobeat.test/api/account/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  )
+
+test("route: only the signed-in owner, only with the typed confirmation; cookies are cleared", async () => {
+  const removed: string[] = []
+  const handler = createAccountDeleteHandler({
+    guard: (async (_req: NextRequest, id: unknown) =>
+      id === ME
+        ? { ok: true, discordId: ME, user: null, sessionHash: null, twoFactorPending: false }
+        : { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) }) as never,
+    remove: (async (id: string) => {
+      removed.push(id)
+      return { ok: true, deleted: {} }
+    }) as never,
+  })
+
+  assert.equal((await handler(request({ discordId: OTHER, confirmation: "DELETE" }))).status, 401)
+  assert.equal((await handler(request({ discordId: ME }))).status, 400)
+  assert.equal((await handler(request({ discordId: ME, confirmation: "delete" }))).status, 400)
+  assert.deepEqual(removed, [])
+
+  const res = await handler(request({ discordId: ME, confirmation: "DELETE" }))
+  assert.equal(res.status, 200)
+  assert.deepEqual(removed, [ME])
+  const cookies = res.headers.getSetCookie().join("\n")
+  assert.match(cookies, /discord_token=;/)
+})
+
+test("route: running plan answers 409", async () => {
+  const handler = createAccountDeleteHandler({
+    guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: null, twoFactorPending: false })) as never,
+    remove: (async () => ({ ok: false, reason: "active_subscription" })) as never,
+  })
+  const res = await handler(request({ discordId: ME, confirmation: "DELETE" }))
+  assert.equal(res.status, 409)
+})
+
+test("privacy policy describes self-service deletion and what stays (DE/EN)", () => {
+  assert.match(documentText(privacy.de), /Ihr Konto können Sie dort auch selbst löschen/)
+  assert.match(documentText(privacy.de), /Aufbewahrt bleiben nur Vertragsdaten und Rechnungen/)
+  assert.match(documentText(privacy.en), /You can also delete your account there yourself/)
+})
