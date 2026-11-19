@@ -18,8 +18,22 @@ export const RETENTION = {
   loginEventDays: 90,
   /** Contact messages and support tickets, counted from the last activity. */
   supportMonths: 12,
-  /** Contact messages and tickets that concern a contract (see isContractRelatedTicket). */
+  /**
+   * Contact messages and tickets that concern a contract (see
+   * isContractRelatedTicket), counted from the end of the year of the last
+   * message (limitation period, §§ 195, 199 BGB).
+   */
   supportContractYears: 3,
+  /** Contract data (subscriptions), counted from the end of the year in which the contract ended (§§ 195, 199 BGB). */
+  contractYears: 3,
+  /** Concierge and success pod requests, counted from the last activity. */
+  conciergeMonths: 12,
+  /** Contact person of a Scale/Enterprise server: once the server has no paid plan and the entry was not changed for this long. */
+  scaleContactMonths: 12,
+  /** Logs of API key changes and forum actions (actor ID and name). */
+  auditEventMonths: 12,
+  /** Log entries of data export requests. */
+  dataExportLogDays: 30,
   /** Infractions and ban appeals. */
   moderationMonths: 12,
   /** Music learning log of the bot (music_learning_logs). */
@@ -58,6 +72,15 @@ const monthsBefore = (now: Date, months: number) => {
   date.setUTCMonth(date.getUTCMonth() - months)
   return date
 }
+/**
+ * Cutoff for periods that start at the end of a year (§ 199 BGB): data whose
+ * date lies before 1 January of (current year - years) has passed
+ * "years" full years after the end of its year.
+ */
+export const yearEndCutoff = (now: Date, years: number) => new Date(Date.UTC(now.getUTCFullYear() - years, 0, 1))
+
+/** Stripe states in which a subscription still runs or can still run. */
+export const LIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "incomplete", "unpaid", "paused"]
 
 export type RetentionResult = {
   sitePageViews: number
@@ -68,6 +91,13 @@ export type RetentionResult = {
   banAppeals: number
   musicLearningLogs: number
   newsletterUnconfirmed: number
+  subscriptions: number
+  scaleAccountContacts: number
+  conciergeRequests: number
+  successPodRequests: number
+  apiTokenEvents: number
+  forumEvents: number
+  dataExportRequests: number
   errors: string[]
 }
 
@@ -87,6 +117,13 @@ export const purgeExpiredPersonalData = async (
     banAppeals: 0,
     musicLearningLogs: 0,
     newsletterUnconfirmed: 0,
+    subscriptions: 0,
+    scaleAccountContacts: 0,
+    conciergeRequests: 0,
+    successPodRequests: 0,
+    apiTokenEvents: 0,
+    forumEvents: 0,
+    dataExportRequests: 0,
     errors: [],
   }
   if (!client) return result
@@ -130,7 +167,7 @@ export const purgeExpiredPersonalData = async (
         where: { updatedAt: { lt: monthsBefore(now, RETENTION.supportMonths) } },
         select: { id: true, topic: true, subject: true, updatedAt: true },
       })
-    const contractCutoff = monthsBefore(now, RETENTION.supportContractYears * 12)
+    const contractCutoff = yearEndCutoff(now, RETENTION.supportContractYears)
     const expired = candidates
       .filter((ticket) => !isContractRelatedTicket(ticket) || ticket.updatedAt < contractCutoff)
       .map((ticket) => ticket.id)
@@ -167,6 +204,66 @@ export const purgeExpiredPersonalData = async (
         where: { confirmedAt: null, confirmationSentAt: { lt: daysBefore(now, RETENTION.unconfirmedNewsletterDays) } },
       }),
     ),
+  )
+
+  // Contract data: 3 years from the end of the year in which the contract
+  // ended. Invoices stay with Stripe (8 years) and are not affected.
+  await step("subscriptions", async () =>
+    count(
+      await db.subscription.deleteMany({
+        where: {
+          currentPeriodEnd: { lt: yearEndCutoff(now, RETENTION.contractYears) },
+          NOT: { status: { in: LIVE_SUBSCRIPTION_STATUSES } },
+        },
+      }),
+    ),
+  )
+
+  await step("scaleAccountContacts", async () => {
+    const live: Array<{ guildId: string }> = await db.subscription.findMany({
+      where: { status: { in: LIVE_SUBSCRIPTION_STATUSES } },
+      select: { guildId: true },
+    })
+    const liveGuilds = [...new Set(live.map((row) => row.guildId))]
+    const stale = { updatedAt: { lt: monthsBefore(now, RETENTION.scaleContactMonths) } }
+    return count(
+      await db.scaleAccountContact.deleteMany({
+        where: liveGuilds.length ? { ...stale, NOT: { guildId: { in: liveGuilds } } } : stale,
+      }),
+    )
+  })
+
+  await step("conciergeRequests", async () => {
+    const cutoff = monthsBefore(now, RETENTION.conciergeMonths)
+    return count(
+      await db.conciergeRequest.deleteMany({
+        where: { createdAt: { lt: cutoff }, OR: [{ resolvedAt: null }, { resolvedAt: { lt: cutoff } }] },
+      }),
+    )
+  })
+
+  await step("successPodRequests", async () => {
+    const old: Array<{ id: string }> = await db.successPodRequest.findMany({
+      where: { updatedAt: { lt: monthsBefore(now, RETENTION.conciergeMonths) } },
+      select: { id: true },
+    })
+    const oldIds = old.map((row) => row.id)
+    if (!oldIds.length) return 0
+    // The timeline cascades in MySQL; deleting it first also works without the constraint.
+    await db.successPodEvent.deleteMany({ where: { requestId: { in: oldIds } } })
+    return count(await db.successPodRequest.deleteMany({ where: { id: { in: oldIds } } }))
+  })
+
+  await step("apiTokenEvents", async () =>
+    count(await db.apiTokenEvent.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
+  )
+
+  await step("forumEvents", async () =>
+    count(await db.forumEvent.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
+  )
+
+  await step("dataExportRequests", async () =>
+    count(await db.dataExportRequest.deleteMany({ where: { createdAt: { lt: daysBefore(now, RETENTION.dataExportLogDays) } } })),
   )
 
   return result

@@ -11,6 +11,7 @@ import {
   isContractRelatedTicket,
   purgeExpiredPersonalData,
   startRetentionScheduler,
+  yearEndCutoff,
 } from "@/lib/retention"
 
 globalThis.fetch = (async () => {
@@ -90,7 +91,9 @@ test("tickets: 12 months after the last activity, 3 years for contract-related o
       { id: "general-old", topic: "General", subject: "Hello", updatedAt: monthsAgo(12, 1) },
       { id: "general-new", topic: "General", subject: "Hello", updatedAt: monthsAgo(11) },
       { id: "billing-2y", topic: "Billing", subject: "Invoice", updatedAt: monthsAgo(24) },
+      // Last message in 2023: the 3 years run from 31.12.2023, so it stays until 1.1.2027 (§ 199 BGB).
       { id: "billing-3y", topic: "Billing", subject: "Invoice", updatedAt: monthsAgo(36, 1) },
+      { id: "billing-2022", topic: "Billing", subject: "Invoice", updatedAt: new Date("2022-12-31T23:00:00Z") },
     ],
     contactMessageThread: [
       { id: "t1", ticketId: "general-old", createdAt: monthsAgo(13) },
@@ -98,10 +101,75 @@ test("tickets: 12 months after the last activity, 3 years for contract-related o
     ],
   }
   const result = await purgeExpiredPersonalData(NOW, createFakePrisma(tables))
-  assert.deepEqual(ids(tables.contactMessage), ["billing-2y", "general-new"])
+  assert.deepEqual(ids(tables.contactMessage), ["billing-2y", "billing-3y", "general-new"])
   // The fake has no cascade; the job deletes the replies itself.
   assert.deepEqual(ids(tables.contactMessageThread), ["t2"])
   assert.equal(result.contactMessages, 2)
+})
+
+test("review L3: year-end cutoff starts the 3 years at the end of the year", () => {
+  assert.equal(yearEndCutoff(NOW, 3).toISOString(), "2023-01-01T00:00:00.000Z")
+  assert.equal(yearEndCutoff(new Date("2027-01-01T00:00:00Z"), 3).toISOString(), "2024-01-01T00:00:00.000Z")
+})
+
+test("review M1: contract data goes 3 years after the end of the year the contract ended; live plans stay", async () => {
+  const tables: Record<string, Row[]> = {
+    subscription: [
+      { id: "ended-2022", guildId: "g1", status: "canceled", currentPeriodEnd: new Date("2022-06-30T00:00:00Z") },
+      { id: "ended-2023", guildId: "g2", status: "canceled", currentPeriodEnd: new Date("2023-02-01T00:00:00Z") },
+      { id: "live-old-period", guildId: "g3", status: "active", currentPeriodEnd: new Date("2021-01-01T00:00:00Z") },
+    ],
+  }
+  const result = await purgeExpiredPersonalData(NOW, createFakePrisma(tables))
+  assert.deepEqual(ids(tables.subscription), ["ended-2023", "live-old-period"])
+  assert.equal(result.subscriptions, 1)
+})
+
+test("review M1: concierge, success pod, scale contacts, API key and forum logs and export logs follow their periods", async () => {
+  const tables: Record<string, Row[]> = {
+    subscription: [{ id: "s-live", guildId: "g-live", status: "active", currentPeriodEnd: daysAgo(-10) }],
+    scaleAccountContact: [
+      { id: "c-live", guildId: "g-live", updatedAt: monthsAgo(24) },
+      { id: "c-ended-old", guildId: "g-ended", updatedAt: monthsAgo(12, 1) },
+      { id: "c-ended-new", guildId: "g-ended2", updatedAt: monthsAgo(11) },
+    ],
+    conciergeRequest: [
+      { id: "cr-old", createdAt: monthsAgo(14), resolvedAt: monthsAgo(13) },
+      { id: "cr-open-old", createdAt: monthsAgo(13), resolvedAt: null },
+      { id: "cr-recently-resolved", createdAt: monthsAgo(14), resolvedAt: monthsAgo(2) },
+      { id: "cr-new", createdAt: monthsAgo(1), resolvedAt: null },
+    ],
+    successPodRequest: [
+      { id: "sp-old", updatedAt: monthsAgo(12, 1) },
+      { id: "sp-new", updatedAt: monthsAgo(3) },
+    ],
+    successPodEvent: [
+      { id: "e-old", requestId: "sp-old" },
+      { id: "e-new", requestId: "sp-new" },
+    ],
+    apiTokenEvent: [
+      { id: "a-old", createdAt: monthsAgo(12, 1) },
+      { id: "a-new", createdAt: monthsAgo(11) },
+    ],
+    forumEvent: [
+      { id: "f-old", createdAt: monthsAgo(12, 1) },
+      { id: "f-new", createdAt: monthsAgo(11) },
+    ],
+    dataExportRequest: [
+      { id: "d-old", createdAt: daysAgo(31) },
+      { id: "d-new", createdAt: daysAgo(29) },
+    ],
+  }
+  const result = await purgeExpiredPersonalData(NOW, createFakePrisma(tables))
+  assert.deepEqual(ids(tables.scaleAccountContact), ["c-ended-new", "c-live"])
+  assert.deepEqual(ids(tables.conciergeRequest), ["cr-new", "cr-recently-resolved"])
+  assert.deepEqual(ids(tables.successPodRequest), ["sp-new"])
+  assert.deepEqual(ids(tables.successPodEvent), ["e-new"])
+  assert.deepEqual(ids(tables.apiTokenEvent), ["a-new"])
+  assert.deepEqual(ids(tables.forumEvent), ["f-new"])
+  assert.deepEqual(ids(tables.dataExportRequest), ["d-new"])
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.scaleAccountContacts + result.conciergeRequests + result.successPodRequests, 4)
 })
 
 test("moderation data and the music learning log follow their periods", async () => {

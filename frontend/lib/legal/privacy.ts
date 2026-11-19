@@ -82,6 +82,7 @@ export const privacy: LegalDocumentSet = {
             "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
             "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
             "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben, speichern wir, wer das wann für welches Konto getan hat.",
+            "Protokoll der API-Schlüssel: Wird ein API-Schlüssel eines Servers erstellt, geändert oder widerrufen, speichern wir das mit Discord-ID und Namen der handelnden Person. Alle mit Panel-Zugriff auf den Server sehen dieses Protokoll. Speicherdauer: 12 Monate.",
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
@@ -122,9 +123,9 @@ export const privacy: LegalDocumentSet = {
             "Zweck: Vertragsschluss, Zahlung, Rechnung, steuerliche Pflichten.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 14b UStG.",
             "Stripe verarbeitet Daten teils als unser Auftragsverarbeiter, teils als eigener Verantwortlicher, etwa zur Betrugsprävention. Stripe kann Daten an Stripe, Inc. in den USA übermitteln. Hinweise von Stripe: [stripe.com/de/privacy](https://stripe.com/de/privacy)",
-            "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten bis zum Ende der Verjährung, in der Regel 3 Jahre nach Vertragsende.",
+            "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten (Plan, Server, Laufzeit, Status) 3 Jahre ab dem Ende des Jahres, in dem der Vertrag endete (Verjährung, §§ 195, 199 BGB).",
           ),
-          p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein."),
+          p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein, und wann Sie verlangt haben, dass wir vor Ablauf der Widerrufsfrist beginnen."),
         ],
       },
       {
@@ -134,8 +135,10 @@ export const privacy: LegalDocumentSet = {
           p("Schreiben Sie uns über das Kontaktformular, den Support-Desk oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten."),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen Vertrag geht; sonst Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).",
-            "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
+            "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre ab dem Ende des Jahres der letzten Nachricht. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
           ),
+          p("Concierge- und Success-Pod-Anfragen (Pläne Growth und höher): Wir speichern Server, Plan, Ihre Kontaktangabe, Ihre Beschreibung, Status, Bearbeiter und Notizen. Speicherdauer: 12 Monate nach der letzten Bearbeitung."),
+          p("Ansprechpartner für Scale- und Enterprise-Server: Unser Team trägt Name, E-Mail-Adresse und Discord-Namen der Ansprechperson sowie Eskalationshinweise ein; alle mit Panel-Zugriff auf den Server sehen sie. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Wir löschen den Eintrag, wenn der Server keinen bezahlten Plan mehr hat und der Eintrag seit 12 Monaten nicht geändert wurde."),
         ],
       },
       {
@@ -147,6 +150,7 @@ export const privacy: LegalDocumentSet = {
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             "Moderation: Meldungen, Verwarnungen, Sperren und Einsprüche speichern wir mit Grund, Zeitpunkt und beteiligten Moderatoren (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 bis 18 DSA und Art. 6 Abs. 1 lit. f DSGVO).",
             "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach der Maßnahme; ein Einspruch wird mit seiner Maßnahme gelöscht.",
+            "Forum-Protokoll: Aktionen im Forum (Beitrag erstellt, geändert, gelöscht oder moderiert) speichern wir mit Discord-ID, Namen und Rolle der handelnden Person, um Missbrauch nachvollziehen zu können (Art. 6 Abs. 1 lit. f DSGVO). Speicherdauer: 12 Monate.",
           ),
         ],
       },
@@ -244,7 +248,7 @@ export const privacy: LegalDocumentSet = {
             "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3).",
           ),
           p(
-            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF herunterladen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
+            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF herunterladen. Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
           ),
           p(
             "**Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir weisen zwingende schutzwürdige Gründe nach oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.**",
@@ -355,6 +359,7 @@ export const privacy: LegalDocumentSet = {
             "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
             "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
             "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in, we store who did it, when and for which account.",
+            "API key log: when an API key of a server is created, changed or revoked, we store this with the Discord ID and name of the person acting. Everyone with panel access to the server can see this log. Retention: 12 months.",
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
@@ -395,9 +400,9 @@ export const privacy: LegalDocumentSet = {
             "Purpose: concluding the contract, payment, invoice, tax obligations.",
             "Legal basis: Art. 6(1)(b) GDPR; for retention Art. 6(1)(c) GDPR in conjunction with Section 147 AO and Section 14b UStG.",
             "Stripe processes data partly as our processor and partly as an independent controller, for example for fraud prevention. Stripe may transfer data to Stripe, Inc. in the USA. Stripe's notice: [stripe.com/privacy](https://stripe.com/privacy)",
-            "Retention: invoices and accounting records 8 years; other contract data until the limitation period ends, usually 3 years after the contract ends.",
+            "Retention: invoices and accounting records 8 years; other contract data (plan, server, term, status) 3 years from the end of the year in which the contract ended (limitation period, §§ 195, 199 BGB).",
           ),
-          p("When you order, we also store that and when you confirmed that you are at least 18 years old."),
+          p("When you order, we also store that and when you confirmed that you are at least 18 years old, and when you requested that we start before the withdrawal period ends."),
         ],
       },
       {
@@ -407,8 +412,10 @@ export const privacy: LegalDocumentSet = {
           p("If you write to us via the contact form, the support desk or email, we process your details (name, email address, message, company if given) and our replies."),
           ul(
             "Legal basis: Art. 6(1)(b) GDPR if it concerns a contract; otherwise Art. 6(1)(f) GDPR (answering your request).",
-            "Retention: 12 months after the last message; 3 years if it concerns a contract. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
+            "Retention: 12 months after the last message; if it concerns a contract, 3 years from the end of the year of the last message. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
           ),
+          p("Concierge and success pod requests (Growth plans and above): we store server, plan, your contact details, your description, status, assignee and notes. Retention: 12 months after the last activity."),
+          p("Contact person for Scale and Enterprise servers: our team enters the name, email address and Discord name of the contact person and escalation notes; everyone with panel access to the server can see them. Legal basis: Art. 6(1)(b) GDPR. We delete the entry once the server no longer has a paid plan and the entry has not been changed for 12 months."),
         ],
       },
       {
@@ -420,6 +427,7 @@ export const privacy: LegalDocumentSet = {
             "Legal basis: Art. 6(1)(b) GDPR.",
             "Moderation: we store reports, warnings, bans and appeals with reason, time and the moderators involved (Art. 6(1)(c) GDPR in conjunction with Art. 16 to 18 DSA, and Art. 6(1)(f) GDPR).",
             "Retention: posts until you delete them or your account; moderation data 12 months after the measure; an appeal is deleted together with its measure.",
+            "Forum log: we store actions in the forum (post created, edited, deleted or moderated) with the Discord ID, name and role of the person acting, so that abuse can be traced (Art. 6(1)(f) GDPR). Retention: 12 months.",
           ),
         ],
       },
@@ -517,7 +525,7 @@ export const privacy: LegalDocumentSet = {
             "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to withdraw consent with effect for the future (Art. 7(3)).",
           ),
           p(
-            `In your account under "Privacy" you can download your data as a PDF. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
+            `In your account under "Privacy" you can download your data as a PDF. We log every export with your Discord ID and the time and delete that entry after 30 days. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
           ),
           p(
             "**Right to object (Art. 21 GDPR): where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you may object at any time on grounds relating to your particular situation. We will then stop processing the data unless we demonstrate compelling legitimate grounds or the processing serves the establishment, exercise or defence of legal claims. You may object to processing for direct marketing at any time without giving reasons.**",

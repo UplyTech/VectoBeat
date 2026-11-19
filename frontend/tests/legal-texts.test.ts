@@ -177,11 +177,22 @@ test("privacy policy and the deletion job use the same periods", async () => {
   assert.match(de, new RegExp(`Speicherdauer: ${RETENTION.pageViewMonths} Monate`))
   assert.match(de, new RegExp(`Sitzungsdaten ${RETENTION.sessionDays} Tage nach Ende der Sitzung`))
   assert.match(de, new RegExp(`Anmeldeereignisse ${RETENTION.loginEventDays} Tage`))
-  assert.match(de, new RegExp(`${RETENTION.supportMonths} Monate nach der letzten Nachricht; betrifft sie einen Vertrag, ${RETENTION.supportContractYears} Jahre`))
+  assert.match(de, new RegExp(`${RETENTION.supportMonths} Monate nach der letzten Nachricht; betrifft sie einen Vertrag, ${RETENTION.supportContractYears} Jahre ab dem Ende des Jahres der letzten Nachricht`))
   assert.match(de, new RegExp(`Moderationsdaten ${RETENTION.moderationMonths} Monate`))
   assert.match(de, new RegExp(`Empfehlungsprotokoll ${RETENTION.musicLearningDays} Tage`))
   assert.match(de, new RegExp(`Nicht bestätigte Anmeldungen löschen wir nach ${RETENTION.unconfirmedNewsletterDays} Tagen`))
-  assert.match(en, new RegExp(`${RETENTION.supportMonths} months after the last message; ${RETENTION.supportContractYears} years if it concerns a contract`))
+  assert.match(en, new RegExp(`${RETENTION.supportMonths} months after the last message; if it concerns a contract, ${RETENTION.supportContractYears} years from the end of the year of the last message`))
+  // Review M1/L3: the tables that were missing, with the job's periods.
+  assert.match(de, new RegExp(`übrige Vertragsdaten \\(Plan, Server, Laufzeit, Status\\) ${RETENTION.contractYears} Jahre ab dem Ende des Jahres, in dem der Vertrag endete`))
+  assert.match(en, new RegExp(`other contract data \\(plan, server, term, status\\) ${RETENTION.contractYears} years from the end of the year in which the contract ended`))
+  assert.match(de, new RegExp(`Concierge- und Success-Pod-Anfragen.*Speicherdauer: ${RETENTION.conciergeMonths} Monate nach der letzten Bearbeitung`))
+  assert.match(de, new RegExp(`keinen bezahlten Plan mehr hat und der Eintrag seit ${RETENTION.scaleContactMonths} Monaten nicht geändert wurde`))
+  assert.match(de, new RegExp(`Protokoll der API-Schlüssel:.*Speicherdauer: ${RETENTION.auditEventMonths} Monate`))
+  assert.match(de, new RegExp(`Forum-Protokoll:.*Speicherdauer: ${RETENTION.auditEventMonths} Monate`))
+  assert.match(de, new RegExp(`Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach ${RETENTION.dataExportLogDays} Tagen`))
+  for (const marker of ["Concierge and success pod requests", "Contact person for Scale and Enterprise servers", "API key log:", "Forum log:", "We log every export"]) {
+    assert.ok(en.includes(marker), `en: ${marker}`)
+  }
 })
 
 test("privacy policy describes HMAC page views, login events, double opt-in and no phone at checkout", () => {
