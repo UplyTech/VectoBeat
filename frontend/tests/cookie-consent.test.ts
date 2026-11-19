@@ -184,3 +184,28 @@ test("review M2: decline and accept look the same", async () => {
   assert.equal(new Set(classes).size, 1, "same class for all three buttons")
   assert.match(source, /COOKIE_BANNER_COPY\[uiLanguage\]/)
 })
+
+test("review M5: no partner data sharing switch, the opt-in is not called anonymous, the flag cannot be set", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const page = fs.readFileSync(path.join(__dirname, "..", "app", "account", "page.tsx"), "utf8")
+  assert.doesNotMatch(page, /Share anonymized stats with partners|handlePrivacyToggle\("dataSharing"/)
+  assert.doesNotMatch(page, /anonymous data/)
+  let saved: Record<string, unknown> | null = null
+  const { PUT } = createPrivacyHandlers({
+    verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
+    savePrivacy: async (_id: string, updates: Record<string, unknown>) => {
+      saved = updates
+      return { profilePublic: false, searchVisibility: true, analyticsOptIn: false, dataSharing: false, updatedAt: iso(T0) }
+    },
+  } as never)
+  const res = await PUT(
+    new NextRequest(new Request("https://vectobeat.test/api/account/privacy", {
+      method: "PUT",
+      headers: { authorization: "Bearer t", "content-type": "application/json" },
+      body: JSON.stringify({ discordId: "u1", dataSharing: true, analyticsOptIn: true }),
+    })),
+  )
+  assert.equal(res.status, 200)
+  assert.deepEqual(saved, { analyticsOptIn: true })
+})

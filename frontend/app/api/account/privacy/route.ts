@@ -41,7 +41,8 @@ export const createPrivacyHandlers = (deps: RouteDeps = {}) => {
         return NextResponse.json({ error: "unauthorized" }, { status: 401 })
       }
 
-      const allowedKeys = ["profilePublic", "searchVisibility", "analyticsOptIn", "dataSharing"]
+      // "dataSharing" is gone (review M5): VectoBeat shares no data with partners.
+      const allowedKeys = ["profilePublic", "searchVisibility", "analyticsOptIn"]
       const sanitized: Record<string, any> = {}
       for (const key of allowedKeys) {
         if (key in updates) {

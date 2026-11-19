@@ -2325,21 +2325,10 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("analyticsOptIn", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Analytics Opt-In</p>
-                            <p className="text-sm text-foreground/70">Help improve the bot with anonymous data</p>
-                          </div>
-                        </label>
-
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={privacy.dataSharing}
-                            onChange={(e) => handlePrivacyToggle("dataSharing", e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold">Data Sharing</p>
-                            <p className="text-sm text-foreground/70">Share anonymized stats with partners</p>
+                            <p className="font-semibold">Audience measurement</p>
+                            <p className="text-sm text-foreground/70">
+                              Count page views on our own server, pseudonymous (a keyed hash instead of your IP address), no third parties
+                            </p>
                           </div>
                         </label>
 
