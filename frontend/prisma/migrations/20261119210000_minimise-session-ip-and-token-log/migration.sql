@@ -2,14 +2,17 @@
 -- like sign-in events (IPv4 last octet 0, IPv6 /48 prefix as "a:b:c::/48"),
 -- and an API token use keeps only time and token name.
 
+-- Dots in REGEXP as [.]: in a MySQL string literal "\." would lose its
+-- backslash and match any character (security review F9).
+
 -- IPv4-mapped IPv6 (::ffff:a.b.c.d) first, so it is not treated as IPv6.
 UPDATE `user_sessions`
 SET `ip_address` = CONCAT(SUBSTRING_INDEX(SUBSTRING(`ip_address`, 8), '.', 3), '.0')
-WHERE LOWER(`ip_address`) REGEXP '^::ffff:[0-9]{1,3}(\.[0-9]{1,3}){3}$';
+WHERE LOWER(`ip_address`) REGEXP '^::ffff:[0-9]{1,3}([.][0-9]{1,3}){3}$';
 
 UPDATE `user_sessions`
 SET `ip_address` = CONCAT(SUBSTRING_INDEX(`ip_address`, '.', 3), '.0')
-WHERE `ip_address` REGEXP '^[0-9]{1,3}(\.[0-9]{1,3}){3}$';
+WHERE `ip_address` REGEXP '^[0-9]{1,3}([.][0-9]{1,3}){3}$';
 
 UPDATE `user_sessions`
 SET `ip_address` = CONCAT(
@@ -25,7 +28,7 @@ WHERE `ip_address` LIKE '%:%'
 UPDATE `user_sessions`
 SET `ip_address` = NULL
 WHERE `ip_address` IS NOT NULL
-  AND `ip_address` NOT REGEXP '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.0$'
+  AND `ip_address` NOT REGEXP '^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}[.]0$'
   AND `ip_address` NOT LIKE '%::/48';
 
 -- API token log: no IP address, place or browser of the caller.

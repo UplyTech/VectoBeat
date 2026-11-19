@@ -83,3 +83,19 @@ test("the privacy policy says so (DE/EN)", async () => {
   assert.match(documentText(privacy.en), /the time, a shortened IP address/)
   assert.match(documentText(privacy.en), /When an API key is used, we store only the time and the name of the key/)
 })
+
+test("security review F9: the REGEXP patterns survive MySQL string unescaping", () => {
+  const sql = read("prisma", "migrations", "20261119210000_minimise-session-ip-and-token-log", "migration.sql")
+  const patterns = [...sql.matchAll(/REGEXP '([^']*)'/g)].map((match) => match[1])
+  assert.equal(patterns.length, 3)
+  for (const literal of patterns) {
+    // MySQL drops the backslash of an unknown escape in a string literal.
+    const pattern = new RegExp(literal.replace(/\\(.)/g, "$1"))
+    assert.doesNotMatch(literal, /\\/, literal)
+    assert.doesNotMatch("1a2b3c4", pattern, literal)
+    assert.doesNotMatch("::ffff:1a2b3c4", pattern, literal)
+  }
+  assert.match("203.0.113.9", new RegExp(patterns[1]))
+  assert.match("::ffff:203.0.113.9", new RegExp(patterns[0]))
+  assert.match("203.0.113.0", new RegExp(patterns[2]))
+})
