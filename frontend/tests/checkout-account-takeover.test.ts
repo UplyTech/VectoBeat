@@ -248,7 +248,7 @@ test("review H3: term, renewal and cancellation stand right above the Stripe ord
   const monthly = await sentFor("monthly", "de")
   const monthlyText = monthly.custom_text.submit.message as string
   assert.equal(monthly.line_items[0].price_data.recurring.interval, "month")
-  assert.match(monthlyText, /^Laufzeit 1 Monat\./)
+  assert.match(monthlyText, /^Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig\. Laufzeit 1 Monat\./)
   assert.match(monthlyText, /verlängert sich automatisch um jeweils 1 Monat/)
   assert.match(monthlyText, /Kündigen kannst du/)
   assert.match(monthlyText, /ab 18 Jahren/)
@@ -257,10 +257,37 @@ test("review H3: term, renewal and cancellation stand right above the Stripe ord
   const yearly = await sentFor("yearly", "en")
   const yearlyText = yearly.custom_text.submit.message as string
   assert.equal(yearly.line_items[0].price_data.recurring.interval, "year")
-  assert.match(yearlyText, /^Term 12 months/)
+  assert.match(yearlyText, /^Clicking “Subscribe” places an order with obligation to pay\. Term 12 months/)
   assert.match(yearlyText, /continues indefinitely/)
   assert.match(yearlyText, /1 month's notice/)
   assert.ok(yearlyText.length <= 1200)
+})
+
+test("§ 312j Abs. 3 BGB: own order button and Stripe's subscribe button with the binding notice", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, locale: "de" })
+  assert.equal(res.status, 200)
+  const sent = params as unknown as Record<string, any>
+  assert.equal(sent.submit_type, "subscribe")
+  assert.match(sent.custom_text.submit.message, /^Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig\./)
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { HomePlanCarousel } = require("@/components/home-plan-carousel")
+  const { createElement } = require("react") as typeof import("react")
+  const { renderToStaticMarkup } = require("react-dom/server") as typeof import("react-dom/server")
+  const { terms } = require("@/lib/legal/terms")
+  const { documentText, listOpenPlaceholders } = require("@/lib/legal/types")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const html = renderToStaticMarkup(createElement(HomePlanCarousel, { paymentsEnabled: true }))
+  assert.match(html, /Zahlungspflichtig abonnieren|Subscribe with obligation to pay/)
+  assert.doesNotMatch(html, />Upgrade</)
+  assert.match(documentText(terms.de), /auf „Zahlungspflichtig abonnieren“ klicken/)
+  assert.match(documentText(terms.en), /click "Subscribe with obligation to pay"/)
+  assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /312j/)
+  assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /312j/)
 })
 
 test("review H3: the plan page shows the same term notice for the chosen cycle", () => {

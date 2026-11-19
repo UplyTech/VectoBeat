@@ -54,6 +54,21 @@ export const EARLY_START_COPY = {
   },
 } as const
 
+/**
+ * § 312j Abs. 3 BGB: our own order button before Stripe. Stripe Checkout
+ * (hosted) cannot rename its own button; `submit_type: "subscribe"` gives
+ * "Abonnieren"/"Subscribe", and ORDER_BINDING_NOTICE stands right above it.
+ */
+export const ORDER_BUTTON_COPY = {
+  de: "Zahlungspflichtig abonnieren",
+  en: "Subscribe with obligation to pay",
+} as const
+
+export const ORDER_BINDING_NOTICE = {
+  de: "Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig.",
+  en: "Clicking “Subscribe” places an order with obligation to pay.",
+} as const
+
 export type BillingCycle = "monthly" | "yearly"
 
 /**
@@ -78,4 +93,4 @@ const stripeLanguage = (stripeLocale: string): "de" | "en" =>
 
 /** Text above the Stripe order button: term and renewal first, then age and terms. */
 export const checkoutSubmitNotice = (stripeLocale: string, cycle: BillingCycle) =>
-  `${checkoutTermsNotice(stripeLanguage(stripeLocale), cycle)} ${checkoutAgeNotice(stripeLocale)}`
+  `${ORDER_BINDING_NOTICE[stripeLanguage(stripeLocale)]} ${checkoutTermsNotice(stripeLanguage(stripeLocale), cycle)} ${checkoutAgeNotice(stripeLocale)}`

@@ -267,6 +267,10 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
+      // § 312j Abs. 3 BGB: Stripe's button reads "Abonnieren"/"Subscribe";
+      // the free text cannot be set, so custom_text.submit states right above
+      // it that the click places an order with obligation to pay.
+      submit_type: "subscribe",
       customer: customerId,
       customer_update: {
         // Always allow Stripe to attach/overwrite the address so tax ID collection works for fresh customers.

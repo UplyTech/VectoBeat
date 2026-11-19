@@ -6,7 +6,7 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
-import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, ORDER_BUTTON_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
@@ -586,7 +586,9 @@ export function HomePlanCarousel({ paymentsEnabled = false }: { paymentsEnabled?
             const tierFeatures = tier.features
             const tierIndex = tierOrder[tierKey]
             const isUpgrade = highestUserTierIndex >= 0 && typeof tierIndex === "number" && tierIndex > highestUserTierIndex
-            const buttonLabel = isUpgrade ? "Upgrade" : tierCta
+            // § 312j Abs. 3 BGB: paid plans are ordered with an unambiguous label.
+            const isPaidOrder = tierKey !== "free" && tierKey !== "enterprise"
+            const buttonLabel = isPaidOrder ? ORDER_BUTTON_COPY[uiLanguage] : isUpgrade ? "Upgrade" : tierCta
             const yearlyDiscountLabel =
               yearlySavings > 0
                 ? PLAN_COPY.discountLabel.replace("{{amount}}", formatPrice(yearlySavings))
