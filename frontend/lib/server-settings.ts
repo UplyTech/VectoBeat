@@ -169,14 +169,12 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "lavalinkRegion",
         label: "Preferred Lavalink region",
-        description: "Prefer Lavalink nodes in a region when such nodes are configured. Today all playback runs in Germany (EU).",
+        description: "All playback runs on our server in Germany (EU). There are no other regions.",
         type: "select",
         minTier: "scale",
         choices: [
-          { value: "auto", label: "Auto (closest node)" },
-          { value: "us", label: "United States" },
-          { value: "eu", label: "Europe" },
-          { value: "apac", label: "APAC" },
+          { value: "auto", label: "Auto" },
+          { value: "eu", label: "Europe (Germany)" },
         ],
       },
     ],

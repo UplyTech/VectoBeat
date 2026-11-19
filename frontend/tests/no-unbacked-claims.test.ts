@@ -71,3 +71,23 @@ test("C2: support wording matches the terms (2 working days, paid plans first)",
     assert.match(text, /within 2 working days; paid plans are answered first/, `${file}: support FAQ`)
   }
 })
+
+test("security review: only regions that exist are offered (one server in Germany)", () => {
+  const plans = JSON.parse(fs.readFileSync(path.join(repoRoot, "plan-capabilities.json"), "utf8")) as {
+    tiers?: Record<string, { serverSettings?: { allowedLavalinkRegions?: string[] } }>
+  } & Record<string, unknown>
+  const regions = new Set<string>()
+  JSON.stringify(plans, (key, value) => {
+    if (key === "allowedLavalinkRegions" && Array.isArray(value)) value.forEach((region: string) => regions.add(region))
+    return value
+  })
+  assert.ok(regions.size > 0, "plan file has region lists")
+  assert.deepEqual([...regions].filter((region) => !["auto", "eu"].includes(region)), [])
+  const settings = fs.readFileSync(path.join(frontendRoot, "lib", "server-settings.ts"), "utf8")
+  const panel = fs.readFileSync(path.join(frontendRoot, "app", "control-panel", "page.tsx"), "utf8")
+  for (const source of [settings, panel]) {
+    assert.doesNotMatch(source, /United States|"APAC"|value: "us"|value: "apac"/)
+  }
+  assert.doesNotMatch(panel, /seamlessly move players/)
+  assert.match(fs.readFileSync(path.join(repoRoot, "bot", "src", "configs", "schema.py"), "utf8"), /region: str = "eu"/)
+})

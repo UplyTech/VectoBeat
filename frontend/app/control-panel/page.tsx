@@ -2571,11 +2571,10 @@ export default function ControlPanelPage() {
       )
     }
     const desiredRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    // Only regions that exist: one server in Germany (EU).
     const regionLabels: Record<string, string> = {
-      auto: "Auto (closest node)",
-      us: "United States",
-      eu: "Europe",
-      apac: "APAC",
+      auto: "Auto",
+      eu: "Europe (Germany)",
     }
     const desiredLabel = regionLabels[desiredRegion] || desiredRegion.toUpperCase()
     const currentNodeRegion = (routingPlayerState?.nodeRegion || "").toLowerCase()
@@ -2592,10 +2591,10 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/40 bg-card/20 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Regional routing</p>
-            <h3 className="text-lg font-bold">Pin playback to your preferred region</h3>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Playback node</p>
+            <h3 className="text-lg font-bold">Where your music plays</h3>
             <p className="text-sm text-foreground/60">
-              When you change the region or a node fails, we seamlessly move players without interrupting tracks.
+              All playback runs on our server in Germany (EU). Here you see which node your server is using.
             </p>
           </div>
           <button

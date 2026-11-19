@@ -13,7 +13,7 @@ class LavalinkConfig(BaseModel):
     password: str = "youshallnotpass"
     https: bool = False
     name: str = "main"
-    region: str = "us"
+    region: str = "eu"
 
     @field_validator("host", "password", "name", "region", mode="before")
     @classmethod

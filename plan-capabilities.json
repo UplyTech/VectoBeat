@@ -128,7 +128,7 @@
       "aiRecommendations": true,
       "maxAutomationLevel": "full",
       "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto", "us", "eu", "apac"],
+      "allowedLavalinkRegions": ["auto", "eu"],
       "exportWebhooks": true
     },
     "features": {
@@ -156,7 +156,7 @@
       "aiRecommendations": true,
       "maxAutomationLevel": "full",
       "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto", "us", "eu", "apac"],
+      "allowedLavalinkRegions": ["auto", "eu"],
       "exportWebhooks": true
     },
     "features": {
