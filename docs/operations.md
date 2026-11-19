@@ -47,6 +47,10 @@ Jede Erklärung von `/vertraege-kuendigen` landet in `contract_cancellations`. E
 
 Ein erkanntes Konto (Discord-ID oder E-Mail-Adresse in `user_contacts`) bekommt automatisch einen neutralen Hinweis an seine Konto-Adresse, wenn sie von der eingegebenen Adresse abweicht. Die Support-Mail nennt, wie das Konto erkannt wurde.
 
+### Zuordnung beim Bestätigungslink (Restrisiko)
+
+Der Link beendet Abos von Stripe-Kunden mit dieser E-Mail und von Konten, deren Kontaktadresse (`user_contacts.email`, von Discord verifiziert) passt. Ein Stripe-Kunde, der zu einem Konto gehört (`metadata.discordId`), zählt nur, wenn dieses Konto genau diese verifizierte Konto-Adresse hat; sonst wird nichts gekündigt und die Support-Mail nennt den Kunden. Stripe-Kunden ohne `discordId` (Altbestand) zählen über ihre Stripe-E-Mail; deren Adresse kann unverifiziert sein. Restrisiko: Wer so eine Adresse besitzt, kann diese Abos zum Laufzeitende beenden. Abmilderung: Die Mail mit dem Enddatum geht zusätzlich an eine abweichende Konto-Adresse, und der Inhaber kann widersprechen. Damit Kunden ihre E-Mail nicht selbst ändern: In der Live-Portalkonfiguration von Stripe (Einstellungen → Billing → Kundenportal) unter „Kundeninformationen“ das Ändern der E-Mail-Adresse abschalten. Solange `PAYMENTS_ENABLED` aus ist, nutzt die App ohnehin eine eigene Konfiguration ohne `customer_update`.
+
 ### Mail-Kontingente und Missbrauchsschutz
 
 Je Stunde gelten getrennte Töpfe (`lib/cancellation-rate-limit.ts`): 60 Mails an Adressen mit Konto oder Stripe-Kunde, 15 an unbekannte Adressen, 60 Einzelkopien an den Support, je eine Sammelmeldung und eine Warnung. Dazu 3 Mails je Empfänger in 24 Stunden und 5 Erklärungen je Client in 10 Minuten. Ist der Topf für echte Kunden leer, schreibt die App einen Fehler ins Log und schickt höchstens einmal je Stunde die Warnung „Kontingent für Kündigungsbestätigungen erschöpft“. Dann: Zugriffe prüfen und die fehlenden Eingangsbestätigungen aus `contract_cancellations` (`confirmation_channel = page_limit`) nachsenden.

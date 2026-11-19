@@ -40,7 +40,9 @@ const CANCELLABLE = new Set(["active", "trialing"])
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/
 
 export type ConfirmStripe = {
-  customers: { list: (params: { email: string; limit: number }) => Promise<{ data: Array<{ id: string }> }> }
+  customers: {
+    list: (params: { email: string; limit: number }) => Promise<{ data: Array<{ id: string; metadata?: Record<string, string> | null }> }>
+  }
   subscriptions: {
     list: (params: { customer: string; status: "all"; limit: number }) => Promise<{ data: Stripe.Subscription[] }>
     update: (id: string, params: { cancel_at_period_end: true }) => Promise<unknown>
@@ -118,11 +120,30 @@ const findByToken = async (db: Record<string, any>, token: unknown, now: Date) =
   return { state: "valid" as const, row }
 }
 
-/** Stripe customers by email plus customers linked to accounts with that email. */
+/**
+ * Stripe customers by email plus customers linked to accounts with that email.
+ *
+ * Review N5: the email of a Stripe customer may be unverified (old customers,
+ * or changed in the portal). A Stripe customer found by email counts only if
+ * it belongs to no account (no metadata.discordId, created before accounts
+ * were linked) or if the account of its discordId has exactly this address,
+ * which is the Discord-verified one (lib/stripe-customers.ts). Others are not
+ * cancelled automatically but listed for support.
+ */
 const customersFor = async (email: string, db: Record<string, any>, stripe: ConfirmStripe) => {
   const ids = new Set<string>()
+  const skipped: string[] = []
   const byStripe = await stripe.customers.list({ email, limit: 100 })
-  for (const customer of byStripe.data) ids.add(customer.id)
+  for (const customer of byStripe.data) {
+    const owner = typeof customer.metadata?.discordId === "string" ? customer.metadata.discordId.trim() : ""
+    if (!owner) {
+      ids.add(customer.id)
+      continue
+    }
+    const account = await db.userContact.findFirst({ where: { discordId: owner } })
+    if (account?.email && String(account.email).toLowerCase() === email) ids.add(customer.id)
+    else skipped.push(`${customer.id} (Stripe-E-Mail ist nicht die verifizierte Konto-Adresse, nicht gekündigt)`)
+  }
   const contacts: Array<{ discordId?: string; stripeCustomerId?: string | null }> = await db.userContact.findMany({ where: { email } })
   for (const contact of contacts) if (contact.stripeCustomerId) ids.add(contact.stripeCustomerId)
   const discordIds = contacts.map((contact) => contact.discordId).filter(Boolean)
@@ -130,7 +151,7 @@ const customersFor = async (email: string, db: Record<string, any>, stripe: Conf
     const rows: Array<{ stripeCustomerId?: string | null }> = await db.subscription.findMany({ where: { discordId: { in: discordIds } } })
     for (const row of rows) if (row.stripeCustomerId) ids.add(row.stripeCustomerId)
   }
-  return [...ids]
+  return { ids: [...ids], skipped: skipped.filter((entry) => !ids.has(entry.split(" ")[0])) }
 }
 
 export const confirmCancellation = async (token: unknown, deps: Deps = {}): Promise<ConfirmResult> => {
@@ -152,8 +173,9 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
   const reference = cancellationReference(row.id)
 
   let customers: string[]
+  let skipped: string[]
   try {
-    customers = await customersFor(email, db, stripe)
+    ;({ ids: customers, skipped } = await customersFor(email, db, stripe))
   } catch (error) {
     // Nothing changed yet: free the link again so the customer can retry.
     await db.contractCancellation.updateMany({ where: { id: row.id }, data: { confirmedAt: null } })
@@ -161,7 +183,7 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
   }
 
   const ended: Ended[] = []
-  const failed: string[] = []
+  const failed: string[] = [...skipped]
   const accountAddresses = new Set<string>()
   for (const customer of customers) {
     try {
