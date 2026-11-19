@@ -2587,6 +2587,18 @@ export const listPublicProfileSlugs = async (): Promise<Array<{ slug: string; up
   }
 }
 
+/**
+ * Page views keep a keyed hash of the IP (HMAC-SHA256, key from
+ * PAGEVIEW_IP_HMAC_SECRET) to count distinct visitors. An unsalted SHA-256
+ * can be reversed by hashing every IPv4 address; the HMAC cannot without the
+ * key. Without a key nothing is stored.
+ */
+export const hashPageViewIp = (ip?: string | null) => {
+  const key = process.env.PAGEVIEW_IP_HMAC_SECRET
+  if (!ip || !key) return null
+  return crypto.createHmac("sha256", key).update(ip).digest("hex")
+}
+
 export const recordSitePageView = async ({
   path,
   referrer,
@@ -2620,7 +2632,7 @@ export const recordSitePageView = async ({
         referrerPath: normalizedReferrerPath,
         userAgent: userAgent ? userAgent.slice(0, 500) : null,
         country: country ? country.slice(0, 8) : null,
-        ipHash: ip ? crypto.createHash("sha256").update(ip).digest("hex") : null,
+        ipHash: hashPageViewIp(ip),
       },
     })
   } catch (error) {
