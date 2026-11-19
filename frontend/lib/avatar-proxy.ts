@@ -37,7 +37,7 @@ type FetchLike = (
   status: number
   headers: { get: (name: string) => string | null }
   arrayBuffer: () => Promise<ArrayBuffer>
-  body?: { getReader: () => StreamReader } | null
+  body?: { getReader: () => StreamReader; cancel?: (reason?: unknown) => Promise<void> } | null
 }>
 
 type StreamReader = {
@@ -118,6 +118,16 @@ const remember = (key: string, image: AvatarImage, now: number) => {
   }
 }
 
+// Review N1: an early return must release the response body, otherwise
+// undici keeps the socket until garbage collection.
+const discardBody = async (res: { body?: { cancel?: (reason?: unknown) => Promise<void> } | null }) => {
+  try {
+    await res.body?.cancel?.("avatar refused")
+  } catch {
+    // already closed or locked: nothing left to release
+  }
+}
+
 export const fetchDiscordAvatar = async (
   rawUrl: unknown,
   fetchImpl: FetchLike,
@@ -135,12 +145,21 @@ export const fetchDiscordAvatar = async (
   } catch {
     return null
   }
-  if (!res.ok) return null
+  if (!res.ok) {
+    await discardBody(res)
+    return null
+  }
 
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
-  if (!ALLOWED_TYPES.has(contentType)) return null
+  if (!ALLOWED_TYPES.has(contentType)) {
+    await discardBody(res)
+    return null
+  }
   const declared = Number(res.headers.get("content-length") ?? "")
-  if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) return null
+  if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) {
+    await discardBody(res)
+    return null
+  }
 
   let body: Uint8Array | null
   try {

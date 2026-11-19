@@ -211,3 +211,30 @@ test("security S4: the file signature must match the declared image type", async
   clearAvatarCache()
   assert.equal(await fetchDiscordAvatar(AVATAR, fakeFetch({ type: "image/jpeg" }).impl as never), null, "PNG labelled image/jpeg")
 })
+
+test("review N1: an early refusal cancels the response body", async () => {
+  const run = async (status: number, type: string | null, length: string | null) => {
+    clearAvatarCache()
+    let cancelled = false
+    const result = await fetchDiscordAvatar(
+      AVATAR,
+      (async () => ({
+        ok: status === 200,
+        status,
+        headers: { get: (name: string) => (name === "content-type" ? type : name === "content-length" ? length : null) },
+        arrayBuffer: async () => new ArrayBuffer(0),
+        body: {
+          getReader: () => ({ read: async () => ({ done: true }), cancel: async () => undefined }),
+          cancel: async () => {
+            cancelled = true
+          },
+        },
+      })) as never,
+    )
+    assert.equal(result, null)
+    return cancelled
+  }
+  assert.equal(await run(404, null, null), true, "not ok")
+  assert.equal(await run(200, "text/html", null), true, "wrong type")
+  assert.equal(await run(200, "image/png", String(MAX_AVATAR_BYTES + 1)), true, "declared too large")
+})
