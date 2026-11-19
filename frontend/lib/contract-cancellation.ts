@@ -245,8 +245,10 @@ type Deps = {
   allowDigest?: () => Promise<boolean>
   /** One alarm per hour when the pool for real customers is empty. */
   allowAlarm?: () => Promise<boolean>
-  /** False above the hourly cap for full declarations (review N7d). */
+  /** False above the hourly cap for full declarations of blocked clients (review N7d, R1). */
   allowStore?: () => Promise<boolean>
+  /** One alarm per hour when that cap is reached. */
+  allowStoreAlarm?: () => Promise<boolean>
   /** True if the address belongs to an account or a Stripe customer; default: user_contacts, then Stripe. */
   matchAddress?: (email: string) => Promise<boolean>
   /** Account address of the contract holder, if the declaration names a known account; default: user_contacts. */
@@ -438,9 +440,11 @@ export const submitCancellation = async (
   // Review N7d: a flood must not fill the table with full rows that are kept
   // for 3 years. Under § 312k BGB every declaration still has to be accepted,
   // so above the hourly cap it is stored in compact form (free text cut, no
-  // link, no mail) and only logged; support sees it in the hourly digest.
+  // link, no mail); support sees it in the hourly digest and gets an alarm.
+  // Review R1: only clients over their own limit count and can land here; a
+  // client under its limit (any real customer) always takes the full path.
   // The response stays the same, so nothing can be read from it.
-  if (!(await (deps.allowStore ?? (() => allowStoreFull()))())) {
+  if (deps.clientAllowed === false && !(await (deps.allowStore ?? (() => allowStoreFull()))())) {
     const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false, channel: "page_limit" }
     await db.contractCancellation.create({
       data: {
@@ -459,7 +463,21 @@ export const submitCancellation = async (
       },
     })
     logError("[VectoBeat] Cancellation store cap reached; declaration stored in compact form without mail", null)
-    return { record, delivery: Promise.resolve() }
+    const send = deps.send ?? sendNotificationEmail
+    const delivery = (async () => {
+      if (!(await (deps.allowStoreAlarm ?? (() => allowPoolAlarm(Date.now(), "store")))())) return
+      await send({
+        to: SUPPORT_EMAIL,
+        subject: "Warnung: viele Kündigungen von gesperrten Clients",
+        html: renderMarkdownEmail({
+          title: "Grenze für gesperrte Clients erreicht",
+          intro: "Weitere Erklärungen gesperrter Clients werden nur kompakt gespeichert",
+          markdown: "Mehr als 300 Erklärungen je Stunde kamen von Clients über ihrem Limit. Weitere werden angenommen, aber kompakt gespeichert (Freitext gekürzt, keine Mail). Kunden unter ihrem Limit sind nicht betroffen. Bitte Zugriffe prüfen (Cloudflare-Regel, docs/operations.md).",
+        }),
+        text: "Mehr als 300 Kündigungen je Stunde von Clients über ihrem Limit; weitere werden kompakt gespeichert. Kunden unter ihrem Limit sind nicht betroffen. Bitte Zugriffe prüfen.",
+      })
+    })().catch((error) => logError("[VectoBeat] Store cap alarm failed:", error))
+    return { record, delivery }
   }
   const confirmToken = randomBytes(32).toString("base64url")
   const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false, confirmToken }

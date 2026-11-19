@@ -16,8 +16,10 @@ import { logError } from "./utils/error-handling"
  *     addresses from clients under their limit; everything else goes into
  *     the hourly digest, see lib/contract-cancellation.ts),
  * - digest and alarm: at most one mail per hour each,
- * - store: 300 declarations per hour in full form; above that they are
- *   stored compactly and get no mail (lib/contract-cancellation.ts).
+ * - store: 300 declarations per hour in full form from clients that are
+ *   over their own limit; above that their declarations are stored compactly
+ *   and get no mail (lib/contract-cancellation.ts). Clients under their limit
+ *   never count here and always get the full path (review R1).
  *
  * Shared store: Redis (keys "vectobeat:cancel:*", fixed windows with expiry)
  * when REDIS_HOST or REDIS_URL is set. Without Redis, or when it fails, an
@@ -194,10 +196,10 @@ export const allowSupportMail = (now = Date.now()) =>
 export const allowSupportDigest = (now = Date.now()) =>
   defaultStore().hit("digest", LIMITS.digest.limit, LIMITS.digest.windowMs, now)
 
-/** Declarations per hour stored in full form (review N7d). */
+/** Declarations per hour stored in full form from blocked clients (review N7d, R1). */
 export const allowStoreFull = (now = Date.now()) =>
   defaultStore().hit("store", LIMITS.store.limit, LIMITS.store.windowMs, now)
 
 /** At most one alarm per hour when the pool for real customers is empty. */
-export const allowPoolAlarm = (now = Date.now()) =>
-  defaultStore().hit("alarm", LIMITS.alarm.limit, LIMITS.alarm.windowMs, now)
+export const allowPoolAlarm = (now = Date.now(), kind: "pool" | "store" = "pool") =>
+  defaultStore().hit(kind === "pool" ? "alarm" : `alarm:${kind}`, LIMITS.alarm.limit, LIMITS.alarm.windowMs, now)
