@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from "next/server"
 import { PDFDocument } from "pdf-lib"
 import path from "path"
 import { getFullUserData, getStoredUserProfile, getPool } from "@/lib/db"
-import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { verifyRequestForUser } from "@/lib/auth"
 import { PdfGenerator } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
@@ -107,24 +106,11 @@ export async function GET(request: NextRequest) {
   const email = storedProfile?.email ?? userData.contact?.email ?? "-"
   const phone = storedProfile?.phone ?? userData.contact?.phone ?? "-"
 
-  let stripeId = userData.contact?.stripeCustomerId ??
+  const stripeId = userData.contact?.stripeCustomerId ??
     userData.subscriptions?.find((s: any) => s.stripeCustomerId)?.stripeCustomerId ??
     "-"
 
-  // Attempt to resolve Stripe ID if missing but we have an email
-  if ((stripeId === "-" || !stripeId) && email !== "-") {
-    try {
-      const resolvedId = await ensureStripeCustomerForUser({
-        discordId,
-        phone: phone !== "-" ? phone : undefined,
-      })
-      if (resolvedId) {
-        stripeId = resolvedId
-      }
-    } catch (err) {
-      logError("Failed to resolve Stripe ID during export", err)
-    }
-  }
+
 
   gen.drawKeyValue("Email", email)
   gen.drawKeyValue("Phone", phone)
