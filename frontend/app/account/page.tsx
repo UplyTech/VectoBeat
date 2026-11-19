@@ -37,6 +37,7 @@ import {
 import { FaMicrosoft } from "react-icons/fa"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { RoleBadge } from "@/components/role-badge"
+import { AccountLoginEvents } from "@/components/account-login-events"
 import { logError } from "@/lib/utils/error-handling"
 import { PRIVACY_EMAIL } from "@/lib/legal/company"
 
@@ -2200,6 +2201,7 @@ const profileShareUrl = profileShareSlug
                             <p className="text-sm text-foreground/60">No other devices are currently signed in.</p>
                           )}
                         </div>
+                        <AccountLoginEvents discordId={formData.discordId} authToken={authToken} />
                       </div>
                     )}
                   </div>

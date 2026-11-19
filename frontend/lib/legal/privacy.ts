@@ -78,15 +78,15 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, IP-Adresse, Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
-            "Anmeldeereignisse: Die Datenbank hat eine Tabelle für Anmeldeereignisse (Discord-ID, Sitzung, Zeitpunkt, IP-Adresse, Browserkennung, ungefährer Ort und ob wir Sie per E-Mail gewarnt haben). Die aktuelle Version des Panels legt dort keine neuen Einträge an. Vorhandene Einträge stehen in Ihrem Datenexport und im Sicherheitsprotokoll der Server, deren bezahlten Plan Sie halten; dieses Protokoll sehen alle, die im Panel Zugriff auf den Server haben.",
+            "Anmeldeverlauf: Nach jeder abgeschlossenen Anmeldung (mit Zwei-Faktor-Anmeldung erst nach dem richtigen Code) speichern wir Discord-ID, Zeitpunkt, eine gekürzte IP-Adresse (bei IPv4 ist die letzte Zahl 0, bei IPv6 bleiben nur die ersten 48 Bit), Land und Stadt, soweit Cloudflare sie aus der IP-Adresse ableitet und mitliefert (nur wenn Cloudflare den Datenverkehr durchleitet, siehe Abschnitt 3), sowie Browser und Betriebssystem ohne genaue Versionsnummern. Ihren eigenen Verlauf sehen Sie im Konto unter „Sicherheit“ und in Ihrem Datenexport. Daneben sehen ihn nur Mitarbeitende von UplyTech, etwa wenn Sie uns einen fremden Zugriff melden; jeden dieser Zugriffe protokollieren wir (wer, wann, welches Konto). Server-Admins sehen im Sicherheitsprotokoll eines Servers nur ihre eigenen Anmeldungen, nie die anderer Personen.",
             "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
             "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
-            "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben, speichern wir, wer das wann für welches Konto getan hat.",
+            "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben oder Ihren Anmeldeverlauf einzusehen, speichern wir, wer das wann für welches Konto getan hat.",
             "Protokoll der API-Schlüssel: Wird ein API-Schlüssel eines Servers erstellt, geändert oder widerrufen, speichern wir das mit Discord-ID und Namen der handelnden Person. Alle mit Panel-Zugriff auf den Server sehen dieses Protokoll. Speicherdauer: 12 Monate.",
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
-            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeereignisse 90 Tage. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
+            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
           ),
         ],
       },
@@ -355,15 +355,15 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, IP address, browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
-            "Sign-in events: the database has a table for sign-in events (Discord ID, session, time, IP address, browser identifier, approximate location and whether we sent you a warning email). The current version of the panel creates no new entries there. Existing entries appear in your data export and in the security log of the servers whose paid plan you hold; everyone with panel access to that server can see this log.",
+            "Sign-in history: after every completed sign-in (with two-factor sign-in only after the correct code) we store your Discord ID, the time, a shortened IP address (for IPv4 the last number is 0, for IPv6 only the first 48 bits remain), the country and city where Cloudflare derives them from the IP address and passes them on (only if Cloudflare proxies the traffic, see section 3), and browser and operating system without exact version numbers. You can see your own history in your account under \"Security\" and in your data export. Apart from you, only UplyTech staff can see it, for example when you report access by someone else; we log each such access (who, when, which account). Server admins see only their own sign-ins in a server's security log, never those of other people.",
             "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
             "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
-            "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in, we store who did it, when and for which account.",
+            "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in or to view your sign-in history, we store who did it, when and for which account.",
             "API key log: when an API key of a server is created, changed or revoked, we store this with the Discord ID and name of the person acting. Everyone with panel access to the server can see this log. Retention: 12 months.",
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
-            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in events 90 days. Log of staff actions: [[OFFEN: set the retention period]].",
+            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in history 90 days after the sign-in. Log of staff actions: [[OFFEN: set the retention period]].",
           ),
         ],
       },

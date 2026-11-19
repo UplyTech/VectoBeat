@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { markSessionTwoFactorVerified } from "@/lib/db"
 import { checkTwoFactorCode, twoFactorFailureInit } from "@/lib/two-factor-check"
+import { recordUserLogin } from "@/lib/login-events"
 import { requireUser } from "@/lib/route-guards"
 
 /**
@@ -34,6 +35,12 @@ export async function POST(request: NextRequest) {
 
     if (guard.sessionHash && !(await markSessionTwoFactorVerified(guard.discordId, guard.sessionHash))) {
       return NextResponse.json({ error: "Failed to verify code" }, { status: 500 })
+    }
+
+    // M9: the sign-in is complete only now. A confirmed session that only
+    // re-checks a code (lifting the hard lock) is not a new sign-in.
+    if (guard.twoFactorPending) {
+      await recordUserLogin(request, guard.discordId)
     }
 
     return NextResponse.json({ verified: true })

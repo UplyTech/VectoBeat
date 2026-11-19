@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
     to,
     actor,
     limit,
-    includeDiscordId: discordId,
+    // Only the caller's own sign-ins (M9); guild access does not open others'.
+    viewerDiscordId: discordId,
   })
 
   return NextResponse.json({ logs })

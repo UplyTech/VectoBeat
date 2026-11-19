@@ -3420,7 +3420,7 @@ export default function ControlPanelPage() {
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground">Access logs</p>
             <p className="text-xs text-foreground/60">
-              Panel logins and API token usage including IP + geolocation data.
+              Your own panel sign-ins and this server&apos;s API token usage. Sign-ins of other people are not shown.
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">

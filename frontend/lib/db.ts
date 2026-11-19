@@ -723,14 +723,13 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           lastActive: true,
         },
       }),
+      // M9: the staff overview shows only when someone last signed in. IP,
+      // place and browser come from the audited admin login-events route.
       db.userLoginEvent.findMany({
         where: { discordId: { in: ids } },
         orderBy: { createdAt: "desc" },
         select: {
           discordId: true,
-          ipAddress: true,
-          userAgent: true,
-          location: true,
           notified: true,
           createdAt: true,
         },
@@ -877,9 +876,9 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         if (!event) return null
         return {
           createdAt: event.createdAt.toISOString(),
-          ipAddress: event.ipAddress ?? null,
-          userAgent: event.userAgent ?? null,
-          location: event.location ?? null,
+          ipAddress: null,
+          userAgent: null,
+          location: null,
           notified: event.notified,
         }
       })(),
@@ -1679,6 +1678,18 @@ export const recordLoginEvent = async (params: LoginEventParams) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to record login event:", error)
   }
+}
+
+/** Sign-in rows of exactly one account, newest first (M9: callers check who may read them). */
+export const listLoginEventsFor = async (discordId: string, limit = 50) => {
+  const db = getPool()
+  if (!db) return []
+  return db.userLoginEvent.findMany({
+    where: { discordId },
+    orderBy: { createdAt: "desc" },
+    take: Math.max(1, Math.min(200, limit)),
+    select: { id: true, createdAt: true, ipAddress: true, location: true, userAgent: true },
+  })
 }
 
 export interface UserPreferences {
@@ -4632,7 +4643,8 @@ type SecurityAccessOptions = {
   from?: Date | null
   to?: Date | null
   actor?: string | null
-  includeDiscordId?: string | null
+  /** The verified caller. Only their own sign-ins appear (M9). */
+  viewerDiscordId?: string | null
 }
 
 export const listSecurityAccessLogs = async (
@@ -4646,17 +4658,11 @@ export const listSecurityAccessLogs = async (
     const fetchSpan = Math.min(400, limit * 2)
     const actorFilter = options.actor?.toLowerCase().trim() || null
 
-    const ownerRows = await db.subscription.findMany({
-      where: { guildId, status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } },
-      select: { discordId: true },
-      distinct: ["discordId"],
-    })
-    const ownerIds = new Set<string>()
-    ownerRows.forEach((row) => ownerIds.add(row.discordId))
-    if (options.includeDiscordId) {
-      ownerIds.add(options.includeDiscordId)
-    }
-    const ownerIdArray = Array.from(ownerIds)
+    // M9 (owner decision 19.11.2026): server admins see no sign-ins of other
+    // people, not even of the guild's plan owners. The log lists the
+    // caller's own sign-ins next to the guild's API token use; staff read
+    // other accounts only through the audited admin route.
+    const ownerIdArray = options.viewerDiscordId ? [options.viewerDiscordId] : []
 
     const loginWhere: Prisma.UserLoginEventWhereInput | null = ownerIdArray.length
       ? {

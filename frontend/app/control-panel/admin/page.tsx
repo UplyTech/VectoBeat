@@ -5784,7 +5784,7 @@ export default function AdminControlPanelPage() {
               <p>
                 Last login event:{" "}
                 {userPreview.lastLogin
-                  ? `${new Date(userPreview.lastLogin.createdAt).toLocaleString()} • ${userPreview.lastLogin.ipAddress || "ip unknown"}`
+                  ? new Date(userPreview.lastLogin.createdAt).toLocaleString()
                   : "—"}
               </p>
             </div>
