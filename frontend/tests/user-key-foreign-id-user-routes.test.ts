@@ -12,8 +12,8 @@
  *    auth check, found automatically) refuse the attacker's own key for a
  *    guild they do not hold.
  * 4. pages/api handlers refuse the attacker's user key.
- * 5. Every exported handler (GET, POST, PUT, PATCH, DELETE) of every app/api
- *    route reaches an auth check, unless its file is listed in PUBLIC_ROUTES
+ * 5. Every exported handler (GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE) of
+ *    every app/api route file (route.ts/tsx/js/mjs) reaches an auth check, unless its file is listed in PUBLIC_ROUTES
  *    or the handler in PUBLIC_HANDLERS, each with the reason it is public.
  *    The check is per handler: an unchecked DELETE next to a checked GET in
  *    the same file is reported.
@@ -24,7 +24,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import * as db from "@/lib/db"
-import { exportedHandlers, handlerReachesCheck } from "./route-handler-auth"
+import { exportedHandlers, handlerReachesCheck, ROUTE_FILE } from "./route-handler-auth"
 
 const ATTACKER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -82,12 +82,13 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
   "app/api/auth/sso/route.ts POST": "SAML ACS stub, answers 501 without reading the request",
   "app/api/discord/interactions/route.ts GET": "health answer {ok:true} for Discord's endpoint check, no data",
+  "app/api/subscriptions/route.ts POST": "constant 405 answer (subscriptions come from the Stripe checkout), reads nothing",
 }
 
 const ROOT = path.join(process.cwd(), "app", "api")
 const ALL_ROUTES = (fs.readdirSync(ROOT, { recursive: true }) as string[])
   .map((file) => "app/api/" + file.split(path.sep).join("/"))
-  .filter((file) => file.endsWith("/route.ts"))
+  .filter((file) => ROUTE_FILE.test(file))
   .sort()
 const source = (file: string) => fs.readFileSync(file, "utf8")
 const ROUTES = ALL_ROUTES.filter((file) => source(file).includes("verifyRequestForUser"))
