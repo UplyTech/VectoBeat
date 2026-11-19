@@ -189,6 +189,25 @@ export const prismaConfirmationClaims = (db: Record<string, any>): ConfirmationC
 
 export class ConfirmationSendError extends Error {}
 
+const MARK_ATTEMPTS = 3
+
+/**
+ * Review N6: the mail is out; a failing markSent must not make the webhook
+ * answer 500, or a retry after CLAIM_STALE_MS would send the mail again.
+ * Try a few times, then log; the Stripe marker set next still guards.
+ */
+const markSentWithRetry = async (claims: ConfirmationClaims, subscriptionId: string, now: Date) => {
+  for (let attempt = 1; attempt <= MARK_ATTEMPTS; attempt += 1) {
+    try {
+      await claims.markSent(subscriptionId, now)
+      return true
+    } catch (error) {
+      if (attempt === MARK_ATTEMPTS) console.error("[VectoBeat] Could not mark the contract confirmation as sent:", error)
+    }
+  }
+  return false
+}
+
 type Deps = {
   send?: typeof sendNotificationEmail
   /** Stripe metadata marker, kept as a visible hint in the dashboard. */
@@ -227,7 +246,7 @@ export const sendContractConfirmation = async (
     if (claims) await claims.release(subscription.id)
     throw new ConfirmationSendError(`contract confirmation not delivered: ${result?.reason ?? "unknown"}`)
   }
-  if (claims) await claims.markSent(subscription.id, now)
+  if (claims) await markSentWithRetry(claims, subscription.id, now)
   try {
     await deps.markSent(subscription.id, now.toISOString())
   } catch (error) {

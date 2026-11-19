@@ -31,13 +31,21 @@ export const runCheckoutDuties = async (
   const subscriptionId = subscriptionIdOf(session)
   if (!subscriptionId) return { skipped: true as const }
   const subscription = await client.subscriptions.retrieve(subscriptionId)
-  // F5: a failure is thrown on, the webhook answers 5xx and Stripe retries.
-  const schedule = await scheduleMonthlyAfterFirstYear(subscription, client)
-  // F11: a failed send is thrown on as well; the claim makes the retry safe.
-  const confirmation = await sendContractConfirmation(session, subscription, {
-    markSent: (id, sentAt) => client.subscriptions.update(id, { metadata: { [CONFIRMATION_MARKER]: sentAt } }),
-    ...(options.claims !== undefined ? { claims: options.claims } : {}),
-    ...(options.send ? { send: options.send } : {}),
-  })
-  return { skipped: false as const, schedule, confirmation }
+  // Review N6: both duties run independently, so a lasting Stripe error at
+  // the schedule never holds back the contract confirmation (§ 312f BGB).
+  const [schedule, confirmation] = await Promise.allSettled([
+    // F5: a failure is thrown on, the webhook answers 5xx and Stripe retries.
+    scheduleMonthlyAfterFirstYear(subscription, client),
+    // F11: a failed send is thrown on as well; the claim makes the retry safe.
+    sendContractConfirmation(session, subscription, {
+      markSent: (id, sentAt) => client.subscriptions.update(id, { metadata: { [CONFIRMATION_MARKER]: sentAt } }),
+      ...(options.claims !== undefined ? { claims: options.claims } : {}),
+      ...(options.send ? { send: options.send } : {}),
+    }),
+  ])
+  // After both ran: any failure makes the webhook answer 5xx; on the retry
+  // the confirmation is "already_sent" and only the schedule runs again.
+  if (schedule.status === "rejected") throw schedule.reason
+  if (confirmation.status === "rejected") throw confirmation.reason
+  return { skipped: false as const, schedule: schedule.value, confirmation: confirmation.value }
 }

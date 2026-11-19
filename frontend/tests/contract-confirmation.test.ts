@@ -208,7 +208,8 @@ test("security review F11: a failed send frees the claim and fails, so the retry
   // The webhook passes the error on (500, Stripe retries).
   const duties = fs.readFileSync(path.join(__dirname, "..", "lib", "stripe-checkout-duties.ts"), "utf8")
   assert.doesNotMatch(duties, /Could not send the contract confirmation/)
-  assert.match(duties, /const confirmation = await sendContractConfirmation/)
+  assert.match(duties, /sendContractConfirmation\(session, subscription/)
+  assert.match(duties, /if \(confirmation\.status === "rejected"\) throw confirmation\.reason/)
 })
 
 test("security review F11: the confirmation has a real text part", () => {
@@ -237,4 +238,34 @@ test("security review F11: the confirmation has a real text part", () => {
     "utf8",
   )
   assert.match(sql, /PRIMARY KEY \(`subscription_id`\)/)
+})
+
+test("review N6: a failing markSent is retried and never fails the delivery", async () => {
+  let failures = 2
+  const marked: string[] = []
+  const claims = {
+    claim: async () => "claimed" as const,
+    release: async () => undefined,
+    markSent: async (id: string) => {
+      if (failures > 0) {
+        failures -= 1
+        throw new Error("db down")
+      }
+      marked.push(id)
+    },
+  }
+  const send = async () => ({ delivered: true })
+  assert.equal(await sendContractConfirmation(session(), subscription(), { claims, markSent: async () => undefined, send }), "sent")
+  assert.deepEqual(marked, ["sub_1"], "third attempt")
+
+  const errors: unknown[] = []
+  const original = console.error
+  console.error = (...args: unknown[]) => errors.push(args)
+  try {
+    const broken = { ...claims, markSent: async () => { throw new Error("db down") } }
+    assert.equal(await sendContractConfirmation(session(), subscription(), { claims: broken, markSent: async () => undefined, send }), "sent")
+  } finally {
+    console.error = original
+  }
+  assert.equal(errors.length, 1, "logged once after the last attempt")
 })

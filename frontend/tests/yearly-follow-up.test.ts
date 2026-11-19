@@ -129,7 +129,8 @@ test("security review F5: a failed update releases the schedule and fails, so St
   assert.deepEqual(calls.release, ["sub_sched_1"])
   // The duties pass the error on, so the webhook answers 500.
   const duties = fs.readFileSync(path.join(__dirname, "..", "lib", "stripe-checkout-duties.ts"), "utf8")
-  assert.match(duties, /const schedule = await scheduleMonthlyAfterFirstYear\(subscription, client\)/)
+  assert.match(duties, /scheduleMonthlyAfterFirstYear\(subscription, client\)/)
+  assert.match(duties, /if \(schedule\.status === "rejected"\) throw schedule\.reason/)
   const handler = fs.readFileSync(path.join(__dirname, "..", "app", "api", "webhooks", "stripe", "route.ts"), "utf8")
   assert.match(handler, /status: 500/)
 })

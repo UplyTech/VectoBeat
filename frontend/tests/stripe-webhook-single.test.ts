@@ -96,3 +96,33 @@ test("a completed checkout runs the schedule and the confirmation", async () => 
     /not delivered/,
   )
 })
+
+test("review N6: a lasting schedule error does not hold back the contract confirmation", async () => {
+  const subscription = {
+    id: "sub_1",
+    schedule: null,
+    metadata: { tierId: "pro", tierName: "Pro", billingCycle: "yearly" },
+    items: { data: [{ quantity: 1, price: { id: "price_y", unit_amount: 14990, currency: "eur", product: "prod_1", recurring: { interval: "year" } } }] },
+  } as unknown as Stripe.Subscription
+  const session = {
+    id: "cs_1",
+    mode: "subscription",
+    subscription: "sub_1",
+    created: 1_795_000_000,
+    locale: "de",
+    customer_details: { email: "kunde@example.test", name: null },
+    metadata: {},
+  } as unknown as Stripe.Checkout.Session
+  const mails: string[] = []
+  const send = async (mail: { to: string }) => {
+    mails.push(mail.to)
+    return { delivered: true }
+  }
+  const failing = stubClient(subscription, [], {
+    create: async () => {
+      throw new Error("stripe schedule error")
+    },
+  })
+  await assert.rejects(runCheckoutDuties(session, failing as any, { claims: null, send: send as any }), /stripe schedule error/)
+  assert.deepEqual(mails, ["kunde@example.test"], "confirmation sent although the schedule failed")
+})
