@@ -4,6 +4,7 @@ import { upsertSubscription } from "@/lib/db"
 import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
 import { stripe } from "@/lib/stripe"
 import { scheduleMonthlyAfterFirstYear } from "@/lib/yearly-follow-up"
+import { CONFIRMATION_MARKER, sendContractConfirmation } from "@/lib/contract-confirmation"
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
@@ -137,6 +138,14 @@ export async function POST(request: NextRequest) {
               await scheduleMonthlyAfterFirstYear(subscription, stripe)
             } catch (error) {
               console.error("[VectoBeat] Could not schedule the monthly follow-up of a yearly plan:", error)
+            }
+            // § 312f BGB: contract confirmation with terms and withdrawal notice.
+            try {
+              await sendContractConfirmation(session, subscription, {
+                markSent: (id, sentAt) => stripe.subscriptions.update(id, { metadata: { [CONFIRMATION_MARKER]: sentAt } }),
+              })
+            } catch (error) {
+              console.error("[VectoBeat] Could not send the contract confirmation:", error)
             }
           }
         }

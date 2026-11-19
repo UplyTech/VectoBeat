@@ -30,6 +30,8 @@ export interface NotificationEmailPayload {
   from?: string
   /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
   headers?: Record<string, string>
+  /** Text attachments, e.g. terms and withdrawal notice with the contract confirmation (§ 312f BGB). */
+  attachments?: Array<{ filename: string; content: string; contentType?: string }>
 }
 
 export const sendNotificationEmail = async (payload: NotificationEmailPayload) => {
@@ -45,6 +47,7 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
       text: payload.preview || "",
       html: payload.html,
       ...(payload.headers ? { headers: payload.headers } : {}),
+      ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
     })
 
     return { delivered: true }
