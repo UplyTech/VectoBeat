@@ -1,0 +1,59 @@
+/**
+ * Issue #55 (review C1/C2): no invented hosting, certification or support
+ * promises in user-facing sources of the panel and the bot.
+ * Reads files only; no network.
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+
+const frontendRoot = path.resolve(__dirname, "..")
+const repoRoot = path.resolve(frontendRoot, "..")
+
+const SOURCE_DIRS = [
+  path.join(frontendRoot, "app"),
+  path.join(frontendRoot, "components"),
+  path.join(frontendRoot, "lib"),
+  path.join(frontendRoot, "hooks"),
+  path.join(frontendRoot, "pages"),
+  path.join(repoRoot, "bot", "src"),
+]
+const EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".json", ".md", ".txt", ".yml", ".yaml"])
+
+const listFiles = (dir: string): string[] => {
+  if (!fs.existsSync(dir)) return []
+  const out: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === "__pycache__" || entry.name.startsWith(".")) continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...listFiles(full))
+    else if (EXTENSIONS.has(path.extname(entry.name))) out.push(full)
+  }
+  return out
+}
+
+const FILES = SOURCE_DIRS.flatMap(listFiles)
+
+const findHits = (pattern: RegExp) => {
+  const hits: string[] = []
+  for (const file of FILES) {
+    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/)
+    lines.forEach((line, index) => {
+      if (pattern.test(line)) hits.push(`${path.relative(repoRoot, file)}:${index + 1}: ${line.trim().slice(0, 120)}`)
+    })
+  }
+  return hits
+}
+
+test("source scan covers the panel and the bot", () => {
+  assert.ok(FILES.some((file) => file.includes(`${path.sep}app${path.sep}`)), "frontend app files missing")
+  assert.ok(FILES.some((file) => file.endsWith(".py")), "bot sources missing")
+})
+
+test("C1: no invented hosting regions, certifications or audits", () => {
+  assert.equal(fs.existsSync(path.join(frontendRoot, "lib", "data-residency.ts")), false)
+  const pattern =
+    /SOC ?2|ISO\/?(IEC)? ?27001|FedRAMP|HIPAA|\bAWS\b|eu-central-1|eu-west-1|us-east-1|us-west-2|Last audit|attestation for auditors|Chief Trust/i
+  assert.deepEqual(findHits(pattern), [])
+})

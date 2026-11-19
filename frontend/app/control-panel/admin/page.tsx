@@ -210,7 +210,7 @@ const ADMIN_TABS: Array<{ key: AdminTabKey; label: string; description: string }
   { key: "blog", label: "Blogs", description: "Publish news and manage posts" },
   { key: "newsletter", label: "Newsletters", description: "Send announcements to subscribers" },
   { key: "ticket", label: "Tickets", description: "Respond to support tickets and attachments" },
-  { key: "compliance", label: "Compliance", description: "Trust & Safety export logs, GDPR, and data residency" },
+  { key: "compliance", label: "Compliance", description: "Trust & Safety export logs and data requests" },
   { key: "contacts", label: "Contacts", description: "Inbound contact form submissions and replies" },
   { key: "forum", label: "Forum", description: "Manage forum categories, threads, and telemetry" },
   { key: "subscriptions", label: "Subscriptions", description: "Oversee guild plans and entitlements" },

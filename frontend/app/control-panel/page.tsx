@@ -20,7 +20,6 @@ import {
   RefreshCw,
   Globe,
   FileDown,
-  FileText,
 } from "lucide-react"
 import Link from "next/link"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl, BRANDING_CNAME_TARGET } from "@/lib/config"
@@ -180,18 +179,6 @@ type SecurityAccessLog = {
   location: string | null
   userAgent: string | null
   createdAt: string
-}
-
-type ResidencyProofSummary = {
-  id: string
-  region: string
-  dataCenters: string[]
-  provider: string
-  replication: string
-  controls: string[]
-  lastAudit: string
-  statement: string
-  downloadPath: string
 }
 
 type SecurityAuditFilters = {
@@ -394,10 +381,6 @@ export default function ControlPanelPage() {
   const [securityAccessFilterDraft, setSecurityAccessFilterDraft] = useState<SecurityAccessFilters>(ACCESS_FILTER_DEFAULTS)
   const [securityAccessLoading, setSecurityAccessLoading] = useState(false)
   const [securityAccessError, setSecurityAccessError] = useState<string | null>(null)
-  const [residencyProofs, setResidencyProofs] = useState<ResidencyProofSummary[]>([])
-  const [residencyLoading, setResidencyLoading] = useState(false)
-  const [residencyError, setResidencyError] = useState<string | null>(null)
-  const [residencyDownloading, setResidencyDownloading] = useState<string | null>(null)
   const [customDomainInput, setCustomDomainInput] = useState("")
   const [assetPackInput, setAssetPackInput] = useState("")
   const [mailFromInput, setMailFromInput] = useState("")
@@ -703,29 +686,6 @@ export default function ControlPanelPage() {
     user?.id,
   ])
 
-  const fetchResidencyProofs = useCallback(async () => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) {
-      setResidencyProofs([])
-      setResidencyError(null)
-      setResidencyLoading(false)
-      return
-    }
-    setResidencyLoading(true)
-    setResidencyError(null)
-    try {
-      const payload = await apiClient<any>(
-        `/api/control-panel/security/residency?guildId=${selectedGuildId}&discordId=${user.id}`,
-        { cache: "no-store" },
-      )
-      setResidencyProofs(Array.isArray(payload?.proofs) ? payload.proofs : [])
-    } catch (error) {
-      setResidencyProofs([])
-      setResidencyError(error instanceof Error ? error.message : "Failed to load residency proofs")
-    } finally {
-      setResidencyLoading(false)
-    }
-  }, [planAllowsSecurityDesk, selectedGuildId, user?.id])
-
   const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active")
   const activeMonthlyRecurring = activeSubscriptions.reduce((sum, sub) => sum + sub.pricePerMonth, 0)
   const topSubscriptions = activeSubscriptions.slice(0, 4)
@@ -1025,10 +985,6 @@ export default function ControlPanelPage() {
   useEffect(() => {
     void fetchSecurityAccessLogs()
   }, [fetchSecurityAccessLogs])
-
-  useEffect(() => {
-    void fetchResidencyProofs()
-  }, [fetchResidencyProofs])
 
   const persistServerSettings = useCallback(
     async (updates: Partial<ServerFeatureSettings>) => {
@@ -1678,34 +1634,6 @@ export default function ControlPanelPage() {
       setSecurityError(error instanceof Error ? error.message : "Failed to export audit log")
     } finally {
       setSecurityExporting(null)
-    }
-  }
-
-  const handleDownloadResidencyAttestation = async (proofId: string) => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) return
-    setResidencyError(null)
-    setResidencyDownloading(proofId)
-    try {
-      const query = new URLSearchParams({
-        guildId: selectedGuildId,
-        discordId: user.id,
-      })
-      const response = await apiClient<Blob>(`/api/control-panel/security/residency/${proofId}/attestation?${query.toString()}`, {
-        method: "GET",
-      })
-      if (typeof window === "undefined") return
-      const url = window.URL.createObjectURL(response)
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `attestation-${proofId}.json`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (error) {
-      setResidencyError(error instanceof Error ? error.message : "Failed to download attestation")
-    } finally {
-      setResidencyDownloading(null)
     }
   }
 
@@ -3606,77 +3534,9 @@ export default function ControlPanelPage() {
           </div>
         )}
       </div>
-      <div className="space-y-3 border-t border-border/30 pt-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-foreground">Data residency proofs</p>
-          <p className="text-xs text-foreground/60">
-            Export signed attestations for auditors with per-region residency statements.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="rounded-lg border border-border/50 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-background/50 disabled:opacity-50"
-            disabled={residencyLoading}
-            onClick={() => void fetchResidencyProofs()}
-          >
-            {residencyLoading ? "Syncing…" : "Refresh"}
-          </button>
-        </div>
-        {residencyError && (
-          <p className="text-xs text-destructive" role="alert">
-            {residencyError}
-          </p>
-        )}
-        {residencyLoading ? (
-          <p className="text-sm text-foreground/60">Syncing residency proofs…</p>
-        ) : residencyProofs.length === 0 ? (
-          <p className="text-sm text-foreground/60">No residency attestations available for this plan.</p>
-        ) : (
-          <div className="grid gap-4">
-            {residencyProofs.map((proof) => (
-              <div key={proof.id} className="rounded-lg border border-border/40 bg-background/20 p-4 space-y-3">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{proof.region}</p>
-                    <p className="text-xs text-foreground/60">{proof.provider}</p>
-                    <p className="text-xs text-foreground/60">
-                      Last audit {formatSecurityTimestamp(proof.lastAudit)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadResidencyAttestation(proof.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-background/40 disabled:opacity-50"
-                    disabled={residencyDownloading === proof.id}
-                  >
-                    <FileText size={14} />
-                    {residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}
-                  </button>
-                </div>
-                <div className="text-xs text-foreground/70 space-y-2">
-                  <div>
-                    <p className="font-semibold text-foreground">Data centers</p>
-                    <ul className="list-disc pl-4 space-y-0.5">
-                      {proof.dataCenters.map((dc) => (
-                        <li key={`${proof.id}-${dc}`}>{dc}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">Replication</p>
-                    <p>{proof.replication}</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">Controls</p>
-                    <p>{proof.controls.join(", ")}</p>
-                  </div>
-                  <p className="italic text-foreground/70">“{proof.statement}”</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="space-y-1 border-t border-border/30 pt-4">
+        <p className="text-sm font-semibold text-foreground">Hosting</p>
+        <p className="text-xs text-foreground/60">VectoBeat runs on a rented server in Germany (EU).</p>
       </div>
     </div>
   )

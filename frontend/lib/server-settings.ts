@@ -354,7 +354,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "compliancePack",
         label: "Compliance pack",
-        description: "Enable enhanced logging, audit exports, and data residency controls.",
+        description: "Enable enhanced logging and audit exports.",
         type: "boolean",
         minTier: "enterprise",
       },
