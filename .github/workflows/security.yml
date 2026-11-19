@@ -21,7 +21,7 @@ permissions:
 jobs:
   secrets:
     name: Secrets
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +36,7 @@ jobs:
 
   npm-audit:
     name: npm
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +54,7 @@ jobs:
 
   pip-audit:
     name: pip
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

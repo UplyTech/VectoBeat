@@ -28,7 +28,7 @@ jobs:
 
   release:
     name: Build, push, sign, release
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     needs: verify
     timeout-minutes: 60
     permissions:
