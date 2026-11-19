@@ -241,13 +241,22 @@ test("review M7: terms say whether the contract text is stored and accessible (A
   assert.match(de, /verlangen, dass wir vor Ablauf der Widerrufsfrist beginnen/)
 })
 
-test("review L1: every browser storage key the panel writes is in the privacy table", () => {
-  const de = textOf(privacy, "de")
-  const en = textOf(privacy, "en")
-  const twoFactor = fs.readFileSync(path.join(__dirname, "..", "app", "two-factor", "page.tsx"), "utf8")
-  assert.match(twoFactor, /two_factor_verified_\$\{discordId\}/)
-  assert.match(de, /two_factor_verified_<Discord-ID>/)
-  assert.match(en, /two_factor_verified_<Discord ID>/)
+test("review L1 / security review: the unused two-factor marker is no longer written nor listed", () => {
+  // It was only written, never read; the server keeps the 2FA state of the session.
+  const roots = ["app", "components", "lib", "hooks"].map((dir) => path.join(__dirname, "..", dir))
+  const files: string[] = []
+  const walk = (dir: string) => {
+    if (!fs.existsSync(dir)) return
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.(ts|tsx)$/.test(entry.name) && !full.includes(`${path.sep}legal${path.sep}`)) files.push(full)
+    }
+  }
+  roots.forEach(walk)
+  for (const file of files) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /two_factor_verified/, file)
+  assert.doesNotMatch(textOf(privacy, "de"), /two_factor_verified/)
+  assert.doesNotMatch(textOf(privacy, "en"), /two_factor_verified/)
 })
 
 test("review L2: no legal-form placeholder; the VAT placeholder names the business ID number (DE/EN)", () => {

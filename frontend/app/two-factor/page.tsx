@@ -72,7 +72,6 @@ function TwoFactorSetupContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ discordId, token: code }),
       })
-      localStorage.setItem(`two_factor_verified_${discordId}`, Date.now().toString())
       router.push("/control-panel")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed.")

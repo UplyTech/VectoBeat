@@ -193,7 +193,6 @@ export const privacy: LegalDocumentSet = {
               ["Anmelde-Prüfwerte (OAuth)", "Cookie", "Schutz des Anmeldevorgangs", "5 Minuten"],
               ["vectobeat_cookie_consent", "lokaler Speicher", "Ihre Entscheidung im Banner", "30 Tage"],
               ["preferred_language", "lokaler Speicher", "von Ihnen gewählte Sprache", "bis Sie sie ändern"],
-              ["two_factor_verified_<Discord-ID>", "lokaler Speicher", "Zeitpunkt Ihrer letzten Bestätigung mit dem zweiten Faktor", "bis Sie den Browserspeicher löschen"],
             ],
           ),
           p(
@@ -471,7 +470,6 @@ export const privacy: LegalDocumentSet = {
               ["Sign-in check values (OAuth)", "Cookie", "Protecting the sign-in", "5 minutes"],
               ["vectobeat_cookie_consent", "Local storage", "Your choice in the banner", "30 days"],
               ["preferred_language", "Local storage", "Language you chose", "until you change it"],
-              ["two_factor_verified_<Discord ID>", "Local storage", "Time of your last confirmation with the second factor", "until you clear your browser storage"],
             ],
           ),
           p(
