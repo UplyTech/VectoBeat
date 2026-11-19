@@ -115,7 +115,7 @@ const checkout = (body: Record<string, unknown>, session = true) =>
       new Request("https://vectobeat.example/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", ...(session ? { authorization: "Bearer attacker-session" } : {}) },
-        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ...body }),
+        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ageConfirmed: true, ...body }),
       }),
     ),
   )
@@ -150,6 +150,36 @@ test("step 1d: the victim's email does not link the victim's Stripe customer or 
     assert.notEqual(contact.email, VICTIM_EMAIL)
     assert.notEqual(contact.stripeCustomerId, "cus_victim")
   }
+})
+
+test("issue #55: checkout without the 18+ confirmation creates no Stripe session", async () => {
+  let created = 0
+  patch(stripe.checkout.sessions, "create", async () => {
+    created += 1
+    return { url: "https://checkout.example.test/session" }
+  })
+  for (const ageConfirmed of [undefined, false, "true", 1]) {
+    const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, ageConfirmed })
+    assert.equal(res.status, 400)
+    assert.equal((await res.json()).error, "age_confirmation_required")
+  }
+  assert.equal(created, 0)
+  assert.equal(calls.created.length, 0, "no Stripe customer either")
+})
+
+test("issue #55: the Stripe order page states the age limit and the session records the confirmation", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, locale: "de" })
+  assert.equal(res.status, 200)
+  assert.ok(params)
+  const sent = params as Record<string, any>
+  assert.match(sent.custom_text.submit.message, /ab 18 Jahren/)
+  assert.match(sent.metadata.ageConfirmedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(sent.subscription_data.metadata.ageConfirmedAt, sent.metadata.ageConfirmedAt)
 })
 
 test("an existing customer is adopted only with the own verified email and no other owner", () => {

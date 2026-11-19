@@ -7,6 +7,7 @@ import { upsertUserContact, getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
+import { checkoutAgeNotice } from "@/lib/legal/checkout"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -45,6 +46,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       locale: requestLocale,
       successPath,
       cancelPath,
+      ageConfirmed,
     } = body
 
     if (!tierId || typeof tierId !== "string") {
@@ -76,6 +78,13 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
         return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
       }
     }
+
+    // Paid plans only from 18 (terms § 3, owner decision F9 in issue #55).
+    // The page asks for the confirmation; without it no Stripe session exists.
+    if (ageConfirmed !== true) {
+      return NextResponse.json({ error: "age_confirmation_required" }, { status: 400 })
+    }
+    const ageConfirmedAt = new Date().toISOString()
 
     const priceResolution = resolveStripePrice(tierId, billingCycle)
     const priceId: string | null = priceResolution.type === "id" ? priceResolution.value : null
@@ -239,6 +248,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       customerName: customerName || "",
       customerPhone: customerPhone || "",
       locale,
+      ageConfirmedAt,
       ...(normalizedAddress?.country ? { billingCountry: normalizedAddress.country } : {}),
     }
 
@@ -272,6 +282,9 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       },
       phone_number_collection: {
         enabled: true,
+      },
+      custom_text: {
+        submit: { message: checkoutAgeNotice(locale) },
       },
       consent_collection: {
         terms_of_service: "required",
