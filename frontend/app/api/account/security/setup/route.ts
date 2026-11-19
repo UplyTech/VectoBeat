@@ -24,13 +24,9 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    if (existing.twoFactorSecret) {
-      return NextResponse.json({
-        secret: existing.twoFactorSecret,
-        otpauth: generateTwoFactorSecret(username).otpauth.replace(/secret=.*?&/, `secret=${existing.twoFactorSecret}&`),
-      })
-    }
-
+    // Every call while 2FA is off creates and stores a fresh secret (R6-2). A
+    // secret read earlier (aborted setup, someone else with an earlier session)
+    // is worthless once the owner turns 2FA on.
     const { secret, otpauth } = generateTwoFactorSecret(`${username} (${discordId})`)
     await updateUserSecurity(discordId, {
       twoFactorSecret: secret,

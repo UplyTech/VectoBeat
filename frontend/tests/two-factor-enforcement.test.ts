@@ -374,3 +374,26 @@ test("the login callback records the session as pending when the account has 2FA
   const source = fs.readFileSync("app/api/auth/discord/callback/route.ts", "utf8")
   assert.match(source, /recordLoginSession\(\{[^}]*twoFactorPending:\s*security\.twoFactorEnabled/)
 })
+
+test("R6-2: setup hands out a new secret on every call while 2FA is off", async () => {
+  const token = await login(false)
+  tables.userSecurity[0].twoFactorEnabled = false
+  const old = tables.userSecurity[0].twoFactorSecret
+  const setup = async () => {
+    const res = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, token))
+    assert.equal(res.status, 200)
+    return ((await res.json()) as { secret: string; otpauth: string })
+  }
+  const first = await setup()
+  const second = await setup()
+  assert.notEqual(first.secret, old, "the stored secret was handed out again")
+  assert.notEqual(second.secret, first.secret, "setup returned the same secret twice")
+  assert.ok(second.otpauth.includes(`secret=${second.secret}`))
+  // A code for the earlier secret does not turn 2FA on.
+  const earlier = authenticator.clone({ epoch: clock }).generate(first.secret)
+  const verify = (code: string) => route("account/security/verify").POST(req("POST", "/api/account/security/verify", token, { discordId: OWNER, token: code }))
+  assert.equal((await verify(earlier)).status, 400)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, false)
+  assert.equal((await verify(authenticator.clone({ epoch: clock }).generate(second.secret))).status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
+})
