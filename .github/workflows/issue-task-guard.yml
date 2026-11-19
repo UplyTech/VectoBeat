@@ -35,7 +35,7 @@ concurrency:
 jobs:
   guard:
     name: Check tasks before closing
-    runs-on: ${{ fromJSON(vars.LIGHT_RUNNER_LABELS || '["self-hosted","server-main"]') }}
+    runs-on: ${{ fromJSON(vars.LIGHT_RUNNER_LABELS || '["self-hosted","server-main","docker"]') }}
     timeout-minutes: 5
     permissions:
       issues: write # read the issue, its comments and sub-issues; reopen and comment

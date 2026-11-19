@@ -25,7 +25,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy with docker compose
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 45
     environment: production
     env:

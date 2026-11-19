@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   analysis:
-    runs-on: [self-hosted, server-main]
+    runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 15
     steps:
       - name: Scorecard

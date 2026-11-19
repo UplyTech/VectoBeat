@@ -1,9 +1,17 @@
-# Pull-request validation on GitHub-hosted runners.
+# Pull-request validation on the own runner (label uplytech-ci).
 #
-# The own runner (validate.yml / ci.yml) only ever runs main: it is root-equivalent on the host and
-# must not execute branch code. This workflow gives pull requests, including Dependabot updates,
-# a real check without that risk: `pull_request` (never `pull_request_target`), a throwaway
-# `ubuntu-latest` VM, read-only token, nothing secret in reach.
+# This repository is private and GitHub-hosted runners are not available for it, so PR checks run
+# on the dedicated PR runner `uplytech-ci`. That runner is separate from the main runner
+# (`server-main`, which only ever runs main). Until the isolation work in server-main#90 is rolled
+# out, the following guards apply to every job:
+#   - Forks are excluded: only branches of this repository run (head repo == this repo).
+#   - Dependabot is excluded (github.actor != 'dependabot[bot]'). TEMPORARY: remove this condition
+#     in a follow-up PR once server-main#90 is rolled out.
+#   - No secrets: the workflow uses only the automatic GITHUB_TOKEN with `contents: read`.
+#   - `pull_request` (never `pull_request_target`).
+#   - Frontend install runs with --ignore-scripts so dependency lifecycle scripts do not execute.
+#     Not possible for the bot: pip builds sdists via build backends (setup.py / PEP 517 hooks)
+#     and has no switch to disable them; see the comment in the bot job.
 name: PR CI
 
 on:
@@ -20,7 +28,8 @@ concurrency:
 jobs:
   frontend:
     name: Control panel
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: [self-hosted, uplytech-ci]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,11 +38,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
       - name: Install (exactly the lockfile)
         working-directory: frontend
-        run: npm ci --no-audit --no-fund
+        # --ignore-scripts: no dependency lifecycle scripts on the shared runner. The only packages
+        # that need one are @prisma/client, @prisma/engines and prisma (engine download and client
+        # generation); the explicit "Prisma client" step below covers exactly that.
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prisma client
         working-directory: frontend
         env:
@@ -91,7 +101,8 @@ jobs:
 
   bot:
     name: Bot
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: [self-hosted, uplytech-ci]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,6 +113,9 @@ jobs:
           python-version: "3.12"
       - name: Install
         working-directory: bot
+        # pip cannot be told to skip build hooks: if a dependency ships only an sdist, its build
+        # backend (setup.py / PEP 517) runs. Mitigations: PR runner is isolated, forks and
+        # Dependabot are excluded, no secrets in reach.
         run: pip install -r requirements.txt
       - name: Compile
         working-directory: bot
