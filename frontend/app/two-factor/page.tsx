@@ -69,7 +69,7 @@ function TwoFactorSetupContent() {
   const handleVerify = async () => {
     setError(null)
     if (!code || code.length < 6) {
-      setError("Enter the 6-digit code from your authenticator app.")
+      setError(isSetupMode ? "Enter the 6-digit code from your authenticator app." : "Enter the 6-digit code from your authenticator app or a backup code.")
       return
     }
 
@@ -156,11 +156,23 @@ function TwoFactorSetupContent() {
                 <input
                   type="text"
                   value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onChange={(e) =>
+                    setCode(
+                      isSetupMode
+                        ? e.target.value.replace(/\D/g, "").slice(0, 6)
+                        : e.target.value.replace(/[^0-9a-fA-F-]/g, "").toUpperCase().slice(0, 11),
+                    )
+                  }
                   className="w-full px-4 py-2 rounded-lg bg-background border border-border focus:border-primary/50 focus:outline-none tracking-widest text-center text-lg"
-                  inputMode="numeric"
+                  inputMode={isSetupMode ? "numeric" : "text"}
+                  autoComplete="one-time-code"
                   placeholder="000000"
                 />
+                {!isSetupMode && (
+                  <p className="mt-2 text-xs text-foreground/60">
+                    No access to your app? Enter one of your 10-character backup codes instead. Each works once.
+                  </p>
+                )}
               </div>
               <button
                 onClick={handleVerify}

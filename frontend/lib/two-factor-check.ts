@@ -1,4 +1,5 @@
 import {
+  consumeBackupCode,
   consumeTwoFactorStep,
   getTwoFactorAttemptState,
   lockTwoFactor,
@@ -9,6 +10,7 @@ import {
   settleTwoFactorSuccess,
 } from "./db"
 import { matchTwoFactorStep } from "./two-factor"
+import { normalizeBackupCode } from "./backup-codes"
 
 /** Failed codes a session (pending or active) may send before it is revoked. */
 export const TWO_FACTOR_SESSION_MAX_ATTEMPTS = 5
@@ -28,7 +30,7 @@ export const TWO_FACTOR_BACKOFF_MAX_MS = 24 * 60 * 60 * 1000
 export const TWO_FACTOR_CONSECUTIVE_MAX = 100
 
 export type TwoFactorCheckResult =
-  | { ok: true; step: number }
+  | { ok: true; step: number | null; method: "totp" | "backup" }
   | { ok: false; status: 400 | 401 | 423 | 429; error: string; retryAfterSeconds?: number }
 
 const lockedResult = (until: Date, now: number): TwoFactorCheckResult => ({
@@ -85,7 +87,14 @@ export const twoFactorBackoffMs = (consecutive: number) =>
 export const checkTwoFactorCode = async (
   discordId: string,
   code: unknown,
-  options: { requireEnabled: boolean; sessionHash: string | null; sessionConfirmed?: boolean; signIn?: boolean },
+  options: {
+    requireEnabled: boolean
+    sessionHash: string | null
+    sessionConfirmed?: boolean
+    signIn?: boolean
+    /** Challenge only (R6-12): a ten-character backup code is accepted once instead of a TOTP code. */
+    allowBackupCode?: boolean
+  },
 ): Promise<TwoFactorCheckResult> => {
   const now = Date.now()
   const state = await getTwoFactorAttemptState(discordId)
@@ -130,12 +139,20 @@ export const checkTwoFactorCode = async (
     return lockedResult(until, now)
   }
 
-  const step = matchTwoFactorStep(state.secret, typeof code === "string" ? code : "", now)
-  if (step !== null && (await consumeTwoFactorStep(discordId, step))) {
+  const backupCode = options.allowBackupCode ? normalizeBackupCode(code) : null
+  let step: number | null = null
+  let accepted = false
+  if (backupCode) {
+    accepted = await consumeBackupCode(discordId, backupCode)
+  } else {
+    step = matchTwoFactorStep(state.secret, typeof code === "string" ? code : "", now)
+    accepted = step !== null && (await consumeTwoFactorStep(discordId, step))
+  }
+  if (accepted) {
     if (sessionHash) await resetSessionTwoFactorAttempts(discordId, sessionHash)
     // Only a sign-in, or the owner lifting the hard lock, resets the count in a row.
     await settleTwoFactorSuccess(discordId, Boolean(options.signIn) || (hardLocked && confirmed))
-    return { ok: true, step }
+    return { ok: true, step, method: backupCode ? "backup" : "totp" }
   }
 
   const windowFull = accountAttempt >= TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS

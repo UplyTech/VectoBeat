@@ -2031,7 +2031,11 @@ const profileShareUrl = profileShareSlug
                                 ))
                               ) : (
                                 <p className="text-sm text-foreground/60">
-                                  {backupCodesLoading ? "Loading codes..." : "No backup codes available yet."}
+                                  {backupCodesLoading
+                                    ? "Loading codes..."
+                                    : security.backupCodesRemaining > 0
+                                      ? "Backup codes are shown only once, right after you generate them. Regenerate to get a new set."
+                                      : "No backup codes available yet."}
                                 </p>
                               )}
                             </div>

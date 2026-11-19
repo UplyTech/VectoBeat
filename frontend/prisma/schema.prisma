@@ -401,9 +401,12 @@ model UserLoginEvent {
 model UserBackupCode {
   id            String   @id @default(uuid())
   discordId     String   @map("discord_id")
-  encryptedCode String   @map("encrypted_code")
-  iv            String
-  authTag       String   @map("auth_tag")
+  // Codes from before R6-12 (encrypted); new codes only have codeHash.
+  encryptedCode String?  @map("encrypted_code")
+  iv            String?
+  authTag       String?  @map("auth_tag")
+  // Salted scrypt hash (lib/backup-codes.ts).
+  codeHash      String?  @map("code_hash")
   usedAt        DateTime? @map("used_at")
   createdAt     DateTime @default(now()) @map("created_at")
 

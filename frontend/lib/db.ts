@@ -2,6 +2,7 @@ import crypto from "crypto"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
 import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
+import { generateBackupCode, hashBackupCode, normalizeBackupCode, sameBackupCode, verifyBackupCodeHash } from "./backup-codes"
 import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
@@ -1967,20 +1968,25 @@ export const removeLinkedAccount = async (discordId: string, accountId: string):
 
 interface BackupCodeRow {
   id: string
-  encryptedCode: string
-  iv: string
-  authTag: string
+  encryptedCode: string | null
+  iv: string | null
+  authTag: string | null
+  codeHash: string | null
   usedAt: Date | null
   createdAt: Date
 }
 
-const generateBackupCode = () => {
-  return crypto.randomBytes(5).toString("hex").toUpperCase()
-}
-
+// Codes from before R6-12 were stored encrypted; they stay usable until the
+// next regeneration replaces them with hashed ones.
 const decryptBackupCode = (row: BackupCodeRow) =>
-  decryptText({ payload: row.encryptedCode, iv: row.iv, tag: row.authTag })
+  row.encryptedCode && row.iv && row.authTag
+    ? decryptText({ payload: row.encryptedCode, iv: row.iv, tag: row.authTag })
+    : null
 
+/**
+ * Unused backup codes that can still be shown: only codes stored encrypted
+ * before R6-12. Hashed codes are shown once, when they are generated.
+ */
 export const listBackupCodes = async (discordId: string): Promise<string[]> => {
   try {
     const db = getPool()
@@ -2016,44 +2022,67 @@ export const countBackupCodes = async (discordId: string) => {
   }
 }
 
+/**
+ * Replaces the account's backup codes with ten new ones and returns them.
+ * Only salted scrypt hashes are stored (R6-12); the codes cannot be shown
+ * again later.
+ */
 export const regenerateBackupCodes = async (discordId: string): Promise<string[]> => {
-  if (!isEncryptionAvailable) {
-    throw new Error("Encryption key not configured")
-  }
-
   try {
     const db = getPool()
     if (!db) {
       return []
     }
 
-    const codes: string[] = []
+    const codes = Array.from({ length: BACKUP_CODE_TOTAL }, () => generateBackupCode())
+    const hashes = await Promise.all(codes.map((code) => hashBackupCode(code)))
     await db.$transaction(async (tx) => {
       await tx.userBackupCode.deleteMany({ where: { discordId } })
-
-      for (let i = 0; i < BACKUP_CODE_TOTAL; i++) {
-        const code = generateBackupCode()
-        const encrypted = encryptText(code)
-        if (!encrypted) {
-          continue
-        }
-
-        await tx.userBackupCode.create({
-          data: {
-            discordId,
-            encryptedCode: encrypted.payload,
-            iv: encrypted.iv,
-            authTag: encrypted.tag,
-          },
-        })
-        codes.push(code)
+      for (const codeHash of hashes) {
+        await tx.userBackupCode.create({ data: { discordId, codeHash } })
       }
     })
 
     return codes
   } catch (error) {
     logDbError("[VectoBeat] Failed to regenerate backup codes:", error)
-    return []
+    throw new Error("Backup codes could not be generated")
+  }
+}
+
+/**
+ * Uses up one backup code (R6-12). Every unused code of the account is
+ * checked, so the time does not depend on which one matches; the match is
+ * marked used with a compare-and-set, so a code works exactly once even
+ * under parallel requests. A success also clears the window counter and the
+ * backoff lock, like a valid TOTP code.
+ */
+export const consumeBackupCode = async (discordId: string, input: unknown): Promise<boolean> => {
+  const code = normalizeBackupCode(input)
+  if (!code) return false
+  try {
+    const db = getPool()
+    if (!db) return false
+    const rows = (await db.userBackupCode.findMany({ where: { discordId, usedAt: null } })) as BackupCodeRow[]
+    const results = await Promise.all(
+      rows.map(async (row) => {
+        if (row.codeHash) return verifyBackupCodeHash(code, row.codeHash)
+        const legacy = decryptBackupCode(row)
+        return legacy ? sameBackupCode(legacy.toUpperCase(), code) : false
+      }),
+    )
+    const match = rows.find((_row, index) => results[index])
+    if (!match) return false
+    const used = await db.userBackupCode.updateMany({ where: { id: match.id, usedAt: null }, data: { usedAt: new Date() } })
+    if (used.count === 0) return false
+    await db.userSecurity.updateMany({
+      where: { discordId },
+      data: { twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
+    })
+    return true
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to check backup code:", error)
+    return false
   }
 }
 

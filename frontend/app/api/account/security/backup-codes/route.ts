@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { listBackupCodes, regenerateBackupCodes } from "@/lib/db"
+import { countBackupCodes, listBackupCodes, regenerateBackupCodes } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 
 export async function GET(request: NextRequest) {
@@ -13,8 +13,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const codes = await listBackupCodes(discordId)
-  return NextResponse.json({ codes })
+  // Hashed codes (R6-12) are shown once, when generated; only codes stored
+  // encrypted before can still be listed. The count covers both.
+  const [codes, remaining] = await Promise.all([listBackupCodes(discordId), countBackupCodes(discordId)])
+  return NextResponse.json({ codes, remaining })
 }
 
 export async function POST(request: NextRequest) {
@@ -33,6 +35,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ codes })
   } catch (error) {
     console.error("[VectoBeat] Failed to regenerate backup codes:", error)
-    return NextResponse.json({ error: "Encryption not configured" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to generate backup codes" }, { status: 500 })
   }
 }

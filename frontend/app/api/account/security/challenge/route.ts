@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       // A confirmed session may lift the hard lock (R6-1); a pending one signs in.
       sessionConfirmed: !guard.twoFactorPending,
       signIn: guard.twoFactorPending,
+      allowBackupCode: true,
     })
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
