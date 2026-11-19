@@ -1,0 +1,106 @@
+/**
+ * R6-10: the TOTP secret is stored encrypted (AES-256-GCM, key from
+ * TWO_FACTOR_ENCRYPTION_KEY, else DATA_ENCRYPTION_KEY).
+ * - setup stores only the sealed value,
+ * - a plaintext value from before is still accepted and sealed on the next
+ *   read,
+ * - a value that cannot be decrypted (wrong key) keeps 2FA on and rejects
+ *   every code: fail-closed, never "2FA off".
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import { NextRequest } from "next/server"
+import { authenticator } from "otplib"
+import { createFakePrisma, type Row } from "./fake-prisma"
+
+globalThis.fetch = (async () => {
+  throw new Error("network access is disabled in this test")
+}) as typeof fetch
+process.env.SKIP_BOT_STATUS = "1"
+process.env.TWO_FACTOR_ENCRYPTION_KEY = "two-factor-test-key-not-a-real-secret"
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const prismaModule = require("@/lib/prisma") as Record<string, unknown>
+const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
+const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
+const route = (path: string) => require(`@/app/api/${path}/route`) as Record<string, (req: NextRequest) => Promise<Response>>
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const OWNER = "888888888888888888"
+const tables: Record<string, Row[]> = {}
+const fake = createFakePrisma(tables, {
+  userSession: { revokedAt: null, twoFactorPending: false, twoFactorFailedAttempts: 0 },
+  userSecurity: { twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorLastStep: null, twoFactorWindowStart: null },
+})
+const originals: Array<[Record<string, unknown>, string, unknown]> = []
+const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
+  originals.push([target, name, target[name]])
+  target[name] = value
+}
+const realNow = Date.now
+let clock = Date.UTC(2026, 10, 19, 9, 0, 0)
+
+test.beforeEach(() => {
+  for (const key of Object.keys(tables)) delete tables[key]
+  tables.userSession = []
+  tables.userSecurity = []
+  clock += 10 * 60_000
+  Date.now = () => clock
+  patch(prismaModule, "getPrismaClient", () => fake)
+  patch(db, "getStoredUserProfile", async (id: string) => ({ id, username: "owner", guilds: [] }))
+})
+test.afterEach(() => {
+  Date.now = realNow
+  while (originals.length) {
+    const [target, name, value] = originals.pop()!
+    target[name] = value
+  }
+})
+
+const session = (token: string, pending: boolean) => {
+  tables.userSession.push({ id: `s-${token}`, discordId: OWNER, sessionHash: hashSessionToken(token), revokedAt: null, twoFactorPending: pending, twoFactorFailedAttempts: 0, lastActive: new Date(clock) })
+  return token
+}
+const req = (method: string, url: string, token: string, body?: unknown) =>
+  new NextRequest(
+    new Request(`https://vectobeat.example${url}`, {
+      method,
+      headers: { cookie: `discord_token=${token}; discord_user_id=${OWNER}`, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+  )
+const code = (secret: string) => authenticator.clone({ epoch: clock }).generate(secret)
+const stored = () => String(tables.userSecurity[0]?.twoFactorSecret ?? "")
+
+test("setup stores the secret only in sealed form and the code still works", async () => {
+  const token = session("active-token", false)
+  const res = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, token))
+  const { secret } = (await res.json()) as { secret: string }
+  assert.ok(secret)
+  assert.ok(!stored().includes(secret), "the plaintext secret is in the database")
+  assert.match(stored(), /^enc:v1:/)
+  const verify = await route("account/security/verify").POST(req("POST", "/api/account/security/verify", token, { discordId: OWNER, token: code(secret) }))
+  assert.equal(verify.status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
+})
+
+test("a plaintext secret from before is accepted and sealed on the next read", async () => {
+  const secret = authenticator.generateSecret()
+  tables.userSecurity.push({ discordId: OWNER, twoFactorEnabled: true, twoFactorSecret: secret, loginAlerts: true, twoFactorFailedAttempts: 0 })
+  const token = session("pending-token", true)
+  const res = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code(secret) }))
+  assert.equal(res.status, 200)
+  assert.match(stored(), /^enc:v1:/)
+  assert.ok(!stored().includes(secret))
+})
+
+test("a secret that cannot be decrypted keeps 2FA on and rejects codes", async () => {
+  const secret = authenticator.generateSecret()
+  tables.userSecurity.push({ discordId: OWNER, twoFactorEnabled: true, twoFactorSecret: "enc:v1:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAA==:AAAA", loginAlerts: true, twoFactorFailedAttempts: 0 })
+  const security = await db.getUserSecurity(OWNER)
+  assert.equal(security.twoFactorEnabled, true)
+  const token = session("pending-token-2", true)
+  const res = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code(secret) }))
+  assert.notEqual(res.status, 200)
+  assert.equal(tables.userSession.find((row) => row.id === "s-pending-token-2")?.twoFactorPending, true)
+})

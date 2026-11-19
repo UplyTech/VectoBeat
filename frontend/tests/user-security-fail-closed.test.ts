@@ -17,6 +17,7 @@ import { installDiscordStub } from "./discord-stub"
 process.env.SKIP_BOT_STATUS = "1"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { openTwoFactorSecret } = require("@/lib/two-factor-secret") as typeof import("@/lib/two-factor-secret")
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
@@ -96,12 +97,12 @@ test("a settings change during a failed read does not turn 2FA off or drop the s
     ),
   )
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
-  assert.equal(tables.userSecurity[0].twoFactorSecret, "JBSWY3DPEHPK3PXP")
+  assert.equal(openTwoFactorSecret(String(tables.userSecurity[0].twoFactorSecret)).secret, "JBSWY3DPEHPK3PXP")
 })
 
 test("updateUserSecurity writes only the given fields", async () => {
   await db.updateUserSecurity(OWNER, { loginAlerts: false })
   assert.equal(tables.userSecurity[0].loginAlerts, false)
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
-  assert.equal(tables.userSecurity[0].twoFactorSecret, "JBSWY3DPEHPK3PXP")
+  assert.equal(openTwoFactorSecret(String(tables.userSecurity[0].twoFactorSecret)).secret, "JBSWY3DPEHPK3PXP")
 })

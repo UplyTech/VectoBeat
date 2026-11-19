@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
+import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
 import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
@@ -3656,11 +3657,14 @@ export const getUserSecurity = async (discordId: string): Promise<UserSecuritySe
     })
     const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
 
-    const secret = row?.twoFactorSecret || null
+    const storedSecret = row?.twoFactorSecret || null
+    const secret = storedSecret ? await readTwoFactorSecret(discordId, storedSecret) : null
     const markedOn = row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled
     // R6-6: "on" without a secret can never be passed; it counts as off and
-    // asks for a new setup instead of locking the owner out.
-    const missingSecret = markedOn && !secret
+    // asks for a new setup instead of locking the owner out. A stored secret
+    // that cannot be decrypted (wrong key) is not "missing": 2FA stays on
+    // and no code is accepted (fail-closed).
+    const missingSecret = markedOn && !storedSecret
     return {
       twoFactorEnabled: markedOn && !missingSecret,
       twoFactorSecret: secret,
@@ -3691,7 +3695,8 @@ export const updateUserSecurity = async (
     // Turning 2FA on (setup + verify) completes a required new setup.
     if (updates.twoFactorEnabled) data.twoFactorSetupRequired = false
   }
-  if ("twoFactorSecret" in updates) data.twoFactorSecret = updates.twoFactorSecret ?? null
+  // R6-10: the secret is stored encrypted only.
+  if ("twoFactorSecret" in updates) data.twoFactorSecret = updates.twoFactorSecret ? sealTwoFactorSecret(updates.twoFactorSecret) : null
   if (typeof updates.loginAlerts === "boolean") data.loginAlerts = updates.loginAlerts
   if ("lastPasswordChange" in updates) {
     const value = updates.lastPasswordChange ? new Date(updates.lastPasswordChange) : null
@@ -3717,6 +3722,30 @@ export const updateUserSecurity = async (
   return getUserSecurity(discordId)
 }
 
+/**
+ * Decrypts a stored TOTP secret (R6-10). Plaintext from before and values
+ * sealed with an older key are sealed again with the current key
+ * (compare-and-set on the stored value, so a concurrent change wins).
+ * Returns null when the value cannot be decrypted.
+ */
+const readTwoFactorSecret = async (discordId: string, stored: string): Promise<string | null> => {
+  const opened = openTwoFactorSecret(stored)
+  if (opened.secret && opened.needsReseal) {
+    try {
+      const db = getPool()
+      if (db) {
+        await db.userSecurity.updateMany({
+          where: { discordId, twoFactorSecret: stored },
+          data: { twoFactorSecret: sealTwoFactorSecret(opened.secret) },
+        })
+      }
+    } catch (error) {
+      logDbError("[VectoBeat] Failed to re-encrypt the 2FA secret:", error)
+    }
+  }
+  return opened.secret
+}
+
 export type TwoFactorAttemptState = {
   enabled: boolean
   secret: string | null
@@ -3734,7 +3763,7 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
     if (!row) return null
     return {
       enabled: row.twoFactorEnabled,
-      secret: row.twoFactorSecret ?? null,
+      secret: row.twoFactorSecret ? await readTwoFactorSecret(discordId, row.twoFactorSecret) : null,
       failedAttempts: row.twoFactorFailedAttempts ?? 0,
       lockedUntil: row.twoFactorLockedUntil ?? null,
       lastStep: row.twoFactorLastStep ?? null,

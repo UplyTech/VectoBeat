@@ -37,6 +37,7 @@ globalThis.fetch = (async () => {
 process.env.SKIP_BOT_STATUS = "1"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { openTwoFactorSecret } = require("@/lib/two-factor-secret") as typeof import("@/lib/two-factor-secret")
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
@@ -325,7 +326,7 @@ test("turning 2FA off needs a valid current code; the secret cannot be set or re
   // Already on: "on" changes nothing.
   assert.equal((await put({ twoFactorEnabled: true })).status, 200)
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
-  assert.equal(tables.userSecurity[0].twoFactorSecret, SECRET)
+  assert.equal(openTwoFactorSecret(String(tables.userSecurity[0].twoFactorSecret)).secret, SECRET)
 
   const read = (await (await security.GET(req("GET", `/api/account/security?discordId=${OWNER}`, token))).json()) as Record<string, unknown>
   assert.equal(read.twoFactorEnabled, true)

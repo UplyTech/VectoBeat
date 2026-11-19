@@ -1,18 +1,19 @@
 import crypto from "crypto"
 
-const keyMaterial = process.env.DATA_ENCRYPTION_KEY
-  ? crypto.createHash("sha256").update(process.env.DATA_ENCRYPTION_KEY).digest()
-  : null
+/** AES-256 key from a secret string (SHA-256, as for DATA_ENCRYPTION_KEY). */
+export const deriveEncryptionKey = (secret: string) => crypto.createHash("sha256").update(secret).digest()
+
+const keyMaterial = process.env.DATA_ENCRYPTION_KEY ? deriveEncryptionKey(process.env.DATA_ENCRYPTION_KEY) : null
 
 export const isEncryptionAvailable = Boolean(keyMaterial)
 
-const encryptBuffer = (value: Buffer) => {
-  if (!keyMaterial) {
+const encryptBuffer = (value: Buffer, key: Buffer | null = keyMaterial) => {
+  if (!key) {
     return null
   }
 
   const iv = crypto.randomBytes(12)
-  const cipher = crypto.createCipheriv("aes-256-gcm", keyMaterial, iv)
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv)
 
   const encrypted = Buffer.concat([cipher.update(value), cipher.final()]).toString("base64")
   const authTag = cipher.getAuthTag().toString("base64")
@@ -24,13 +25,13 @@ const encryptBuffer = (value: Buffer) => {
   }
 }
 
-const decryptBuffer = (payload: string, iv: string, tag: string) => {
-  if (!keyMaterial) {
+const decryptBuffer = (payload: string, iv: string, tag: string, key: Buffer | null = keyMaterial) => {
+  if (!key) {
     return null
   }
 
   try {
-    const decipher = crypto.createDecipheriv("aes-256-gcm", keyMaterial, Buffer.from(iv, "base64"))
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"))
     decipher.setAuthTag(Buffer.from(tag, "base64"))
     const decrypted = Buffer.concat([decipher.update(Buffer.from(payload, "base64")), decipher.final()])
     return decrypted
@@ -58,5 +59,14 @@ export const encryptText = (text: string) => encryptBuffer(Buffer.from(text, "ut
 
 export const decryptText = (data: { payload: string; iv: string; tag: string }) => {
   const decrypted = decryptBuffer(data.payload, data.iv, data.tag)
+  return decrypted ? decrypted.toString("utf8") : null
+}
+
+/** encryptText with an explicit key (AES-256-GCM, random 96-bit IV). */
+export const encryptTextWithKey = (text: string, key: Buffer) => encryptBuffer(Buffer.from(text, "utf8"), key)
+
+/** decryptText with an explicit key; null when the tag does not verify. */
+export const decryptTextWithKey = (data: { payload: string; iv: string; tag: string }, key: Buffer) => {
+  const decrypted = decryptBuffer(data.payload, data.iv, data.tag, key)
   return decrypted ? decrypted.toString("utf8") : null
 }
