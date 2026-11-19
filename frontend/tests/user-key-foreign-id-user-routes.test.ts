@@ -78,7 +78,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/blog/route.ts GET": "public list of published blog posts",
-  "app/api/blog/[id]/route.ts GET": "public blog post by id or slug with its comments and reactions",
   "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
   "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
   "app/api/auth/sso/route.ts POST": "SAML ACS stub, answers 501 without reading the request",

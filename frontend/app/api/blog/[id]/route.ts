@@ -12,6 +12,7 @@ import {
   type BlogComment,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { claimedDiscordId, requireStaff } from "@/lib/route-guards"
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -23,14 +24,22 @@ const sanitizeIdentifier = (value: string) => {
   }
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+// Staff may read scheduled posts before they go live; the check is optional,
+// everyone else gets published posts only.
+const callerIsStaff = async (request: NextRequest) => {
+  if (!claimedDiscordId(request)) return false
+  const guard = await requireStaff(request)
+  return guard.ok
+}
+
+export async function GET(request: NextRequest, { params }: RouteParams) {
   const { id } = await params
   const identifier = sanitizeIdentifier(id)
   if (!identifier) {
     return NextResponse.json({ error: "missing identifier" }, { status: 400 })
   }
 
-  const post = await getBlogPostByIdentifier(identifier)
+  const post = await getBlogPostByIdentifier(identifier, { includeScheduled: await callerIsStaff(request) })
   if (!post) {
     return NextResponse.json({ error: "not_found" }, { status: 404 })
   }

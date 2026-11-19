@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
 
-  const existing = await getBlogPostByIdentifier(postInput.slug)
+  const existing = await getBlogPostByIdentifier(postInput.slug, { includeScheduled: true })
   const post = await saveBlogPost(postInput)
   await recordBotActivityEvent({
     type: "blog.post",

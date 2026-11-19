@@ -4830,9 +4830,11 @@ export const incrementBlogPostView = async (identifier: string): Promise<void> =
     const db = getPool()
     if (!db) return
 
+    // Views count for published posts only.
     const post = await db.blogPost.findFirst({
       where: {
         OR: [{ id: identifier }, { slug: identifier }],
+        publishedAt: { lte: new Date() },
       },
       select: { id: true },
     })
@@ -4852,7 +4854,14 @@ export const incrementBlogPostView = async (identifier: string): Promise<void> =
   }
 }
 
-export const getBlogPostByIdentifier = async (identifier: string): Promise<BlogPost | null> => {
+/**
+ * A post by id or slug. Scheduled posts (publishedAt in the future) are only
+ * returned with `includeScheduled`, which callers set for staff only.
+ */
+export const getBlogPostByIdentifier = async (
+  identifier: string,
+  options: { includeScheduled?: boolean } = {},
+): Promise<BlogPost | null> => {
   try {
     const db = getPool()
     if (!db) {
@@ -4862,6 +4871,7 @@ export const getBlogPostByIdentifier = async (identifier: string): Promise<BlogP
     const post = await db.blogPost.findFirst({
       where: {
         OR: [{ id: identifier }, { slug: identifier }],
+        ...(options.includeScheduled ? {} : { publishedAt: { lte: new Date() } }),
       },
     })
 
