@@ -9,6 +9,7 @@ import { logError as logDbError, logError, logSecurityError } from "./utils/erro
 import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./server-settings"
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
+import { truncateIp } from "./ip-truncate"
 import { getBotGuildPresence } from "./bot-status"
 import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
@@ -237,9 +238,7 @@ export type AdminUserSummary = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -714,11 +713,11 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
       db.userSession.findMany({
         where: { discordId: { in: ids } },
         orderBy: { lastActive: "desc" },
+        // Data minimisation: the staff overview gets no IP and no location
+        // of sessions; those are only in the audited login-events route.
         select: {
           discordId: true,
           userAgent: true,
-          ipAddress: true,
-          location: true,
           createdAt: true,
           lastActive: true,
         },
@@ -866,9 +865,7 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         return {
           count: session.count,
           lastActive: session.last?.lastActive?.toISOString() ?? null,
-          lastLocation: session.last?.location ?? null,
           lastUserAgent: session.last?.userAgent ?? null,
-          lastIp: session.last?.ipAddress ?? null,
         }
       })(),
       lastLogin: (() => {
@@ -1345,7 +1342,9 @@ interface RecordSessionResult {
   sessionId: string | null
 }
 
-export const recordLoginSession = async (params: RecordSessionParams): Promise<RecordSessionResult> => {
+export const recordLoginSession = async (rawParams: RecordSessionParams): Promise<RecordSessionResult> => {
+  // Data minimisation: sessions keep only the shortened IP, like sign-in events.
+  const params = { ...rawParams, ipAddress: truncateIp(rawParams.ipAddress) }
   try {
     const db = getPool()
     if (!db) {
@@ -1532,7 +1531,7 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
         revokedAt: null,
       },
       data: {
-        ipAddress: details.ipAddress || undefined,
+        ipAddress: truncateIp(details.ipAddress) || undefined,
         userAgent: details.userAgent || undefined,
         location: details.location || undefined,
         lastActive: new Date(),
@@ -1578,7 +1577,7 @@ export const resolveSessionState = async (discordId: string, sessionHash: string
     const shouldUpdate =
       !session.lastActive ||
       session.lastActive.getTime() < fiveMinutesAgo ||
-      (metadata?.ipAddress && metadata.ipAddress !== session.ipAddress) ||
+      (metadata?.ipAddress && truncateIp(metadata.ipAddress) !== session.ipAddress) ||
       (metadata?.userAgent && metadata.userAgent !== session.userAgent)
 
     if (shouldUpdate && metadata) {
@@ -1641,7 +1640,9 @@ interface LoginEventParams {
   notified?: boolean
 }
 
-export const hasSeenLoginIp = async (discordId: string, ipAddress?: string | null) => {
+export const hasSeenLoginIp = async (discordId: string, rawIpAddress?: string | null) => {
+  // Sign-in events store the shortened IP, so compare the shortened form.
+  const ipAddress = truncateIp(rawIpAddress)
   if (!ipAddress) return true
   try {
     const db = getPool()
@@ -4742,26 +4743,18 @@ export const listSecurityAccessLogs = async (
         (typeof metadata?.tokenLabel === "string" && metadata.tokenLabel) ||
         (typeof metadata?.label === "string" && metadata.label) ||
         null
-      const source = typeof metadata?.endpoint === "string" ? metadata.endpoint : row.action
-      const description =
-        typeof metadata?.description === "string"
-          ? metadata.description
-          : tokenLabel
-            ? `Token ${tokenLabel} used`
-            : "API token used"
-      const ipAddress = typeof metadata?.ipAddress === "string" ? metadata.ipAddress : null
-      const location = typeof metadata?.location === "string" ? metadata.location : null
-      const userAgent = typeof metadata?.userAgent === "string" ? metadata.userAgent : null
+      // Data minimisation: an API token use shows only the time and the
+      // token name; no IP address, place, browser or endpoint.
       return {
         id: `api-${row.id}`,
         type: "api_token",
-        actorId: row.tokenId,
+        actorId: null,
         actorName: tokenLabel,
-        source,
-        description,
-        ipAddress,
-        location,
-        userAgent,
+        source: "api",
+        description: tokenLabel ? `Token ${tokenLabel} used` : "API token used",
+        ipAddress: null,
+        location: null,
+        userAgent: null,
         createdAt: row.createdAt.toISOString(),
       }
     })

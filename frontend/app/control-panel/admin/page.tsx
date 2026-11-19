@@ -129,9 +129,7 @@ type AdminUserRow = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -5778,8 +5776,6 @@ export default function AdminControlPanelPage() {
                   ? new Date(userPreview.sessionInfo.lastActive).toLocaleString()
                   : "—"}
               </p>
-              <p>Last IP: {userPreview.sessionInfo?.lastIp || "—"}</p>
-              <p>Last location: {userPreview.sessionInfo?.lastLocation || "—"}</p>
               <p>Last user agent: {userPreview.sessionInfo?.lastUserAgent || "—"}</p>
               <p>
                 Last login event:{" "}
