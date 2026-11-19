@@ -172,7 +172,8 @@ export function CookieBanner() {
       if (typeof window !== "undefined") {
         const token = localStorage.getItem("discord_token")
         const discordId = localStorage.getItem("discord_user_id")
-        const sessionCandidate = token && discordId ? { token, discordId } : null
+        // The token is optional: without one the session cookie is used (R6-3).
+        const sessionCandidate = discordId ? { token: token ?? "", discordId } : null
         if (!cancelled) {
           setSessionInfo(sessionCandidate)
         }

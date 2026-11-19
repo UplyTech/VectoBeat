@@ -93,7 +93,15 @@ const resolveStateRedirect = (
   }
 
   if (stateValue.startsWith("/")) {
-    return new URL(stateValue, resolvePreferredOrigin(request))
+    // R7-3: only a path on the site itself. "//host", "/\host" and values
+    // the URL parser turns into another host (tabs, newlines) are refused;
+    // the resolved origin must be the site's own.
+    if (stateValue.startsWith("//") || stateValue.includes("\\")) {
+      return null
+    }
+    const origin = resolvePreferredOrigin(request)
+    const resolved = new URL(stateValue, origin)
+    return resolved.origin === new URL(origin).origin ? resolved : null
   }
 
   try {
@@ -247,14 +255,13 @@ export async function GET(request: NextRequest) {
       ? resolveStateRedirect(request, stateOverride, decodedState ? false : true)
       : null
     const redirectUrl = stateRedirect ?? new URL(redirectPath, resolvePreferredOrigin(request))
-    redirectUrl.searchParams.set("token", tokenData.access_token)
+    // R6-3: the access token is the session token. It goes only into the
+    // HttpOnly cookie below, never into the URL (history, proxy logs, page-view
+    // tracker). Email and phone stay out of the URL as well; the browser reads
+    // them from /api/verify-session. user_id tells the page that a new login
+    // arrived, so it drops a token stored from an earlier one.
     redirectUrl.searchParams.set("user_id", userData.id)
     redirectUrl.searchParams.set("username", userData.username)
-    redirectUrl.searchParams.set("avatar", userData.avatar || "")
-    redirectUrl.searchParams.set("email", email || "")
-    if (userData.phone) {
-      redirectUrl.searchParams.set("phone", userData.phone)
-    }
 
     const response = NextResponse.redirect(redirectUrl)
 

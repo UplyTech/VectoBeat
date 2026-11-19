@@ -73,7 +73,7 @@ const assertOnlyBotKey = () => {
   }
 }
 
-// First: a successful control call puts its endpoint on a 30 s cooldown for status reads.
+// Only a failed control call puts its endpoint on the cooldown (R6-11, bot-control-cooldown.test.ts).
 test("the status read gets past the bot's check", async () => {
   const status = await botStatus.getBotStatus()
   assert.deepEqual(status, { ok: true, guildIds: ["1"] })

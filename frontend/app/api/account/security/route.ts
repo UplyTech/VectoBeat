@@ -18,8 +18,13 @@ export async function GET(request: NextRequest) {
   const guard = await requireUser(request, discordId)
   if (!guard.ok) return guard.response
 
-  const security = await getUserSecurity(discordId)
-  return NextResponse.json(withoutSecret(security))
+  try {
+    const security = await getUserSecurity(discordId)
+    return NextResponse.json(withoutSecret(security))
+  } catch (error) {
+    console.error("[VectoBeat] Failed to load security settings:", error)
+    return NextResponse.json({ error: "Failed to load security settings" }, { status: 500 })
+  }
 }
 
 /**
@@ -58,7 +63,7 @@ export async function PUT(request: NextRequest) {
         if (typeof code !== "string" || !code.trim()) {
           return NextResponse.json({ error: "A current 2FA code is required to turn 2FA off." }, { status: 400 })
         }
-        const result = await checkTwoFactorCode(discordId, code, { requireEnabled: true, sessionHash: guard.sessionHash })
+        const result = await checkTwoFactorCode(discordId, code, { requireEnabled: true, sessionHash: guard.sessionHash, sessionConfirmed: true })
         if (!result.ok) {
           return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
         }

@@ -8,8 +8,9 @@
  * - A code's time step is accepted once (no replay).
  * - Five failed codes end a pending login session (revoked); the owner can
  *   still sign in with a new session. Over all sessions an account gets at
- *   most 20 checks per 15 minutes, then its challenge locks. Parallel
- *   requests cannot get more guesses than the limits.
+ *   most 20 checks per 15 minutes; failures in a row lock it with backoff
+ *   from ten on and stop new sign-ins at 100 (R6-1). Parallel requests
+ *   cannot get more guesses than the limits.
  * - Turning 2FA off needs a valid current code; the secret cannot be set from
  *   outside, is not returned by GET, and setup does not hand it out while 2FA
  *   is on.
@@ -37,6 +38,7 @@ globalThis.fetch = (async () => {
 process.env.SKIP_BOT_STATUS = "1"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { openTwoFactorSecret } = require("@/lib/two-factor-secret") as typeof import("@/lib/two-factor-secret")
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
@@ -50,7 +52,7 @@ const SECRET = authenticator.generateSecret()
 
 // ---------------------------------------------------------------- fake Prisma
 type Row = Record<string, any>
-const tables: Record<string, Row[]> = { userSession: [], userSecurity: [], userBackupCode: [] }
+const tables: Record<string, Row[]> = { userSession: [], userSecurity: [], userBackupCode: [], automationAction: [], userContact: [] }
 
 const matches = (row: Row, where: Row = {}): boolean =>
   Object.entries(where).every(([key, condition]) => {
@@ -88,13 +90,19 @@ const model = (name: string, defaults: Row) => ({
   },
   update: async ({ where, data }: Row) => {
     const row = tables[name].find((entry) => matches(entry, where))
-    if (!row) throw new Error(`${name}.update: no row`)
-    return applyData(row, data)
+    // Like Prisma: P2025 when no record matches, and a copy of the record.
+    if (!row) throw Object.assign(new Error(`${name}.update: no row`), { code: "P2025" })
+    return { ...applyData(row, data) }
   },
   updateMany: async ({ where, data }: Row) => {
     const rows = tables[name].filter((row) => matches(row, where))
     rows.forEach((row) => applyData(row, data))
     return { count: rows.length }
+  },
+  deleteMany: async ({ where }: Row = {}) => {
+    const before = tables[name].length
+    tables[name] = tables[name].filter((row) => !matches(row, where))
+    return { count: before - tables[name].length }
   },
   upsert: async ({ where, update, create }: Row) => {
     const row = tables[name].find((entry) => matches(entry, where))
@@ -112,12 +120,18 @@ const fakePrisma = {
     twoFactorSecret: null,
     loginAlerts: true,
     twoFactorFailedAttempts: 0,
+    twoFactorConsecutiveFailures: 0,
     twoFactorLockedUntil: null,
     twoFactorLastStep: null,
     lastPasswordChange: null,
   }),
   userBackupCode: model("userBackupCode", {}),
-}
+  // Audit entries (R7-4) and the owner's contact for alerts.
+  automationAction: model("automationAction", {}),
+  userContact: model("userContact", {}),
+  // Interactive transaction: the stand-in runs the callback on itself.
+  $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(fakePrisma),
+} as Record<string, any>
 
 // ---------------------------------------------------------------- clock
 const realNow = Date.now
@@ -143,6 +157,7 @@ test.beforeEach(() => {
       twoFactorSecret: SECRET,
       loginAlerts: true,
       twoFactorFailedAttempts: 0,
+      twoFactorConsecutiveFailures: 0,
       twoFactorLockedUntil: null,
       twoFactorLastStep: null,
       lastPasswordChange: null,
@@ -274,12 +289,12 @@ test("(a) an attacker's pending session is revoked after five wrong codes; the o
   assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(owner)), "active")
 })
 
-test("(b) the account limit applies across sessions: 20 checks per 15 minutes, then a lock", async () => {
-  for (let s = 0; s < 4; s += 1) {
+test("(b) the account limit applies across sessions: from ten failures in a row the challenge locks (R6-1 backoff)", async () => {
+  for (let s = 0; s < 2; s += 1) {
     const session = await login(true)
     for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
   }
-  assert.equal(tables.userSecurity[0].twoFactorFailedAttempts, 20)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 10)
   const next = await login(true)
   const locked = await challenge(next, codeAt())
   assert.equal(locked.status, 429)
@@ -289,18 +304,20 @@ test("(b) the account limit applies across sessions: 20 checks per 15 minutes, t
   assert.equal((await challenge(next, codeAt())).status, 200)
 })
 
-test("the account window expires: failures older than 15 minutes do not count", async () => {
+test("the account window expires, the count of failures in a row does not", async () => {
   for (let s = 0; s < 3; s += 1) {
     const session = await login(true)
-    for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
+    for (let i = 0; i < 3; i += 1) await challenge(session, wrongCode())
   }
   clock += 15 * 60_000 + 1_000
-  for (let s = 0; s < 2; s += 1) {
-    const session = await login(true)
-    for (let i = 0; i < 5; i += 1) await challenge(session, wrongCode())
-  }
+  const session = await login(true)
+  assert.equal((await challenge(session, wrongCode())).status, 400)
+  assert.equal(tables.userSecurity[0].twoFactorFailedAttempts, 1, "the window did not start over")
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 10, "failures in a row were forgotten")
+  clock += 15 * 60_000 + 1_000
   const owner = await login(true)
   assert.equal((await challenge(owner, codeAt())).status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 0)
 })
 
 test("parallel guesses on one session cannot exceed the session limit", async () => {
@@ -325,7 +342,7 @@ test("turning 2FA off needs a valid current code; the secret cannot be set or re
   // Already on: "on" changes nothing.
   assert.equal((await put({ twoFactorEnabled: true })).status, 200)
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
-  assert.equal(tables.userSecurity[0].twoFactorSecret, SECRET)
+  assert.equal(openTwoFactorSecret(String(tables.userSecurity[0].twoFactorSecret)).secret, SECRET)
 
   const read = (await (await security.GET(req("GET", `/api/account/security?discordId=${OWNER}`, token))).json()) as Record<string, unknown>
   assert.equal(read.twoFactorEnabled, true)
@@ -373,4 +390,138 @@ test("a valid code resets the session's failure count", async () => {
 test("the login callback records the session as pending when the account has 2FA", () => {
   const source = fs.readFileSync("app/api/auth/discord/callback/route.ts", "utf8")
   assert.match(source, /recordLoginSession\(\{[^}]*twoFactorPending:\s*security\.twoFactorEnabled/)
+})
+
+test("R6-2: setup hands out a new secret on every call while 2FA is off", async () => {
+  const token = await login(false)
+  tables.userSecurity[0].twoFactorEnabled = false
+  const old = tables.userSecurity[0].twoFactorSecret
+  const setup = async () => {
+    const res = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, token))
+    assert.equal(res.status, 200)
+    return ((await res.json()) as { secret: string; otpauth: string })
+  }
+  const first = await setup()
+  const second = await setup()
+  assert.notEqual(first.secret, old, "the stored secret was handed out again")
+  assert.notEqual(second.secret, first.secret, "setup returned the same secret twice")
+  assert.ok(second.otpauth.includes(`secret=${second.secret}`))
+  // A code for the earlier secret does not turn 2FA on.
+  const earlier = authenticator.clone({ epoch: clock }).generate(first.secret)
+  const verify = (code: string) => route("account/security/verify").POST(req("POST", "/api/account/security/verify", token, { discordId: OWNER, token: code }))
+  assert.equal((await verify(earlier)).status, 400)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, false)
+  assert.equal((await verify(authenticator.clone({ epoch: clock }).generate(second.secret))).status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
+})
+
+test("R6-4: turning 2FA on revokes every other session of the account", async () => {
+  tables.userSecurity[0].twoFactorEnabled = false
+  tables.userSecurity[0].twoFactorSecret = null
+  const current = await login(false)
+  const stolen = await login(false)
+  const other = await login(false)
+  const res = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, current))
+  const { secret } = (await res.json()) as { secret: string }
+  const ok = await route("account/security/verify").POST(
+    req("POST", "/api/account/security/verify", current, { discordId: OWNER, token: authenticator.clone({ epoch: clock }).generate(secret) }),
+  )
+  assert.equal(ok.status, 200)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(current)), "active")
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(stolen)), null)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(other)), null)
+})
+
+// ---------------------------------------------------------------- R6-1: consecutive failures per account
+const failUntilRefused = async () => {
+  // One attacker round: fresh Discord login, wrong codes until refused.
+  const session = await login(true)
+  for (let i = 0; i < 6; i += 1) {
+    const res = await challenge(session, wrongCode())
+    if (res.status !== 400) return res
+  }
+  return null
+}
+
+test("R6-1: consecutive failures survive window expiry, back off exponentially and stop at 100", async () => {
+  const started = clock
+  let maxSeen = 0
+  let last: Response | null = null
+  for (let round = 0; round < 3000; round += 1) {
+    last = await failUntilRefused()
+    maxSeen = Math.max(maxSeen, tables.userSecurity[0].twoFactorConsecutiveFailures ?? 0)
+    if (last?.status === 423) break
+    const wait = Number(last?.headers.get("retry-after") || 0)
+    clock += (wait > 0 ? wait : 1) * 1000 + 1000
+  }
+  assert.equal(last?.status, 423, "the account challenge never locked hard")
+  assert.ok(maxSeen <= 100, `${maxSeen} consecutive codes were checked`)
+  assert.ok(clock - started > 60 * 24 * 3600_000, "100 guesses were reachable in under 60 days")
+  // The hard lock does not expire by itself.
+  clock += 365 * 24 * 3600_000
+  const later = await login(true)
+  assert.equal((await challenge(later, codeAt())).status, 423)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(later)), "pending")
+})
+
+test("R6-1: the owner lifts the hard lock from a signed-in session with a valid code", async () => {
+  const owner = await login(true)
+  assert.equal((await challenge(owner, codeAt())).status, 200)
+  tables.userSecurity[0].twoFactorConsecutiveFailures = 100
+  clock += 30_000
+  const attacker = await login(true)
+  assert.equal((await challenge(attacker, codeAt())).status, 423)
+  // A confirmed session may still check a code: it proves possession and lifts the lock.
+  const unlock = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", owner, { discordId: OWNER, token: codeAt() }))
+  assert.equal(unlock.status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 0)
+  clock += 60_000
+  const fresh = await login(true)
+  assert.equal((await challenge(fresh, codeAt())).status, 200)
+})
+
+test("R6-1: only a successful sign-in resets the consecutive count", async () => {
+  const owner = await login(true)
+  assert.equal((await challenge(owner, codeAt())).status, 200)
+  const attacker = await login(true)
+  for (let i = 0; i < 3; i += 1) await challenge(attacker, wrongCode())
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 3)
+  // A valid code for another purpose (turning 2FA off) does not reset it.
+  clock += 30_000
+  const off = await route("account/security").PUT(req("PUT", "/api/account/security", owner, { discordId: OWNER, twoFactorEnabled: false, code: codeAt() }))
+  assert.equal(off.status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 3)
+  tables.userSecurity[0].twoFactorEnabled = true
+  tables.userSecurity[0].twoFactorSecret = SECRET
+  clock += 30_000
+  const next = await login(true)
+  assert.equal((await challenge(next, codeAt())).status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 0)
+})
+
+test("R6-1: staff can lift the hard lock", async () => {
+  const STAFF = "999999999999999999"
+  const staffToken = "staff-session-token"
+  tables.userSession.push({ id: "staff-s", discordId: STAFF, sessionHash: hashSessionToken(staffToken), revokedAt: null, twoFactorPending: false, twoFactorFailedAttempts: 0, lastActive: new Date() })
+  tables.userSecurity[0].twoFactorConsecutiveFailures = 100
+  tables.userSecurity[0].twoFactorLockedUntil = new Date(clock + 86_400_000)
+  const unlock = (token: string, discordId: string) =>
+    route("admin/users/two-factor-unlock").POST(
+      new NextRequest(
+        new Request("https://vectobeat.example/api/admin/users/two-factor-unlock", {
+          method: "POST",
+          headers: { cookie: `discord_token=${token}; discord_user_id=${discordId}`, "content-type": "application/json" },
+          body: JSON.stringify({ discordId, targetId: OWNER }),
+        }),
+      ),
+    )
+  patch(db as Record<string, unknown>, "getUserRole", async (id: string) => (id === STAFF ? "admin" : "member"))
+  const member = await login(false)
+  assert.equal((await unlock(member, OWNER)).status, 403)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 100)
+  assert.equal((await unlock(staffToken, STAFF)).status, 200)
+  assert.equal(tables.userSecurity[0].twoFactorConsecutiveFailures, 0)
+  assert.equal(tables.userSecurity[0].twoFactorLockedUntil, null)
+  const owner = await login(true)
+  assert.equal((await challenge(owner, codeAt())).status, 200)
 })

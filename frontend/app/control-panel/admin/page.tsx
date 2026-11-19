@@ -1,5 +1,6 @@
 "use client"
 
+import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
@@ -484,22 +485,8 @@ export default function AdminControlPanelPage() {
 
   const verifyRole = useCallback(async () => {
     try {
-      let urlToken: string | null = null
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href)
-        const params = url.searchParams
-        const tokenParam = params.get("token")
-        const userIdParam = params.get("user_id")
-        if (tokenParam && userIdParam) {
-          localStorage.setItem("discord_token", tokenParam)
-          localStorage.setItem("discord_user_id", userIdParam)
-          params.delete("token")
-          params.delete("user_id")
-          const nextUrl = `${url.pathname}${params.toString() ? `?${params}` : ""}`
-          window.history.replaceState({}, document.title, nextUrl)
-        }
-        urlToken = tokenParam
-      }
+      // A fresh login brings only user_id; the session is the HttpOnly cookie (R6-3).
+      adoptLoginFromUrl()
 
       const storedToken = localStorage.getItem("discord_token")
       const fetchSession = async (token?: string | null) => {
@@ -510,7 +497,7 @@ export default function AdminControlPanelPage() {
         })
       }
 
-      let activeToken: string | null = storedToken || urlToken || null
+      let activeToken: string | null = storedToken || null
       let session = await fetchSession(activeToken)
 
       if (!session?.authenticated && activeToken) {

@@ -320,6 +320,10 @@ model UserSecurity {
   twoFactorLockedUntil    DateTime? @map("two_factor_locked_until")
   twoFactorLastStep       Int?      @map("two_factor_last_step")
   twoFactorWindowStart    DateTime? @map("two_factor_window_start")
+  // Failed codes in a row over all windows (R6-1); reset only by a successful sign-in, the owner or staff.
+  twoFactorConsecutiveFailures Int  @default(0) @map("two_factor_consecutive_failures")
+  // 2FA was marked on without a secret and was turned off (R6-6); the account page asks for a new setup.
+  twoFactorSetupRequired  Boolean   @default(false) @map("two_factor_setup_required")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
@@ -397,9 +401,12 @@ model UserLoginEvent {
 model UserBackupCode {
   id            String   @id @default(uuid())
   discordId     String   @map("discord_id")
-  encryptedCode String   @map("encrypted_code")
-  iv            String
-  authTag       String   @map("auth_tag")
+  // Codes from before R6-12 (encrypted); new codes only have codeHash.
+  encryptedCode String?  @map("encrypted_code")
+  iv            String?
+  authTag       String?  @map("auth_tag")
+  // Salted scrypt hash (lib/backup-codes.ts).
+  codeHash      String?  @map("code_hash")
   usedAt        DateTime? @map("used_at")
   createdAt     DateTime @default(now()) @map("created_at")
 

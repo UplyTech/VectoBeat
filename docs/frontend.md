@@ -32,6 +32,7 @@ The app listens on `http://localhost:3050` and assumes MySQL/Redis/Lavalink from
 ## Deployment
 - Built via `frontend/Dockerfile` using the repo root as context; the compose file and CI jobs mirror this.
 - Provide the same keys as `.env.example` via your orchestrator; run `npx prisma migrate deploy` before serving traffic.
+- Stop old instances before `npx prisma migrate deploy` (see `docs/operations.md`); a rolling deploy across a migration can leave data the migration was meant to change.
 - The runtime honours `PORT=3050` and pushes bot metrics/events when `BOT_STATUS_API_URL`/`BOT_STATUS_API_KEY` are set.
 
 ## Key APIs

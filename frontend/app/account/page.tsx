@@ -1,5 +1,6 @@
 "use client"
 
+import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -77,6 +78,7 @@ const PROFILE_FORM_DEFAULTS = {
 
 const SECURITY_DEFAULTS = {
   twoFactorEnabled: false,
+  twoFactorSetupRequired: false,
   loginAlerts: true,
   backupCodesRemaining: 5,
   activeSessions: 1,
@@ -1082,6 +1084,10 @@ const profileShareUrl = profileShareSlug
     if (!window.confirm("Generate new backup codes? Existing codes will immediately stop working.")) {
       return
     }
+    const code = window.prompt("Enter the current 6-digit code from your authenticator app to generate new backup codes.")
+    if (!code || !code.trim()) {
+      return
+    }
     setBackupCodesLoading(true)
     setBackupCodesError(null)
     try {
@@ -1095,7 +1101,7 @@ const profileShareUrl = profileShareSlug
           method: "POST",
           headers,
           credentials: "include",
-          body: JSON.stringify({ discordId: formData.discordId }),
+          body: JSON.stringify({ discordId: formData.discordId, code: code.trim() }),
         })
       if (!response.ok) {
         const payload = await response.json()
@@ -1130,20 +1136,13 @@ const profileShareUrl = profileShareSlug
 
     const checkAuth = async () => {
       try {
-        const urlParams = new URLSearchParams(window.location.search)
-        const tokenFromUrl = urlParams.get("token")
-        const userIdFromUrl = urlParams.get("user_id")
+        // A fresh login brings only user_id; the session is the HttpOnly cookie (R6-3).
+        const { userId: userIdFromUrl } = adoptLoginFromUrl()
 
         const storedToken = localStorage.getItem("discord_token") || undefined
         const storedUserId = localStorage.getItem("discord_user_id") || undefined
-        const token = tokenFromUrl || storedToken
+        const token = storedToken
         const userId = userIdFromUrl || storedUserId
-
-        if (tokenFromUrl && userIdFromUrl) {
-          localStorage.setItem("discord_token", tokenFromUrl)
-          localStorage.setItem("discord_user_id", userIdFromUrl)
-          window.history.replaceState({}, document.title, window.location.pathname)
-        }
 
         const response = await fetch("/api/verify-session", {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -1954,6 +1953,11 @@ const profileShareUrl = profileShareSlug
                               Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
                               and enter the generated passcode on the next screen.
                             </p>
+                            {security.twoFactorSetupRequired && !security.twoFactorEnabled && (
+                              <p className="mt-2 text-sm text-destructive">
+                                Your 2FA was switched off because its setup was incomplete. Set it up again to protect your account.
+                              </p>
+                            )}
                           </div>
                           <button
                             onClick={() =>
@@ -2025,7 +2029,11 @@ const profileShareUrl = profileShareSlug
                                 ))
                               ) : (
                                 <p className="text-sm text-foreground/60">
-                                  {backupCodesLoading ? "Loading codes..." : "No backup codes available yet."}
+                                  {backupCodesLoading
+                                    ? "Loading codes..."
+                                    : security.backupCodesRemaining > 0
+                                      ? "Backup codes are shown only once, right after you generate them. Regenerate to get a new set."
+                                      : "No backup codes available yet."}
                                 </p>
                               )}
                             </div>

@@ -1,6 +1,8 @@
 import crypto from "crypto"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
+import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
+import { generateBackupCode, hashBackupCode, normalizeBackupCode, sameBackupCode, verifyBackupCodeHash } from "./backup-codes"
 import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
@@ -1489,6 +1491,22 @@ export const revokeUserSession = async (discordId: string, sessionId: string) =>
   }
 }
 
+/**
+ * Revokes every open session of an account except `keepSessionHash` (the
+ * caller's own; null revokes all). Used when 2FA is turned on (R6-4): a
+ * stolen session cookie must not outlive that step. Throws when the write
+ * fails, so the caller can report it.
+ */
+export const revokeOtherSessions = async (discordId: string, keepSessionHash: string | null) => {
+  const db = getPool()
+  if (!db) return 0
+  const result = await db.userSession.updateMany({
+    where: { discordId, revokedAt: null, ...(keepSessionHash ? { sessionHash: { not: keepSessionHash } } : {}) },
+    data: { revokedAt: new Date() },
+  })
+  return result.count
+}
+
 export const revokeSessionByHash = async (discordId: string, sessionHash: string) => {
   try {
     const db = getPool()
@@ -1950,20 +1968,25 @@ export const removeLinkedAccount = async (discordId: string, accountId: string):
 
 interface BackupCodeRow {
   id: string
-  encryptedCode: string
-  iv: string
-  authTag: string
+  encryptedCode: string | null
+  iv: string | null
+  authTag: string | null
+  codeHash: string | null
   usedAt: Date | null
   createdAt: Date
 }
 
-const generateBackupCode = () => {
-  return crypto.randomBytes(5).toString("hex").toUpperCase()
-}
-
+// Codes from before R6-12 were stored encrypted; they stay usable until the
+// next regeneration replaces them with hashed ones.
 const decryptBackupCode = (row: BackupCodeRow) =>
-  decryptText({ payload: row.encryptedCode, iv: row.iv, tag: row.authTag })
+  row.encryptedCode && row.iv && row.authTag
+    ? decryptText({ payload: row.encryptedCode, iv: row.iv, tag: row.authTag })
+    : null
 
+/**
+ * Unused backup codes that can still be shown: only codes stored encrypted
+ * before R6-12. Hashed codes are shown once, when they are generated.
+ */
 export const listBackupCodes = async (discordId: string): Promise<string[]> => {
   try {
     const db = getPool()
@@ -1999,44 +2022,67 @@ export const countBackupCodes = async (discordId: string) => {
   }
 }
 
+/**
+ * Replaces the account's backup codes with ten new ones and returns them.
+ * Only salted scrypt hashes are stored (R6-12); the codes cannot be shown
+ * again later.
+ */
 export const regenerateBackupCodes = async (discordId: string): Promise<string[]> => {
-  if (!isEncryptionAvailable) {
-    throw new Error("Encryption key not configured")
-  }
-
   try {
     const db = getPool()
     if (!db) {
       return []
     }
 
-    const codes: string[] = []
+    const codes = Array.from({ length: BACKUP_CODE_TOTAL }, () => generateBackupCode())
+    const hashes = await Promise.all(codes.map((code) => hashBackupCode(code)))
     await db.$transaction(async (tx) => {
       await tx.userBackupCode.deleteMany({ where: { discordId } })
-
-      for (let i = 0; i < BACKUP_CODE_TOTAL; i++) {
-        const code = generateBackupCode()
-        const encrypted = encryptText(code)
-        if (!encrypted) {
-          continue
-        }
-
-        await tx.userBackupCode.create({
-          data: {
-            discordId,
-            encryptedCode: encrypted.payload,
-            iv: encrypted.iv,
-            authTag: encrypted.tag,
-          },
-        })
-        codes.push(code)
+      for (const codeHash of hashes) {
+        await tx.userBackupCode.create({ data: { discordId, codeHash } })
       }
     })
 
     return codes
   } catch (error) {
     logDbError("[VectoBeat] Failed to regenerate backup codes:", error)
-    return []
+    throw new Error("Backup codes could not be generated")
+  }
+}
+
+/**
+ * Uses up one backup code (R6-12). Every unused code of the account is
+ * checked, so the time does not depend on which one matches; the match is
+ * marked used with a compare-and-set, so a code works exactly once even
+ * under parallel requests. A success also clears the window counter and the
+ * backoff lock, like a valid TOTP code.
+ */
+export const consumeBackupCode = async (discordId: string, input: unknown): Promise<boolean> => {
+  const code = normalizeBackupCode(input)
+  if (!code) return false
+  try {
+    const db = getPool()
+    if (!db) return false
+    const rows = (await db.userBackupCode.findMany({ where: { discordId, usedAt: null } })) as BackupCodeRow[]
+    const results = await Promise.all(
+      rows.map(async (row) => {
+        if (row.codeHash) return verifyBackupCodeHash(code, row.codeHash)
+        const legacy = decryptBackupCode(row)
+        return legacy ? sameBackupCode(legacy.toUpperCase(), code) : false
+      }),
+    )
+    const match = rows.find((_row, index) => results[index])
+    if (!match) return false
+    const used = await db.userBackupCode.updateMany({ where: { id: match.id, usedAt: null }, data: { usedAt: new Date() } })
+    if (used.count === 0) return false
+    await db.userSecurity.updateMany({
+      where: { discordId },
+      data: { twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
+    })
+    return true
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to check backup code:", error)
+    return false
   }
 }
 
@@ -2557,9 +2603,13 @@ export const recordSitePageView = async ({
   try {
     const db = getPool()
     if (!db) return
-    const { host: referrerHost, path: referrerPath } = parseReferrerForStorage(referrer)
-    const normalizedPath = normalizeStringWithLength(path, 191)
-    const normalizedReferrer = normalizeOptionalString(referrer, 190)
+    // R6-3: never store query strings or fragments; they can carry session
+    // tokens or personal data.
+    const withoutQuery = (value: string) => value.split(/[?#]/)[0]
+    const cleanReferrer = referrer ? withoutQuery(referrer) : null
+    const { host: referrerHost, path: referrerPath } = parseReferrerForStorage(cleanReferrer)
+    const normalizedPath = normalizeStringWithLength(withoutQuery(path) || "/", 191)
+    const normalizedReferrer = normalizeOptionalString(cleanReferrer, 190)
     const normalizedReferrerPath = normalizeOptionalString(referrerPath, 191)
 
     await db.sitePageView.create({
@@ -2826,6 +2876,32 @@ export const recordAutomationAction = async (action: AutomationActionInput) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to record automation action:", error)
   }
+}
+
+/**
+ * Lasting audit entry for a staff action on a user account (R7-4), kept in
+ * the existing automation_actions audit table under the key
+ * `account:<discordId>` (no guild). Unlike recordAutomationAction it throws
+ * when the entry cannot be written, so the caller can refuse the action.
+ */
+export const recordAccountSecurityAudit = async (entry: {
+  targetId: string
+  actorId: string
+  action: string
+  description: string
+}) => {
+  const db = getPool()
+  if (!db) throw new Error("Audit log unavailable")
+  await db.automationAction.create({
+    data: {
+      guildId: `account:${entry.targetId}`,
+      action: entry.action,
+      category: "admin",
+      description: entry.description,
+      metadata: { actorId: entry.actorId, targetId: entry.targetId } as Prisma.InputJsonValue,
+      createdAt: new Date(),
+    },
+  })
 }
 
 export type AutomationActionRecord = {
@@ -3604,6 +3680,8 @@ export const getSiteTrafficSummary = async (days = 30) => {
 interface UserSecuritySettings {
   twoFactorEnabled: boolean
   twoFactorSecret: string | null
+  /** 2FA has to be set up again (it was on without a secret, R6-6). */
+  twoFactorSetupRequired: boolean
   loginAlerts: boolean
   backupCodesRemaining: number
   activeSessions: number
@@ -3613,28 +3691,43 @@ interface UserSecuritySettings {
 const securityDefaults: UserSecuritySettings = {
   twoFactorEnabled: false,
   twoFactorSecret: null,
+  twoFactorSetupRequired: false,
   loginAlerts: true,
   backupCodesRemaining: 0,
   activeSessions: 0,
   lastPasswordChange: null,
 }
 
+/**
+ * Security settings of an account. Fails closed (R6-5): a database error is
+ * thrown, never answered with the defaults, so no caller can mistake an
+ * outage for "2FA off". Without a configured database there is nothing to
+ * read and the defaults apply (sessions are rejected then anyway).
+ */
 export const getUserSecurity = async (discordId: string): Promise<UserSecuritySettings> => {
+  const db = getPool()
+  if (!db) {
+    return securityDefaults
+  }
+
   try {
-    const db = getPool()
-    if (!db) {
-      return securityDefaults
-    }
-
-    const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
-
     const row = await db.userSecurity.findUnique({
       where: { discordId },
     })
+    const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
 
+    const storedSecret = row?.twoFactorSecret || null
+    const secret = storedSecret ? await readTwoFactorSecret(discordId, storedSecret) : null
+    const markedOn = row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled
+    // R6-6: "on" without a secret can never be passed; it counts as off and
+    // asks for a new setup instead of locking the owner out. A stored secret
+    // that cannot be decrypted (wrong key) is not "missing": 2FA stays on
+    // and no code is accepted (fail-closed).
+    const missingSecret = markedOn && !storedSecret
     return {
-      twoFactorEnabled: row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled,
-      twoFactorSecret: row?.twoFactorSecret ?? securityDefaults.twoFactorSecret,
+      twoFactorEnabled: markedOn && !missingSecret,
+      twoFactorSecret: secret,
+      twoFactorSetupRequired: missingSecret || Boolean(row?.twoFactorSetupRequired),
       loginAlerts: row?.loginAlerts ?? securityDefaults.loginAlerts,
       backupCodesRemaining: backupCount,
       activeSessions: sessionCount,
@@ -3642,74 +3735,98 @@ export const getUserSecurity = async (discordId: string): Promise<UserSecuritySe
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load security settings:", error)
-    return securityDefaults
+    throw new Error("Security settings are unavailable")
   }
 }
 
+/**
+ * Writes only the fields present in `updates` (R6-5); nothing is filled in
+ * from a previous read. Throws when the write fails. Returns the settings as
+ * stored afterwards.
+ */
 export const updateUserSecurity = async (
   discordId: string,
   updates: Partial<UserSecuritySettings>,
 ): Promise<UserSecuritySettings> => {
-  const current = await getUserSecurity(discordId)
-  const nextValues = {
-    twoFactorEnabled: updates.twoFactorEnabled ?? current.twoFactorEnabled,
-    twoFactorSecret: "twoFactorSecret" in updates ? updates.twoFactorSecret ?? null : current.twoFactorSecret,
-    loginAlerts: updates.loginAlerts ?? current.loginAlerts,
-    lastPasswordChange: updates.lastPasswordChange ?? current.lastPasswordChange,
+  const data: Record<string, unknown> = {}
+  if (typeof updates.twoFactorEnabled === "boolean") {
+    data.twoFactorEnabled = updates.twoFactorEnabled
+    // Turning 2FA on (setup + verify) completes a required new setup.
+    if (updates.twoFactorEnabled) data.twoFactorSetupRequired = false
   }
-  const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
+  // R6-10: the secret is stored encrypted only.
+  if ("twoFactorSecret" in updates) data.twoFactorSecret = updates.twoFactorSecret ? sealTwoFactorSecret(updates.twoFactorSecret) : null
+  if (typeof updates.loginAlerts === "boolean") data.loginAlerts = updates.loginAlerts
+  if ("lastPasswordChange" in updates) {
+    const value = updates.lastPasswordChange ? new Date(updates.lastPasswordChange) : null
+    if (value === null || !Number.isNaN(value.getTime())) data.lastPasswordChange = value
+  }
+
+  const db = getPool()
+  if (!db) {
+    return { ...securityDefaults, ...(data as Partial<UserSecuritySettings>), lastPasswordChange: updates.lastPasswordChange ?? null }
+  }
 
   try {
-    const db = getPool()
-    if (!db) {
-      return {
-        ...current,
-        ...nextValues,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-      }
+    const upsert = (client: Pick<typeof db, "userSecurity">) =>
+      client.userSecurity.upsert({
+        where: { discordId },
+        update: data as Prisma.UserSecurityUpdateInput,
+        create: { discordId, ...data } as Prisma.UserSecurityCreateInput,
+      })
+    if ("twoFactorEnabled" in data) {
+      // R7-2: turning 2FA on or off (and a new setup) invalidates every
+      // backup code; codes minted before, e.g. from a stolen earlier
+      // session, must never pass the challenge of the new 2FA.
+      await db.$transaction(async (tx) => {
+        await tx.userBackupCode.deleteMany({ where: { discordId } })
+        await upsert(tx)
+      })
+    } else {
+      await upsert(db)
     }
-
-    await db.userSecurity.upsert({
-      where: { discordId },
-      update: {
-        twoFactorEnabled: nextValues.twoFactorEnabled,
-        twoFactorSecret: nextValues.twoFactorSecret,
-        loginAlerts: nextValues.loginAlerts,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-        lastPasswordChange: nextValues.lastPasswordChange ? new Date(nextValues.lastPasswordChange) : null,
-      },
-      create: {
-        discordId,
-        twoFactorEnabled: nextValues.twoFactorEnabled,
-        twoFactorSecret: nextValues.twoFactorSecret,
-        loginAlerts: nextValues.loginAlerts,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-        lastPasswordChange: nextValues.lastPasswordChange ? new Date(nextValues.lastPasswordChange) : null,
-      },
-    })
   } catch (error) {
     logDbError("[VectoBeat] Failed to update security settings:", error)
+    throw new Error("Security settings could not be saved")
   }
 
-  return {
-    twoFactorEnabled: nextValues.twoFactorEnabled,
-    twoFactorSecret: nextValues.twoFactorSecret,
-    loginAlerts: nextValues.loginAlerts,
-    backupCodesRemaining: backupCount,
-    activeSessions: sessionCount,
-    lastPasswordChange: nextValues.lastPasswordChange,
+  return getUserSecurity(discordId)
+}
+
+/**
+ * Decrypts a stored TOTP secret (R6-10). Plaintext from before and values
+ * sealed with an older key are sealed again with the current key
+ * (compare-and-set on the stored value, so a concurrent change wins).
+ * Returns null when the value cannot be decrypted.
+ */
+const readTwoFactorSecret = async (discordId: string, stored: string): Promise<string | null> => {
+  const opened = openTwoFactorSecret(stored)
+  if (opened.secret && opened.needsReseal) {
+    try {
+      const db = getPool()
+      if (db) {
+        await db.userSecurity.updateMany({
+          where: { discordId, twoFactorSecret: stored },
+          data: { twoFactorSecret: sealTwoFactorSecret(opened.secret) },
+        })
+      }
+    } catch (error) {
+      logDbError("[VectoBeat] Failed to re-encrypt the 2FA secret:", error)
+    }
   }
+  return opened.secret
 }
 
 export type TwoFactorAttemptState = {
   enabled: boolean
   secret: string | null
   failedAttempts: number
+  /** Failed codes in a row over all windows (R6-1). */
+  consecutiveFailures: number
   lockedUntil: Date | null
   lastStep: number | null
+  /** The owner wants security emails (R7-1: lock alerts). */
+  loginAlerts: boolean
 }
 
 /** Secret, attempt counter, lock and last accepted time step of an account's TOTP. */
@@ -3721,10 +3838,12 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
     if (!row) return null
     return {
       enabled: row.twoFactorEnabled,
-      secret: row.twoFactorSecret ?? null,
+      secret: row.twoFactorSecret ? await readTwoFactorSecret(discordId, row.twoFactorSecret) : null,
       failedAttempts: row.twoFactorFailedAttempts ?? 0,
+      consecutiveFailures: row.twoFactorConsecutiveFailures ?? 0,
       lockedUntil: row.twoFactorLockedUntil ?? null,
       lastStep: row.twoFactorLastStep ?? null,
+      loginAlerts: row.loginAlerts ?? true,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load two-factor state:", error)
@@ -3732,14 +3851,32 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
   }
 }
 
+export type TwoFactorReservation =
+  | { window: number; consecutive: number }
+  | { lockedUntil: Date }
+
 /**
- * Takes one account-wide attempt slot before a code is checked. The counter
- * covers a window of `windowMs`: an expired window or lock starts a new
- * one. The increment is atomic, so parallel requests cannot check more codes
- * than the limit allows. Returns the count in the current window, or null
- * when the counter cannot be written.
+ * Takes one account-wide attempt slot before a code is checked. Two
+ * counters go up together in one atomic UPDATE, and the same statement
+ * checks the lock (R7-1, R7b-2: updateMany, affected rows must be 1), so parallel requests cannot check more codes than the
+ * limits allow:
+ * - `window`: checks in the current window of `windowMs`; an expired window
+ *   or lock starts a new one;
+ * - `consecutive`: failed codes in a row, never reset by time (R6-1).
+ * From `backoffFrom - 1` failures in a row on, the slot is only taken
+ * together with a provisional lock of `provisionalLockMs`: parallel requests
+ * then find the account locked, so there is one guess per backoff period.
+ * A valid code lifts the lock; a wrong one extends it to the full backoff.
+ * `ignoreLock` (a confirmed session lifting the hard lock) skips the lock.
+ * Returns the counters, `{ lockedUntil }` when locked, or null when the
+ * counters cannot be written.
  */
-export const reserveTwoFactorAttempt = async (discordId: string, now: Date, windowMs: number): Promise<number | null> => {
+export const reserveTwoFactorAttempt = async (
+  discordId: string,
+  now: Date,
+  windowMs: number,
+  options: { backoffFrom: number; provisionalLockMs: number; ignoreLock?: boolean },
+): Promise<TwoFactorReservation | null> => {
   try {
     const db = getPool()
     if (!db) return null
@@ -3754,12 +3891,25 @@ export const reserveTwoFactorAttempt = async (discordId: string, now: Date, wind
       },
       data: { twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
     })
-    const row = await db.userSecurity.update({
+    const unlocked = options.ignoreLock ? {} : { OR: [{ twoFactorLockedUntil: null }, { twoFactorLockedUntil: { lte: now } }] }
+    const increment = { twoFactorFailedAttempts: { increment: 1 }, twoFactorConsecutiveFailures: { increment: 1 } }
+    // R7b-2: one UPDATE statement with all conditions (updateMany); MySQL
+    // reports the affected rows reliably. Exactly one row means the slot is
+    // taken; the counters are read afterwards and can only be higher than
+    // this request's own values under parallel requests (stricter, never
+    // looser).
+    const take = async (where: Prisma.UserSecurityWhereInput, data: Prisma.UserSecurityUpdateManyMutationInput) =>
+      (await db.userSecurity.updateMany({ where, data })).count === 1
+    const taken =
+      (await take({ discordId, ...unlocked, twoFactorConsecutiveFailures: { lt: options.backoffFrom - 1 } }, increment)) ||
+      (await take({ discordId, ...unlocked }, { ...increment, twoFactorLockedUntil: new Date(now.getTime() + options.provisionalLockMs) }))
+    const current = await db.userSecurity.findUnique({
       where: { discordId },
-      data: { twoFactorFailedAttempts: { increment: 1 } },
-      select: { twoFactorFailedAttempts: true },
+      select: { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true, twoFactorLockedUntil: true },
     })
-    return row.twoFactorFailedAttempts
+    if (!current) return null
+    if (taken) return { window: current.twoFactorFailedAttempts, consecutive: current.twoFactorConsecutiveFailures }
+    return { lockedUntil: current.twoFactorLockedUntil ?? new Date(now.getTime() + options.provisionalLockMs) }
   } catch (error) {
     logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
     return null
@@ -3785,6 +3935,20 @@ export const reserveSessionTwoFactorAttempt = async (discordId: string, sessionH
   }
 }
 
+/** Gives back a session slot taken for a check that never ran (account locked, R7-1). */
+export const releaseSessionTwoFactorAttempt = async (discordId: string, sessionHash: string) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    await db.userSession.updateMany({
+      where: { discordId, sessionHash, twoFactorFailedAttempts: { gt: 0 } },
+      data: { twoFactorFailedAttempts: { increment: -1 } },
+    })
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to release session two-factor attempt:", error)
+  }
+}
+
 /** A valid code resets the session's failure count. */
 export const resetSessionTwoFactorAttempts = async (discordId: string, sessionHash: string) => {
   try {
@@ -3807,6 +3971,39 @@ export const lockTwoFactor = async (discordId: string, until: Date) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to lock two-factor challenge:", error)
   }
+}
+
+/**
+ * Settles the consecutive-failure slot that a successful check reserved
+ * (R6-1). `reset` (successful sign-in, owner unlock) sets the count to 0;
+ * otherwise only this check's own slot is given back.
+ */
+export const settleTwoFactorSuccess = async (discordId: string, reset: boolean) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    if (reset) {
+      await db.userSecurity.updateMany({ where: { discordId }, data: { twoFactorConsecutiveFailures: 0 } })
+    } else {
+      await db.userSecurity.updateMany({
+        where: { discordId, twoFactorConsecutiveFailures: { gt: 0 } },
+        data: { twoFactorConsecutiveFailures: { increment: -1 } },
+      })
+    }
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to settle two-factor attempt:", error)
+  }
+}
+
+/** Staff action (R6-1): lifts every 2FA lock and counter of an account. */
+export const unlockTwoFactor = async (discordId: string) => {
+  const db = getPool()
+  if (!db) return false
+  const result = await db.userSecurity.updateMany({
+    where: { discordId },
+    data: { twoFactorConsecutiveFailures: 0, twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
+  })
+  return result.count > 0
 }
 
 /**
@@ -4830,9 +5027,11 @@ export const incrementBlogPostView = async (identifier: string): Promise<void> =
     const db = getPool()
     if (!db) return
 
+    // Views count for published posts only.
     const post = await db.blogPost.findFirst({
       where: {
         OR: [{ id: identifier }, { slug: identifier }],
+        publishedAt: { lte: new Date() },
       },
       select: { id: true },
     })
@@ -4852,7 +5051,14 @@ export const incrementBlogPostView = async (identifier: string): Promise<void> =
   }
 }
 
-export const getBlogPostByIdentifier = async (identifier: string): Promise<BlogPost | null> => {
+/**
+ * A post by id or slug. Scheduled posts (publishedAt in the future) are only
+ * returned with `includeScheduled`, which callers set for staff only.
+ */
+export const getBlogPostByIdentifier = async (
+  identifier: string,
+  options: { includeScheduled?: boolean } = {},
+): Promise<BlogPost | null> => {
   try {
     const db = getPool()
     if (!db) {
@@ -4862,6 +5068,7 @@ export const getBlogPostByIdentifier = async (identifier: string): Promise<BlogP
     const post = await db.blogPost.findFirst({
       where: {
         OR: [{ id: identifier }, { slug: identifier }],
+        ...(options.includeScheduled ? {} : { publishedAt: { lte: new Date() } }),
       },
     })
 

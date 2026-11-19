@@ -236,10 +236,12 @@ const postToBotControl = async (path: string, body: Record<string, any>): Promis
         }),
       )
       preferredEndpoint = endpoint
-      endpointCooldowns.set(endpoint, nowMs + ENDPOINT_COOLDOWN_MS)
+      // The endpoint answered: it is reachable for status reads again.
+      endpointCooldowns.delete(endpoint)
       return true
     } catch (error) {
       lastError = error
+      endpointCooldowns.set(endpoint, nowMs + ENDPOINT_COOLDOWN_MS)
       continue
     }
   }

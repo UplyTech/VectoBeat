@@ -52,12 +52,11 @@ export const useBlogSession = () => {
       applyState(unauthenticatedState)
     }
 
-    const verify = async (token: string, discordId: string) => {
+    // The token is optional: without one the session cookie is used (R6-3).
+    const verify = async (token: string | null, discordId: string) => {
       try {
         const data = await apiClient<any>("/api/verify-session", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
           credentials: "include",
           cache: "no-store",
         })
@@ -79,10 +78,10 @@ export const useBlogSession = () => {
     }
 
     const bootstrap = (override?: { token?: string | null; discordId?: string | null }) => {
-      const token = override?.token ?? localStorage.getItem("discord_token")
+      const token = override?.token || localStorage.getItem("discord_token") || null
       const discordId = override?.discordId ?? localStorage.getItem("discord_user_id")
 
-      if (!token || !discordId) {
+      if (!discordId) {
         clearSession()
         return
       }

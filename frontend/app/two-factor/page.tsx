@@ -1,5 +1,6 @@
 "use client"
 
+import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Image from "next/image"
@@ -22,24 +23,8 @@ function TwoFactorSetupContent() {
   const [status, setStatus] = useState<"idle" | "verifying">("idle")
 
   useEffect(() => {
-    // Capture session params from URL if present (e.g. from login callback)
-    const urlToken = searchParams?.get("token")
-    const urlUserId = searchParams?.get("user_id")
-    
-    if (urlToken) {
-      localStorage.setItem("discord_token", urlToken)
-    }
-    if (urlUserId) {
-      localStorage.setItem("discord_user_id", urlUserId)
-    }
-    
-    if (urlToken || urlUserId) {
-      // Clean up the URL to hide the token/user_id
-      const newUrl = new URL(window.location.href)
-      newUrl.searchParams.delete("token")
-      newUrl.searchParams.delete("user_id")
-      window.history.replaceState({}, "", newUrl.toString())
-    }
+    // A fresh login brings only user_id; the session is the HttpOnly cookie (R6-3).
+    const { userId: urlUserId } = adoptLoginFromUrl()
 
     const discordId = localStorage.getItem("discord_user_id") || urlUserId
     const username = searchParams?.get("username") || ""
@@ -69,7 +54,7 @@ function TwoFactorSetupContent() {
   const handleVerify = async () => {
     setError(null)
     if (!code || code.length < 6) {
-      setError("Enter the 6-digit code from your authenticator app.")
+      setError(isSetupMode ? "Enter the 6-digit code from your authenticator app." : "Enter the 6-digit code from your authenticator app or a backup code.")
       return
     }
 
@@ -156,11 +141,23 @@ function TwoFactorSetupContent() {
                 <input
                   type="text"
                   value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onChange={(e) =>
+                    setCode(
+                      isSetupMode
+                        ? e.target.value.replace(/\D/g, "").slice(0, 6)
+                        : e.target.value.replace(/[^0-9a-fA-F-]/g, "").toUpperCase().slice(0, 11),
+                    )
+                  }
                   className="w-full px-4 py-2 rounded-lg bg-background border border-border focus:border-primary/50 focus:outline-none tracking-widest text-center text-lg"
-                  inputMode="numeric"
+                  inputMode={isSetupMode ? "numeric" : "text"}
+                  autoComplete="one-time-code"
                   placeholder="000000"
                 />
+                {!isSetupMode && (
+                  <p className="mt-2 text-xs text-foreground/60">
+                    No access to your app? Enter one of your 10-character backup codes instead. Each works once.
+                  </p>
+                )}
               </div>
               <button
                 onClick={handleVerify}
