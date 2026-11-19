@@ -126,3 +126,41 @@ test("review N6: a lasting schedule error does not hold back the contract confir
   await assert.rejects(runCheckoutDuties(session, failing as any, { claims: null, send: send as any }), /stripe schedule error/)
   assert.deepEqual(mails, ["kunde@example.test"], "confirmation sent although the schedule failed")
 })
+
+test("review R4: schedule first, then the marker on the same subscription, never at the same time", async () => {
+  const subscription = {
+    id: "sub_1",
+    schedule: null,
+    metadata: { tierId: "pro", tierName: "Pro", billingCycle: "yearly" },
+    items: { data: [{ quantity: 1, price: { id: "price_y", unit_amount: 14990, currency: "eur", product: "prod_1", recurring: { interval: "year" } } }] },
+  } as unknown as Stripe.Subscription
+  const session = {
+    id: "cs_1",
+    mode: "subscription",
+    subscription: "sub_1",
+    created: 1_795_000_000,
+    locale: "de",
+    customer_details: { email: "kunde@example.test", name: null },
+    metadata: {},
+  } as unknown as Stripe.Checkout.Session
+  const calls: string[] = []
+  let busy = false
+  const overlaps: string[] = []
+  const slow = (name: string) => async () => {
+    // Recorded, not thrown: a failing marker update is only logged.
+    if (busy) overlaps.push(name)
+    busy = true
+    calls.push(name)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    busy = false
+    return name === "schedule.create" ? ({ id: "sub_sched_1", phases: [{ start_date: 1, end_date: 2 }] } as never) : ({} as never)
+  }
+  const client = stubClient(subscription, calls, { create: slow("schedule.create"), update: slow("schedule.update") }) as any
+  client.subscriptions.update = async (id: string) => {
+    await slow(`update ${id}`)()
+    return {}
+  }
+  await runCheckoutDuties(session, client, { claims: null, send: (async () => ({ delivered: true })) as any })
+  assert.deepEqual(overlaps, [], "no Stripe call overlaps another")
+  assert.ok(calls.indexOf("update sub_1") > calls.indexOf("schedule.update"), "marker after the schedule")
+})
