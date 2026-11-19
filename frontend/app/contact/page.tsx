@@ -49,7 +49,7 @@ export default function ContactPage() {
       icon: Mail,
       title: "Email Support",
       description: "For detailed inquiries and support tickets, reach out to our support team",
-      link: "mailto:timhauke@uplytech.de",
+      link: "mailto:support@uplytech.de",
       linkText: "Send Email",
     },
     {
@@ -63,7 +63,7 @@ export default function ContactPage() {
       icon: Headphones,
       title: "Business Inquiries",
       description: "For partnerships, sponsorships, and business opportunities",
-      link: "mailto:timhauke@uplytech.de",
+      link: "mailto:support@uplytech.de",
       linkText: "Contact Sales",
     },
   ]
@@ -119,24 +119,24 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Support & SLA Details */}
+      {/* Support details (issue #55: no SLA, owner decision F11) */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Service Level Agreements (SLA)</h2>
+          <h2 className="text-4xl font-bold mb-12 text-center">Support</h2>
 
           <div className="grid md:grid-cols-2 gap-6">
             {[
               {
                 plan: "Standard Care (Free & Starter)",
-                responseTime: "Under 24 hours",
+                responseTime: "Usually within 2 working days",
                 channel: "Email & Support Desk",
-                sla: "Best effort coverage with access to the public incident feed.",
+                sla: "Best effort, no guaranteed availability.",
               },
               {
                 plan: "Priority Care (Pro, Growth, Scale & Enterprise)",
-                responseTime: "Under 4 hours (24/7)",
-                channel: "Dedicated escalation channel & hotline",
-                sla: "Named responder, quarterly health reviews, and proactive paging.",
+                responseTime: "Usually within 2 working days, paid plans first",
+                channel: "Email & Support Desk",
+                sla: "Answered before free-plan requests. No guaranteed availability.",
               },
             ].map((tier, i) => (
               <div key={i} className="p-6 rounded-lg border border-primary/20 bg-primary/5">
@@ -151,7 +151,7 @@ export default function ContactPage() {
                     <p className="text-sm text-foreground/70">{tier.channel}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-foreground/60 uppercase">SLA</p>
+                    <p className="text-xs font-semibold text-foreground/60 uppercase">Availability</p>
                     <p className="text-sm text-foreground/70">{tier.sla}</p>
                   </div>
                 </div>
@@ -171,25 +171,25 @@ export default function ContactPage() {
               {
                 category: "Critical Issues",
                 priority: "🔴 P1",
-                responseTime: "Under 4 hours (Priority Care)",
+                responseTime: "Usually within 2 working days, answered first",
                 examples: ["Bot offline across regions", "Security or billing incidents", "Data integrity risks"],
               },
               {
                 category: "High Priority",
                 priority: "🟠 P2",
-                responseTime: "Under 4 hours (Priority Care)",
+                responseTime: "Usually within 2 working days, answered first",
                 examples: ["Severe performance degradation", "Automation not triggering", "Connection instability"],
               },
               {
                 category: "Medium Priority",
                 priority: "🟡 P3",
-                responseTime: "Within 24 hours (Standard Care)",
+                responseTime: "Usually within 2 working days",
                 examples: ["Intermittent playback issues", "Minor performance problems", "UI or workflow glitches"],
               },
               {
                 category: "Low Priority",
                 priority: "🟢 P4",
-                responseTime: "Within 2 business days",
+                responseTime: "Usually within 2 working days",
                 examples: ["Feature requests", "Documentation improvements", "General inquiries"],
               },
             ].map((issue, i) => (
@@ -355,7 +355,7 @@ export default function ContactPage() {
               {
                 question: "How do I get help if something breaks?",
                 answer:
-                  "Start with the Support Desk chat for real-time ticketing, or email timhauke@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+                  "Start with the Support Desk chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
               },
               {
                 question: "What do you log about our community?",

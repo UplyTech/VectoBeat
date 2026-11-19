@@ -127,7 +127,7 @@ function FailedContent() {
                 <div>
                   <p className="text-lg font-semibold">Need help fast?</p>
                   <p className="text-sm text-foreground/70">
-                    Support Desk responses: Standard Care &lt;24h, Priority Care &lt;4h (24/7).
+                    Support Desk: We usually reply within 2 working days; requests about paid plans are answered first.
                   </p>
                 </div>
               </div>
@@ -139,8 +139,8 @@ function FailedContent() {
                   Contact Support
                   <ArrowLeft size={16} />
                 </Link>
-                <Link href="mailto:timhauke@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
-                  Email timhauke@uplytech.de
+                <Link href="mailto:support@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
+                  Email support@uplytech.de
                 </Link>
               </div>
             </div>

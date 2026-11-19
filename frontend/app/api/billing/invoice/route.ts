@@ -6,16 +6,18 @@ import { isStaffRole, requireUser } from "@/lib/route-guards"
 import type Stripe from "stripe"
 import { readFile } from "fs/promises"
 import { join } from "path"
+import { PROVIDER, SUPPORT_EMAIL } from "@/lib/legal/company"
 
+// Issue #55: same provider data as the legal notice (address from NOTICE,
+// owner decision F2), no phone (F3), role address (F4). No VAT ID until the
+// tax adviser has settled the tax status; the placeholder ID is gone.
 const COMPANY = {
-  name: "VectoBeat / VectoDE",
-  line1: "c/o UplyTech",
-  line2: "Breitenburger Strasse 15",
-  city: "25524 Itzehoe",
-  country: "Germany",
-  email: "billing@uplytech.de",
-  phone: "+49 172 6166860",
-  vatId: "DE123456789",
+  name: `${PROVIDER.name} · ${PROVIDER.tradeName}`,
+  line1: "VectoBeat",
+  line2: PROVIDER.street,
+  city: PROVIDER.postalCity,
+  country: PROVIDER.countryEn,
+  email: SUPPORT_EMAIL,
 }
 
 const formatCurrency = (amount: number, currency: string) =>
@@ -452,7 +454,7 @@ export async function GET(request: NextRequest) {
     const noteLines = [
       "Please settle the invoice amount within 30 days using the registered business account.",
       `Use invoice ${displayInvoiceNumber} and your customer ID ${displayCustomerId || "—"} as the payment reference.`,
-      "For questions, the billing team is available at billing@vectobeat.com or by phone at any time.",
+      "For questions, contact support@uplytech.de.",
     ]
     let offset = 0
     noteLines.forEach((line) => {
@@ -462,7 +464,7 @@ export async function GET(request: NextRequest) {
     // Footer
     page.drawRectangle({ x: 0, y: 40, width: pageWidth, height: 50, color: palette.header })
     drawText(
-      "VectoBeat · c/o UplyTech · Breitenburger Strasse 15 · 25524 Itzehoe · Germany",
+      `${COMPANY.name} · ${COMPANY.line2} · ${COMPANY.city} · ${COMPANY.country}`,
       marginX,
       68,
       {
@@ -470,11 +472,7 @@ export async function GET(request: NextRequest) {
         color: rgb(0.82, 0.83, 0.87),
       },
     )
-    drawText(`Phone: ${COMPANY.phone}   ·   Email: ${COMPANY.email}`, marginX, 54, {
-      size: 9,
-      color: rgb(0.82, 0.83, 0.87),
-    })
-    drawText(`VAT ID: ${COMPANY.vatId}   ·   Infrastructure: Prisma ORM + MySQL`, marginX, 40, {
+    drawText(`Email: ${COMPANY.email}`, marginX, 54, {
       size: 9,
       color: rgb(0.82, 0.83, 0.87),
     })

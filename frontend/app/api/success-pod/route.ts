@@ -10,7 +10,7 @@ import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
 import { sendNotificationEmail } from "@/lib/mailer"
 
-const SUCCESS_POD_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "timhauke@uplytech.de"
+const SUCCESS_POD_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "support@uplytech.de"
 
 const escapeHtml = (value: string): string =>
   value

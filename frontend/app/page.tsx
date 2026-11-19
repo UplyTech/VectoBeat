@@ -108,7 +108,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How do I get help if something breaks?",
     answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email timhauke@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
   },
   {
     question: "What do you log about our community?",
@@ -519,9 +519,9 @@ export default async function Home() {
                 <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
                   <Clock className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2">Support Desk SLA</h3>
+                <h3 className="text-lg font-semibold mb-2">Support Desk</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  Standard Care answers every ticket inside 24 hours, while Priority Care for Pro, Growth, Scale, and Enterprise runs 24/7 with under 4-hour responses.
+                  We usually reply within 2 working days; requests about paid plans are answered first.
                 </p>
               </div>
               <div className="p-6 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">

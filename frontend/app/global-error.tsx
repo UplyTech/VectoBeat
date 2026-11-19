@@ -85,8 +85,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
             <p className="mt-4 text-center text-xs text-foreground/60">
               Need help fast? Send the correlation ID to{" "}
-              <a href="mailto:timhauke@uplytech.de" className="font-semibold text-primary hover:underline">
-                timhauke@uplytech.de
+              <a href="mailto:support@uplytech.de" className="font-semibold text-primary hover:underline">
+                support@uplytech.de
               </a>
               .
             </p>

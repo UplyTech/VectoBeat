@@ -16,8 +16,7 @@ export default function SupportDeskPage() {
           <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Support Desk</p>
           <h1 className="text-4xl md:text-5xl font-bold">We’re here to help</h1>
           <p className="text-foreground/70 text-lg">
-            Submit new tickets, track existing cases, or escalate incidents. Standard Care answers inside 24 hours, while Priority Care
-            for Pro and above responds within 4 hours around the clock.
+            Submit new tickets, track existing cases, or escalate incidents. We usually reply within 2 working days; requests about paid plans are answered first.
           </p>
         </div>
       </section>

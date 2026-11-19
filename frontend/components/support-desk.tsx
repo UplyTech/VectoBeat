@@ -671,7 +671,7 @@ export function SupportDeskPanel() {
         <div>
           <h2 className="text-2xl font-semibold">Submit a Ticket</h2>
           <p className="text-sm text-foreground/60">
-            Standard Care replies within 24 hours. Priority Care for Pro, Growth, Scale, and Enterprise is monitored 24/7 with a 4-hour SLA.
+            We usually reply within 2 working days; requests about paid plans are answered first.
           </p>
         </div>
         <div className="grid gap-4">

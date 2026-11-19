@@ -12,7 +12,7 @@ import type { MembershipTier } from "@/lib/memberships"
 import { sendNotificationEmail } from "@/lib/mailer"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 
-const CONCIERGE_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "timhauke@uplytech.de"
+const CONCIERGE_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "support@uplytech.de"
 
 const sanitize = (value?: string, max = 500) => {
   if (typeof value !== "string") return ""

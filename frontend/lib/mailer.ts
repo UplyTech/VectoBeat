@@ -6,7 +6,7 @@ const smtpPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587
 const smtpSecure = process.env.SMTP_SECURE === "true"
 const smtpUser = process.env.SMTP_USER
 const smtpPass = process.env.SMTP_PASS
-const smtpFrom = process.env.SMTP_FROM || "Tim Hauke <timhauke@uplytech.de>"
+const smtpFrom = process.env.SMTP_FROM || "VectoBeat <support@uplytech.de>"
 
 const canSendMail = Boolean(smtpHost && smtpUser && smtpPass)
 
