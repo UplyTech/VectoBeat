@@ -1,0 +1,170 @@
+/**
+ * Issue #55: legal texts in German and English, owner decisions F1-F13.
+ * No network: the Discord widget test uses a fake fetch.
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { imprint } from "@/lib/legal/imprint"
+import { privacy } from "@/lib/legal/privacy"
+import { terms } from "@/lib/legal/terms"
+import { withdrawal } from "@/lib/legal/withdrawal"
+import { technology } from "@/lib/legal/technology"
+import { documentText, listOpenPlaceholders, type LegalDocumentSet } from "@/lib/legal/types"
+import { tokenizeInline } from "@/lib/legal/inline"
+import { PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
+import { detectUiLanguage, legalHref } from "@/lib/ui-language"
+import { fetchDiscordWidgetSummary } from "@/lib/discord-widget"
+import { formatLegalDate, resolveLegalLanguage } from "@/components/legal/legal-document"
+import Footer from "@/components/footer"
+
+const SETS: Record<string, LegalDocumentSet> = { imprint, privacy, terms, withdrawal, technology }
+const textOf = (set: LegalDocumentSet, lang: "de" | "en") => documentText(set[lang])
+
+test("German and English versions have the same sections and the same open items", () => {
+  for (const [name, set] of Object.entries(SETS)) {
+    assert.deepEqual(
+      set.de.sections.map((section) => section.id),
+      set.en.sections.map((section) => section.id),
+      `${name}: section ids differ`,
+    )
+    assert.equal(listOpenPlaceholders(set.de).length, listOpenPlaceholders(set.en).length, `${name}: open items differ`)
+  }
+})
+
+test("only the two role addresses appear, no phone number, no foreign domains", () => {
+  for (const [name, set] of Object.entries(SETS)) {
+    for (const lang of ["de", "en"] as const) {
+      const text = textOf(set, lang)
+      const addresses = new Set(text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) ?? [])
+      for (const address of addresses) {
+        assert.ok([SUPPORT_EMAIL, PRIVACY_EMAIL].includes(address), `${name}/${lang}: unexpected address ${address}`)
+      }
+      assert.doesNotMatch(text, /\+49|Telefon:|Phone:|\b0\d{3,4}[ /]\d{4,}/, `${name}/${lang}: phone number`)
+      assert.doesNotMatch(text, /vectobeat\.com|Vercel|Hetzner|PostgreSQL|ISO[ -]?27001|24\/7/i, `${name}/${lang}: outdated claim`)
+    }
+  }
+})
+
+test("imprint names the provider address from NOTICE, the company site and the project line", () => {
+  const de = textOf(imprint, "de")
+  assert.match(de, /Albert-Schweitzer-Ring 42/)
+  assert.match(de, /25524 Itzehoe/)
+  assert.match(de, /VectoBeat ist ein Projekt von UplyTech/)
+  assert.match(de, /\(https:\/\/www\.uplytech\.de\)/)
+  assert.doesNotMatch(de, /\]\(https:\/\/uplytech\.de/)
+  assert.match(textOf(imprint, "en"), /VectoBeat is a project of UplyTech/)
+})
+
+test("terms state the age limits, the support time and voluntary support without receipt", () => {
+  const de = textOf(terms, "de")
+  assert.match(de, /kostenlosen Plan dürfen Sie ab 16 Jahren/)
+  assert.match(de, /Bezahlte Pläne können nur Personen ab 18 Jahren/)
+  assert.match(de, /in der Regel binnen 2 Werktagen/)
+  assert.match(de, /bezahlten Plänen beantworten wir zuerst/)
+  assert.match(de, /Spendenquittung/)
+  const en = textOf(terms, "en")
+  assert.match(en, /free plan from the age of 16/)
+  assert.match(en, /aged 18 or over/)
+  // /eula and /sla redirect to these anchors.
+  const ids = terms.de.sections.map((section) => section.id)
+  assert.ok(ids.includes("nutzungsrechte") && ids.includes("verfuegbarkeit"))
+  const config = fs.readFileSync(path.join(process.cwd(), "next.config.mjs"), "utf8")
+  assert.match(config, /source: "\/eula", destination: "\/terms#nutzungsrechte"/)
+  assert.match(config, /source: "\/sla", destination: "\/terms#verfuegbarkeit"/)
+  assert.match(config, /source: "\/partners", destination: "\/technik"/)
+})
+
+test("privacy policy carries the retention periods decided by the owner", () => {
+  const de = textOf(privacy, "de")
+  for (const phrase of [
+    /Speicherdauer: 14 Monate/, // page views
+    /Anmelde- und Sitzungsdaten 90 Tage/, // sign-ins
+    /12 Monate nach Abschluss der Anfrage; betrifft sie einen Vertrag, 3 Jahre/, // contact, tickets
+    /Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen/, // newsletter
+    /Moderationsdaten 12 Monate/,
+    /Empfehlungsprotokoll 90 Tage/, // music learning log
+    /Bot-Protokolle 14 Tage/,
+    /Rechnungen und Buchungsbelege 8 Jahre/,
+  ]) {
+    assert.match(de, phrase)
+  }
+})
+
+test("privacy policy covers the security features from rounds 5 to 7", () => {
+  const de = textOf(privacy, "de")
+  assert.match(de, /geheimen Schlüssel speichern wir verschlüsselt/)
+  assert.match(de, /Warn-E-Mails/)
+  assert.match(de, /einzelne oder alle widerrufen/)
+  assert.match(de, /Protokoll von Verwaltungsaktionen/)
+  assert.match(de, /aufgerufene Seite ohne Parameter/)
+  for (const recipient of ["24fire", "Cloudflare", "Discord", "Stripe", "Let's Encrypt", "CrowdSec", "GitHub"]) {
+    assert.match(de, new RegExp(recipient), `recipient ${recipient}`)
+  }
+})
+
+test("technology page lists names only and is not called a partner page", () => {
+  for (const lang of ["de", "en"] as const) {
+    const text = textOf(technology, lang)
+    // Only the disclaimer "keine Partnerschaften / not partnerships" may mention partners.
+    assert.doesNotMatch(text.replace(/Es sind keine Partnerschaften|They are not partnerships/, ""), /partner/i)
+    assert.doesNotMatch(text, /\.(png|svg|jpg|webp)/)
+  }
+  assert.equal(technology.de.title, "Technik, die wir nutzen")
+})
+
+test("inline markup links only to safe targets and marks open items", () => {
+  assert.deepEqual(tokenizeInline("a [x](javascript:alert(1)) b").map((t) => t.kind), ["text", "text", "text"])
+  assert.deepEqual(tokenizeInline("[x](//evil.test)").map((t) => t.kind), ["text"])
+  const tokens = tokenizeInline("Mail [s](mailto:support@uplytech.de) **fett** [[OFFEN: X]]")
+  assert.deepEqual(tokens.map((t) => t.kind), ["text", "link", "text", "bold", "text", "open"])
+})
+
+test("German is the default language for legal pages and the panel", () => {
+  assert.equal(resolveLegalLanguage(undefined), "de")
+  assert.equal(resolveLegalLanguage("fr"), "de")
+  assert.equal(resolveLegalLanguage("en"), "en")
+  assert.equal(resolveLegalLanguage(["en", "de"]), "en")
+  assert.equal(detectUiLanguage(null, null), "de")
+  assert.equal(detectUiLanguage(null, "de-AT"), "de")
+  assert.equal(detectUiLanguage(null, "fr-FR"), "en")
+  assert.equal(detectUiLanguage("de", "en-US"), "de")
+  assert.equal(legalHref("/privacy", "en"), "/privacy?lang=en")
+  assert.equal(formatLegalDate("2026-11-19", "de"), "19.11.2026")
+  assert.equal(formatLegalDate("2026-11-19", "en"), "19 November 2026")
+})
+
+test("footer shows role addresses, all legal links and the support button with its note", () => {
+  const html = renderToStaticMarkup(createElement(Footer))
+  assert.match(html, /mailto:support@uplytech\.de/)
+  assert.match(html, /mailto:privacy@uplytech\.de/)
+  for (const href of ["/imprint", "/privacy", "/terms", "/widerrufsbelehrung", "/technik"]) {
+    assert.match(html, new RegExp(`href="${href}"`), href)
+  }
+  assert.match(html, />Unterstützen</)
+  assert.match(html, /keine Spendenquittung/)
+  assert.match(html, /https:\/\/www\.uplytech\.de/)
+  assert.doesNotMatch(html, /timhauke@|\+49|href="\/sla"|href="\/partners"|24\/7|EU \/ US \/ APAC/)
+})
+
+test("Discord counts are fetched by the server; the browser component calls only our API", async () => {
+  const urls: string[] = []
+  const fakeFetch = async (url: string) => {
+    urls.push(url)
+    if (url.includes("/widget.json")) {
+      return { ok: true, json: async () => ({ name: "VectoBeat", instant_invite: "javascript:alert(1)", presence_count: 7, members: [] }) }
+    }
+    return { ok: true, json: async () => ({ approximate_presence_count: 9, approximate_member_count: 40 }) }
+  }
+  const summary = await fetchDiscordWidgetSummary(fakeFetch, "879435075710746684")
+  assert.deepEqual(summary, { name: "VectoBeat", inviteUrl: "https://discord.gg/DtHPAEHxZk", onlineMembers: 9, totalMembers: 40 })
+  assert.ok(urls.every((url) => url.startsWith("https://discord.com/api/")))
+  assert.equal(await fetchDiscordWidgetSummary(fakeFetch, "not-an-id"), null)
+
+  const component = fs.readFileSync(path.join(process.cwd(), "components/discord-widget.tsx"), "utf8")
+  assert.match(component, /fetch\("\/api\/discord\/widget"\)/)
+  assert.doesNotMatch(component, /fetch\(`https:\/\/discord\.com/)
+})
