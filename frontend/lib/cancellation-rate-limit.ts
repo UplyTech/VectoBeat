@@ -7,7 +7,9 @@ import { logError } from "./utils/error-handling"
  * review). Three counters:
  * - per client: 5 declarations in 10 minutes, IPv4 per address, IPv6 per /64,
  * - per recipient: 3 confirmation mails in 24 hours to the same address,
- * - global: 60 outgoing cancellation mails per hour (customer and support).
+ * - global: 60 outgoing cancellation mails per hour (customer and support),
+ * - unknown: 15 mails per hour to addresses without account or Stripe
+ *   customer, counted apart, so they never use up the quota of real customers.
  *
  * Shared store: Redis (keys "vectobeat:cancel:*", fixed windows with expiry)
  * when REDIS_HOST or REDIS_URL is set. Without Redis, or when it fails, an
@@ -20,6 +22,7 @@ export const LIMITS = {
   client: { limit: 5, windowMs: 10 * 60 * 1000 },
   recipient: { limit: 3, windowMs: 24 * 60 * 60 * 1000 },
   global: { limit: 60, windowMs: 60 * 60 * 1000 },
+  unknown: { limit: 15, windowMs: 60 * 60 * 1000 },
 } as const
 
 export type CounterStore = {
@@ -124,9 +127,11 @@ export const allowClient = (ip: string | null | undefined, now = Date.now()) =>
   defaultStore().hit(`ip:${rateLimitBucket(ip)}`, LIMITS.client.limit, LIMITS.client.windowMs, now)
 
 /** Per recipient address (hashed, so Redis holds no address) and the global cap for outgoing mails. */
-export const allowMailTo = async (email: string, now = Date.now()) => {
+export const allowMailTo = async (email: string, now = Date.now(), options: { known?: boolean } = {}) => {
   const current = defaultStore()
   if (!(await current.hit(`rcpt:${hashed(email)}`, LIMITS.recipient.limit, LIMITS.recipient.windowMs, now))) return false
+  // Addresses without account have their own smaller bucket (automatic review).
+  if (options.known === false) return current.hit("global-unknown", LIMITS.unknown.limit, LIMITS.unknown.windowMs, now)
   return current.hit("global", LIMITS.global.limit, LIMITS.global.windowMs, now)
 }
 

@@ -17,9 +17,12 @@ import { allowMailTo, allowSupportMail } from "./cancellation-rate-limit"
  * confirmation in text form is Abs. 4).
  *
  * Owner decision 19.11.2026: only the email address is required. Every
- * entered address gets a confirmation of receipt (Abs. 4) with fixed text and
- * a one-time link "Kündigung zum Laufzeitende bestätigen" (7 days, stored as
- * hash only, see lib/cancellation-confirm.ts). Name, contract and reason are
+ * entered address gets a confirmation of receipt (Abs. 4) with fixed text.
+ * If the address belongs to an account or a Stripe customer, the mail also
+ * holds a one-time link "Kündigung zum Laufzeitende bestätigen" (7 days,
+ * stored as hash only, see lib/cancellation-confirm.ts); other addresses get
+ * the receipt without link (automatic review). Page and response are the same
+ * in both cases. Name, contract and reason are
  * typed in freely and never go into a mail, so the form is no mail relay.
  * Mails are capped per recipient and globally; above a cap the declaration is
  * still stored and confirmed on the page.
@@ -227,8 +230,25 @@ type Deps = {
   clientAllowed?: boolean
   /** Limit for the support copy (global only). */
   allowSupport?: () => Promise<boolean>
+  /** True if the address belongs to an account or a Stripe customer; default: user_contacts, then Stripe. */
+  matchAddress?: (email: string) => Promise<boolean>
   /** Account address of the contract holder, if the declaration names a known account; default: user_contacts. */
   holderAddress?: (record: CancellationRecord) => Promise<{ email: string; via: "discord_id" | "email" } | null>
+}
+
+/** Account (user_contacts) or Stripe customer with this email address. */
+export const matchAddressIn = (db: Record<string, any>) => async (email: string) => {
+  const contact = await db.userContact.findFirst({ where: { email }, select: { discordId: true } })
+  if (contact) return true
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { stripe } = require("./stripe") as typeof import("./stripe")
+    const customers = await stripe.customers.list({ email, limit: 1 })
+    return customers.data.length > 0
+  } catch (error) {
+    logError("[VectoBeat] Could not look up the cancellation address at Stripe:", error)
+    return false
+  }
 }
 
 const holderAddressIn = (db: Record<string, any>) => async (record: CancellationRecord) => {
@@ -247,9 +267,24 @@ const holderAddressIn = (db: Record<string, any>) => async (record: Cancellation
  */
 const deliverConfirmation = async (record: CancellationRecord, db: Record<string, any>, deps: Deps) => {
   const send = deps.send ?? sendNotificationEmail
+  let matched = false
+  try {
+    matched = await (deps.matchAddress ?? matchAddressIn(db))(record.email)
+  } catch (error) {
+    logError("[VectoBeat] Could not match the cancellation address:", error)
+  }
+  if (!matched) {
+    // No account and no Stripe customer: receipt without link, token unusable.
+    record.confirmToken = undefined
+    try {
+      await db.contractCancellation.update({ where: { id: record.id }, data: { confirmTokenHash: null, confirmTokenExpiresAt: null } })
+    } catch (error) {
+      logError("[VectoBeat] Could not drop the unused confirmation token:", error)
+    }
+  }
   if (deps.clientAllowed === false) {
     record.channel = "page_limit"
-  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
+  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email, Date.now(), { known: matched })))(record.email))) {
     record.channel = "page_limit"
   } else {
     const mail = customerConfirmationMail(record)

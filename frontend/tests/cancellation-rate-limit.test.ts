@@ -23,6 +23,13 @@ import { parseCancellation, submitCancellation } from "@/lib/contract-cancellati
 globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
+// The Stripe SDK uses node:http(s), not fetch: block that too.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+for (const mod of [require("node:https"), require("node:http")]) {
+  mod.request = () => {
+    throw new Error("network access is disabled in this test")
+  }
+}
 
 const T0 = 1_800_000_000_000
 

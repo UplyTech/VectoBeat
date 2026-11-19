@@ -28,6 +28,13 @@ import { documentText, listOpenPlaceholders } from "@/lib/legal/types"
 globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
+// The Stripe SDK uses node:http(s), not fetch: block that too.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+for (const mod of [require("node:https"), require("node:http")]) {
+  mod.request = () => {
+    throw new Error("network access is disabled in this test")
+  }
+}
 
 const root = path.join(__dirname, "..")
 const VALID = {
@@ -217,7 +224,7 @@ test("terms and privacy policy describe the button; the placeholder is gone", ()
   assert.match(documentText(terms.en), /button "Cancel contracts here" at the bottom of every page/)
   assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /312k/)
   assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /312k/)
-  assert.match(documentText(privacy.de), /Verträge hier kündigen“, speichern wir Ihre Angaben[\s\S]*Eingangsbestätigung ohne Ihre frei eingegebenen Angaben, mit einem Bestätigungslink/)
+  assert.match(documentText(privacy.de), /Verträge hier kündigen“, speichern wir Ihre Angaben[\s\S]*Eingangsbestätigung ohne Ihre frei eingegebenen Angaben\. Gehört die Adresse[\s\S]*Bestätigungslink/)
   assert.match(documentText(privacy.en), /Cancel contracts here", we store your details[\s\S]*without the details you typed in[\s\S]*confirmation link/)
   assert.match(documentText(terms.de), /Nötig ist nur die E-Mail-Adresse[\s\S]*automatisch zum Ende der Laufzeit/)
   assert.match(documentText(terms.en), /Only the email address is required[\s\S]*automatically at the end of the term/)
@@ -265,9 +272,9 @@ test("no account enumeration: answer and mail are the same for known and unknown
   assert.doesNotMatch(route, /channel|confirmationSent/)
   const form = fs.readFileSync(path.join(root, "components", "contract-cancellation-form.tsx"), "utf8")
   assert.doesNotMatch(form, /channel|savePageOnly|saveNoMail/)
-  assert.match(CANCELLATION_COPY.de.save, /Wir schicken sie dir auch per E-Mail, zusammen mit einem Link/)
-  assert.match(CANCELLATION_COPY.en.save, /We also send it to you by email, with a link/)
-  assert.doesNotMatch(CANCELLATION_COPY.de.save + CANCELLATION_COPY.en.save, /Konto bei uns|account with us/)
+  assert.match(CANCELLATION_COPY.de.save, /Wir schicken sie dir auch per E-Mail\./)
+  assert.match(CANCELLATION_COPY.en.save, /We also send it to you by email\./)
+  assert.doesNotMatch(CANCELLATION_COPY.de.save + CANCELLATION_COPY.en.save, /bestätigen wir zusätzlich|we also confirm by email/)
 })
 
 test("security review F3: the holder of a recognised account gets a neutral notice at the account address", async () => {

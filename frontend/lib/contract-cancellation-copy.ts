@@ -21,7 +21,7 @@ export const CANCELLATION_COPY = {
     sending: "Wird gesendet …",
     receivedTitle: "Deine Kündigung ist eingegangen",
     receivedAt: "Eingegangen am",
-    save: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Wir schicken sie dir auch per E-Mail, zusammen mit einem Link, mit dem du die Kündigung zum Ende der Laufzeit bestätigst.",
+    save: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Wir schicken sie dir auch per E-Mail. Gehört die Adresse zu einem Abo bei uns, enthält die E-Mail einen Link, mit dem du die Kündigung zum Ende der Laufzeit bestätigst.",
     reference: "Referenz",
     print: "Seite drucken oder als PDF speichern",
     errors: {
@@ -33,6 +33,16 @@ export const CANCELLATION_COPY = {
       endAt: "Bitte wähle ein gültiges Datum.",
       generic: "Die Kündigung konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal oder schreib an",
       rate: "Zu viele Versuche. Bitte warte ein paar Minuten.",
+    },
+    confirm: {
+      title: "Kündigung zum Laufzeitende bestätigen",
+      lead: "Mit dem Knopf beenden wir laufende Abos, die zu der E-Mail-Adresse deiner Kündigung gehören, zum Ende der Laufzeit. Deine Kündigung ist schon mit dem Absenden eingegangen.",
+      button: "Kündigung zum Laufzeitende bestätigen",
+      sending: "Wird bestätigt …",
+      done: "Danke, deine Bestätigung ist eingegangen. Wir schicken dir eine E-Mail mit dem Ergebnis. Haben wir kein laufendes Abo automatisch gefunden, ordnet unser Support deine Kündigung zu.",
+      invalid: "Dieser Link ist ungültig. Bitte nutze den Link aus deiner E-Mail oder schreib an",
+      gone: "Dieser Link wurde schon benutzt oder ist abgelaufen. Deine Kündigung ist trotzdem eingegangen; bei Fragen schreib an",
+      error: "Das hat gerade nicht geklappt. Bitte versuch es gleich noch einmal oder schreib an",
     },
   },
   en: {
@@ -53,7 +63,7 @@ export const CANCELLATION_COPY = {
     sending: "Sending …",
     receivedTitle: "Your cancellation has been received",
     receivedAt: "Received on",
-    save: "Please save or print this page, it is your confirmation of receipt. We also send it to you by email, with a link to confirm the cancellation at the end of the term.",
+    save: "Please save or print this page, it is your confirmation of receipt. We also send it to you by email. If the address belongs to a subscription with us, the email contains a link to confirm the cancellation at the end of the term.",
     reference: "Reference",
     print: "Print this page or save it as PDF",
     errors: {
@@ -65,6 +75,16 @@ export const CANCELLATION_COPY = {
       endAt: "Please choose a valid date.",
       generic: "The cancellation could not be saved right now. Please try again or write to",
       rate: "Too many attempts. Please wait a few minutes.",
+    },
+    confirm: {
+      title: "Confirm cancellation at the end of the term",
+      lead: "With this button we end running subscriptions that belong to the email address of your cancellation at the end of the term. Your cancellation was already received when you sent it.",
+      button: "Confirm cancellation at the end of the term",
+      sending: "Confirming …",
+      done: "Thank you, your confirmation has been received. We send you an email with the result. If we found no running subscription automatically, our support matches your cancellation.",
+      invalid: "This link is not valid. Please use the link from your email or write to",
+      gone: "This link has already been used or has expired. Your cancellation has still been received; for questions write to",
+      error: "That did not work right now. Please try again in a moment or write to",
     },
   },
 } as const

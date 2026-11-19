@@ -82,6 +82,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
   "app/api/contract-cancellation/route.ts": "§ 312k BGB cancellation button must work without sign-in; writes only the caller's declaration, reads no account data, 5 per IP in 10 minutes",
+  "app/api/contract-cancellation/confirm/route.ts": "own check: one-time token from the cancellation mail (SHA-256 stored, 7 days, used once); same-origin JSON POST only",
   "app/api/discord/widget/route.ts": "public online/member counts of the community Discord, fetched server-side so browsers do not contact Discord",
   "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up; only sends the double opt-in mail",
   "app/api/newsletter/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
