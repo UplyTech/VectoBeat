@@ -33,8 +33,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
       namePlaceholder: "Name (optional)",
       emailPlaceholder: "you@server.com",
       submitIdle: "Subscribe",
-      submitLoading: "Adding...",
-      success: "You're on the list! Keep an eye on your inbox.",
+      submitLoading: "Sending...",
+      success: "Almost done: we sent you a mail. Confirm with the link in it, otherwise nothing happens.",
       error: "Unable to subscribe right now.",
     }
 
@@ -88,6 +88,13 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
           {status === "loading" ? resolvedCopy.submitLoading : resolvedCopy.submitIdle}
         </button>
       </form>
+      <p className="text-xs text-foreground/60 mt-3">
+        We send a confirmation mail first, and every issue has an unsubscribe link. Details are in the{" "}
+        <a href="/privacy#emails" className="underline hover:text-foreground">
+          privacy policy
+        </a>
+        .
+      </p>
       {message && (
         <p className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>{message}</p>
       )}

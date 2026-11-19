@@ -54,7 +54,7 @@ const webhookEvents = [
   {
     name: "concierge.escalated",
     payload: ["guildId", "summary", "contact", "hours", "priority"],
-    note: "Growth/Scale concierge desk escalations with SLA metadata.",
+    note: "Growth/Scale concierge desk requests.",
   },
 ]
 
@@ -105,7 +105,7 @@ const planGates = [
   {
     capability: "Concierge + success pod APIs",
     tiers: ["scale", "enterprise"],
-    notes: "White-glove workflows with dedicated pods and SLA hooks.",
+    notes: "Workflows for dedicated success pods.",
   },
 ]
 

@@ -2439,7 +2439,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Concierge desk</p>
               <p className="text-xs text-foreground/60">
-                Enterprise onboarding promises white-glove help. Upgrade to Growth or Scale so this panel unlocks scheduling, quotas, and SLA tracking.
+                With Growth or Scale you can request concierge hours here, for example for migrations or health reviews.
               </p>
             </div>
           </div>
@@ -2451,11 +2451,10 @@ export default function ControlPanelPage() {
     }
     const monthlyHours = selectedPlan.limits.conciergeHours
     const unlimitedConcierge = monthlyHours === null
-    const slaMinutes = selectedPlan.concierge.slaMinutes ?? 240
     const quotaDepleted = !unlimitedConcierge && conciergeUsage?.remaining === 0
     const conciergeLabel = planAllowsSuccessPod ? "Dedicated success pod bridge" : "Concierge hours"
     const conciergeDetail = unlimitedConcierge
-      ? "Scale plans receive white-glove scheduling with a 60-minute SLA."
+      ? "Scale plans can request concierge help without an hourly limit."
       : "Growth plans include two concierge hours per month for migrations, health reviews, and analytics audits."
     const requestMax =
       typeof conciergeUsage?.remaining === "number"
@@ -2475,7 +2474,7 @@ export default function ControlPanelPage() {
             <p className="text-sm font-semibold text-primary">{conciergeLabel}</p>
             <p className="text-xs text-foreground/70">{conciergeDetail}</p>
             <p className="text-xs text-foreground/60">
-              SLA: {slaMinutes >= 60 ? `${slaMinutes / 60}h` : `${slaMinutes} minutes`} response. {remainingCopy}
+              We reply within 2 business days, paid plans first. No guaranteed response time. {remainingCopy}
             </p>
           </div>
         </div>
@@ -2529,7 +2528,7 @@ export default function ControlPanelPage() {
           )}
           {conciergeStatus === "success" && (
             <p className="text-xs text-emerald-400" role="status">
-              Request received. Our concierge team will respond within the SLA.
+              Request received. We reply within 2 business days.
             </p>
           )}
           <button

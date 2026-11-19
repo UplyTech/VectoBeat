@@ -3,12 +3,16 @@ import {
   createNewsletterCampaign,
   listNewsletterCampaigns,
   getUserRole,
-  listNewsletterSubscribers,
   getUserContact,
   recordBotActivityEvent,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { sendNewsletterEmail } from "@/lib/email-notifications"
+import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
+
+// Only confirmed addresses (double opt-in); the tokens stay on the server.
+const listSubscribersForPanel = async () =>
+  (await listConfirmedNewsletterSubscribers()).map(({ email, name }) => ({ email, name }))
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -29,7 +33,7 @@ export async function GET(request: NextRequest) {
   const includeSubscribers = request.nextUrl.searchParams.get("includeSubscribers") === "true"
   const [campaigns, subscribers] = await Promise.all([
     listNewsletterCampaigns(),
-    includeSubscribers ? listNewsletterSubscribers() : Promise.resolve([]),
+    includeSubscribers ? listSubscribersForPanel() : Promise.resolve([]),
   ])
 
   return NextResponse.json(includeSubscribers ? { campaigns, subscribers } : { campaigns })
@@ -55,7 +59,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
     }
 
-    const subscribers = await listNewsletterSubscribers()
+    const subscribers = await listConfirmedNewsletterSubscribers()
     const contact = discordId ? await getUserContact(discordId) : null
     const sampleTargets = new Set<string>()
     if (contact?.email) {
@@ -76,7 +80,12 @@ export async function POST(request: NextRequest) {
 
     let delivered = 0
     for (const subscriber of subscribers) {
-      const result = await sendNewsletterEmail({ to: subscriber.email, subject: safeSubject, markdown: safeBody })
+      const result = await sendNewsletterEmail({
+        to: subscriber.email,
+        subject: safeSubject,
+        markdown: safeBody,
+        unsubscribeToken: subscriber.unsubscribeToken,
+      })
       if (result.delivered) {
         delivered++
       }

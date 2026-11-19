@@ -133,7 +133,7 @@ function SuccessContent() {
   const tierId = summary?.tierId ?? undefined
   const tierLabel = tierId && MEMBERSHIP_TIERS[tierId as keyof typeof MEMBERSHIP_TIERS]?.name
   const planName = tierLabel || tierId?.replace(/_/g, " ") || "Premium"
-  const billingEmail = summary?.customerEmail || "timhauke@uplytech.de"
+  const billingEmail = summary?.customerEmail || "support@uplytech.de"
   const amountCents = typeof summary?.amountTotal === "number" ? summary.amountTotal : 0
   const currency = (summary?.currency || "EUR").toUpperCase()
   const normalizedAmount = amountCents / 100
@@ -298,8 +298,7 @@ function SuccessContent() {
             <div className="p-6 bg-card/30 border border-border/50 rounded-xl space-y-3">
               <h3 className="font-semibold">Need help with onboarding?</h3>
               <p className="text-sm text-foreground/70">
-                Our Support Desk guides moderators through analytics, automation, and safety tooling. Standard Care responds inside
-                24 hours, while Priority Care for Pro, Growth, Scale, and Enterprise stays on-call 24/7 with a 4-hour SLA.
+                Our Support Desk guides moderators through analytics, automation, and safety tooling. We usually reply within 2 working days; requests about paid plans are answered first.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -308,8 +307,8 @@ function SuccessContent() {
                 >
                   Open Support Desk
                 </Link>
-                <Link href="mailto:timhauke@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
-                  or email timhauke@uplytech.de
+                <Link href="mailto:support@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
+                  or email support@uplytech.de
                 </Link>
               </div>
             </div>

@@ -16,10 +16,10 @@ const maxAmountCents = Number(process.env.DONATION_MAX_AMOUNT_CENTS || "0")
 const unitAmount = Math.floor(baseAmountCents)
 
 const donationProduct = {
-  name: process.env.DONATION_TITLE || "VectoBeat Donation",
+  name: process.env.DONATION_TITLE || "VectoBeat unterstützen / Support VectoBeat",
   description:
     process.env.DONATION_DESCRIPTION ||
-    "Support VectoBeat. Your donation helps cover hosting, moderation, and continued feature development.",
+    "Freiwillige Zahlung ohne Gegenleistung, keine Spendenquittung. Voluntary payment without anything in return, no donation receipt.",
 }
 
 const allowedLocales = [

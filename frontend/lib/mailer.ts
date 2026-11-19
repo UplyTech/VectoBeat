@@ -6,7 +6,7 @@ const smtpPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587
 const smtpSecure = process.env.SMTP_SECURE === "true"
 const smtpUser = process.env.SMTP_USER
 const smtpPass = process.env.SMTP_PASS
-const smtpFrom = process.env.SMTP_FROM || "Tim Hauke <timhauke@uplytech.de>"
+const smtpFrom = process.env.SMTP_FROM || "VectoBeat <support@uplytech.de>"
 
 const canSendMail = Boolean(smtpHost && smtpUser && smtpPass)
 
@@ -28,6 +28,8 @@ export interface NotificationEmailPayload {
   preview?: string
   html: string
   from?: string
+  /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
+  headers?: Record<string, string>
 }
 
 export const sendNotificationEmail = async (payload: NotificationEmailPayload) => {
@@ -42,6 +44,7 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
       subject: payload.subject,
       text: payload.preview || "",
       html: payload.html,
+      ...(payload.headers ? { headers: payload.headers } : {}),
     })
 
     return { delivered: true }

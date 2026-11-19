@@ -66,10 +66,11 @@ test("openConsentSettings dispatches the event the banner listens for", () => {
   assert.equal(opened, 1)
 })
 
-test("footer shows a Cookie settings control without a session", () => {
+test("footer shows the privacy settings control without a session", () => {
   // Server render: no session check has run, so this is the signed-out footer.
   const html = renderToStaticMarkup(createElement(Footer))
-  assert.match(html, /<button type="button"[^>]*>Cookie settings<\/button>/)
+  // German first (issue #55); the label switches after the language is read.
+  assert.match(html, /<button type="button"[^>]*>Datenschutz-Einstellungen<\/button>/)
 })
 
 test("banner renders nothing before the stored decision is read", () => {

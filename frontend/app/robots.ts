@@ -10,7 +10,7 @@ const DISALLOW = [
   "/global-error",
   "/privacy",
   "/terms",
-  "/sla",
+  "/widerrufsbelehrung",
   "/imprint",
 ]
 

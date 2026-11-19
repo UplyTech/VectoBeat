@@ -2,13 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Clock,
-  ShieldCheck,
-} from "lucide-react"
+import { Mail, MessageSquare, ShieldCheck, Clock, LifeBuoy } from "lucide-react"
 import {
   SiGithub,
   SiGitlab,
@@ -26,76 +20,165 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiClient } from "@/lib/api-client"
 import { openConsentSettings } from "@/lib/consent"
+import { COMPANY_WEBSITE, COMPANY_WEBSITE_LABEL, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
+import { legalHref, useUiLanguage, type UiLanguage } from "@/lib/ui-language"
 
-const LINK_GROUPS = [
-  {
-    key: "product",
-    title: "Product",
-    links: [
-      { label: "Home", href: "/" },
-      { label: "Pricing", href: "/pricing" },
-      { label: "Features", href: "/features" },
-      { label: "Blog", href: "/blog" },
-      { label: "Security", href: "/security-patches" },
-    ],
-  },
-  {
-    key: "company",
-    title: "Company",
-    links: [
-      { label: "About", href: "/about" },
-      { label: "Contact", href: "/contact" },
-      { label: "Partners", href: "/partners" },
-      { label: "Roadmap", href: "/roadmap" },
-    ],
-  },
-  {
-    key: "resources",
-    title: "Resources",
-    links: [
-      { label: "Statistics", href: "/stats" },
-      { label: "Support Desk", href: "/support-desk" },
-      { label: "Developer", href: "/developer" },
-    ],
-  },
-  {
-    key: "legal",
-    title: "Legal",
-    links: [
-      { label: "Imprint", href: "/imprint" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Terms of Service", href: "/terms" },
-      { label: "SLA", href: "/sla" },
-    ],
-  },
-  {
-    key: "community",
-    title: "Community",
-    links: [
-      { label: "Forum", href: "/forum" },
-      { label: "GitHub", href: "https://github.com/VectoDE/VectoBeat", external: true },
-      { label: "Changelog", href: "/changelog" },
-      { label: "Documentation", href: "https://github.com/VectoDE/VectoBeat#readme", external: true },
-      { label: "Add to Discord", href: DISCORD_BOT_INVITE_URL, external: true },
-    ],
-  },
-]
+type FooterLink = { label: string; href: string; external?: boolean; legal?: boolean }
 
-const CONTACT_ITEMS = [
-  { label: "24/7 Incident Desk", value: "+49 172 6166860" },
-  { label: "Priority Support", value: "timhauke@uplytech.de" },
-  { label: "Operations Center", value: "Itzehoe – Remote EU" },
-]
+const COPY = {
+  de: {
+    tagline: "Musik für deinen Discord-Server",
+    about:
+      "VectoBeat spielt Musik in Discord-Sprachkanälen. Im Panel verwaltest du Server-Einstellungen, Playlists und deinen Plan. Die Zahlen auf der Statistikseite kommen direkt vom Bot.",
+    projectOf: "VectoBeat ist ein Projekt von UplyTech:",
+    statsTitle: "Live-Statistik",
+    statsText: "Latenz, Laufzeit und aktive Streams siehst du unter",
+    securityTitle: "Sicherheit",
+    securityText: "Zwei-Faktor-Anmeldung, Sitzungen und Zugriffe verwaltest du in deinem",
+    account: "Konto",
+    support: "Support",
+    privacy: "Datenschutz und Recht",
+    contactForm: "Kontaktformular",
+    contactFormValue: "Schreib uns im Panel",
+    supportTitle: "Antwortzeit",
+    supportText: "Wir antworten in der Regel binnen 2 Werktagen. Anfragen zu bezahlten Plänen beantworten wir zuerst.",
+    groups: { product: "Produkt", company: "Über uns", resources: "Hilfe", legal: "Rechtliches", community: "Community" },
+    links: {
+      home: "Startseite", pricing: "Preise", features: "Funktionen", blog: "Blog", security: "Sicherheit",
+      about: "Über VectoBeat", contact: "Kontakt", technology: "Technik, die wir nutzen", roadmap: "Roadmap",
+      stats: "Statistik", supportDesk: "Support-Desk", developer: "Entwickler",
+      imprint: "Impressum", privacyPolicy: "Datenschutzerklärung", terms: "AGB", withdrawal: "Widerrufsbelehrung",
+      forum: "Forum", changelog: "Changelog", docs: "Dokumentation", invite: "Zu Discord hinzufügen",
+      controlPanel: "Control Panel", accountLink: "Konto",
+    },
+    consentSettings: "Datenschutz-Einstellungen",
+    supportButton: "Unterstützen",
+    supportOpening: "Stripe wird geöffnet …",
+    noReceipt: "Freiwillig, keine Spendenquittung",
+    dialogTitle: "VectoBeat unterstützen",
+    dialogText:
+      "Du zahlst einen frei gewählten Betrag über Stripe. Die Zahlung ist freiwillig, du bekommst dafür keinen Plan und keine Leistung. Eine Spendenquittung stellen wir nicht aus.",
+    amount: "Betrag in EUR",
+    receiptEmail: "E-Mail für den Zahlungsbeleg",
+    prefilled: "(aus deinem Konto)",
+    name: "Name (optional)",
+    namePlaceholder: "Dein Name",
+    cancel: "Abbrechen",
+    continue: "Weiter zu Stripe",
+    creating: "Bezahlseite wird erstellt …",
+    errors: {
+      amount: "Bitte gib einen gültigen Betrag ein.",
+      minimum: "Der Mindestbetrag ist 0,50 €.",
+      email: "Bitte gib eine gültige E-Mail-Adresse für den Zahlungsbeleg ein.",
+      noLink: "Die Bezahlseite konnte nicht erstellt werden.",
+    },
+  },
+  en: {
+    tagline: "Music for your Discord server",
+    about:
+      "VectoBeat plays music in Discord voice channels. In the panel you manage server settings, playlists and your plan. The numbers on the statistics page come straight from the bot.",
+    projectOf: "VectoBeat is a project of UplyTech:",
+    statsTitle: "Live statistics",
+    statsText: "See latency, uptime and active streams at",
+    securityTitle: "Security",
+    securityText: "Manage two-factor sign-in, sessions and access in your",
+    account: "account",
+    support: "Support",
+    privacy: "Privacy and legal",
+    contactForm: "Contact form",
+    contactFormValue: "Write to us in the panel",
+    supportTitle: "Response time",
+    supportText: "We usually reply within 2 working days. Requests about paid plans are answered first.",
+    groups: { product: "Product", company: "Company", resources: "Help", legal: "Legal", community: "Community" },
+    links: {
+      home: "Home", pricing: "Pricing", features: "Features", blog: "Blog", security: "Security",
+      about: "About", contact: "Contact", technology: "Technology we use", roadmap: "Roadmap",
+      stats: "Statistics", supportDesk: "Support desk", developer: "Developer",
+      imprint: "Legal notice", privacyPolicy: "Privacy policy", terms: "Terms", withdrawal: "Withdrawal notice",
+      forum: "Forum", changelog: "Changelog", docs: "Documentation", invite: "Add to Discord",
+      controlPanel: "Control panel", accountLink: "Account",
+    },
+    consentSettings: "Privacy settings",
+    supportButton: "Support us",
+    supportOpening: "Opening Stripe …",
+    noReceipt: "Voluntary, no donation receipt",
+    dialogTitle: "Support VectoBeat",
+    dialogText:
+      "You pay an amount of your choice via Stripe. The payment is voluntary; you get no plan and no service for it. We do not issue donation receipts.",
+    amount: "Amount in EUR",
+    receiptEmail: "Email for the payment receipt",
+    prefilled: "(from your account)",
+    name: "Name (optional)",
+    namePlaceholder: "Your name",
+    cancel: "Cancel",
+    continue: "Continue to Stripe",
+    creating: "Creating payment page …",
+    errors: {
+      amount: "Please enter a valid amount.",
+      minimum: "The minimum amount is €0.50.",
+      email: "Please enter a valid email address for the payment receipt.",
+      noLink: "The payment page could not be created.",
+    },
+  },
+} as const
 
-const OPERATIONS_CARDS = [
-  { label: "Regions", value: "EU / US / APAC" },
-  { label: "Response Window", value: "Priority <4h / Standard <24h" },
-  { label: "Escalation", value: "On-call 24/7" },
-  { label: "SLA Coverage", value: "Custom agreements" },
-]
+const buildLinkGroups = (language: UiLanguage) => {
+  const t = COPY[language].links
+  const groups: { key: keyof (typeof COPY)["de"]["groups"]; links: FooterLink[] }[] = [
+    {
+      key: "product",
+      links: [
+        { label: t.home, href: "/" },
+        { label: t.pricing, href: "/pricing" },
+        { label: t.features, href: "/features" },
+        { label: t.blog, href: "/blog" },
+        { label: t.security, href: "/security-patches" },
+      ],
+    },
+    {
+      key: "company",
+      links: [
+        { label: t.about, href: "/about" },
+        { label: t.contact, href: "/contact" },
+        { label: t.technology, href: "/technik", legal: true },
+        { label: t.roadmap, href: "/roadmap" },
+      ],
+    },
+    {
+      key: "resources",
+      links: [
+        { label: t.stats, href: "/stats" },
+        { label: t.supportDesk, href: "/support-desk" },
+        { label: t.developer, href: "/developer" },
+      ],
+    },
+    {
+      key: "legal",
+      links: [
+        { label: t.imprint, href: "/imprint", legal: true },
+        { label: t.privacyPolicy, href: "/privacy", legal: true },
+        { label: t.terms, href: "/terms", legal: true },
+        { label: t.withdrawal, href: "/widerrufsbelehrung", legal: true },
+      ],
+    },
+    {
+      key: "community",
+      links: [
+        { label: t.forum, href: "/forum" },
+        { label: "GitHub", href: "https://github.com/VectoDE/VectoBeat", external: true },
+        { label: t.changelog, href: "/changelog" },
+        { label: t.docs, href: "https://github.com/VectoDE/VectoBeat#readme", external: true },
+        { label: t.invite, href: DISCORD_BOT_INVITE_URL, external: true },
+      ],
+    },
+  ]
+  return groups
+}
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
+  const language = useUiLanguage()
+  const t = COPY[language]
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userProfile, setUserProfile] = useState<{ id?: string; name?: string; email?: string }>({})
   const [donationDialogOpen, setDonationDialogOpen] = useState(false)
@@ -121,7 +204,7 @@ export default function Footer() {
         } else {
           setUserProfile({})
         }
-      } catch (error) {
+      } catch {
         setIsLoggedIn(false)
         setUserProfile({})
       }
@@ -145,17 +228,17 @@ export default function Footer() {
   const submitDonation = async () => {
     const amountNumber = Number(String(donationAmount).replace(",", "."))
     if (!Number.isFinite(amountNumber)) {
-      setDonationError("Please enter a valid amount.")
+      setDonationError(t.errors.amount)
       return
     }
     if (amountNumber < 0.5) {
-      setDonationError("Minimum donation is €0.50.")
+      setDonationError(t.errors.minimum)
       return
     }
     if (!isLoggedIn) {
       const email = donationEmail.trim()
       if (!email || !email.includes("@")) {
-        setDonationError("Please provide a valid email so Stripe can send the receipt.")
+        setDonationError(t.errors.email)
         return
       }
     }
@@ -179,17 +262,23 @@ export default function Footer() {
         body: JSON.stringify(payload),
       })
       if (!response?.url) {
-        throw new Error(response?.error || "Stripe donation link could not be created.")
+        throw new Error(response?.error || t.errors.noLink)
       }
       window.location.href = response.url
       setDonationDialogOpen(false)
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not open donation link."
+      const message = error instanceof Error ? error.message : t.errors.noLink
       setDonationError(message)
     } finally {
       setDonationLoading(false)
     }
   }
+
+  const contactItems = [
+    { label: t.support, value: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}`, Icon: LifeBuoy },
+    { label: t.privacy, value: PRIVACY_EMAIL, href: `mailto:${PRIVACY_EMAIL}`, Icon: Mail },
+    { label: t.contactForm, value: t.contactFormValue, href: "/contact", Icon: MessageSquare },
+  ]
 
   return (
     <footer className="bg-card/60 border-t border-border/80">
@@ -201,13 +290,15 @@ export default function Footer() {
                 <Image src="/logo.png" alt="VectoBeat" width={32} height={32} className="h-8 w-8 rounded-md" />
                 <div>
                   <p className="text-xs uppercase tracking-[0.35em] text-foreground/60">VectoBeat</p>
-                  <p className="text-lg font-semibold text-foreground">Production Audio Infrastructure</p>
+                  <p className="text-lg font-semibold text-foreground">{t.tagline}</p>
                 </div>
               </div>
-              <p className="text-foreground/70 text-sm leading-relaxed">
-                High-availability Discord music streaming tailored for the VectoBeat bot, with transparent telemetry, audited
-                security workflows, and on-call engineers in three regions. Every stat on vectobeat.uplytech.de reflects real bot
-                data—no placeholders, no mockups.
+              <p className="text-foreground/70 text-sm leading-relaxed">{t.about}</p>
+              <p className="mt-3 text-foreground/70 text-sm">
+                {t.projectOf}{" "}
+                <a href={COMPANY_WEBSITE} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline underline-offset-2">
+                  {COMPANY_WEBSITE_LABEL}
+                </a>
               </p>
             </div>
 
@@ -215,10 +306,10 @@ export default function Footer() {
               <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-primary mb-2">
                   <Clock size={16} />
-                  Live Operations
+                  {t.statsTitle}
                 </div>
                 <p className="text-xs text-foreground/70 leading-relaxed">
-                  Monitor latency, uptime, and stream counts in real time at{" "}
+                  {t.statsText}{" "}
                   <Link href="/stats" className="text-primary hover:underline underline-offset-2">
                     vectobeat.uplytech.de/stats
                   </Link>
@@ -227,12 +318,12 @@ export default function Footer() {
               <div className="rounded-2xl border border-secondary/40 bg-secondary/5 p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-secondary mb-2">
                   <ShieldCheck size={16} />
-                  Security Center
+                  {t.securityTitle}
                 </div>
                 <p className="text-xs text-foreground/70 leading-relaxed">
-                  Enforce 2FA, inspect sessions, and revoke access instantly inside the{" "}
+                  {t.securityText}{" "}
                   <Link href="/account" className="text-secondary hover:underline underline-offset-2">
-                    account
+                    {t.account}
                   </Link>
                   .
                 </p>
@@ -240,53 +331,47 @@ export default function Footer() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3 text-sm">
-              {CONTACT_ITEMS.map((item, index) => {
-                const Icon = [Phone, Mail, MapPin][index] ?? Phone
-                return (
-                  <div key={item.label} className="rounded-xl border border-border/40 bg-card/50 p-4">
-                    <div className="flex items-center gap-2 text-foreground font-semibold mb-1">
-                      <Icon size={14} className="text-primary" />
-                      {item.label}
-                    </div>
-                    <p className="text-foreground/60 text-xs">{item.value}</p>
+              {contactItems.map(({ label, value, href, Icon }) => (
+                <div key={label} className="rounded-xl border border-border/40 bg-card/50 p-4">
+                  <div className="flex items-center gap-2 text-foreground font-semibold mb-1">
+                    <Icon size={14} className="text-primary" />
+                    {label}
                   </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border/60 bg-background/70 p-6 space-y-4">
-            <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">Operational Footprint</p>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              {OPERATIONS_CARDS.map((item) => (
-                <div key={item.label} className="rounded-lg border border-border/40 bg-card/40 p-3">
-                  <p className="text-foreground/60 text-xs">{item.label}</p>
-                  <p className="font-semibold text-foreground">{item.value}</p>
+                  {href.startsWith("/") ? (
+                    <Link href={href} className="text-foreground/60 text-xs hover:text-primary">
+                      {value}
+                    </Link>
+                  ) : (
+                    <a href={href} className="text-foreground/60 text-xs hover:text-primary break-all">
+                      {value}
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
-            <p className="text-xs text-foreground/60">
-              Need tailored onboarding or compliance documentation for your VectoBeat deployment? Contact
-              timhauke@uplytech.de for custom rollout support.
-            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border/60 bg-background/70 p-6 space-y-3">
+            <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">{t.supportTitle}</p>
+            <p className="text-sm text-foreground/80 leading-relaxed">{t.supportText}</p>
           </div>
         </div>
 
         <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
-          {LINK_GROUPS.map((group) => (
+          {buildLinkGroups(language).map((group) => (
             <div key={group.key}>
-              <p className="text-xs uppercase tracking-[0.4em] text-foreground/50 mb-3">{group.title}</p>
+              <p className="text-xs uppercase tracking-[0.4em] text-foreground/50 mb-3">{t.groups[group.key]}</p>
               <ul className="space-y-2 text-sm text-foreground/70">
                 {group.links.map((link) =>
                   link.external ? (
-                    <li key={link.label}>
+                    <li key={link.href}>
                       <a href={link.href} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
                         {link.label}
                       </a>
                     </li>
                   ) : (
-                    <li key={link.label}>
-                      <Link href={link.href} className="hover:text-primary transition-colors">
+                    <li key={link.href}>
+                      <Link href={link.legal ? legalHref(link.href, language) : link.href} className="hover:text-primary transition-colors">
                         {link.label}
                       </Link>
                     </li>
@@ -299,21 +384,21 @@ export default function Footer() {
                       onClick={openConsentSettings}
                       className="text-left hover:text-primary transition-colors"
                     >
-                      Cookie settings
+                      {t.consentSettings}
                     </button>
                   </li>
                 )}
                 {group.key === "resources" && isLoggedIn && (
                   <li>
                     <Link href="/control-panel" className="hover:text-primary transition-colors">
-                      Control Panel
+                      {t.links.controlPanel}
                     </Link>
                   </li>
                 )}
                 {group.key === "resources" && isLoggedIn && (
                   <li>
                     <Link href="/account" className="hover:text-primary transition-colors">
-                      Account
+                      {t.links.accountLink}
                     </Link>
                   </li>
                 )}
@@ -326,10 +411,13 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <p className="text-foreground/70 text-sm">© 2021–{currentYear} UplyTech</p>
-              <div className="flex items-center gap-2">
-                <Button size="sm" onClick={openDonationDialog} disabled={donationLoading}>
-                  {donationLoading ? "Opening Stripe…" : "Donate (Stripe)"}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={openDonationDialog} disabled={donationLoading} aria-describedby="support-no-receipt">
+                  {donationLoading ? t.supportOpening : t.supportButton}
                 </Button>
+                <span id="support-no-receipt" className="text-xs text-foreground/60">
+                  {t.noReceipt}
+                </span>
                 {donationError && !donationDialogOpen && <span className="text-xs text-destructive">{donationError}</span>}
               </div>
             </div>
@@ -344,7 +432,7 @@ export default function Footer() {
                 { icon: SiGithub, href: "https://github.com/VectoDE", label: "GitHub" },
                 { icon: SiGitlab, href: "https://gitlab.com/timhauke99", label: "GitLab" },
                 { icon: SiLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
-                { icon: Mail, href: "mailto:timhauke@uplytech.de", label: "Discord (contact for access)" },
+                { icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: `E-Mail: ${SUPPORT_EMAIL}` },
               ].map((social) => {
                 const Icon = social.icon
                 return (
@@ -368,18 +456,16 @@ export default function Footer() {
       <Dialog open={donationDialogOpen} onOpenChange={(state) => { setDonationDialogOpen(state); if (!state) resetDonationForm() }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Support VectoBeat</DialogTitle>
-            <DialogDescription>
-              Choose an amount and receipt email. If you are signed in, your account details are prefilled automatically.
-            </DialogDescription>
+            <DialogTitle>{t.dialogTitle}</DialogTitle>
+            <DialogDescription>{t.dialogText}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="donation-amount">Amount in EUR</Label>
+              <Label htmlFor="donation-amount">{t.amount}</Label>
               <Input
                 id="donation-amount"
                 type="number"
-                min="0.01"
+                min="0.5"
                 step="0.01"
                 value={donationAmount}
                 onChange={(e) => setDonationAmount(e.target.value)}
@@ -388,7 +474,7 @@ export default function Footer() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="donation-email">
-                Receipt email {isLoggedIn ? <span className="text-foreground/60">(prefilled)</span> : null}
+                {t.receiptEmail} {isLoggedIn ? <span className="text-foreground/60">{t.prefilled}</span> : null}
               </Label>
               <Input
                 id="donation-email"
@@ -399,22 +485,22 @@ export default function Footer() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="donation-name">Name (optional)</Label>
+              <Label htmlFor="donation-name">{t.name}</Label>
               <Input
                 id="donation-name"
                 value={donationName || userProfile.name || ""}
                 onChange={(e) => setDonationName(e.target.value)}
-                placeholder="Your name"
+                placeholder={t.namePlaceholder}
               />
             </div>
             {donationError && <p className="text-sm text-destructive">{donationError}</p>}
           </div>
           <DialogFooter className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDonationDialogOpen(false)} disabled={donationLoading}>
-              Cancel
+              {t.cancel}
             </Button>
             <Button onClick={submitDonation} disabled={donationLoading}>
-              {donationLoading ? "Creating checkout…" : "Continue to Stripe"}
+              {donationLoading ? t.creating : t.continue}
             </Button>
           </DialogFooter>
         </DialogContent>

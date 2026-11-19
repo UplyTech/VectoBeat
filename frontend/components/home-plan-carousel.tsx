@@ -6,6 +6,9 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
+import { AGE_CONFIRMATION_COPY } from "@/lib/legal/checkout"
+import { SUPPORT_EMAIL } from "@/lib/legal/company"
+import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
   monthlyLabel: "Monthly",
   yearlyLabel: "Yearly",
@@ -76,6 +79,9 @@ export function HomePlanCarousel() {
   const [error, setError] = useState<string | null>(null)
   const [billingEmail, setBillingEmail] = useState("")
   const [selectedGuildId, setSelectedGuildId] = useState<string>("")
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const uiLanguage = useUiLanguage()
+  const ageCopy = AGE_CONFIRMATION_COPY[uiLanguage]
   const [prefersTouch, setPrefersTouch] = useState(false)
   const [supportsPointerEvents, setSupportsPointerEvents] = useState<boolean>(
     typeof window === "undefined" ? true : "PointerEvent" in window,
@@ -328,7 +334,13 @@ export function HomePlanCarousel() {
     }
 
     if (tierId === "enterprise") {
-      window.location.href = `mailto:timhauke@uplytech.de?subject=${tierId.charAt(0).toUpperCase() + tierId.slice(1)}%20Plan%20Inquiry`
+      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${tierId.charAt(0).toUpperCase() + tierId.slice(1)}%20Plan%20Inquiry`
+      return
+    }
+
+    // Paid plans from 18 only (terms § 3). The server refuses without it, too.
+    if (!ageConfirmed) {
+      setError(ageCopy.required)
       return
     }
 
@@ -381,8 +393,8 @@ export function HomePlanCarousel() {
           guildId: resolvedGuild.id,
           guildName: resolvedGuild.name,
           customerName: session?.displayName || session?.username || null,
-          customerPhone: session?.phone || null,
           locale: navigatorLocale,
+          ageConfirmed: true,
         }),
       })
 
@@ -423,6 +435,32 @@ export function HomePlanCarousel() {
       </div>
 
       <p className="text-xs text-foreground/50 text-center">{PLAN_COPY.instructions}</p>
+      <div className="max-w-2xl mx-auto rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-left">
+        <label htmlFor="plan-age-confirmation" className="flex items-start gap-3 text-sm text-foreground/80 cursor-pointer">
+          <input
+            id="plan-age-confirmation"
+            type="checkbox"
+            checked={ageConfirmed}
+            onChange={(event) => {
+              setAgeConfirmed(event.target.checked)
+              if (event.target.checked && error === ageCopy.required) setError(null)
+            }}
+            aria-describedby="plan-age-hint"
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span>{ageCopy.label}</span>
+        </label>
+        <p id="plan-age-hint" className="mt-2 pl-7 text-xs text-foreground/60">
+          {ageCopy.hint}{" "}
+          <a href={legalHref("/terms", uiLanguage)} className="text-primary underline underline-offset-2">
+            {ageCopy.terms}
+          </a>
+          {" · "}
+          <a href={legalHref("/widerrufsbelehrung", uiLanguage)} className="text-primary underline underline-offset-2">
+            {ageCopy.withdrawal}
+          </a>
+        </p>
+      </div>
       {(error || !session?.email || Array.isArray(session?.guilds)) && (
         <div className="max-w-2xl mx-auto text-center space-y-2">
           {error && <p className="text-sm text-destructive font-semibold">{error}</p>}

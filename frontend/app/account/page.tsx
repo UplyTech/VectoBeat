@@ -1711,7 +1711,7 @@ const profileShareUrl = profileShareSlug
                             value={preferences.addressCity ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCity: e.target.value }))}
                             className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
-                            placeholder="Itzehoe"
+                            placeholder="Musterstadt"
                           />
                         </div>
                         <div className="space-y-2">
@@ -1721,7 +1721,7 @@ const profileShareUrl = profileShareSlug
                             value={preferences.addressStreet ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressStreet: e.target.value }))}
                             className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
-                            placeholder="Breitenburger Strasse"
+                            placeholder="Musterstraße"
                           />
                         </div>
                         <div className="space-y-2">

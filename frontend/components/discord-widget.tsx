@@ -3,17 +3,6 @@
 import { useEffect, useState } from "react"
 import { Users, UserCheck, ExternalLink } from "lucide-react"
 
-interface DiscordWidgetMember {
-  status: string
-}
-
-interface DiscordWidgetResponse {
-  name: string
-  instant_invite: string | null
-  presence_count: number
-  members: DiscordWidgetMember[]
-}
-
 interface DiscordWidgetState {
   name: string
   inviteUrl: string
@@ -25,50 +14,20 @@ export default function DiscordWidget() {
   const [widget, setWidget] = useState<DiscordWidgetState | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const DISCORD_SERVER_ID = process.env.NEXT_PUBLIC_DISCORD_SERVER_ID || "879435075710746684"
-
   useEffect(() => {
     let isMounted = true
 
+    // Issue #55: our server fetches the counts from Discord, so the browser
+    // never contacts discord.com before any consent.
     const fetchDiscordWidget = async () => {
       try {
-        // Native fetch avoids apiClient injecting Content-Type which triggers CORS preflight rejections
-        const res = await fetch(`https://discord.com/api/guilds/${DISCORD_SERVER_ID}/widget.json`)
+        const res = await fetch("/api/discord/widget")
         if (!res.ok) throw new Error("Failed to fetch widget")
-        const data = await res.json() as DiscordWidgetResponse
-        const normalizedMembers = Array.isArray(data.members) ? data.members : []
-        const baseOnline = typeof data.presence_count === "number" ? data.presence_count : normalizedMembers.length
-
-        let onlineMembers = baseOnline
-        let totalMembers = Math.max(baseOnline, normalizedMembers.length)
-        const inviteUrl = data.instant_invite || "https://discord.gg/DtHPAEHxZk"
-
-        const inviteCode = inviteUrl.split("/").filter(Boolean).pop()?.split("?")[0]
-        if (inviteCode) {
-          try {
-            const inviteRes = await fetch(`https://discord.com/api/v10/invites/${inviteCode}?with_counts=true&with_expiration=true`)
-            if (inviteRes.ok) {
-              const inviteData = await inviteRes.json()
-              onlineMembers = inviteData.approximate_presence_count ?? onlineMembers
-              totalMembers = inviteData.approximate_member_count ?? totalMembers
-            }
-          } catch (error) {
-            console.error("Failed to fetch invite counts:", error)
-          }
-        }
-
-        totalMembers = Math.max(totalMembers, onlineMembers)
-
+        const data = (await res.json()) as DiscordWidgetState
         if (!isMounted) return
-
-        setWidget({
-          name: data.name,
-          inviteUrl,
-          onlineMembers,
-          totalMembers,
-        })
-      } catch (error) {
-        console.error("Failed to fetch Discord widget:", error)
+        setWidget(data)
+      } catch {
+        if (isMounted) setWidget(null)
       } finally {
         if (isMounted) {
           setLoading(false)
@@ -77,12 +36,12 @@ export default function DiscordWidget() {
     }
 
     fetchDiscordWidget()
-    const interval = setInterval(fetchDiscordWidget, 30000)
+    const interval = setInterval(fetchDiscordWidget, 60000)
     return () => {
       isMounted = false
       clearInterval(interval)
     }
-  }, [DISCORD_SERVER_ID])
+  }, [])
 
   if (loading) {
     return (

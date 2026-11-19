@@ -5,6 +5,9 @@ import logging.handlers
 import sys
 from pathlib import Path
 
+# Retention of the bot's log files in days (privacy policy, issue #55).
+LOG_RETENTION_DAYS = 14
+
 
 def setup_logging() -> None:
     """Initialise logging handlers and adjust default noisy loggers."""
@@ -14,20 +17,21 @@ def setup_logging() -> None:
     log_dir = Path("logs")
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    # Combined log file for all records.
-    combined_handler = logging.handlers.RotatingFileHandler(
+    # Combined log file for all records. Issue #55: bot logs are kept for
+    # LOG_RETENTION_DAYS days (privacy policy): today plus 13 daily backups.
+    combined_handler = logging.handlers.TimedRotatingFileHandler(
         log_dir / "vectobeat.log",
-        maxBytes=5 * 1024 * 1024,
-        backupCount=5,
+        when="midnight",
+        backupCount=LOG_RETENTION_DAYS - 1,
         encoding="utf-8",
     )
     combined_handler.setFormatter(logging.Formatter(fmt))
 
     # Error-only log file to quickly spot issues.
-    error_handler = logging.handlers.RotatingFileHandler(
+    error_handler = logging.handlers.TimedRotatingFileHandler(
         log_dir / "vectobeat.error.log",
-        maxBytes=2 * 1024 * 1024,
-        backupCount=3,
+        when="midnight",
+        backupCount=LOG_RETENTION_DAYS - 1,
         encoding="utf-8",
     )
     error_handler.setLevel(logging.ERROR)

@@ -16,8 +16,7 @@ const STATIC_ROUTES = [
   "/developer",
   "/stats",
   "/account",
-  "/eula",
-  "/sla",
+  "/technik",
   "/favicon.ico",
 ]
 
@@ -25,7 +24,6 @@ const DISALLOWED = new Set([
   "/api",
   "/control-panel",
   "/control-panel/admin",
-  "/invoice-sample",
   "/two-factor",
   "/error",
   "/not-found",
@@ -33,6 +31,7 @@ const DISALLOWED = new Set([
   "/privacy",
   "/terms",
   "/imprint",
+  "/widerrufsbelehrung",
 ])
 
 const toEntry = (path: string, lastModified: Date, priority: number): MetadataRoute.Sitemap[number] => ({

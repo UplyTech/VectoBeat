@@ -1,6 +1,6 @@
 import { sendNotificationEmail } from "@/lib/mailer"
 import { escapeMarkdown as md, renderMarkdownEmail } from "@/lib/email-templates"
-import { listNewsletterSubscribers } from "@/lib/db"
+import { listConfirmedNewsletterSubscribers, newsletterOneClickUrl, newsletterUnsubscribeUrl } from "@/lib/newsletter"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -210,19 +210,25 @@ export const sendNewsletterEmail = async ({
   subject,
   markdown,
   sample = false,
+  unsubscribeToken,
 }: {
   to: string
   subject: string
   markdown: string
   sample?: boolean
+  /** Required for subscriber mails; samples to staff have none. */
+  unsubscribeToken?: string | null
 }) => {
   const preview = summarizeMarkdown(markdown)
+  const unsubscribeLine = unsubscribeToken
+    ? `Unsubscribe / Abmelden: ${newsletterUnsubscribeUrl(unsubscribeToken)}`
+    : "Sample: subscribers see their personal unsubscribe link here."
   const html = renderMarkdownEmail({
     title: subject,
     intro: sample ? "Sample preview — this copy is what subscribers will receive." : undefined,
-    markdown,
+    markdown: `${markdown}\n\n---\n\n${unsubscribeLine}\n`,
     footer:
-      "You are receiving this because you subscribed to VectoBeat updates. Manage your preferences from Account → Privacy or unsubscribe via support.",
+      "You are receiving this because you confirmed your sign-up for the VectoBeat newsletter. Du erhältst diese Mail, weil du den VectoBeat-Newsletter bestätigt hast.",
   })
 
   return sendNotificationEmail({
@@ -230,6 +236,14 @@ export const sendNewsletterEmail = async ({
     subject: sample ? `[Sample] ${subject}` : subject,
     preview,
     html,
+    ...(unsubscribeToken
+      ? {
+          headers: {
+            "List-Unsubscribe": `<${newsletterOneClickUrl(unsubscribeToken)}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          },
+        }
+      : {}),
   })
 }
 
@@ -280,7 +294,7 @@ export const sendBlogPostAnnouncement = async ({
   slug: string
   excerpt?: string | null
 }) => {
-  const subscribers = await listNewsletterSubscribers()
+  const subscribers = await listConfirmedNewsletterSubscribers()
   if (!subscribers.length) return { delivered: 0, targeted: 0 }
 
   const postUrl = `${normalizedAppUrl}/blog/${slug}`
@@ -300,6 +314,7 @@ ${postUrl}
       to: subscriber.email,
       subject,
       markdown,
+      unsubscribeToken: subscriber.unsubscribeToken,
     })
     if (result.delivered) {
       delivered++

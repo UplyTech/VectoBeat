@@ -65,7 +65,7 @@ const PRICING_FAQ = [
   {
     question: "How do I get help if something breaks?",
     answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email timhauke@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
   },
   {
     question: "Is there an API or webhook access?",
@@ -121,7 +121,7 @@ export default async function PricingPage() {
       "@type": "Product",
       name: "VectoBeat Discord Music Bot Plans",
       description:
-        "Premium Discord music bot subscriptions with hi-fi streaming, automation, analytics, and 24/7 incident coverage.",
+        "Premium Discord music bot subscriptions with hi-fi streaming, automation, and analytics.",
       url: `${siteUrl}/pricing`,
       offers: planOffers,
     },
@@ -153,7 +153,7 @@ export default async function PricingPage() {
     },
     {
       label: "Support coverage",
-      tiers: { free: "Community", starter: "Standard", pro: "Priority", growth: "Priority", scale: "Priority+", enterprise: "Concierge 24/7" },
+      tiers: { free: "Community", starter: "Standard", pro: "Priority", growth: "Priority", scale: "Priority+", enterprise: "Concierge" },
     },
   ]
 
@@ -287,8 +287,8 @@ export default async function PricingPage() {
               },
               {
                 title: "Large organization",
-                benefit: "Priority Care 24/7 support with under 4h responses plus enterprise telemetry for branded experiences.",
-                value: render("Enterprise ({{price}}) pairs concierge support with a {{uptime}} uptime SLA.", {
+                benefit: "Support requests answered first, plus enterprise telemetry for branded experiences.",
+                value: render("Enterprise ({{price}}) adds concierge support. Contact us for details.", {
                   price: formatPrice(MEMBERSHIP_TIERS.enterprise.monthlyPrice),
                 }),
               },
@@ -324,7 +324,7 @@ export default async function PricingPage() {
                 subtitle: "Included with Free & Starter",
                 bullets: [
                   "Email + Support Desk ticketing",
-                  "First response under 24 hours",
+                  "Reply usually within 2 working days",
                   "Access to the public incident feed",
                 ],
               },
@@ -333,7 +333,7 @@ export default async function PricingPage() {
                 subtitle: "Included with Pro, Growth, Scale & Enterprise",
                 bullets: [
                   "Dedicated escalation channel",
-                  "Hotline with 4h SLA",
+                  "Support requests answered first",
                   "Quarterly health review with recommendations",
                 ],
               },

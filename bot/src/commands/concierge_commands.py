@@ -95,7 +95,7 @@ class ConciergeCommands(commands.Cog):
         usage = result.get("usage")
         embed = factory.success(
             "Concierge engaged",
-            "Your request was logged. Our concierge desk will respond within the SLA.",
+            "Your request was logged. We reply within 2 business days, paid plans first.",
         )
         request_id = result.get("requestId")
         embed.add_field(name="Contact", value=contact or "n/a", inline=True)

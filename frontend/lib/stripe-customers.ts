@@ -5,7 +5,7 @@ import { logError } from "./utils/error-handling"
 
 type EnsureStripeCustomerParams = {
   discordId: string
-  phone?: string | null
+  // Issue #55: no phone number; Stripe gets none and none is copied back.
   name?: string | null
   contact?: { email?: string | null; phone?: string | null; stripeCustomerId?: string | null }
   /**
@@ -53,7 +53,6 @@ export const ensureStripeCustomerForUser = async (params: EnsureStripeCustomerPa
         ? params.verifiedEmail
         : ((await getStoredUserProfile(params.discordId))?.email ?? null)
     const email = verifiedEmail || undefined
-    const phone = params.phone ?? contact?.phone ?? undefined
     const name = params.name ?? undefined
 
     let customer: Stripe.Customer | null = null
@@ -65,16 +64,12 @@ export const ensureStripeCustomerForUser = async (params: EnsureStripeCustomerPa
     if (!customer) {
       customer = await stripe.customers.create({
         email,
-        phone,
         name,
         metadata: { discordId: params.discordId },
       })
     }
 
     const updatePayload: Stripe.CustomerUpdateParams = {}
-    if (phone && phone !== customer.phone) {
-      updatePayload.phone = phone
-    }
     if (name && name !== customer.name) {
       updatePayload.name = name
     }
@@ -89,7 +84,6 @@ export const ensureStripeCustomerForUser = async (params: EnsureStripeCustomerPa
     await upsertUserContact({
       discordId: params.discordId,
       email: verifiedEmail ?? null,
-      phone: customer.phone ?? phone ?? null,
       stripeCustomerId: customer.id,
     })
 
