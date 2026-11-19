@@ -76,6 +76,6 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/command_reference.md`](./command_reference.md): Generated slash-command catalogue.
 - [`docs/analytics.md`](./analytics.md): Dashboard metrics and export behaviours.
 - [`docs/backend/queue-processing.md`](./backend/queue-processing.md): Control panel queue processing and persistence paths.
-- [`docs/backend/regional-failover.md`](./backend/regional-failover.md): Multi-region behaviours and failover switches.
+- [`docs/backend/regional-failover.md`](./backend/regional-failover.md): Concept for node failover; not in operation (one server in Germany).
 
 If you add a new guide, please link it here to ensure discoverability.

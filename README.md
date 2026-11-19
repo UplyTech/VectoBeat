@@ -113,7 +113,7 @@
     </tr>
     <tr>
       <td><strong>Control Panel &amp; Ops</strong></td>
-      <td>Queue sync + telemetry webhooks, plan-aware `/settings`, concierge/success pod lifecycle, compliance exports, regional routing</td>
+      <td>Queue sync + telemetry webhooks, plan-aware `/settings`, concierge and Scale request workflow, compliance exports</td>
     </tr>
     <tr>
       <td><strong>Branding</strong></td>
@@ -265,13 +265,13 @@ python3 scripts/validate_env.py</code></pre>
     <tr><td rowspan="17"><strong>Automation &amp; Ops</strong></td><td><code>/concierge request</code></td><td>File a concierge ticket for migrations/incidents (Growth+).</td></tr>
     <tr><td><code>/concierge usage</code></td><td>Show remaining concierge hours this cycle.</td></tr>
     <tr><td><code>/concierge resolve</code></td><td>Staff: resolve a concierge ticket.</td></tr>
-    <tr><td><code>/success request</code></td><td>Submit a request to your success pod (Scale).</td></tr>
-    <tr><td><code>/success status</code></td><td>View recent success pod lifecycle updates.</td></tr>
-    <tr><td><code>/success contact</code></td><td>Show your account manager and escalation path.</td></tr>
+    <tr><td><code>/success request</code></td><td>Send a request to the developer (Scale).</td></tr>
+    <tr><td><code>/success status</code></td><td>Review the status of your recent requests.</td></tr>
+    <tr><td><code>/success contact</code></td><td>Show your contact person and escalation notes.</td></tr>
     <tr><td><code>/success acknowledge</code></td><td>Staff: acknowledge and assign a success pod request.</td></tr>
     <tr><td><code>/success schedule</code></td><td>Staff: schedule a success pod session.</td></tr>
     <tr><td><code>/success resolve</code></td><td>Staff: resolve a success pod request.</td></tr>
-    <tr><td><code>/success set-contact</code></td><td>Staff: update account manager contact info.</td></tr>
+    <tr><td><code>/success set-contact</code></td><td>Staff: update the contact person info.</td></tr>
     <tr><td><code>/settings queue-limit</code></td><td>Adjust queue cap (plan-aware).</td></tr>
     <tr><td><code>/settings collaborative</code></td><td>Toggle collaborative queue (DJ/Manage perms enforced).</td></tr>
     <tr><td><code>/scaling evaluate</code></td><td>Force an autoscaling evaluation.</td></tr>

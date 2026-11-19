@@ -1,5 +1,7 @@
 # Regional Failover Strategies (Lavalink & Bot Shards)
 
+> **Status: concept, not in operation.** VectoBeat runs on one rented server in Germany (EU). There are no further regions, no Route 53 health checks, no PagerDuty and no hot spare shards. Plans offer only the regions `auto` and `eu`. This page describes how failover could work if more nodes are added.
+
 Enterprise plans expect resilient playback even when a region degrades. This runbook documents how VectoBeat handles regional failover across Lavalink clusters and bot shards, complete with health checks and alarming.
 
 ## 1. Components

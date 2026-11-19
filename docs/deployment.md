@@ -19,7 +19,7 @@ docker compose logs -f frontend bot
 ## Production
 - Build/push images from CI with the same Dockerfiles referenced by `docker-compose.yml`; avoid per-env Dockerfiles to reduce drift.
 - Provide a production `.env` through your orchestrator/secret store; it must expose the same keys as `.env.example`.
-- For multi-region or HA deployments, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
+- For high-availability setups, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
 - Enable `METRICS_ENABLED=true` for the bot and scrape `:3052/metrics`; pipe frontend metrics/logs into your APM of choice.
 
 ## Health & smoke checks

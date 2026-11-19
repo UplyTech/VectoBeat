@@ -349,18 +349,13 @@ const secureRandom = (min, max) => {
 
 ## Compliance
 
-### Regulatory Requirements
-- **GDPR**: Data protection and privacy
-- **CCPA**: California consumer privacy
-- **SOX**: Financial reporting security
-- **HIPAA**: Healthcare data protection
-- **PCI DSS**: Payment card security
+### Legal framework
+- **GDPR and TDDDG**: data protection; see the privacy policy (`/privacy`)
+- **Payments**: card data stays with Stripe; never store or log card data
 
-### Industry Standards
-- **ISO 27001**: Information security management
-- **SOC 2**: Service organization controls
-- **NIST**: Cybersecurity framework
-- **OWASP**: Application security standards
+### References (no certification)
+- **OWASP Top 10 / ASVS**: application security reference for code reviews
+- VectoBeat holds no security certification and has not been audited by a third party. It is run by one person on a rented server in Germany (EU).
 
 ## Security Training
 

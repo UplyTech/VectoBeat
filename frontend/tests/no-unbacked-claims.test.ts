@@ -102,3 +102,34 @@ test("security review: no response-time promise (slaMinutes) in the plans or the
 test("security review: no dedicated account manager or success pod promise (one-person business)", () => {
   assert.deepEqual(findHits(/account manager|dedicated success pod|dedicated scale pod|your (success )?pod\b|dedicated coverage/i), [])
 })
+
+// Security review: the documentation must not make these claims either.
+const DOC_FILES = [
+  ...listFiles(path.join(repoRoot, "docs")),
+  ...["README.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "frontend/README.md", "bot/README.md"]
+    .map((file) => path.join(repoRoot, file))
+    .filter((file) => fs.existsSync(file)),
+]
+
+const findDocHits = (pattern: RegExp) => {
+  const hits: string[] = []
+  for (const file of DOC_FILES) {
+    fs.readFileSync(file, "utf8")
+      .split(/\r?\n/)
+      .forEach((line, index) => {
+        if (pattern.test(line)) hits.push(`${path.relative(repoRoot, file)}:${index + 1}: ${line.trim().slice(0, 120)}`)
+      })
+  }
+  return hits
+}
+
+test("docs: no certification, compliance, 24/7, uptime or account-manager claims", () => {
+  assert.ok(DOC_FILES.some((file) => file.endsWith(`security${path.sep}api-security.md`)), "docs scanned")
+  // AWS stays allowed only as the optional S3/CLI delivery target of compliance exports.
+  const certifications =
+    /SOC ?2|ISO\/?(IEC)? ?27001|FedRAMP|HIPAA|\bSOX\b|Sarbanes|PCI[- ]DSS|\bCCPA\b|\bAWS\b(?! (S3|CLI))|Route 53 health checks? (per|include)|Last audit|Chief Trust/i
+  const promises =
+    /24\/7|24x7|<\s?4 ?h\b|\bSLA:|minute SLA|\bTAM\b|99[.,]9 ?%|uptime guarantee|[Mm]ulti-region|EU ?\/ ?US ?\/ ?APAC|GDPR[- ]compliant|DSGVO-konform|audit-ready|regional routing|[Ww]hite-glove|50,000\+|account manager|dedicated success pod/i
+  assert.deepEqual(findDocHits(certifications), [])
+  assert.deepEqual(findDocHits(promises), [])
+})

@@ -42,8 +42,8 @@ The hero component integrates background section, content section, call-to-actio
 ┌─────────────────────────────────────┐
 │ [Invite Bot] [View Features]      │
 │                                    │
-│ Trusted by 50,000+ servers         │
-│ ⭐ 4.9/5 rating from users         │
+│ Free to start, paid plans optional │
+│                                    │
 └─────────────────────────────────────┘
 ```
 

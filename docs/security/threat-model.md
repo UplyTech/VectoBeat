@@ -43,7 +43,7 @@ Mitigations:
 - Rate limiting and anomaly detection for sudden burst of privileged calls.
 
 ### 3.3 Hosting Location
-VectoBeat runs on a single rented server in Germany (EU). There is no multi-region replication and no third-party certification.
+VectoBeat runs on a single rented server in Germany (EU). There is no replication to other regions and no third-party certification.
 
 ### 3.4 Secret Leakage
 1. A developer commits `.env` with live secrets.
