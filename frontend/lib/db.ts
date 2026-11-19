@@ -1489,6 +1489,22 @@ export const revokeUserSession = async (discordId: string, sessionId: string) =>
   }
 }
 
+/**
+ * Revokes every open session of an account except `keepSessionHash` (the
+ * caller's own; null revokes all). Used when 2FA is turned on (R6-4): a
+ * stolen session cookie must not outlive that step. Throws when the write
+ * fails, so the caller can report it.
+ */
+export const revokeOtherSessions = async (discordId: string, keepSessionHash: string | null) => {
+  const db = getPool()
+  if (!db) return 0
+  const result = await db.userSession.updateMany({
+    where: { discordId, revokedAt: null, ...(keepSessionHash ? { sessionHash: { not: keepSessionHash } } : {}) },
+    data: { revokedAt: new Date() },
+  })
+  return result.count
+}
+
 export const revokeSessionByHash = async (discordId: string, sessionHash: string) => {
   try {
     const db = getPool()

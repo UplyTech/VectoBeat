@@ -397,3 +397,20 @@ test("R6-2: setup hands out a new secret on every call while 2FA is off", async 
   assert.equal((await verify(authenticator.clone({ epoch: clock }).generate(second.secret))).status, 200)
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
 })
+
+test("R6-4: turning 2FA on revokes every other session of the account", async () => {
+  tables.userSecurity[0].twoFactorEnabled = false
+  tables.userSecurity[0].twoFactorSecret = null
+  const current = await login(false)
+  const stolen = await login(false)
+  const other = await login(false)
+  const res = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, current))
+  const { secret } = (await res.json()) as { secret: string }
+  const ok = await route("account/security/verify").POST(
+    req("POST", "/api/account/security/verify", current, { discordId: OWNER, token: authenticator.clone({ epoch: clock }).generate(secret) }),
+  )
+  assert.equal(ok.status, 200)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(current)), "active")
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(stolen)), null)
+  assert.equal(await db.resolveSessionState(OWNER, hashSessionToken(other)), null)
+})

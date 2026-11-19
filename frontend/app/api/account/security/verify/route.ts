@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getUserSecurity, updateUserSecurity } from "@/lib/db"
+import { getUserSecurity, revokeOtherSessions, updateUserSecurity } from "@/lib/db"
 import { checkTwoFactorCode, twoFactorFailureInit } from "@/lib/two-factor-check"
 import { requireUser } from "@/lib/route-guards"
 
@@ -28,8 +28,11 @@ export async function POST(request: NextRequest) {
     }
 
     await updateUserSecurity(discordId, { twoFactorEnabled: true })
+    // R6-4: every other session (possibly a stolen cookie) ends now; the
+    // owner signs in again with Discord and the new code.
+    const revokedSessions = await revokeOtherSessions(discordId, guard.sessionHash)
 
-    return NextResponse.json({ verified: true })
+    return NextResponse.json({ verified: true, revokedSessions })
   } catch (error) {
     console.error("[VectoBeat] Failed to verify 2FA code:", error)
     return NextResponse.json({ error: "Failed to verify code" }, { status: 500 })
