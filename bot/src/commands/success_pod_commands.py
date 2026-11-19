@@ -59,7 +59,7 @@ class SuccessPodCommands(commands.Cog):
 
     success = app_commands.Group(
         name="success",
-        description="Coordinate with your dedicated success pod",
+        description="Send requests to the developer (Scale plan)",
         guild_only=True,
     )
 
@@ -76,7 +76,7 @@ class SuccessPodCommands(commands.Cog):
             tier = "free"
         if tier.lower() != "scale":
             await inter.response.send_message(
-                "Success pod access requires an active **Scale** plan.",
+                "Requests require an active **Scale** plan.",
                 ephemeral=True,
             )
             return False
@@ -95,9 +95,9 @@ class SuccessPodCommands(commands.Cog):
             metadata=metadata,
         )
 
-    @success.command(name="request", description="Submit a request to your success pod.")
+    @success.command(name="request", description="Send a request to the developer.")
     @app_commands.describe(
-        contact="Email or handle your account manager can reach you at.",
+        contact="Email or handle we can reach you at.",
         summary="Context, goals, and any deadlines.",
     )
     async def request(self, inter: discord.Interaction, contact: str, summary: str) -> None:
@@ -107,7 +107,7 @@ class SuccessPodCommands(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None)
         if not getattr(service, "enabled", False):
             await inter.response.send_message(
-                "Success pod integration is currently unavailable.",
+                "Requests are currently unavailable.",
                 ephemeral=True,
             )
             return
@@ -122,13 +122,13 @@ class SuccessPodCommands(commands.Cog):
         )
         if not result:
             await inter.followup.send(
-                "Unable to submit your success pod request right now.",
+                "Unable to submit your request right now.",
                 ephemeral=True,
             )
             return
         embed = factory.success(
-            "Success pod engaged",
-            f"Tracking ID: `{result.get('id')}`. Your pod will reach out shortly.",
+            "Request received",
+            f"Tracking ID: `{result.get('id')}`. We usually reply within 2 working days.",
         )
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(
@@ -137,7 +137,7 @@ class SuccessPodCommands(commands.Cog):
             metadata={"contact": contact, "summaryLength": len(summary or "")},
         )
 
-    @success.command(name="status", description="Review recent success pod lifecycle updates.")
+    @success.command(name="status", description="Review the status of your recent requests.")
     async def status(self, inter: discord.Interaction) -> None:
         if not await self._ensure_scale(inter):
             return
@@ -145,15 +145,15 @@ class SuccessPodCommands(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None)
         if not getattr(service, "enabled", False):
             await inter.response.send_message(
-                "Success pod integration is currently unavailable.",
+                "Requests are currently unavailable.",
                 ephemeral=True,
             )
             return
         await inter.response.defer(ephemeral=True)
         requests = await service.fetch_requests(inter.guild.id if inter.guild else 0, limit=3)
-        embed = factory.primary("Success pod lifecycle")
+        embed = factory.primary("Your requests")
         if not requests:
-            embed.description = "No success pod requests found. Use `/success request` to submit one."
+            embed.description = "No requests found. Use `/success request` to submit one."
             await inter.followup.send(embed=embed, ephemeral=True)
             self._log_action(inter, action="status_empty")
             return
@@ -189,7 +189,7 @@ class SuccessPodCommands(commands.Cog):
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(inter, action="status_view", metadata={"count": len(requests)})
 
-    @success.command(name="contact", description="Show your account manager and escalation path.")
+    @success.command(name="contact", description="Show your contact person and escalation notes.")
     async def contact(self, inter: discord.Interaction) -> None:
         if not await self._ensure_scale(inter):
             return
@@ -203,14 +203,14 @@ class SuccessPodCommands(commands.Cog):
         if not contact:
             embed = factory.warning(
                 "Escalation pending",
-                "Ops have not assigned an account manager yet. The success pod will update this shortly.",
+                "No contact person is stored yet. Requests reach the developer through `/success request`.",
             )
             await inter.followup.send(embed=embed, ephemeral=True)
             self._log_action(inter, action="contact_missing")
             return
         lines = []
         if contact.get("managerName"):
-            lines.append(f"Manager: **{contact['managerName']}**")
+            lines.append(f"Contact: **{contact['managerName']}**")
         if contact.get("managerEmail"):
             lines.append(f"Email: `{contact['managerEmail']}`")
         if contact.get("managerDiscord"):
@@ -220,7 +220,7 @@ class SuccessPodCommands(commands.Cog):
         if contact.get("escalationNotes"):
             lines.append(contact["escalationNotes"])
         description = "\n".join(lines) or "Your account team will reach out with contact information."
-        embed = factory.primary("Account manager", description[:4000])
+        embed = factory.primary("Contact person", description[:4000])
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(inter, action="contact_view")
 
@@ -260,7 +260,7 @@ class SuccessPodCommands(commands.Cog):
         if not result:
             await inter.followup.send("Unable to acknowledge that request.", ephemeral=True)
             return
-        embed = factory.success("Request acknowledged", f"`{request_id}` is assigned to your pod.")
+        embed = factory.success("Request acknowledged", f"`{request_id}` is assigned.")
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(
             inter,
@@ -358,9 +358,9 @@ class SuccessPodCommands(commands.Cog):
             metadata={"requestId": request_id},
         )
 
-    @success.command(name="set-contact", description="(Staff) update the account manager contact info.")
+    @success.command(name="set-contact", description="(Staff) update the contact person info.")
     @app_commands.describe(
-        manager_name="Account manager name",
+        manager_name="Contact person name",
         manager_email="Preferred email",
         manager_discord="Discord handle or ID",
         escalation_channel="Public escalation channel/link",
@@ -395,7 +395,7 @@ class SuccessPodCommands(commands.Cog):
         if not contact:
             await inter.followup.send("Unable to update contact info.", ephemeral=True)
             return
-        embed = factory.success("Account manager updated", "Customers will now see the refreshed contact details.")
+        embed = factory.success("Contact updated", "Customers will now see the refreshed contact details.")
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(
             inter,

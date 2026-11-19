@@ -577,7 +577,7 @@ export default function ControlPanelPage() {
     } catch (error) {
       console.error("Failed to load success pod requests:", error)
       setSuccessPodRequests([])
-      setSuccessPodError(error instanceof Error ? error.message : "Unable to load success pod workflow.")
+      setSuccessPodError(error instanceof Error ? error.message : "Unable to load your requests.")
     } finally {
       setSuccessPodLoading(false)
     }
@@ -1314,7 +1314,7 @@ export default function ControlPanelPage() {
       typeof conciergeUsage.remaining === "number" &&
       conciergeUsage.remaining <= 0
     ) {
-      setConciergeError("All concierge hours have been used. Upgrade to Scale for dedicated coverage.")
+      setConciergeError("All concierge hours have been used. Upgrade to Scale for concierge help without an hourly limit.")
       return
     }
     setConciergeStatus("submitting")
@@ -2380,7 +2380,7 @@ export default function ControlPanelPage() {
     const monthlyHours = selectedPlan.limits.conciergeHours
     const unlimitedConcierge = monthlyHours === null
     const quotaDepleted = !unlimitedConcierge && conciergeUsage?.remaining === 0
-    const conciergeLabel = planAllowsSuccessPod ? "Dedicated success pod bridge" : "Concierge hours"
+    const conciergeLabel = planAllowsSuccessPod ? "Scale requests" : "Concierge hours"
     const conciergeDetail = unlimitedConcierge
       ? "Scale plans can request concierge help without an hourly limit."
       : "Growth plans include two concierge hours per month for migrations, health reviews, and analytics audits."
@@ -2481,14 +2481,14 @@ export default function ControlPanelPage() {
       return null
     }
     const hasContact = Boolean(scaleContact)
-    const managerName = scaleContact?.managerName || "Dedicated account manager"
+    const managerName = scaleContact?.managerName || "VectoBeat (the developer)"
     const escalationNotes =
       scaleContact?.escalationNotes || "Escalation notes have not been added yet."
     return (
       <div className="rounded-lg border border-primary/40 bg-card/20 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Account manager</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Contact</p>
             <h3 className="text-lg font-bold">Escalation & coverage</h3>
             <p className="text-sm text-foreground/60">
               Your contact person and the escalation notes for urgent incidents. We usually reply within 2 working days; paid plans are answered first.
@@ -2745,14 +2745,14 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Scale success pod</p>
+              <p className="font-semibold text-foreground">Scale requests</p>
               <p className="text-xs text-foreground/60">
-                Concierge marketing promises escalation teams. Upgrade to Scale to coordinate through this pod workspace directly inside the panel.
+                With Scale you can send requests such as migrations or setup questions straight from the panel. The developer answers them, usually within 2 working days.
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Meet the success pod
+            See the Scale plan
           </Link>
         </div>
       )
@@ -2760,10 +2760,10 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/60 bg-card/30 p-6 space-y-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Scale success pod</p>
-          <h3 className="text-lg font-bold">Coordinate with your success pod</h3>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Scale requests</p>
+          <h3 className="text-lg font-bold">Send a request</h3>
           <p className="text-sm text-foreground/70">
-            Submit a request and the dedicated Scale pod will reach out with a migration plan or escalation bridge.
+            Describe what you need, for example a migration or a setup question. The developer replies, usually within 2 working days.
           </p>
         </div>
         <form className="space-y-3" onSubmit={handleSuccessPodRequest}>
@@ -2794,7 +2794,7 @@ export default function ControlPanelPage() {
           )}
           {successStatus === "success" && (
             <p className="text-xs text-emerald-400" role="status">
-              Request received. Your success pod will reach out shortly.
+              Request received. We usually reply within 2 working days.
             </p>
           )}
           <button
@@ -2810,7 +2810,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="text-sm font-semibold text-foreground/80">Lifecycle</p>
               <p className="text-xs text-foreground/60">
-                Track acknowledgement, scheduling, and resolution updates for your pod requests.
+                Track acknowledgement, scheduling, and resolution updates for your requests.
               </p>
             </div>
             <button
@@ -2830,10 +2830,10 @@ export default function ControlPanelPage() {
             </p>
           )}
           {successPodLoading ? (
-            <p className="text-sm text-foreground/60">Syncing success pod workflow…</p>
+            <p className="text-sm text-foreground/60">Loading your requests…</p>
           ) : successPodRequests.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              No active success pod requests yet. Submit the form above to get started.
+              No requests yet. Use the form above to send one.
             </p>
           ) : (
             <div className="space-y-3">

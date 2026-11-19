@@ -98,3 +98,7 @@ test("security review: no response-time promise (slaMinutes) in the plans or the
     assert.doesNotMatch(fs.readFileSync(path.join(frontendRoot, file), "utf8"), /slaMinutes/, file)
   }
 })
+
+test("security review: no dedicated account manager or success pod promise (one-person business)", () => {
+  assert.deepEqual(findHits(/account manager|dedicated success pod|dedicated scale pod|your (success )?pod\b|dedicated coverage/i), [])
+})
