@@ -480,8 +480,6 @@ model NewsletterSubscriber {
   confirmedAt  DateTime? @map("confirmed_at")
   // Null for sign-ups from before double opt-in (no confirmation mail sent).
   confirmationSentAt DateTime? @map("confirmation_sent_at")
-  // email | page_unknown_address | page_limit | page_failed; server-side only.
-  confirmationChannel String? @map("confirmation_channel") @db.VarChar(24)
   // SHA-256 of the confirmation token; cleared on confirmation.
   confirmTokenHash String? @unique @map("confirm_token_hash") @db.VarChar(64)
   // Personal unsubscribe token for the link in every newsletter.
@@ -899,7 +897,10 @@ model ContractCancellation {
   language           String    @db.VarChar(2)
   receivedAt         DateTime  @default(now()) @map("received_at")
   confirmationSentAt DateTime? @map("confirmation_sent_at")
+  // email | page_unknown_address | page_limit | page_failed; server-side only.
+  confirmationChannel String?  @map("confirmation_channel") @db.VarChar(24)
 
   @@index([receivedAt], name: "contract_cancellations_received_idx")
   @@map("contract_cancellations")
 }
+
