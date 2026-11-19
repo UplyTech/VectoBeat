@@ -31,7 +31,7 @@ export const createConfirmHandler = (confirm: typeof confirmCancellation = confi
       const result = await confirm(body?.token)
       if (result.status === "invalid") return NextResponse.json({ error: "invalid" }, { status: 403 })
       if (result.status === "gone") return NextResponse.json({ error: "gone" }, { status: 410 })
-      return NextResponse.json({ status: "done" })
+      return NextResponse.json({ status: "done", mail: result.mail })
     } catch (error) {
       logError("[VectoBeat] Cancellation confirmation failed:", error)
       return NextResponse.json({ error: "generic" }, { status: 503 })

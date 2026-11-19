@@ -21,7 +21,19 @@ import type { CancellationLanguage } from "./contract-cancellation-copy"
  * answer is the same whether something matched or not (no enumeration).
  */
 
-export type ConfirmResult = { status: "done" } | { status: "invalid" } | { status: "gone" }
+/** mail: whether the mail with the end date reached the customer (N2); "pending" means support was told. */
+export type ConfirmResult = { status: "done"; mail: "sent" | "pending" } | { status: "invalid" } | { status: "gone" }
+
+const SEND_ATTEMPTS = 3
+
+/** N2: the mailer reports failures as { delivered: false }; try again before giving up. */
+const sendWithRetry = async (send: typeof sendNotificationEmail, mail: Parameters<typeof sendNotificationEmail>[0]) => {
+  for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt += 1) {
+    const result = await send(mail).catch((error: unknown) => ({ delivered: false, reason: (error as Error)?.message }))
+    if (result?.delivered) return true
+  }
+  return false
+}
 
 const CANCELLABLE = new Set(["active", "trialing"])
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/
@@ -178,24 +190,38 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
 
   const mail = endConfirmationMail(reference, ended, language)
   accountAddresses.delete(email)
-  for (const to of [email, ...accountAddresses]) {
-    await send({ to, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+  // N2: the end date in text form must arrive; check the result and retry.
+  const delivered = await sendWithRetry(send, { to: email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+  if (delivered) {
+    try {
+      await db.contractCancellation.update({ where: { id: row.id }, data: { endMailSentAt: new Date() } })
+    } catch (error) {
+      logError("[VectoBeat] Could not mark the end-date mail:", error)
+    }
+  } else {
+    logError("[VectoBeat] End-date mail after cancellation confirmation not delivered; support is told", null)
   }
-  await send({
+  for (const to of accountAddresses) {
+    await sendWithRetry(send, { to, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+  }
+  const supportDelivered = await sendWithRetry(send, {
     to: SUPPORT_EMAIL,
-    subject: `Kündigung bestätigt: ${reference}`,
+    subject: `${delivered ? "" : "Mail fehlt! "}Kündigung bestätigt: ${reference}`,
     html: renderMarkdownEmail({
       title: "Kündigung per Link bestätigt",
       intro: `Referenz ${reference}`,
       markdown: [
         `- **Automatisch beendet:** ${ended.length ? ended.map((entry) => md(entry.subscriptionId)).join(", ") : "keins"}`,
         `- **Fehlgeschlagen:** ${failed.length ? failed.map((id) => md(id)).join(", ") : "nichts"}`,
+        `- **Mail mit Enddatum an den Kunden:** ${delivered ? "zugestellt" : "NICHT zugestellt, bitte den Text unten an die Adresse aus contract_cancellations nachsenden"}`,
         "",
-        ended.length && !failed.length
+        ended.length && !failed.length && delivered
           ? "Nichts weiter zu tun."
           : "Bitte nach docs/operations.md, Abschnitt „Kündigungen über den Kündigungsbutton“, prüfen.",
+        ...(delivered ? [] : ["", "Text der fehlenden Mail:", "", md(mail.text)]),
       ].join("\n"),
     }),
   })
-  return { status: "done" }
+  if (!supportDelivered) logError(`[VectoBeat] Support mail for confirmed cancellation ${reference} not delivered`, null)
+  return { status: "done", mail: delivered ? "sent" : "pending" }
 }

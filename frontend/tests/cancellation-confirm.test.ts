@@ -104,7 +104,8 @@ test("one click ends every matching active or trialing subscription at period en
   )
   const { mails, send } = mailbox()
   const result = await confirmCancellation(TOKEN, { db: createFakePrisma(tables), stripe: client, send, now: NOW })
-  assert.deepEqual(result, { status: "done" })
+  assert.deepEqual(result, { status: "done", mail: "sent" })
+  assert.ok(tables.contractCancellation[0].endMailSentAt instanceof Date)
   const updates = calls.filter((call) => call.startsWith("update")).sort()
   assert.deepEqual(updates, [
     'update sub_active {"cancel_at_period_end":true}',
@@ -128,7 +129,7 @@ test("token: used once, expired and wrong tokens change nothing", async () => {
   const { client, calls } = stripeStub({ "kunde@example.test": ["cus_1"] }, { cus_1: [sub("sub_1", "active")] })
   const { send } = mailbox()
   const deps = { db: createFakePrisma(tables), stripe: client, send, now: NOW }
-  assert.deepEqual(await confirmCancellation(TOKEN, deps), { status: "done" })
+  assert.deepEqual(await confirmCancellation(TOKEN, deps), { status: "done", mail: "sent" })
   assert.deepEqual(await confirmCancellation(TOKEN, deps), { status: "gone" }, "second use")
   assert.deepEqual(await confirmCancellation("B".repeat(43), deps), { status: "invalid" }, "unknown token")
   assert.deepEqual(await confirmCancellation("short", deps), { status: "invalid" }, "malformed")
@@ -150,7 +151,7 @@ test("no match: the same answer, a neutral mail, nothing cancelled", async () =>
   const tables: Record<string, Row[]> = { contractCancellation: [declaration()], userContact: [], subscription: [] }
   const { client, calls } = stripeStub({}, {})
   const { mails, send } = mailbox()
-  assert.deepEqual(await confirmCancellation(TOKEN, { db: createFakePrisma(tables), stripe: client, send, now: NOW }), { status: "done" })
+  assert.deepEqual(await confirmCancellation(TOKEN, { db: createFakePrisma(tables), stripe: client, send, now: NOW }), { status: "done", mail: "sent" })
   assert.equal(calls.filter((call) => call.startsWith("update")).length, 0)
   assert.equal(tables.contractCancellation[0].cancelledSubscriptions, 0)
   const customer = mails.find((mail) => mail.to === "kunde@example.test")!
@@ -174,7 +175,7 @@ test("route: GET changes nothing, POST needs same-origin JSON, 403 for a wrong t
   const seen: unknown[] = []
   const handler = createConfirmHandler(async (token) => {
     seen.push(token)
-    return token === "used" ? { status: "gone" } : token === "good" ? { status: "done" } : { status: "invalid" }
+    return token === "used" ? { status: "gone" } : token === "good" ? { status: "done", mail: "pending" } : { status: "invalid" }
   })
   const post = (body: unknown, headers: Record<string, string> = { "content-type": "application/json", "sec-fetch-site": "same-origin" }) =>
     handler(new NextRequest(new Request("https://vectobeat.example/api/contract-cancellation/confirm", { method: "POST", headers, body: JSON.stringify(body) })))
@@ -185,7 +186,7 @@ test("route: GET changes nothing, POST needs same-origin JSON, 403 for a wrong t
   assert.equal((await post({ token: "used" })).status, 410)
   const ok = await post({ token: "good" })
   assert.equal(ok.status, 200)
-  assert.deepEqual(await ok.json(), { status: "done" })
+  assert.deepEqual(await ok.json(), { status: "done", mail: "pending" })
 })
 
 test("only addresses of an account or Stripe customer get the link; page answer stays the same", async () => {
@@ -239,4 +240,42 @@ test("mails to unknown addresses have their own smaller quota", async () => {
   }
   assert.equal(knownSent, LIMITS.global.limit)
   useCancellationStore(null)
+})
+
+test("N2: an undelivered end-date mail is retried, then support gets its text and the page says so", async () => {
+  const tables: Record<string, Row[]> = { contractCancellation: [declaration()], userContact: [], subscription: [] }
+  const { client } = stripeStub({ "kunde@example.test": ["cus_1"] }, { cus_1: [sub("sub_1", "active")] })
+  const attempts: string[] = []
+  const support: Array<{ subject: string; html: string }> = []
+  const send = async (mail: { to: string; subject: string; html: string }) => {
+    attempts.push(mail.to)
+    if (mail.to === "support@uplytech.de") {
+      support.push(mail)
+      return { delivered: true }
+    }
+    return { delivered: false, reason: "smtp down" }
+  }
+  const result = await confirmCancellation(TOKEN, { db: createFakePrisma(tables), stripe: client, send: send as never, now: NOW })
+  assert.deepEqual(result, { status: "done", mail: "pending" })
+  assert.equal(attempts.filter((to) => to === "kunde@example.test").length, 3, "three attempts")
+  assert.equal(tables.contractCancellation[0].endMailSentAt ?? null, null)
+  assert.match(support[0].subject, /^Mail fehlt! Kündigung bestätigt: K-/)
+  assert.match(support[0].html, /NICHT zugestellt/)
+  assert.match(support[0].html, /Pro: endet am/)
+
+  // Second attempt succeeds: counted as sent.
+  const again: Record<string, Row[]> = { contractCancellation: [declaration()], userContact: [], subscription: [] }
+  let first = true
+  const flaky = async (mail: { to: string }) => {
+    if (mail.to === "kunde@example.test" && first) {
+      first = false
+      return { delivered: false }
+    }
+    return { delivered: true }
+  }
+  const stub = stripeStub({ "kunde@example.test": ["cus_1"] }, { cus_1: [sub("sub_1", "active")] })
+  assert.deepEqual(await confirmCancellation(TOKEN, { db: createFakePrisma(again), stripe: stub.client, send: flaky as never, now: NOW }), { status: "done", mail: "sent" })
+
+  const button = fs.readFileSync(path.join(root, "components", "cancellation-confirm-button.tsx"), "utf8")
+  assert.match(button, /donePending/)
 })
