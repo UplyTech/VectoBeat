@@ -8,7 +8,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { CANCELLATION_COPY, type CancellationLanguage } from "@/lib/contract-cancellation-copy"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 
-type Receipt = { id: string; receivedAt: string; confirmationSent: boolean; summary: Array<[string, string]> }
+type Receipt = {
+  id: string
+  reference: string
+  receivedAt: string
+  confirmationSent: boolean
+  channel: "email" | "page_unknown_address" | "page_limit" | "page_failed"
+  summary: Array<[string, string]>
+}
 
 /**
  * § 312k BGB: step 1 is the button "Verträge hier kündigen" (page title and
@@ -64,6 +71,10 @@ export function ContractCancellationForm({ language }: { language: CancellationL
           {t.receivedTitle}
         </h1>
         <dl className="divide-y divide-border rounded-xl border border-border bg-card/60">
+          <div className="grid gap-1 px-5 py-3 sm:grid-cols-[14rem_1fr]">
+            <dt className="text-sm text-foreground/60">{t.reference}</dt>
+            <dd className="font-mono">{receipt.reference}</dd>
+          </div>
           {receipt.summary.map(([label, value]) => (
             <div key={label} className="grid gap-1 px-5 py-3 sm:grid-cols-[14rem_1fr]">
               <dt className="text-sm text-foreground/60">{label}</dt>
@@ -71,7 +82,13 @@ export function ContractCancellationForm({ language }: { language: CancellationL
             </div>
           ))}
         </dl>
-        <p role="status">{receipt.confirmationSent ? t.save : `${t.saveNoMail} ${SUPPORT_EMAIL}.`}</p>
+        <p role="status">
+          {receipt.channel === "email"
+            ? t.save
+            : receipt.channel === "page_failed"
+              ? `${t.saveNoMail} ${SUPPORT_EMAIL}.`
+              : `${t.savePageOnly} ${SUPPORT_EMAIL}.`}
+        </p>
         <Button type="button" variant="outline" onClick={() => window.print()}>
           {t.print}
         </Button>

@@ -1,6 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { resolveRateLimitIp } from "@/lib/client-ip"
-import { allowCancellationAttempt, cancellationSummary, parseCancellation, submitCancellation } from "@/lib/contract-cancellation"
+import {
+  allowCancellationAttempt,
+  cancellationReference,
+  cancellationSummary,
+  parseCancellation,
+  submitCancellation,
+} from "@/lib/contract-cancellation"
 import { logError } from "@/lib/utils/error-handling"
 
 /**
@@ -31,6 +37,8 @@ export async function POST(request: NextRequest) {
       id: record.id,
       receivedAt: record.receivedAt.toISOString(),
       confirmationSent: record.confirmationSent,
+      channel: record.channel ?? "page_failed",
+      reference: cancellationReference(record.id),
       summary: cancellationSummary(record),
     })
   } catch (error) {

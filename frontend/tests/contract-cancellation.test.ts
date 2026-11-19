@@ -13,6 +13,7 @@ import { createFakePrisma, type Row } from "./fake-prisma"
 import {
   CANCELLATION_COPY,
   allowCancellationAttempt,
+  cancellationReference,
   cancellationSummary,
   parseCancellation,
   resetCancellationRateLimit,
@@ -92,10 +93,19 @@ test("parsing requires name, email and contract, and a reason for an extraordina
   assert.equal(ordinary.ok && ordinary.data.reason, null)
 })
 
-test("the declaration is stored with the time of receipt and confirmed by email right away", async () => {
-  const tables: Record<string, Row[]> = { contractCancellation: [] }
+test("a known address gets a confirmation with fixed text only, no typed-in fields", async () => {
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "565656", email: "erika@example.test" }],
+  }
   const mails: Array<{ to: string; subject: string; html: string }> = []
-  const parsed = parseCancellation(VALID)
+  const parsed = parseCancellation({
+    ...VALID,
+    name: "Erika <a href=https://evil.example>klick</a>",
+    contract: "Gewinn! Jetzt https://evil.example/login öffnen",
+    kind: "extraordinary",
+    reason: "Bitte Passwort auf evil.example eingeben",
+  })
   assert.ok(parsed.ok)
   const now = new Date("2026-11-19T14:05:09Z")
   const record = await submitCancellation(parsed.data, {
@@ -108,28 +118,65 @@ test("the declaration is stored with the time of receipt and confirmed by email 
   })
   assert.equal(tables.contractCancellation.length, 1)
   const row = tables.contractCancellation[0]
-  assert.equal(row.email, "erika@example.test")
-  assert.equal(row.contract, "Pro für Server Musikzimmer")
+  assert.equal(row.contract, "Gewinn! Jetzt https://evil.example/login öffnen", "stored in full as proof")
   assert.equal((row.receivedAt as Date).toISOString(), now.toISOString())
   assert.ok(row.confirmationSentAt instanceof Date)
   assert.equal(record.confirmationSent, true)
+  assert.equal(record.channel, "email")
 
   assert.equal(mails.length, 2)
-  assert.equal(mails[0].to, "erika@example.test")
-  assert.match(mails[0].subject, /Bestätigung deiner Kündigung/)
-  assert.match(mails[0].html, /19\. November 2026/)
-  assert.match(mails[0].html, /15:05:09/)
-  assert.match(mails[0].html, /Ordentliche Kündigung/)
-  assert.match(mails[0].html, /Pro für Server Musikzimmer/)
-  assert.match(mails[0].html, /312k Abs\. 4/)
+  const customer = mails[0]
+  assert.equal(customer.to, "erika@example.test")
+  assert.match(customer.subject, /Eingangsbestätigung deiner Kündigung/)
+  assert.match(customer.html, new RegExp(cancellationReference(record.id)))
+  assert.match(customer.html, /19\. November 2026/)
+  assert.match(customer.html, /15:05:09/)
+  assert.match(customer.html, /Außerordentliche Kündigung/)
+  assert.match(customer.html, /312k Abs\. 4/)
+  for (const typed of ["evil", "Erika", "Gewinn", "Passwort", "Musikzimmer"]) {
+    assert.doesNotMatch(customer.html, new RegExp(typed), `typed-in text "${typed}" must not reach the customer`)
+    assert.doesNotMatch(customer.subject, new RegExp(typed))
+  }
+  // Support gets the full declaration at our own address, escaped.
   assert.equal(mails[1].to, "support@uplytech.de")
+  assert.match(mails[1].html, /Passwort/)
+  assert.doesNotMatch(mails[1].html, /<a href=https:\/\/evil/)
+  assert.doesNotMatch(mails[1].subject, /evil|Gewinn/)
 
   const summary = cancellationSummary(record).map(([label]) => label)
   assert.deepEqual(summary.slice(0, 2), ["Eingegangen am", "Art der Kündigung"])
 })
 
+test("an unknown address gets no mail; the page is the confirmation", async () => {
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "565656", email: "someone-else@example.test" }],
+  }
+  const mails: Array<{ to: string }> = []
+  const parsed = parseCancellation({ ...VALID, email: "victim@example.test" })
+  assert.ok(parsed.ok)
+  const record = await submitCancellation(parsed.data, {
+    db: createFakePrisma(tables),
+    send: async (mail) => {
+      mails.push(mail)
+      return { delivered: true }
+    },
+  })
+  assert.equal(tables.contractCancellation.length, 1)
+  assert.equal(record.channel, "page_unknown_address")
+  assert.equal(record.confirmationSent, false)
+  assert.deepEqual(mails.map((mail) => mail.to), ["support@uplytech.de"])
+  const html = fs.readFileSync(path.join(root, "components", "contract-cancellation-form.tsx"), "utf8")
+  assert.match(html, /receipt\.reference/)
+  assert.match(CANCELLATION_COPY.de.savePageOnly, /kennen wir kein Konto/)
+  assert.match(CANCELLATION_COPY.en.savePageOnly, /know no account/)
+})
+
 test("a failed confirmation mail is reported, the declaration is still stored", async () => {
-  const tables: Record<string, Row[]> = { contractCancellation: [] }
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "565656", email: "erika@example.test" }],
+  }
   const parsed = parseCancellation({ ...VALID, language: "en" })
   assert.ok(parsed.ok)
   const record = await submitCancellation(parsed.data, {
@@ -139,6 +186,7 @@ test("a failed confirmation mail is reported, the declaration is still stored", 
   assert.equal(tables.contractCancellation.length, 1)
   assert.equal(tables.contractCancellation[0].confirmationSentAt, undefined)
   assert.equal(record.confirmationSent, false)
+  assert.equal(record.channel, "page_failed")
 })
 
 test("the public route limits each client to 5 declarations in 10 minutes", () => {
@@ -168,8 +216,8 @@ test("terms and privacy policy describe the button; the placeholder is gone", ()
   assert.match(documentText(terms.en), /button "Cancel contracts here" at the bottom of every page/)
   assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /312k/)
   assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /312k/)
-  assert.match(documentText(privacy.de), /Verträge hier kündigen“, speichern wir Ihre Angaben/)
-  assert.match(documentText(privacy.en), /Cancel contracts here", we store your details/)
+  assert.match(documentText(privacy.de), /Verträge hier kündigen“, speichern wir Ihre Angaben[\s\S]*Eingangsbestätigung ohne Ihre frei eingegebenen Angaben/)
+  assert.match(documentText(privacy.en), /Cancel contracts here", we store your details[\s\S]*without the details you typed in/)
   const schema = fs.readFileSync(path.join(root, "prisma", "schema.prisma"), "utf8")
   assert.match(schema, /model ContractCancellation \{[\s\S]*@@map\("contract_cancellations"\)/)
 })

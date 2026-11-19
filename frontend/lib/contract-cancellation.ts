@@ -11,9 +11,14 @@ import { logError } from "./utils/error-handling"
  * § 312k Abs. 3 lists: kind of cancellation (and the reason for an
  * extraordinary one), what identifies the customer, the contract, the time
  * the contract should end, and an email address for the confirmation. After
- * "Jetzt kündigen" the declaration is stored with the time of receipt and
- * confirmed by email right away (§ 312k Abs. 4); the page shows it so the
- * customer can save it.
+ * "Jetzt kündigen" the declaration is stored with the time of receipt and the
+ * page shows its full content with that time, to save or print (§ 312k Abs. 4).
+ *
+ * Security review: the form is public, so it must not work as a mail relay.
+ * The confirmation email goes only to an address that belongs to a known
+ * account (user_contacts), and it holds fixed text only: reference, time of
+ * receipt, kind of cancellation and requested end. Name, contract and reason
+ * are typed in freely and never go into a mail to the customer.
  */
 
 import { CANCELLATION_COPY, type CancellationKind, type CancellationLanguage } from "./contract-cancellation-copy"
@@ -32,7 +37,18 @@ export type CancellationInput = {
   language: CancellationLanguage
 }
 
-export type CancellationRecord = CancellationInput & { id: string; receivedAt: Date; confirmationSent: boolean }
+/** How the receipt was confirmed: by email, or only on the page (and why). */
+export type ConfirmationChannel = "email" | "page_unknown_address" | "page_limit" | "page_failed"
+
+export type CancellationRecord = CancellationInput & {
+  id: string
+  receivedAt: Date
+  confirmationSent: boolean
+  channel?: ConfirmationChannel
+}
+
+/** Reference printed on the page and in the mail, from the stored id. */
+export const cancellationReference = (id: string) => `K-${id.replace(/-/g, "").slice(0, 12).toUpperCase()}`
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "")
@@ -94,22 +110,45 @@ export const cancellationSummary = (record: CancellationRecord) => {
   ] as Array<[string, string]>
 }
 
-const confirmationMail = (record: CancellationRecord) => {
+/**
+ * Mail to the customer: fixed text only. Kind and end date come from fixed
+ * choices (the date is validated as YYYY-MM-DD), so nothing typed in freely
+ * reaches the recipient.
+ */
+export const customerConfirmationMail = (record: CancellationRecord) => {
   const de = record.language === "de"
-  const lines = cancellationSummary(record)
+  const t = CANCELLATION_COPY[record.language]
+  const lines = [
+    [de ? "Referenz" : "Reference", cancellationReference(record.id)],
+    [t.receivedAt, `${formatReceived(record.receivedAt, record.language)} (${de ? "Uhrzeit Berlin" : "Berlin time"})`],
+    [t.kind, record.kind === "ordinary" ? t.ordinary : t.extraordinary],
+    [t.endAt, formatEnd(record.endAt, record.language)],
+  ]
     .map(([label, value]) => `- **${md(label)}:** ${md(value)}`)
     .join("\n")
   const markdown = de
-    ? `Hallo ${md(record.name)},\n\nwir haben deine Kündigung erhalten. Das ist ihr Inhalt:\n\n${lines}\n\nWir ordnen die Kündigung deinem Vertrag zu und bestätigen dir in einer weiteren E-Mail, zu welchem Tag er nach § 7 unserer AGB endet. Bis dahin kannst du den Plan weiter nutzen.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
-    : `Hello ${md(record.name)},\n\nwe have received your cancellation. This is its content:\n\n${lines}\n\nWe match the cancellation to your contract and confirm in a further email on which day it ends under section 7 of our terms. You can keep using the plan until then.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
+    ? `Hallo,\n\nwir haben deine Kündigung über „Verträge hier kündigen“ erhalten:\n\n${lines}\n\nDen vollständigen Inhalt deiner Erklärung haben wir mit dem Eingangszeitpunkt gespeichert; er wurde dir nach dem Absenden auf der Bestätigungsseite angezeigt. Wir ordnen die Kündigung deinem Vertrag zu und bestätigen dir in einer weiteren E-Mail, zu welchem Tag er nach § 7 unserer AGB endet. Bis dahin kannst du den Plan weiter nutzen.\n\nHast du nicht gekündigt? Dann antworte bitte auf diese E-Mail.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
+    : `Hello,\n\nwe have received your cancellation sent with "Cancel contracts here":\n\n${lines}\n\nWe stored the full content of your declaration with the time of receipt; it was shown to you on the confirmation page after sending. We match the cancellation to your contract and confirm in a further email on which day it ends under section 7 of our terms. You can keep using the plan until then.\n\nDid you not cancel? Then please reply to this email.\n\n${md(PROVIDER.tradeName)}, ${md(SUPPORT_EMAIL)}`
   return {
-    subject: de ? "Bestätigung deiner Kündigung bei VectoBeat" : "Confirmation of your VectoBeat cancellation",
+    subject: de ? "Eingangsbestätigung deiner Kündigung bei VectoBeat" : "Confirmation of receipt of your VectoBeat cancellation",
     html: renderMarkdownEmail({
       title: de ? "Kündigung eingegangen" : "Cancellation received",
       intro: de ? "Eingangsbestätigung nach § 312k Abs. 4 BGB" : "Confirmation of receipt (Section 312k(4) BGB)",
       markdown,
     }),
   }
+}
+
+/** Mail to our own support address with the full declaration, escaped. */
+const supportMail = (record: CancellationRecord) => {
+  const lines = cancellationSummary({ ...record, language: "de" })
+    .map(([label, value]) => `- **${md(label)}:** ${md(value)}`)
+    .join("\n")
+  return renderMarkdownEmail({
+    title: "Kündigung eingegangen",
+    intro: `Referenz ${cancellationReference(record.id)}, Bestätigung: ${record.channel ?? "page_failed"}`,
+    markdown: `${lines}\n\nBitte dem Stripe-Abo zuordnen und den Endtermin bestätigen.`,
+  })
 }
 
 const WINDOW_MS = 10 * 60 * 1000
@@ -136,9 +175,18 @@ type Deps = {
   db?: Record<string, any> | null
   send?: typeof sendNotificationEmail
   now?: Date
+  /** True if the address belongs to a known account; default: user_contacts. */
+  knownAddress?: (email: string) => Promise<boolean>
+  /** Rate limit for outgoing mails (recipient and global); default: allow. */
+  allowMail?: (email: string) => Promise<boolean>
 }
 
-/** Stores the declaration, then confirms it by email (customer) and forwards it to support. */
+const knownAddressIn = (db: Record<string, any>) => async (email: string) => {
+  const contact = await db.userContact.findFirst({ where: { email }, select: { discordId: true } })
+  return Boolean(contact)
+}
+
+/** Stores the declaration, confirms it by email to a known address, and forwards it to support. */
 export const submitCancellation = async (input: CancellationInput, deps: Deps = {}): Promise<CancellationRecord> => {
   const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
   const send = deps.send ?? sendNotificationEmail
@@ -159,9 +207,23 @@ export const submitCancellation = async (input: CancellationInput, deps: Deps = 
       receivedAt,
     },
   })
-  const mail = confirmationMail(record)
-  const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
-  record.confirmationSent = Boolean(delivered?.delivered)
+
+  let known = false
+  try {
+    known = await (deps.knownAddress ?? knownAddressIn(db))(record.email)
+  } catch (error) {
+    logError("[VectoBeat] Could not look up the cancellation address:", error)
+  }
+  if (!known) {
+    record.channel = "page_unknown_address"
+  } else if (deps.allowMail && !(await deps.allowMail(record.email))) {
+    record.channel = "page_limit"
+  } else {
+    const mail = customerConfirmationMail(record)
+    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
+    record.confirmationSent = Boolean(delivered?.delivered)
+    record.channel = record.confirmationSent ? "email" : "page_failed"
+  }
   if (record.confirmationSent) {
     try {
       await db.contractCancellation.update({ where: { id: record.id }, data: { confirmationSentAt: new Date() } })
@@ -169,7 +231,8 @@ export const submitCancellation = async (input: CancellationInput, deps: Deps = 
       logError("[VectoBeat] Could not mark the cancellation confirmation as sent:", error)
     }
   }
-  const internal = confirmationMail({ ...record, language: "de" })
-  await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${record.contract.slice(0, 80)}`, html: internal.html })
+  if (!deps.allowMail || (await deps.allowMail(SUPPORT_EMAIL))) {
+    await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
+  }
   return record
 }

@@ -126,7 +126,7 @@ export const privacy: LegalDocumentSet = {
             "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten (Plan, Server, Laufzeit, Status) 3 Jahre ab dem Ende des Jahres, in dem der Vertrag endete (Verjährung, §§ 195, 199 BGB).",
           ),
           p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein, und wann Sie verlangt haben, dass wir vor Ablauf der Widerrufsfrist beginnen."),
-          p("Kündigen Sie über die Schaltfläche „Verträge hier kündigen“, speichern wir Ihre Angaben (Name, E-Mail-Adresse, Discord-ID falls angegeben, Vertrag, Art und Grund der Kündigung, gewünschtes Vertragsende) mit dem Zeitpunkt des Eingangs und schicken Ihnen und unserem Support eine Bestätigung per E-Mail (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB). Speicherdauer: 3 Jahre ab Ende des Jahres, in dem die Kündigung eingegangen ist."),
+          p("Kündigen Sie über die Schaltfläche „Verträge hier kündigen“, speichern wir Ihre Angaben (Name, E-Mail-Adresse, Discord-ID falls angegeben, Vertrag, Art und Grund der Kündigung, gewünschtes Vertragsende) mit dem Zeitpunkt des Eingangs und leiten sie an unseren Support weiter. Gehört die E-Mail-Adresse zu einem Konto bei uns, schicken wir Ihnen eine Eingangsbestätigung ohne Ihre frei eingegebenen Angaben; dafür gleichen wir die Adresse mit den Konten ab (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB). Speicherdauer: 3 Jahre ab Ende des Jahres, in dem die Kündigung eingegangen ist."),
         ],
       },
       {
@@ -404,7 +404,7 @@ export const privacy: LegalDocumentSet = {
             "Retention: invoices and accounting records 8 years; other contract data (plan, server, term, status) 3 years from the end of the year in which the contract ended (limitation period, §§ 195, 199 BGB).",
           ),
           p("When you order, we also store that and when you confirmed that you are at least 18 years old, and when you requested that we start before the withdrawal period ends."),
-          p("If you cancel with the button \"Cancel contracts here\", we store your details (name, email address, Discord ID if given, contract, kind of and reason for the cancellation, requested end date) with the time of receipt and send a confirmation by email to you and to our support (Art. 6(1)(c) GDPR in conjunction with Section 312k BGB). Retention: 3 years from the end of the year in which the cancellation was received."),
+          p("If you cancel with the button \"Cancel contracts here\", we store your details (name, email address, Discord ID if given, contract, kind of and reason for the cancellation, requested end date) with the time of receipt and forward them to our support. If the email address belongs to an account with us, we send you a confirmation of receipt without the details you typed in; for this we compare the address with our accounts (Art. 6(1)(c) GDPR in conjunction with Section 312k BGB). Retention: 3 years from the end of the year in which the cancellation was received."),
         ],
       },
       {
