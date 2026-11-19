@@ -53,7 +53,7 @@ test("PoC N1: 60 blocked requests with unknown addresses leave the customer mail
   const singleCopies = mails.filter((mail) => mail.to === SUPPORT && /^Kündigung eingegangen/.test(mail.subject)).length
   const digests = mails.filter((mail) => mail.to === SUPPORT && /^Kündigungen ohne Einzelkopie/.test(mail.subject)).length
   assert.equal(singleCopies, 0, "no single copies for blocked or unknown requests")
-  assert.equal(digests, 1, "one digest per hour")
+  assert.equal(digests, 0, "the digest runs only in the hourly job (R2)")
   mails.length = 0
   const record = await declare("kunde@example.org", { matched: true })
   assert.equal(record.channel, "email")
@@ -73,21 +73,46 @@ test("unknown addresses never use up the pool of known ones, and the support poo
   useCancellationStore(null)
 })
 
-test("the digest lists every declaration without single copy, once, and marks them", async () => {
+test("the digest lists every declaration without single copy, once, and marks them; only the job sends it", async () => {
   const { tables, mails, declare } = setup()
   await declare("a@example.invalid", { matched: false })
   await declare("b@example.invalid", { matched: false })
   await declare("c@example.org", { matched: true, clientAllowed: false })
-  const digests = mails.filter((mail) => /^Kündigungen ohne Einzelkopie/.test(mail.subject))
-  assert.deepEqual(digests.map((mail) => mail.subject), ["Kündigungen ohne Einzelkopie: 1"], "first digest at once, then hourly")
-  const open = tables.contractCancellation.filter((row) => row.supportNotifiedAt === null)
-  assert.equal(open.length, 2)
-  // Next hour (job or next declaration): the rest in one mail.
-  const next = await sendSupportDigest({ db: createFakePrisma(tables), send: async (mail) => (mails.push(mail), { delivered: true }), allowDigest: async () => true })
-  assert.equal(next.sent, 2)
+  assert.equal(mails.filter((mail) => /^Kündigungen ohne Einzelkopie/.test(mail.subject)).length, 0, "nothing on a declaration")
+  assert.equal(tables.contractCancellation.filter((row) => row.supportNotifiedAt === null).length, 3)
+  const digests: Array<{ subject: string; html: string }> = []
+  const send = async (mail: { subject: string; html: string }) => (digests.push(mail), { delivered: true })
+  const job = await sendSupportDigest({ db: createFakePrisma(tables), send: send as never, allowDigest: async () => true })
+  assert.equal(job.sent, 3)
+  assert.equal(digests[0].subject, "Kündigungen ohne Einzelkopie: 3")
   assert.equal(tables.contractCancellation.filter((row) => row.supportNotifiedAt === null).length, 0)
   assert.equal((await sendSupportDigest({ db: createFakePrisma(tables), send: async () => ({ delivered: true }), allowDigest: async () => true })).sent, 0)
+  const source = fs.readFileSync(path.join(__dirname, "..", "lib", "contract-cancellation.ts"), "utf8")
+  assert.equal((source.match(/await sendSupportDigest\(/g) ?? []).length, 0, "not called per declaration")
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "instrumentation.ts"), "utf8"), /startSupportDigest\(\)/)
   useCancellationStore(null)
+})
+
+test("review R2: a flood of blocked rows does not push real declarations out of the digest; index exists", async () => {
+  const day = new Date("2026-11-20T08:00:00Z").getTime()
+  const flood = Array.from({ length: 600 }, (_, i) => ({
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, receivedAt: new Date(day + i), kind: "ordinary",
+    confirmationChannel: "page_limit", supportNotifiedAt: null, clientLimited: true,
+  }))
+  const real = { id: "11111111-1111-4111-8111-111111111111", receivedAt: new Date(day + 10_000), kind: "ordinary", confirmationChannel: "email", supportNotifiedAt: null, clientLimited: false }
+  const tables: Record<string, Row[]> = { contractCancellation: [...flood, real] }
+  const digests: Array<{ subject: string; html: string }> = []
+  const send = async (mail: { subject: string; html: string }) => (digests.push(mail), { delivered: true })
+  const result = await sendSupportDigest({ db: createFakePrisma(tables), send: send as never, allowDigest: async () => true })
+  assert.equal(result.sent, 500)
+  assert.equal(digests[0].subject, "Kündigungen ohne Einzelkopie: 500 von 601 offenen")
+  assert.ok(digests[0].html.indexOf("K-111111111111") > -1, "the real declaration is in the first digest")
+  assert.ok(digests[0].html.indexOf("K-111111111111") < digests[0].html.indexOf("K-000000000000"), "and listed first")
+  assert.ok(tables.contractCancellation.find((row) => row.id === real.id)!.supportNotifiedAt instanceof Date)
+  const schema = fs.readFileSync(path.join(__dirname, "..", "prisma", "schema.prisma"), "utf8")
+  assert.match(schema, /@@index\(\[supportNotifiedAt, clientLimited, receivedAt\]/)
+  const migration = fs.readFileSync(path.join(__dirname, "..", "prisma", "migrations", "20261120020000_cancellation-digest-index", "migration.sql"), "utf8")
+  assert.match(migration, /CREATE INDEX `contract_cancellations_support_digest_idx` ON `contract_cancellations` \(`support_notified_at`, `client_limited`, `received_at`\)/)
 })
 
 test("empty customer pool: error log and at most one alarm mail per hour", async () => {

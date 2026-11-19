@@ -364,7 +364,8 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
       }
     }
   }
-  await sendSupportDigest({ db, send, allowDigest: deps.allowDigest })
+  // Review R2: the digest runs only in the hourly job (instrumentation.ts),
+  // not on every declaration.
 }
 
 const DIGEST_MAX_ROWS = 500
@@ -374,8 +375,10 @@ const COMPACT_MAX = 200
 /**
  * N1: one mail per hour to support listing every declaration that got no
  * single copy (unknown address, client over its limit, support pool empty).
- * Runs after each declaration and from the hourly job (instrumentation.ts).
- * Lists reference, time, kind and channel; the details are in the table.
+ * Runs only in the hourly job (instrumentation.ts). Review R2: declarations
+ * from clients under their limit come first, flood rows from blocked clients
+ * after them; the mail names how many are still open. Lists reference, time,
+ * kind and channel; the details are in the table.
  */
 export const sendSupportDigest = async (deps: {
   db?: Record<string, any> | null
@@ -385,25 +388,31 @@ export const sendSupportDigest = async (deps: {
 } = {}) => {
   const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
   if (!db) return { sent: 0 }
-  const pending: Array<Record<string, any>> = await db.contractCancellation.findMany({
-    where: { supportNotifiedAt: null },
-    orderBy: { receivedAt: "asc" },
-    take: DIGEST_MAX_ROWS,
-  })
-  if (!pending.length) return { sent: 0 }
+  const open = (clientLimited: boolean, take: number): Promise<Array<Record<string, any>>> =>
+    take > 0
+      ? db.contractCancellation.findMany({
+        where: { supportNotifiedAt: null, clientLimited },
+        orderBy: { receivedAt: "asc" },
+        take,
+      })
+      : Promise.resolve([])
+  const regular = (await open(false, DIGEST_MAX_ROWS)).slice(0, DIGEST_MAX_ROWS)
+  const flood = (await open(true, DIGEST_MAX_ROWS - regular.length)).slice(0, DIGEST_MAX_ROWS - regular.length)
+  const rows = [...regular, ...flood]
+  if (!rows.length) return { sent: 0 }
   if (!(await (deps.allowDigest ?? (() => allowSupportDigest()))())) return { sent: 0 }
-  const rows = pending.slice(0, DIGEST_MAX_ROWS)
+  const total: number = await db.contractCancellation.count({ where: { supportNotifiedAt: null } })
   const lines = rows.map((row) =>
-    `- ${md(cancellationReference(String(row.id)))}, ${md(formatReceived(new Date(row.receivedAt), "de"))}, ${md(String(row.kind ?? ""))}, Bestätigung: ${md(String(row.confirmationChannel ?? "offen"))}`,
+    `- ${md(cancellationReference(String(row.id)))}, ${md(formatReceived(new Date(row.receivedAt), "de"))}, ${md(String(row.kind ?? ""))}, Bestätigung: ${md(String(row.confirmationChannel ?? "offen"))}${row.clientLimited ? ", Client über dem Limit" : ""}`,
   )
   const send = deps.send ?? sendNotificationEmail
-  const subject = `Kündigungen ohne Einzelkopie: ${rows.length}`
+  const subject = `Kündigungen ohne Einzelkopie: ${rows.length}${total > rows.length ? ` von ${total} offenen` : ""}`
   const result = await send({
     to: SUPPORT_EMAIL,
     subject,
     html: renderMarkdownEmail({
       title: "Kündigungen, Sammelmeldung",
-      intro: `${rows.length} Erklärungen ohne Einzelmail (unbekannte Adresse, Client über dem Limit oder Kontingent leer)`,
+      intro: `${rows.length} von ${total} offenen Erklärungen ohne Einzelmail (unbekannte Adresse, Client über dem Limit oder Kontingent leer); Clients unter dem Limit zuerst`,
       markdown: `${lines.join("\n")}\n\nDetails in \`contract_cancellations\`. Prüfablauf: docs/operations.md, Abschnitt „Kündigungen über den Kündigungsbutton“.`,
     }),
     text: `${subject}\n\nDetails in contract_cancellations, Prüfablauf in docs/operations.md.`,
@@ -460,6 +469,7 @@ export const submitCancellation = async (
         receivedAt,
         confirmationChannel: "page_limit",
         supportNotifiedAt: null,
+        clientLimited: true,
       },
     })
     logError("[VectoBeat] Cancellation store cap reached; declaration stored in compact form without mail", null)
@@ -496,6 +506,7 @@ export const submitCancellation = async (
       confirmTokenHash: hashConfirmToken(confirmToken),
       confirmTokenExpiresAt: new Date(receivedAt.getTime() + CONFIRM_TOKEN_TTL_MS),
       supportNotifiedAt: null,
+      clientLimited: deps.clientAllowed === false,
     },
   })
   const delivery = new Promise<void>((resolve) => setImmediate(resolve))

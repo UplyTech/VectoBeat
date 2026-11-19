@@ -185,7 +185,8 @@ test("an address without account also gets the confirmation mail (owner decision
   assert.equal(tables.contractCancellation.length, 1)
   assert.equal(record.channel, "email")
   assert.equal(record.confirmationSent, true)
-  assert.deepEqual(mails.map((mail) => mail.to), ["victim@example.test", "support@uplytech.de"])
+  // Unknown address: no single copy to support, it is in the hourly digest (N1, R2).
+  assert.deepEqual(mails.map((mail) => mail.to), ["victim@example.test"])
   assert.equal(tables.contractCancellation[0].confirmationChannel, "email", "channel kept server-side")
 })
 

@@ -904,10 +904,12 @@ model ContractCancellation {
   confirmTokenExpiresAt DateTime? @map("confirm_token_expires_at")
   confirmedAt           DateTime? @map("confirmed_at")
   supportNotifiedAt      DateTime? @map("support_notified_at")
+  clientLimited          Boolean   @default(false) @map("client_limited")
   endMailSentAt          DateTime? @map("end_mail_sent_at")
   cancelledSubscriptions Int?     @map("cancelled_subscriptions")
 
   @@index([receivedAt], name: "contract_cancellations_received_idx")
+  @@index([supportNotifiedAt, clientLimited, receivedAt], name: "contract_cancellations_support_digest_idx")
   @@map("contract_cancellations")
 }
 
