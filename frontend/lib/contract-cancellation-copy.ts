@@ -5,7 +5,7 @@ export type CancellationLanguage = "de" | "en"
 export const CANCELLATION_COPY = {
   de: {
     title: "Verträge hier kündigen",
-    lead: "Hier kündigst du einen bezahlten Plan von VectoBeat, auch ohne Anmeldung. Du bekommst sofort eine Bestätigung per E-Mail.",
+    lead: "Hier kündigst du einen bezahlten Plan von VectoBeat, auch ohne Anmeldung. Nach dem Absenden siehst du sofort eine Eingangsbestätigung zum Speichern.",
     name: "Vor- und Nachname",
     email: "E-Mail-Adresse für die Bestätigung",
     discordId: "Discord-ID, 17 bis 20 Ziffern (freiwillig, hilft bei der Zuordnung)",
@@ -37,7 +37,7 @@ export const CANCELLATION_COPY = {
   },
   en: {
     title: "Cancel contracts here",
-    lead: "Cancel a paid VectoBeat plan here, also without signing in. You get a confirmation by email right away.",
+    lead: "Cancel a paid VectoBeat plan here, also without signing in. After sending you see a confirmation of receipt right away, to save.",
     name: "First and last name",
     email: "Email address for the confirmation",
     discordId: "Discord ID, 17 to 20 digits (optional, helps us find your contract)",

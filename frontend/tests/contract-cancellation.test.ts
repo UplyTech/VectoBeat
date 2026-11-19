@@ -58,7 +58,7 @@ test("page and route need no sign-in", () => {
   }
 })
 
-test("the confirmation page asks for everything § 312k Abs. 3 lists", () => {
+test("the confirmation page asks for everything § 312k Abs. 2 Satz 3 Nr. 1 lists", () => {
   const html = renderToStaticMarkup(createElement(ContractCancellationForm, { language: "de" }))
   assert.match(html, /Ordentliche Kündigung/)
   assert.match(html, /Außerordentliche Kündigung/)

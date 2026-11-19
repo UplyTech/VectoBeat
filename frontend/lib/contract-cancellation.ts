@@ -9,11 +9,12 @@ import { allowMailTo, allowSupportMail } from "./cancellation-rate-limit"
 /**
  * Cancellation button under § 312k BGB. Reachable without sign-in from the
  * footer ("Verträge hier kündigen"). The confirmation page asks for what
- * § 312k Abs. 3 lists: kind of cancellation (and the reason for an
+ * § 312k Abs. 2 Satz 3 Nr. 1 lists: kind of cancellation (and the reason for an
  * extraordinary one), what identifies the customer, the contract, the time
  * the contract should end, and an email address for the confirmation. After
  * "Jetzt kündigen" the declaration is stored with the time of receipt and the
- * page shows its full content with that time, to save or print (§ 312k Abs. 4).
+ * page shows its full content with that time, to save or print (§ 312k Abs. 3; the
+ * confirmation in text form is Abs. 4).
  *
  * Security review: the form is public, so it must not work as a mail relay.
  * The confirmation email goes only to an address that belongs to a known
