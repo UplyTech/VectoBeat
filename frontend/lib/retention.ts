@@ -89,6 +89,7 @@ export type RetentionResult = {
   userSessions: number
   userLoginEvents: number
   staffAuditEntries: number
+  contractCancellations: number
   contactMessages: number
   userInfractions: number
   banAppeals: number
@@ -116,6 +117,7 @@ export const purgeExpiredPersonalData = async (
     userSessions: 0,
     userLoginEvents: 0,
     staffAuditEntries: 0,
+    contractCancellations: 0,
     contactMessages: 0,
     userInfractions: 0,
     banAppeals: 0,
@@ -216,6 +218,16 @@ export const purgeExpiredPersonalData = async (
     count(
       await db.newsletterSubscriber.deleteMany({
         where: { confirmedAt: null, confirmationSentAt: { lt: daysBefore(now, RETENTION.unconfirmedNewsletterDays) } },
+      }),
+    ),
+  )
+
+  // Declarations from the cancellation button (§ 312k BGB) are contract
+  // data: 3 years from the end of the year of receipt.
+  await step("contractCancellations", async () =>
+    count(
+      await db.contractCancellation.deleteMany({
+        where: { receivedAt: { lt: yearEndCutoff(now, RETENTION.contractYears) } },
       }),
     ),
   )

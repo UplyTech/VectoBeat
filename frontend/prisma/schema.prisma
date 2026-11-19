@@ -883,3 +883,21 @@ model MusicLearningLog {
 
   @@map("music_learning_logs")
 }
+
+// Section 312k BGB: declarations from the cancellation button.
+model ContractCancellation {
+  id                 String    @id @default(uuid())
+  name               String    @db.VarChar(120)
+  email              String    @db.VarChar(254)
+  discordId          String?   @map("discord_id") @db.VarChar(64)
+  contract           String    @db.VarChar(300)
+  kind               String    @db.VarChar(16)
+  reason             String?   @db.Text
+  endAt              String    @map("end_at") @db.VarChar(10)
+  language           String    @db.VarChar(2)
+  receivedAt         DateTime  @default(now()) @map("received_at")
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+
+  @@index([receivedAt], name: "contract_cancellations_received_idx")
+  @@map("contract_cancellations")
+}

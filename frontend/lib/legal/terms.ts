@@ -86,7 +86,7 @@ export const terms: LegalDocumentSet = {
             "(3) Jährliche Pläne laufen zunächst zwölf Monate. Kündigen Sie nicht bis zum Ende dieser Laufzeit, läuft der Vertrag auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von einem Monat kündbar. Im Voraus gezahltes Entgelt für die Zeit nach dem Vertragsende erstatten wir anteilig. [[OFFEN: Stripe verlängert Jahrespläne derzeit um ein weiteres Jahr; Umstellung nach § 309 Nr. 9 BGB technisch umsetzen]]",
           ),
           p(
-            `(4) Sie können im Konto über das Kundenportal von Stripe kündigen oder per E-Mail an ${supportMail}. Wir bestätigen die Kündigung mit dem Zeitpunkt, zu dem der Vertrag endet. [[OFFEN: Kündigungsschaltfläche nach § 312k BGB („Verträge hier kündigen“) fehlt noch]]`,
+            `(4) Sie können über die Schaltfläche „Verträge hier kündigen“ unten auf jeder Seite kündigen ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen)), auch ohne Anmeldung, außerdem im Konto über das Kundenportal von Stripe oder per E-Mail an ${supportMail}. Den Eingang einer Kündigung über die Schaltfläche bestätigen wir sofort per E-Mail mit Inhalt, Datum und Uhrzeit. Wir bestätigen außerdem den Zeitpunkt, zu dem der Vertrag endet.`,
           ),
           p("(5) Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt unberührt."),
         ],
@@ -274,7 +274,7 @@ export const terms: LegalDocumentSet = {
             "(3) Yearly plans initially run for twelve months. If you do not cancel by the end of that term, the contract continues for an indefinite period and can then be cancelled at any time with one month's notice. We refund fees paid in advance for the time after the contract ends on a pro-rata basis. [[OFFEN: Stripe currently renews yearly plans for another year; implement the change required by Section 309 no. 9 BGB]]",
           ),
           p(
-            `(4) You can cancel in your account via Stripe's customer portal or by email to ${supportMail}. We confirm the cancellation with the date on which the contract ends. [[OFFEN: cancellation button under Section 312k BGB ("cancel contracts here") is still missing]]`,
+            `(4) You can cancel with the button "Cancel contracts here" at the bottom of every page ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen?lang=en)), also without signing in, and in your account via Stripe's customer portal or by email to ${supportMail}. We confirm receipt of a cancellation sent with the button by email right away, with its content, date and time. We also confirm the date on which the contract ends.`,
           ),
           p("(5) The right to terminate for good cause remains unaffected."),
         ],
