@@ -5,12 +5,14 @@ import { logError } from "./utils/error-handling"
 
 type EnsureStripeCustomerParams = {
   discordId: string
-  /** Billing email for a new customer. Never used to find an existing one unless verified. */
-  email?: string | null
   phone?: string | null
   name?: string | null
   contact?: { email?: string | null; phone?: string | null; stripeCustomerId?: string | null }
-  /** The caller's Discord-verified email; looked up from the profile when omitted. */
+  /**
+   * The caller's Discord-verified email; looked up from the profile when
+   * omitted. It is the only email a customer gets: an address typed into a
+   * form is never stored, so receipts cannot go to someone else's mailbox.
+   */
   verifiedEmail?: string | null
 }
 
@@ -37,7 +39,7 @@ export const mayAdoptStripeCustomer = (
  * Returns the Stripe customer of this Discord account, creating one when
  * needed. Order: the customer already linked to the account, then a customer
  * with the account's verified email (see mayAdoptStripeCustomer), otherwise a
- * new customer. The contact email is only ever set to the verified email.
+ * new customer. The customer and contact email are only ever the verified email.
  */
 export const ensureStripeCustomerForUser = async (params: EnsureStripeCustomerParams) => {
   try {
@@ -50,7 +52,7 @@ export const ensureStripeCustomerForUser = async (params: EnsureStripeCustomerPa
       params.verifiedEmail !== undefined
         ? params.verifiedEmail
         : ((await getStoredUserProfile(params.discordId))?.email ?? null)
-    const email = params.email || verifiedEmail || undefined
+    const email = verifiedEmail || undefined
     const phone = params.phone ?? contact?.phone ?? undefined
     const name = params.name ?? undefined
 

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { validateSessionHash, getStoredUserProfile, verifyUserApiKey, type StoredUserProfile } from "./db"
+import { validateSessionHash, resolveSessionState, getStoredUserProfile, verifyUserApiKey, type StoredUserProfile } from "./db"
 import { hashSessionToken } from "./session"
 import { resolveClientIp, resolveClientLocation } from "./request-metadata"
 import { apiAuthBypassEnabled } from "./api-auth"
@@ -22,29 +22,60 @@ export const extractBearerToken = (request: NextRequest) => {
 }
 
 type VerifyDeps = {
+  /** Boolean session check (tests); true counts as an active session. */
   validate?: typeof validateSessionHash
+  resolveState?: typeof resolveSessionState
   loadProfile?: (_discordId: string) => Promise<StoredUserProfile | null>
 }
+
+type VerifyOptions = {
+  /**
+   * Accept a session whose 2FA challenge is still open. Only the challenge
+   * itself and the session check that sends the browser there set this.
+   */
+  allowTwoFactorPending?: boolean
+}
+
+export type VerifyResult = {
+  valid: boolean
+  token: string | null
+  sessionHash: string | null
+  user: StoredUserProfile | null
+  /** The session exists, but its 2FA challenge has not been passed yet. */
+  twoFactorPending?: boolean
+}
+
+const refused = (twoFactorPending = false): VerifyResult => ({
+  valid: false,
+  token: null,
+  sessionHash: null,
+  user: null,
+  twoFactorPending,
+})
 
 export const verifyRequestForUser = async (
   request: NextRequest,
   discordId: string,
   deps: VerifyDeps = {},
-) => {
+  options: VerifyOptions = {},
+): Promise<VerifyResult> => {
   if (authBypassEnabled()) {
     const profile = await (deps.loadProfile ?? getStoredUserProfile)(discordId).catch(() => null)
-    return { valid: true, token: null, sessionHash: null, user: profile }
+    return { valid: true, token: null, sessionHash: null, user: profile, twoFactorPending: false }
   }
-  const validate = deps.validate ?? validateSessionHash
+  const validate = deps.validate
+  const resolveState: typeof resolveSessionState =
+    deps.resolveState ??
+    (validate ? async (...args) => ((await validate(...args)) ? "active" : null) : resolveSessionState)
   const loadProfile = deps.loadProfile ?? getStoredUserProfile
   const token = extractBearerToken(request)
   if (!token) {
-    return { valid: false, token: null, sessionHash: null, user: null }
+    return refused()
   }
 
   if (verifyUserApiKey(token, discordId)) {
     const profile = await loadProfile(discordId)
-    return { valid: true, token, sessionHash: null, user: profile }
+    return { valid: true, token, sessionHash: null, user: profile, twoFactorPending: false }
   }
 
   const sessionHash = hashSessionToken(token)
@@ -54,9 +85,14 @@ export const verifyRequestForUser = async (
   const userAgent = request.headers.get("user-agent")
   const location = resolveClientLocation(request)
 
-  const isValid = await validate(discordId, sessionHash, { ipAddress, userAgent, location })
-  if (!isValid) {
-    return { valid: false, token: null, sessionHash: null, user: null }
+  const state = await resolveState(discordId, sessionHash, { ipAddress, userAgent, location })
+  if (!state) {
+    return refused()
+  }
+  // 2FA is enforced here: after the Discord login a session of an account
+  // with 2FA stays pending until /api/account/security/challenge accepts a code.
+  if (state === "pending" && !options.allowTwoFactorPending) {
+    return refused(true)
   }
 
   const profile = await loadProfile(discordId)
@@ -65,5 +101,6 @@ export const verifyRequestForUser = async (
     token,
     sessionHash,
     user: profile,
+    twoFactorPending: state === "pending",
   }
 }

@@ -58,7 +58,15 @@ async def test_key_is_checked_exactly():
     assert (await service._handle_status(_request(headers={"Authorization": "Bearer status-key-x"}))).status == 401
     assert (await service._handle_status(_request(headers={"Authorization": "Bearer status-ke"}))).status == 401
     assert getattr(await service._handle_status(_request(headers={"Authorization": "Bearer status-key"})), "status", 200) == 200
-    assert getattr(await service._handle_status(_request(query={"token": "status-key"})), "status", 200) == 200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("param", ["token", "key", "api_key"])
+async def test_key_in_the_query_string_is_not_accepted(param):
+    # A key in the URL ends up in access and proxy logs; only the header counts.
+    service = _service("status-key")
+    assert (await service._handle_status(_request(query={param: "status-key"}))).status == 401
+    assert (await service._handle_reconcile(_request(query={param: "status-key"}))).status == 401
 
 
 def test_comparison_is_constant_time():

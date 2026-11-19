@@ -12,8 +12,11 @@
  *    auth check, found automatically) refuse the attacker's own key for a
  *    guild they do not hold.
  * 4. pages/api handlers refuse the attacker's user key.
- * 5. Every app/api route has an auth check, unless it is listed in
- *    PUBLIC_ROUTES with the reason it is public.
+ * 5. Every exported handler (GET, POST, PUT, PATCH, DELETE) of every app/api
+ *    route reaches an auth check, unless its file is listed in PUBLIC_ROUTES
+ *    or the handler in PUBLIC_HANDLERS, each with the reason it is public.
+ *    The check is per handler: an unchecked DELETE next to a checked GET in
+ *    the same file is reported.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -21,6 +24,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import * as db from "@/lib/db"
+import { exportedHandlers, handlerReachesCheck } from "./route-handler-auth"
 
 const ATTACKER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -59,7 +63,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/auth/discord/callback/route.ts": "OAuth callback, verified by Discord's code exchange and state",
   "app/api/auth/discord/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/logout/route.ts": "ends the caller's own session (cookie)",
-  "app/api/auth/sso/route.ts": "SSO discovery for a domain (public IdP URL); POST answers 501",
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
@@ -70,6 +73,16 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/security/patches/route.ts": "public security changelog",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
   "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
+}
+
+// Single handlers without a check in files whose other handlers are checked.
+const PUBLIC_HANDLERS: Record<string, string> = {
+  "app/api/blog/route.ts GET": "public list of published blog posts",
+  "app/api/blog/[id]/route.ts GET": "public blog post by id or slug with its comments and reactions",
+  "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
+  "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
+  "app/api/auth/sso/route.ts POST": "SAML ACS stub, answers 501 without reading the request",
+  "app/api/discord/interactions/route.ts GET": "health answer {ok:true} for Discord's endpoint check, no data",
 }
 
 const ROOT = path.join(process.cwd(), "app", "api")
@@ -197,13 +210,48 @@ for (const file of ROUTES) {
   })
 }
 
-test("every app/api route checks its caller or is listed as public with a reason", () => {
-  const unchecked = ALL_ROUTES.filter((file) => !AUTH_CHECK.test(source(file)))
-  const unlisted = unchecked.filter((file) => !(file in PUBLIC_ROUTES))
-  assert.deepEqual(unlisted, [], "routes without any auth check; add a check or list them in PUBLIC_ROUTES with a reason")
+test("every app/api handler checks its caller or is listed as public with a reason", () => {
+  const unlisted: string[] = []
+  for (const file of ALL_ROUTES) {
+    if (file in PUBLIC_ROUTES) continue
+    for (const method of exportedHandlers(file)) {
+      if (`${file} ${method}` in PUBLIC_HANDLERS) continue
+      if (!handlerReachesCheck(file, method, AUTH_CHECK)) unlisted.push(`${file} ${method}`)
+    }
+  }
+  assert.deepEqual(unlisted, [], "handlers without any auth check; add a check or list them in PUBLIC_HANDLERS with a reason")
   for (const [file, reason] of Object.entries(PUBLIC_ROUTES)) {
     assert.ok(ALL_ROUTES.includes(file), `${file} is listed as public but does not exist`)
     assert.ok(reason.length > 10, `${file} needs a reason`)
+  }
+  for (const [entry, reason] of Object.entries(PUBLIC_HANDLERS)) {
+    const [file, method] = entry.split(" ")
+    assert.ok(exportedHandlers(file).includes(method), `${entry} is listed as public but does not exist`)
+    assert.ok(!handlerReachesCheck(file, method, AUTH_CHECK), `${entry} is listed as public but has a check; remove it from the list`)
+    assert.ok(reason.length > 10, `${entry} needs a reason`)
+  }
+})
+
+test("the per-handler inventory flags an unchecked handler next to a checked one", () => {
+  const dir = fs.mkdtempSync(path.join(process.cwd(), "tests", ".inventory-"))
+  try {
+    const file = path.join(dir, "route.ts")
+    fs.writeFileSync(
+      file,
+      [
+        'import { requireUser } from "@/lib/route-guards"',
+        "const guarded = async (request: Request) => requireUser(request as never)",
+        "export async function GET(request: Request) { await guarded(request); return new Response() }",
+        "export async function DELETE() { return new Response() }",
+        "export const { PUT } = { PUT: async () => new Response() }",
+      ].join("\n"),
+    )
+    assert.deepEqual(exportedHandlers(file), ["GET", "PUT", "DELETE"])
+    assert.equal(handlerReachesCheck(file, "GET", AUTH_CHECK), true)
+    assert.equal(handlerReachesCheck(file, "DELETE", AUTH_CHECK), false)
+    assert.equal(handlerReachesCheck(file, "PUT", AUTH_CHECK), false)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
   }
 })
 

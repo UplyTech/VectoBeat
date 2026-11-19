@@ -8,6 +8,7 @@ import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./serv
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
 import { getBotGuildPresence } from "./bot-status"
+import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
 import type { AnalyticsOverview, HomeMetrics } from "./metrics"
 import type { QueueSnapshot } from "@/types/queue-sync"
@@ -75,8 +76,8 @@ const parseUserApiKey = (apiKey: string | null | undefined) => {
 export const verifyUserApiKey = (apiKey: string | null | undefined, expectedDiscordId: string) => {
   const parsed = parseUserApiKey(apiKey)
   if (!parsed || parsed.discordId !== expectedDiscordId) return false
-  const expected = deriveUserApiKey(expectedDiscordId)
-  return expected === apiKey
+  // Constant-time comparison: the response time must not reveal how much of the signature matched.
+  return matchesSecret(apiKey ?? "", [deriveUserApiKey(expectedDiscordId)])
 }
 
 const normalizeApiKeyType = (value: string) => value.trim().toLowerCase()
@@ -1336,6 +1337,8 @@ interface RecordSessionParams {
   userAgent?: string | null
   ipAddress?: string | null
   location?: string | null
+  /** True when the account has 2FA on: the session stays pending until the TOTP challenge succeeds. */
+  twoFactorPending?: boolean
 }
 
 interface RecordSessionResult {
@@ -1375,6 +1378,7 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
           ipAddress: params.ipAddress || null,
           location: params.location || null,
           lastActive: new Date(),
+          twoFactorPending: Boolean(params.twoFactorPending),
         },
       })
 
@@ -1400,6 +1404,7 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
             sessionHash: params.sessionHash,
             lastActive: new Date(),
             location: params.location || null,
+            twoFactorPending: Boolean(params.twoFactorPending),
           },
         })
         return { allowed: true, isNew: false, sessionId: reusableSession.id }
@@ -1413,6 +1418,7 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
         userAgent: params.userAgent || null,
         ipAddress: params.ipAddress || null,
         location: params.location || null,
+        twoFactorPending: Boolean(params.twoFactorPending),
       },
       select: { id: true },
     })
@@ -1526,12 +1532,20 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
 export const sessionCheckWithoutDatabase = (env: Record<string, string | undefined> = process.env) =>
   env.NODE_ENV === "development"
 
-export const validateSessionHash = async (discordId: string, sessionHash: string, metadata?: { ipAddress?: string | null; userAgent?: string | null; location?: string | null }) => {
+type SessionMetadata = { ipAddress?: string | null; userAgent?: string | null; location?: string | null }
+
+/**
+ * "active" for a valid session, "pending" for a valid session whose 2FA
+ * challenge is still open, null for no (or a revoked) session.
+ */
+export type SessionState = "active" | "pending" | null
+
+export const resolveSessionState = async (discordId: string, sessionHash: string, metadata?: SessionMetadata): Promise<SessionState> => {
   try {
     const db = getPool()
     // Without a database no session can be checked. Only local development
     // (NODE_ENV=development) may continue without one; everything else rejects.
-    if (!db) return sessionCheckWithoutDatabase()
+    if (!db) return sessionCheckWithoutDatabase() ? "active" : null
 
     const session = await db.userSession.findFirst({
       where: {
@@ -1539,10 +1553,10 @@ export const validateSessionHash = async (discordId: string, sessionHash: string
         sessionHash,
         revokedAt: null,
       },
-      select: { id: true, lastActive: true, ipAddress: true, userAgent: true },
+      select: { id: true, lastActive: true, ipAddress: true, userAgent: true, twoFactorPending: true },
     })
 
-    if (!session) return false
+    if (!session) return null
 
     // Update metadata if it has changed or if it's been more than 5 minutes since last update to avoid excessive writes
     const now = Date.now()
@@ -1557,9 +1571,29 @@ export const validateSessionHash = async (discordId: string, sessionHash: string
       void updateSessionActivity(discordId, sessionHash, metadata)
     }
 
-    return true
+    return session.twoFactorPending ? "pending" : "active"
   } catch (error) {
     logDbError("[VectoBeat] Failed to validate session hash:", error)
+    return null
+  }
+}
+
+/** True only for an active session; a session with an open 2FA challenge does not count. */
+export const validateSessionHash = async (discordId: string, sessionHash: string, metadata?: SessionMetadata) =>
+  (await resolveSessionState(discordId, sessionHash, metadata)) === "active"
+
+/** Marks the session as past the 2FA challenge. Call only after a valid TOTP code. */
+export const markSessionTwoFactorVerified = async (discordId: string, sessionHash: string) => {
+  try {
+    const db = getPool()
+    if (!db) return false
+    const result = await db.userSession.updateMany({
+      where: { discordId, sessionHash, revokedAt: null },
+      data: { twoFactorPending: false },
+    })
+    return result.count > 0
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to confirm two-factor session:", error)
     return false
   }
 }
@@ -3667,6 +3701,131 @@ export const updateUserSecurity = async (
     backupCodesRemaining: backupCount,
     activeSessions: sessionCount,
     lastPasswordChange: nextValues.lastPasswordChange,
+  }
+}
+
+export type TwoFactorAttemptState = {
+  enabled: boolean
+  secret: string | null
+  failedAttempts: number
+  lockedUntil: Date | null
+  lastStep: number | null
+}
+
+/** Secret, attempt counter, lock and last accepted time step of an account's TOTP. */
+export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFactorAttemptState | null> => {
+  try {
+    const db = getPool()
+    if (!db) return null
+    const row = await db.userSecurity.findUnique({ where: { discordId } })
+    if (!row) return null
+    return {
+      enabled: row.twoFactorEnabled,
+      secret: row.twoFactorSecret ?? null,
+      failedAttempts: row.twoFactorFailedAttempts ?? 0,
+      lockedUntil: row.twoFactorLockedUntil ?? null,
+      lastStep: row.twoFactorLastStep ?? null,
+    }
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to load two-factor state:", error)
+    return null
+  }
+}
+
+/**
+ * Takes one account-wide attempt slot before a code is checked. The counter
+ * covers a window of `windowMs`: an expired window or lock starts a new
+ * one. The increment is atomic, so parallel requests cannot check more codes
+ * than the limit allows. Returns the count in the current window, or null
+ * when the counter cannot be written.
+ */
+export const reserveTwoFactorAttempt = async (discordId: string, now: Date, windowMs: number): Promise<number | null> => {
+  try {
+    const db = getPool()
+    if (!db) return null
+    await db.userSecurity.updateMany({
+      where: { discordId, twoFactorLockedUntil: { lte: now } },
+      data: { twoFactorLockedUntil: null, twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
+    })
+    await db.userSecurity.updateMany({
+      where: {
+        discordId,
+        OR: [{ twoFactorWindowStart: null }, { twoFactorWindowStart: { lte: new Date(now.getTime() - windowMs) } }],
+      },
+      data: { twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
+    })
+    const row = await db.userSecurity.update({
+      where: { discordId },
+      data: { twoFactorFailedAttempts: { increment: 1 } },
+      select: { twoFactorFailedAttempts: true },
+    })
+    return row.twoFactorFailedAttempts
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
+    return null
+  }
+}
+
+/**
+ * Takes one 2FA attempt slot of a session (pending or active). Returns the
+ * session's count, or null when the session is gone or revoked.
+ */
+export const reserveSessionTwoFactorAttempt = async (discordId: string, sessionHash: string): Promise<number | null> => {
+  try {
+    const db = getPool()
+    if (!db) return null
+    const where = { discordId, sessionHash, revokedAt: null }
+    const result = await db.userSession.updateMany({ where, data: { twoFactorFailedAttempts: { increment: 1 } } })
+    if (result.count === 0) return null
+    const row = await db.userSession.findFirst({ where, select: { twoFactorFailedAttempts: true } })
+    return row ? row.twoFactorFailedAttempts : null
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to count session two-factor attempt:", error)
+    return null
+  }
+}
+
+/** A valid code resets the session's failure count. */
+export const resetSessionTwoFactorAttempts = async (discordId: string, sessionHash: string) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    await db.userSession.updateMany({ where: { discordId, sessionHash }, data: { twoFactorFailedAttempts: 0 } })
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to reset session two-factor attempts:", error)
+  }
+}
+
+export const lockTwoFactor = async (discordId: string, until: Date) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    await db.userSecurity.updateMany({
+      where: { discordId, OR: [{ twoFactorLockedUntil: null }, { twoFactorLockedUntil: { lt: until } }] },
+      data: { twoFactorLockedUntil: until },
+    })
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to lock two-factor challenge:", error)
+  }
+}
+
+/**
+ * Accepts a TOTP time step once: succeeds only when the step is newer than
+ * the last accepted one (compare-and-set), and then resets the attempt
+ * counter. False means the code was already used (replay).
+ */
+export const consumeTwoFactorStep = async (discordId: string, step: number) => {
+  try {
+    const db = getPool()
+    if (!db) return false
+    const result = await db.userSecurity.updateMany({
+      where: { discordId, OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] },
+      data: { twoFactorLastStep: step, twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
+    })
+    return result.count > 0
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to store two-factor step:", error)
+    return false
   }
 }
 

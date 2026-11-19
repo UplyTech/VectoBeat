@@ -268,6 +268,8 @@ export async function GET(request: NextRequest) {
       userAgent,
       ipAddress,
       location,
+      // With 2FA on the session is not usable until /api/account/security/challenge accepts a code.
+      twoFactorPending: security.twoFactorEnabled,
     })
 
     response.cookies.set("discord_token", tokenData.access_token, {

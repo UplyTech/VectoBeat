@@ -91,7 +91,6 @@ export async function GET(request: NextRequest) {
     try {
       const resolvedId = await ensureStripeCustomerForUser({
         discordId,
-        email,
         phone: phone !== "-" ? phone : undefined,
       })
       if (resolvedId) {

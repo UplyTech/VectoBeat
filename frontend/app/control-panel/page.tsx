@@ -487,12 +487,8 @@ export default function ControlPanelPage() {
 
   const ensureTwoFactor = useCallback(
     (sessionData: any) => {
+      // The server decides: requiresTwoFactor is true while this session's challenge is open.
       if (!sessionData.requiresTwoFactor) return true
-      const key = `two_factor_verified_${sessionData.id}`
-      const timestamp = localStorage.getItem(key)
-      if (timestamp && Date.now() - Number(timestamp) < 1000 * 60 * 30) {
-        return true
-      }
       router.push(`/two-factor?context=login&username=${encodeURIComponent(sessionData.username || "VectoBeat")}&user_id=${sessionData.id}`)
       return false
     },
@@ -875,14 +871,14 @@ export default function ControlPanelPage() {
           credentials: "include",
         })
 
+        if (!ensureTwoFactor(sessionData) || cancelled) {
+          return
+        }
+
         if (!sessionData?.authenticated) {
           throw new Error("unauthenticated")
         }
         setAuthToken(token || null)
-
-        if (!ensureTwoFactor(sessionData) || cancelled) {
-          return
-        }
 
         const resolvedUserId = sessionData.id || userId
         if (!resolvedUserId) {

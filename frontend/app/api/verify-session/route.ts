@@ -34,9 +34,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false })
   }
 
-  const verification = await verifyRequestForUser(request, discordId)
+  const verification = await verifyRequestForUser(request, discordId, {}, { allowTwoFactorPending: true })
   if (!verification.valid) {
     return NextResponse.json({ authenticated: false })
+  }
+  // Logged in with Discord, but the 2FA challenge is still open: not
+  // authenticated yet and no account data; the browser goes to /two-factor.
+  if (verification.twoFactorPending) {
+    const pendingUser = verification.user as { username?: string | null } | null
+    return NextResponse.json({
+      authenticated: false,
+      requiresTwoFactor: true,
+      id: discordId,
+      username: pendingUser?.username || null,
+    })
   }
 
   const guilds = await resolveGuilds(verification)
@@ -64,7 +75,9 @@ export async function GET(request: NextRequest) {
     user,
     subscriptions,
     tiers,
-    requiresTwoFactor: security.twoFactorEnabled,
+    // The server already checked the challenge for this session.
+    requiresTwoFactor: false,
+    twoFactorEnabled: security.twoFactorEnabled,
   })
 }
 
