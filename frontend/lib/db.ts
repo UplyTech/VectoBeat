@@ -1382,31 +1382,11 @@ export const recordLoginSession = async (rawParams: RecordSessionParams): Promis
       return { allowed: true, isNew: false, sessionId: existing.id }
     }
 
-    // Reuse existing session if device/IP matches (avoids duplicate sessions for same device)
-    if (params.userAgent && params.ipAddress) {
-      const reusableSession = await db.userSession.findFirst({
-        where: {
-          discordId: params.discordId,
-          userAgent: params.userAgent,
-          ipAddress: params.ipAddress,
-          revokedAt: null,
-        },
-        orderBy: { lastActive: "desc" },
-      })
-
-      if (reusableSession) {
-        await db.userSession.update({
-          where: { id: reusableSession.id },
-          data: {
-            sessionHash: params.sessionHash,
-            lastActive: new Date(),
-            location: params.location || null,
-            twoFactorPending: Boolean(params.twoFactorPending),
-          },
-        })
-        return { allowed: true, isNew: false, sessionId: reusableSession.id }
-      }
-    }
+    // Security review F10: every sign-in gets its own session. Sessions are no
+    // longer merged by shortened IP plus browser string: both are shared by many
+    // people (same /24 network, same browser build), so a merge could hand one
+    // person's session row to another. Consequence: the session list shows one
+    // entry per sign-in until old ones expire or are revoked.
 
     const inserted = await db.userSession.create({
       data: {
