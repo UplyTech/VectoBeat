@@ -3,6 +3,7 @@ import Stripe from "stripe"
 import { upsertSubscription } from "@/lib/db"
 import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
 import { stripe } from "@/lib/stripe"
+import { scheduleMonthlyAfterFirstYear } from "@/lib/yearly-follow-up"
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
@@ -131,6 +132,12 @@ export async function POST(request: NextRequest) {
           if (subscriptionId) {
             const subscription = await stripe.subscriptions.retrieve(subscriptionId)
             await handleSubscriptionEvent(subscription)
+            // § 309 Nr. 9 BGB: yearly plans continue monthly after the first year.
+            try {
+              await scheduleMonthlyAfterFirstYear(subscription, stripe)
+            } catch (error) {
+              console.error("[VectoBeat] Could not schedule the monthly follow-up of a yearly plan:", error)
+            }
           }
         }
         break

@@ -83,7 +83,7 @@ export const terms: LegalDocumentSet = {
           p("(1) Die kostenlose Nutzung können beide Seiten jederzeit beenden, Sie zum Beispiel, indem Sie den Bot aus dem Server entfernen und die Löschung Ihres Kontos verlangen."),
           p("(2) Monatliche Pläne laufen einen Monat und verlängern sich jeweils um einen Monat, wenn Sie nicht bis zum Ende des laufenden Monats kündigen."),
           p(
-            "(3) Jährliche Pläne laufen zunächst zwölf Monate. Kündigen Sie nicht bis zum Ende dieser Laufzeit, läuft der Vertrag auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von einem Monat kündbar. Im Voraus gezahltes Entgelt für die Zeit nach dem Vertragsende erstatten wir anteilig. [[OFFEN: Stripe verlängert Jahrespläne derzeit um ein weiteres Jahr; Umstellung nach § 309 Nr. 9 BGB technisch umsetzen]]",
+            "(3) Jährliche Pläne laufen zunächst zwölf Monate. Kündigen Sie nicht bis zum Ende dieser Laufzeit, läuft der Vertrag auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von einem Monat kündbar. Ab dann rechnen wir monatlich zum monatlichen Preis des Plans ab, der Plan läuft also monatlich weiter. Im Voraus gezahltes Entgelt für die Zeit nach dem Vertragsende erstatten wir anteilig.",
           ),
           p(
             `(4) Sie können über die Schaltfläche „Verträge hier kündigen“ unten auf jeder Seite kündigen ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen)), auch ohne Anmeldung, außerdem im Konto über das Kundenportal von Stripe oder per E-Mail an ${supportMail}. Den Eingang einer Kündigung über die Schaltfläche bestätigen wir sofort per E-Mail mit Inhalt, Datum und Uhrzeit. Wir bestätigen außerdem den Zeitpunkt, zu dem der Vertrag endet.`,
@@ -271,7 +271,7 @@ export const terms: LegalDocumentSet = {
           p("(1) Either side can end free use at any time, you for example by removing the bot from the server and asking us to delete your account."),
           p("(2) Monthly plans run for one month and renew for one month at a time unless you cancel by the end of the current month."),
           p(
-            "(3) Yearly plans initially run for twelve months. If you do not cancel by the end of that term, the contract continues for an indefinite period and can then be cancelled at any time with one month's notice. We refund fees paid in advance for the time after the contract ends on a pro-rata basis. [[OFFEN: Stripe currently renews yearly plans for another year; implement the change required by Section 309 no. 9 BGB]]",
+            "(3) Yearly plans initially run for twelve months. If you do not cancel by the end of that term, the contract continues for an indefinite period and can then be cancelled at any time with one month's notice. From then on the plan is billed monthly at its monthly price. We refund fees paid in advance for the time after the contract ends on a pro-rata basis.",
           ),
           p(
             `(4) You can cancel with the button "Cancel contracts here" at the bottom of every page ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen?lang=en)), also without signing in, and in your account via Stripe's customer portal or by email to ${supportMail}. We confirm receipt of a cancellation sent with the button by email right away, with its content, date and time. We also confirm the date on which the contract ends.`,
