@@ -24,7 +24,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import * as db from "@/lib/db"
-import { exportedHandlers, handlerReachesCheck, ROUTE_FILE } from "./route-handler-auth"
+import { exportedHandlers, handlerReachesCheck, ROUTE_FILE, type GuardSpec } from "./route-handler-auth"
 
 const ATTACKER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -53,10 +53,23 @@ const PUBLIC_WRITES: Record<string, string> = {
 
 // Anything that checks a caller: user session/key, guild access, service
 // key, staff role, Stripe or Discord signature.
-// Only imported guards count (R7-5); ^verify( is crypto.verify, the Ed25519
-// check of Discord interaction signatures.
-const AUTH_CHECK =
-  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent|^verify\(/
+// Text pattern to discover routes that have some auth check (guild routes).
+const AUTH_CHECK_TEXT =
+  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent/
+
+// The guards the per-handler inventory accepts (R7b-3): only these exports
+// of these modules count, imported under any alias.
+const AUTH_CHECK: GuardSpec[] = [
+  { module: "@/lib/auth", name: "verifyRequestForUser" },
+  { module: "@/lib/route-guards", name: "requireUser" },
+  { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/control-panel-auth", name: "verifyControlPanelGuildAccess" },
+  { module: "@/lib/api-auth", name: "authorizeRequest" },
+  { module: "@/lib/api-auth", name: "matchesSecret" },
+  { module: "@/lib/stripe", name: "stripe.webhooks.constructEvent", throws: true },
+  // Exception: Discord signs interactions with Ed25519; the route checks them with crypto.verify.
+  { module: "crypto", name: "verify", onlyIn: ["app/api/discord/interactions/route.ts"] },
+]
 
 // app/api routes without any of those checks, each with the reason it is
 // public. A new route without a check fails the inventory test below.
@@ -85,6 +98,12 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/auth/sso/route.ts POST": "SAML ACS stub, answers 501 without reading the request",
   "app/api/discord/interactions/route.ts GET": "health answer {ok:true} for Discord's endpoint check, no data",
   "app/api/subscriptions/route.ts POST": "constant 405 answer (subscriptions come from the Stripe checkout), reads nothing",
+  // Public handlers that check a caller only to personalise (R7b-3: the
+  // check does not end the handler, so it is not an access check).
+  "app/api/blog/[id]/route.ts GET": "public published post; a staff caller also sees scheduled posts",
+  "app/api/blog/[id]/reactions/route.ts GET": "public reaction counts; a verified caller also gets their own reaction",
+  "app/api/forum/threads/route.ts GET": "public forum threads; a verified caller also gets their pro/team flags",
+  "app/api/donate/route.ts POST": "public donation checkout; a verified caller gets their saved billing name and address",
 }
 
 const ROOT = path.join(process.cwd(), "app", "api")
@@ -100,7 +119,7 @@ const GUILD_FROM_REQUEST =
   /get\(\s*["'](guildId|guild_id|serverId)["']\s*\)|\b(body|payload|data|parsed|json|params|query|input|raw|updates)\??\.(guildId|guild_id)\b|\)\.guildId\b|\{[^}]*\bguildId\b[^}]*\}\s*=\s*(await\s+)?(body|payload|data|parsed|json|params|await\s+(req|request)\.json\(\)|await\s+params)/
 
 // Routes that act on a guildId from the request and check callers somehow.
-const GUILD_ROUTES = ALL_ROUTES.filter((file) => GUILD_FROM_REQUEST.test(source(file)) && AUTH_CHECK.test(source(file)))
+const GUILD_ROUTES = ALL_ROUTES.filter((file) => GUILD_FROM_REQUEST.test(source(file)) && AUTH_CHECK_TEXT.test(source(file)))
 
 // Guild routes where a 2xx for a foreign guild is correct, with the reason.
 const GUILD_ROUTE_EXCEPTIONS: Record<string, string> = {}
@@ -321,7 +340,7 @@ const callPagesHandler = async (file: string, method: string) => {
 
 test("pages/api discovery covers every handler", () => {
   for (const file of PAGES_ROUTES) {
-    const checked = AUTH_CHECK.test(source(file))
+    const checked = AUTH_CHECK_TEXT.test(source(file))
     assert.ok(checked || file in PUBLIC_PAGES, `${file} has no auth check and is not listed in PUBLIC_PAGES`)
   }
 })

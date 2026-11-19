@@ -141,7 +141,52 @@ const RETURNED = 1
 const CHECKED = 2
 type Reach = typeof NONE | typeof RETURNED | typeof CHECKED
 
-type Ctx = { pattern: RegExp; seen: Set<string> }
+/**
+ * A guard (R7b-3): an export of a fixed module. `name` may be a member chain
+ * on the import (`stripe.webhooks.constructEvent`). `throws`: the guard
+ * throws on failure, so a try block whose catch ends the handler counts.
+ * `onlyIn`: the import counts only in these files (paths relative to the
+ * project, "/" separators).
+ */
+export type GuardSpec = { module: string; name: string; throws?: boolean; onlyIn?: string[] }
+
+type Ctx = { guards: GuardSpec[]; seen: Set<string> }
+
+const packageName = (specifier: string) => specifier.replace(/^node:/, "")
+
+/** Project modules resolve to their file; packages compare by name. */
+const moduleKey = (fromFile: string, specifier: string) =>
+  specifier.startsWith("@/") || specifier.startsWith(".") ? resolveModule(fromFile, specifier) : packageName(specifier)
+
+const relativeToProject = (file: string) => path.relative(process.cwd(), file).split(path.sep).join("/")
+
+/** The guard an import (plus member chain) stands for, if any. */
+const matchGuard = (file: string, imported: { from: string; name: string }, chain: string, ctx: Ctx): GuardSpec | null => {
+  const key = moduleKey(file, imported.from)
+  if (!key) return null
+  const name = chain ? `${imported.name}.${chain}` : imported.name
+  const anchor = path.join(process.cwd(), "route.ts")
+  return (
+    ctx.guards.find(
+      (guard) =>
+        guard.name === name &&
+        moduleKey(anchor, guard.module) === key &&
+        (!guard.onlyIn || guard.onlyIn.includes(relativeToProject(file))),
+    ) ?? null
+  )
+}
+
+/** The guard a callee expression names directly (an import or a member chain on one). */
+const directGuard = (callee: ts.Expression, ctx: Ctx): GuardSpec | null => {
+  const root = rootIdentifier(callee)
+  if (!root || findLocalBinding(root, root.text)) return null
+  const info = infoFor(root)
+  const imported = info?.imports.get(root.text)
+  if (!info || !imported || info.declarations.has(root.text)) return null
+  const dotted = dottedName(callee) ?? ""
+  const chain = dotted.slice(root.text.length + 1)
+  return matchGuard(info.file, imported, chain, ctx)
+}
 
 const firstVisit = (ctx: Ctx, node: ts.Node) => {
   const key = `${node.getSourceFile().fileName}:${node.pos}:${node.end}:${node.kind}`
@@ -240,16 +285,15 @@ const exportReaches = (info: ModuleInfo, name: string, ctx: Ctx): Reach => {
   return NONE
 }
 
-const isGuardName = (name: string, ctx: Ctx) => ctx.pattern.test(`${name}(`)
-
 const moduleSymbolReaches = (info: ModuleInfo, name: string, ctx: Ctx): Reach => {
   const declaration = info.declarations.get(name)
   if (declaration) return valueReaches(declaration, ctx)
   const imported = info.imports.get(name)
   if (!imported) return NONE
-  // R7-5: a guard counts only when it is imported; a local declaration with
-  // the same name is followed like any other function (and is no guard).
-  if (isGuardName(imported.name, ctx) || isGuardName(name, ctx)) return RETURNED
+  // R7-5/R7b-3: a guard counts only when it is imported from its guard
+  // module (original name, not the alias); a local declaration or another
+  // module's function of the same name is followed like any other function.
+  if (matchGuard(info.file, imported, "", ctx)) return RETURNED
   const target = resolveModule(info.file, imported.from)
   const targetInfo = target ? loadModule(target) : null
   return targetInfo ? exportReaches(targetInfo, imported.name, ctx) : NONE
@@ -356,9 +400,8 @@ const valueReaches = (node: ts.Node, ctx: Ctx): Reach => {
   if (expr !== node) return valueReaches(expr, ctx)
   if (ts.isIdentifier(expr)) return identifierReaches(expr, ctx)
   if (ts.isPropertyAccessExpression(expr)) {
-    const root = rootIdentifier(expr)
-    // stripe.webhooks.constructEvent and the like: a guard on an imported or module-level object.
-    if (root && isGuardName(dottedName(expr) ?? "", ctx) && !findLocalBinding(root, root.text)) return RETURNED
+    // stripe.webhooks.constructEvent and the like: a member chain on an imported guard object.
+    if (directGuard(expr, ctx)) return RETURNED
     return memberReaches(expr.expression, expr.name.text, ctx)
   }
   if (ts.isBinaryExpression(expr)) {
@@ -414,49 +457,128 @@ const calleeReaches = (call: ts.CallExpression, ctx: Ctx): Reach => {
 
 type Usage = "discarded" | "returned" | "used"
 
-/** Whether the result of `call` is used, returned to the caller, or thrown away (R7-5). */
-const usageOf = (call: ts.CallExpression): Usage => {
-  let node: ts.Node = call
-  while (
-    node.parent &&
-    (ts.isAwaitExpression(node.parent) ||
-      ts.isParenthesizedExpression(node.parent) ||
-      ts.isAsExpression(node.parent) ||
-      ts.isNonNullExpression(node.parent) ||
-      ts.isSatisfiesExpression(node.parent))
-  ) {
-    node = node.parent
+/** Whether a statement ends the function: a return or throw in it, outside nested functions. */
+const exits = (statement: ts.Node | undefined): boolean => {
+  if (!statement) return false
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found || isFunctionNode(node)) return
+    if (ts.isReturnStatement(node) || ts.isThrowStatement(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, visit)
   }
+  visit(statement)
+  return found
+}
+
+const isCarrier = (parent: ts.Node, node: ts.Node) =>
+  ts.isAwaitExpression(parent) ||
+  ts.isParenthesizedExpression(parent) ||
+  ts.isAsExpression(parent) ||
+  ts.isNonNullExpression(parent) ||
+  ts.isSatisfiesExpression(parent) ||
+  (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) ||
+  (ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
+  (ts.isBinaryExpression(parent) &&
+    [
+      ts.SyntaxKind.AmpersandAmpersandToken,
+      ts.SyntaxKind.BarBarToken,
+      ts.SyntaxKind.QuestionQuestionToken,
+      ts.SyntaxKind.EqualsEqualsToken,
+      ts.SyntaxKind.EqualsEqualsEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+    ].includes(parent.operatorToken.kind))
+
+/** References of the names a declaration (or assignment) binds, in the enclosing function. */
+const referencesOf = (binding: ts.Node, names: ts.Identifier[]) => {
+  let scope: ts.Node = binding
+  while (scope.parent && !isFunctionNode(scope) && !ts.isSourceFile(scope)) scope = scope.parent
+  const found: ts.Identifier[] = []
+  const visit = (child: ts.Node) => {
+    if (ts.isIdentifier(child) && !names.includes(child) && names.some((name) => name.text === child.text)) found.push(child)
+    ts.forEachChild(child, visit)
+  }
+  visit(scope)
+  return found
+}
+
+/** Variables a statement assigns (`x = ...`), outside nested functions. */
+const assignedNames = (statement: ts.Node | undefined): ts.Identifier[] => {
+  const found: ts.Identifier[] = []
+  const visit = (node: ts.Node) => {
+    if (isFunctionNode(node)) return
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(node.left)) found.push(node.left)
+    ts.forEachChild(node, visit)
+  }
+  if (statement) visit(statement)
+  return found
+}
+
+/**
+ * How a guard verdict is used (R7-5, R7b-3): it must decide an `if` whose
+ * branch ends the handler (return/throw), directly or through a variable;
+ * returning it hands the decision to the caller. Anything else (ignored,
+ * only logged, passed on) does not count.
+ */
+const usageOfValue = (start: ts.Node, depth = 0): Usage => {
+  let node: ts.Node = start
+  while (node.parent && isCarrier(node.parent, node)) node = node.parent
   const parent = node.parent
-  if (!parent || ts.isExpressionStatement(parent) || ts.isVoidExpression(parent)) return "discarded"
+  if (!parent) return "discarded"
+  if (ts.isIfStatement(parent) && parent.expression === node) {
+    if (exits(parent.thenStatement) || exits(parent.elseStatement)) return "used"
+    // `if (check) authorized = true` ... `if (!authorized) return`: the
+    // verdict is carried by a flag that a later exiting if decides on.
+    if (depth > 3) return "discarded"
+    const flags = [...assignedNames(parent.thenStatement), ...assignedNames(parent.elseStatement)]
+    for (const reference of referencesOf(parent, flags)) {
+      if (flags.includes(reference)) continue
+      if (usageOfValue(reference, depth + 1) === "used") return "used"
+    }
+    return "discarded"
+  }
   if (ts.isReturnStatement(parent)) return "returned"
   if (ts.isArrowFunction(parent) && parent.body === node) return "returned"
+  let names: ts.Identifier[] = []
   if (ts.isVariableDeclaration(parent) && parent.initializer === node) {
-    const names: ts.Identifier[] = []
     const collect = (name: ts.BindingName) => {
       if (ts.isIdentifier(name)) names.push(name)
       else for (const element of name.elements) if (!ts.isOmittedExpression(element)) collect(element.name)
     }
     collect(parent.name)
-    let scope: ts.Node = parent
-    while (scope.parent && !isFunctionNode(scope) && !ts.isSourceFile(scope)) scope = scope.parent
-    let referenced = false
-    const visit = (child: ts.Node) => {
-      if (referenced) return
-      if (ts.isIdentifier(child) && !names.includes(child) && names.some((name) => name.text === child.text)) referenced = true
-      ts.forEachChild(child, visit)
-    }
-    visit(scope)
-    return referenced ? "used" : "discarded"
+  } else if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.right === node && ts.isIdentifier(parent.left)) {
+    names = [parent.left]
+  } else {
+    return "discarded"
   }
-  return "used"
+  if (depth > 3) return "discarded"
+  let best: Usage = "discarded"
+  for (const reference of referencesOf(parent, names)) {
+    const usage = usageOfValue(reference, depth + 1)
+    if (usage === "used") return "used"
+    if (usage === "returned") best = "returned"
+  }
+  return best
 }
 
-/** What a call achieves: a guard verdict counts only when it is used. */
+/** For a guard that throws: inside a try block whose catch ends the handler. */
+const caughtAndExits = (call: ts.CallExpression) => {
+  for (let node: ts.Node = call; node.parent && !isFunctionNode(node.parent); node = node.parent) {
+    const parent = node.parent
+    if (ts.isTryStatement(parent) && parent.tryBlock === node) return exits(parent.catchClause?.block)
+  }
+  return false
+}
+
+/** What a call achieves: a guard verdict counts only when it decides the response. */
 const callReaches = (call: ts.CallExpression, ctx: Ctx): Reach => {
   const reach = calleeReaches(call, ctx)
   if (reach !== RETURNED) return reach
-  const usage = usageOf(call)
+  if (directGuard(call.expression, ctx)?.throws && caughtAndExits(call)) return CHECKED
+  const usage = usageOfValue(call)
   return usage === "used" ? CHECKED : usage === "returned" ? RETURNED : NONE
 }
 
@@ -510,11 +632,11 @@ export const exportedHandlers = (file: string): string[] => {
 
 /**
  * Whether the exported handler `method` of `file` checks its caller: it, or
- * a function it calls, calls an imported guard matching `pattern` in code
- * that can run, and uses the guard's result.
+ * a function it calls, calls a guard imported from its guard module in code
+ * that can run, and a failed check ends the handler early.
  */
-export const handlerReachesCheck = (file: string, method: string, pattern: RegExp) => {
+export const handlerReachesCheck = (file: string, method: string, guards: GuardSpec[]) => {
   const info = loadModule(file)
   if (!info) return false
-  return exportReaches(info, method, { pattern, seen: new Set() }) === CHECKED
+  return exportReaches(info, method, { guards, seen: new Set() }) === CHECKED
 }

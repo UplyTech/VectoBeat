@@ -2,14 +2,23 @@
  * R6-8: the per-handler auth inventory (tests/route-handler-auth.ts) counts
  * only real calls of a guard, follows factories per returned handler and
  * sees `export *`, route.js/route.tsx files and HEAD/OPTIONS handlers.
+ * R7-5/R7b-3: a guard counts only when imported from a fixed guard module,
+ * called in code that can run, and a failed check ends the handler early
+ * (return or throw in the branch, or in the catch for a throwing guard).
  */
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
-import { exportedHandlers, handlerReachesCheck, ROUTE_FILE } from "./route-handler-auth"
+import { exportedHandlers, handlerReachesCheck, ROUTE_FILE, type GuardSpec } from "./route-handler-auth"
 
-const AUTH_CHECK = /verifyRequestForUser|requireUser\(|requireStaff\(/
+// Guards count only when imported from these modules (R7b-3).
+const AUTH_CHECK: GuardSpec[] = [
+  { module: "@/lib/auth", name: "verifyRequestForUser" },
+  { module: "@/lib/route-guards", name: "requireUser" },
+  { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/stripe", name: "stripe.webhooks.constructEvent", throws: true },
+]
 
 const withFiles = (files: Record<string, string>, run: (dir: string) => void) => {
   const dir = fs.mkdtempSync(path.join(process.cwd(), "tests", ".inventory-"))
@@ -181,6 +190,100 @@ test("R7-5: an imported guard whose result decides the response is a check", () 
       assert.equal(handlerReachesCheck(file, "POST", AUTH_CHECK), true)
       assert.equal(handlerReachesCheck(file, "PUT", AUTH_CHECK), true, "a helper returning the guard result, checked by the handler")
       assert.equal(handlerReachesCheck(file, "PATCH", AUTH_CHECK), false, "a helper returning the guard result, ignored by the handler")
+    },
+  )
+})
+
+// R7b-3: four more deceptions from the second review.
+const moreDeceptions: Record<string, Record<string, string>> = {
+  "a guard name imported from another module": {
+    "noop.ts": "export const requireUser = async (..._args: unknown[]) => ({ ok: true, response: null })",
+    "route.ts": [
+      'import { requireUser } from "./noop"',
+      "export async function GET(request: Request) {",
+      "  const g = await requireUser(request)",
+      "  if (!g.ok) return g.response",
+      '  return new Response("secret")',
+      "}",
+    ].join("\n"),
+  },
+  "a foreign function imported under a guard name": {
+    "route.ts": [
+      'import { identity as requireStaff } from "lodash"',
+      "export async function GET(request: Request) {",
+      "  const g: any = await requireStaff({ ok: true })",
+      "  if (!g.ok) return g.response",
+      '  return new Response("secret")',
+      "}",
+    ].join("\n"),
+  },
+  "crypto verify outside the route it is allowed for": {
+    "route.ts": [
+      'import { verify } from "node:crypto"',
+      "export async function GET(request: Request) {",
+      '  const ok = verify(null, Buffer.from("a"), "k", Buffer.from("s"))',
+      '  if (!ok) return new Response("no", { status: 401 })',
+      '  return new Response("secret")',
+      "}",
+    ].join("\n"),
+  },
+  "a failed check that only logs": {
+    "route.ts": [
+      'import { requireUser } from "@/lib/route-guards"',
+      "export async function GET(request: Request) {",
+      '  const g = await requireUser(request as never, "x")',
+      '  if (!g.ok) console.log("denied")',
+      '  return new Response("secret")',
+      "}",
+    ].join("\n"),
+  },
+}
+
+for (const [name, files] of Object.entries(moreDeceptions)) {
+  test(`R7b-3: ${name} is not a check`, () => {
+    withFiles(files, (dir) => {
+      const guards: GuardSpec[] = [...AUTH_CHECK, { module: "crypto", name: "verify", onlyIn: ["app/api/discord/interactions/route.ts"] }]
+      assert.equal(handlerReachesCheck(path.join(dir, "route.ts"), "GET", guards), false)
+    })
+  })
+}
+
+test("R7b-3: allowed exceptions and throwing guards still count", () => {
+  withFiles(
+    {
+      "route.ts": [
+        'import { verify } from "crypto"',
+        'import { stripe } from "@/lib/stripe"',
+        "export async function GET(request: Request) {",
+        '  if (!verify(null, Buffer.from("a"), "k", Buffer.from("s"))) return new Response(null, { status: 401 })',
+        '  return new Response("ok")',
+        "}",
+        "export async function POST(request: Request) {",
+        "  let event",
+        "  try {",
+        '    event = stripe.webhooks.constructEvent("body", "sig", "secret")',
+        "  } catch {",
+        "    return new Response(null, { status: 400 })",
+        "  }",
+        "  return new Response(String(event))",
+        "}",
+        "export async function PUT(request: Request) {",
+        "  try {",
+        '    stripe.webhooks.constructEvent("body", "sig", "secret")',
+        "  } catch {",
+        '    console.log("bad signature")',
+        "  }",
+        '  return new Response("ok")',
+        "}",
+      ].join("\n"),
+    },
+    (dir) => {
+      const file = path.join(dir, "route.ts")
+      const relative = path.relative(process.cwd(), file).split(path.sep).join("/")
+      const guards: GuardSpec[] = [...AUTH_CHECK, { module: "crypto", name: "verify", onlyIn: [relative] }]
+      assert.equal(handlerReachesCheck(file, "GET", guards), true, "crypto verify in its allowed route")
+      assert.equal(handlerReachesCheck(file, "POST", guards), true, "a throwing guard whose catch returns")
+      assert.equal(handlerReachesCheck(file, "PUT", guards), false, "a throwing guard whose catch only logs")
     },
   )
 })
