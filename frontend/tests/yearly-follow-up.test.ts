@@ -19,20 +19,34 @@ globalThis.fetch = (async () => {
 const START = 1_795_000_000
 const YEAR_END = START + 365 * 86_400
 
-const stubStripe = () => {
-  const calls: { create: unknown[]; update: Array<[string, Stripe.SubscriptionScheduleUpdateParams]> } = { create: [], update: [] }
+const stubStripe = (options: { failUpdate?: boolean; firstPhase?: Record<string, unknown>; existing?: Record<string, unknown> } = {}) => {
+  const calls: { create: unknown[]; update: Array<[string, Stripe.SubscriptionScheduleUpdateParams]>; release: string[] } = {
+    create: [],
+    update: [],
+    release: [],
+  }
   return {
     calls,
     client: {
       subscriptionSchedules: {
         create: async (params: Stripe.SubscriptionScheduleCreateParams) => {
           calls.create.push(params)
-          return { id: "sub_sched_1", phases: [{ start_date: START, end_date: YEAR_END }] } as unknown as Stripe.SubscriptionSchedule
+          return {
+            id: "sub_sched_1",
+            phases: [{ start_date: START, end_date: YEAR_END, ...options.firstPhase }],
+          } as unknown as Stripe.SubscriptionSchedule
         },
         update: async (id: string, params: Stripe.SubscriptionScheduleUpdateParams) => {
           calls.update.push([id, params])
+          if (options.failUpdate) throw new Error("stripe update failed")
           return {}
         },
+        release: async (id: string) => {
+          calls.release.push(id)
+          return {}
+        },
+        retrieve: async (id: string) =>
+          ({ id, phases: [{ start_date: START, end_date: YEAR_END }], metadata: {}, ...options.existing }) as unknown as Stripe.SubscriptionSchedule,
       },
     },
   }
@@ -77,8 +91,8 @@ test("a yearly plan gets a schedule: first year as paid, then monthly, then rele
   assert.equal(second.metadata?.followUp, FOLLOW_UP_MARKER)
 })
 
-test("monthly plans and subscriptions that already have a schedule are left alone", async () => {
-  const { calls, client } = stubStripe()
+test("monthly plans and subscriptions that already have our schedule are left alone", async () => {
+  const { calls, client } = stubStripe({ existing: { metadata: { followUp: FOLLOW_UP_MARKER } } })
   assert.deepEqual(await scheduleMonthlyAfterFirstYear(subscription("month"), client), { scheduled: false, reason: "not_yearly" })
   assert.deepEqual(
     await scheduleMonthlyAfterFirstYear(subscription("year", { schedule: "sub_sched_old" as any }), client),
@@ -107,4 +121,49 @@ test("the webhook schedules the follow-up after a completed checkout; the terms 
   assert.match(documentText(terms.en), /billed monthly/)
   assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /309/)
   assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /309/)
+})
+
+test("security review F5: a failed update releases the schedule and fails, so Stripe retries", async () => {
+  const { calls, client } = stubStripe({ failUpdate: true })
+  await assert.rejects(scheduleMonthlyAfterFirstYear(subscription("year"), client), /stripe update failed/)
+  assert.deepEqual(calls.release, ["sub_sched_1"])
+  // The duties pass the error on, so the webhook answers 500.
+  const duties = fs.readFileSync(path.join(__dirname, "..", "lib", "stripe-checkout-duties.ts"), "utf8")
+  assert.match(duties, /const schedule = await scheduleMonthlyAfterFirstYear\(subscription, client\)/)
+  const handler = fs.readFileSync(path.join(__dirname, "..", "app", "api", "webhooks", "stripe", "route.ts"), "utf8")
+  assert.match(handler, /status: 500/)
+})
+
+test("security review F5: a leftover one-phase schedule is released and rebuilt; a foreign one is kept", async () => {
+  const leftover = stubStripe()
+  const result = await scheduleMonthlyAfterFirstYear(subscription("year", { schedule: "sub_sched_old" as any }), leftover.client)
+  assert.deepEqual(result, { scheduled: true, scheduleId: "sub_sched_1" })
+  assert.deepEqual(leftover.calls.release, ["sub_sched_old"])
+  assert.equal(leftover.calls.update.length, 1)
+
+  const foreign = stubStripe({ existing: { phases: [{}, {}] } })
+  assert.deepEqual(
+    await scheduleMonthlyAfterFirstYear(subscription("year", { schedule: "sub_sched_hand" as any }), foreign.client),
+    { scheduled: false, reason: "foreign_schedule" },
+  )
+  assert.equal(foreign.calls.release.length, 0)
+  assert.equal(foreign.calls.create.length, 0)
+})
+
+test("security review F12: discounts and tax settings of the first year are kept", async () => {
+  const { calls, client } = stubStripe({
+    firstPhase: {
+      discounts: [{ coupon: "co_1", discount: null, promotion_code: null }],
+      automatic_tax: { enabled: true },
+      default_tax_rates: [{ id: "txr_1" }],
+    },
+  })
+  await scheduleMonthlyAfterFirstYear(subscription("year"), client)
+  const [first, second] = calls.update[0][1].phases ?? []
+  assert.deepEqual(first.discounts, [{ coupon: "co_1" }])
+  assert.deepEqual(first.automatic_tax, { enabled: true })
+  assert.deepEqual(first.default_tax_rates, ["txr_1"])
+  assert.equal(second.discounts, undefined)
+  assert.deepEqual(second.automatic_tax, { enabled: true })
+  assert.deepEqual(second.default_tax_rates, ["txr_1"])
 })

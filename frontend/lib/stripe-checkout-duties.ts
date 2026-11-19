@@ -26,12 +26,8 @@ export const runCheckoutDuties = async (session: Stripe.Checkout.Session, client
   const subscriptionId = subscriptionIdOf(session)
   if (!subscriptionId) return { skipped: true as const }
   const subscription = await client.subscriptions.retrieve(subscriptionId)
-  let schedule: unknown = null
-  try {
-    schedule = await scheduleMonthlyAfterFirstYear(subscription, client)
-  } catch (error) {
-    console.error("[VectoBeat] Could not schedule the monthly follow-up of a yearly plan:", error)
-  }
+  // F5: a failure is thrown on, the webhook answers 5xx and Stripe retries.
+  const schedule = await scheduleMonthlyAfterFirstYear(subscription, client)
   let confirmation: unknown = null
   try {
     confirmation = await sendContractConfirmation(session, subscription, {

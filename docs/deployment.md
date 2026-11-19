@@ -32,4 +32,4 @@ docker compose logs -f frontend bot
 - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`.
 - The signing secret of that endpoint goes into `STRIPE_WEBHOOK_SECRET`.
 - `/api/stripe/webhook` is only an alias that runs the same handler, so an older registration keeps working. Do not register both, or every event is handled twice.
-- After `checkout.session.completed` the handler also schedules the monthly follow-up of yearly plans (Section 309 no. 9 BGB) and sends the contract confirmation (Section 312f BGB).
+- After `checkout.session.completed` the handler also schedules the monthly follow-up of yearly plans (Section 309 no. 9 BGB) and sends the contract confirmation (Section 312f BGB). If the schedule cannot be completed, it is released again and the handler answers 500, so Stripe delivers the event again.

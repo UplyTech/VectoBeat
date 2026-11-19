@@ -20,12 +20,14 @@ type StripeLike = {
   subscriptionSchedules: {
     create: (params: Stripe.SubscriptionScheduleCreateParams) => Promise<Pick<Stripe.SubscriptionSchedule, "id" | "phases">>
     update: (id: string, params: Stripe.SubscriptionScheduleUpdateParams) => Promise<unknown>
+    release: (id: string) => Promise<unknown>
+    retrieve?: (id: string) => Promise<Pick<Stripe.SubscriptionSchedule, "id" | "phases" | "metadata">>
   }
 }
 
 export type FollowUpResult =
   | { scheduled: true; scheduleId: string }
-  | { scheduled: false; reason: "not_yearly" | "already_scheduled" | "no_price" | "unknown_tier" }
+  | { scheduled: false; reason: "not_yearly" | "already_scheduled" | "foreign_schedule" | "no_price" | "unknown_tier" }
 
 const idOf = (value: unknown) =>
   typeof value === "string" ? value : value && typeof value === "object" && "id" in value ? String((value as { id: unknown }).id) : ""
@@ -60,8 +62,16 @@ export const scheduleMonthlyAfterFirstYear = async (
 ): Promise<FollowUpResult> => {
   const item = subscription.items?.data?.[0]
   if (item?.price?.recurring?.interval !== "year") return { scheduled: false, reason: "not_yearly" }
-  if (subscription.schedule || subscription.metadata?.followUp === FOLLOW_UP_MARKER) {
-    return { scheduled: false, reason: "already_scheduled" }
+  if (subscription.metadata?.followUp === FOLLOW_UP_MARKER) return { scheduled: false, reason: "already_scheduled" }
+  const existingId = idOf(subscription.schedule)
+  if (existingId) {
+    // F5: "already scheduled" only if it is our schedule. A bare schedule
+    // with one phase is a leftover of a failed earlier run: release it and
+    // start again. Anything else was set up by hand and stays untouched.
+    const existing = client.subscriptionSchedules.retrieve ? await client.subscriptionSchedules.retrieve(existingId) : null
+    if (existing?.metadata?.followUp === FOLLOW_UP_MARKER) return { scheduled: false, reason: "already_scheduled" }
+    if (!existing || existing.phases.length > 1) return { scheduled: false, reason: "foreign_schedule" }
+    await client.subscriptionSchedules.release(existingId)
   }
   const tierId = String(subscription.metadata?.tierId || subscription.metadata?.tier || "").toLowerCase()
   if (!(tierId in MEMBERSHIP_TIERS)) return { scheduled: false, reason: "unknown_tier" }
@@ -70,7 +80,26 @@ export const scheduleMonthlyAfterFirstYear = async (
 
   const schedule = await client.subscriptionSchedules.create({ from_subscription: subscription.id })
   const first = schedule.phases[0]
-  await client.subscriptionSchedules.update(schedule.id, {
+  // F12: keep what Stripe copied from the subscription: discounts of the
+  // first year, automatic tax and tax rates (also for the monthly phase).
+  const taxOf = (phase: Stripe.SubscriptionSchedule.Phase) => ({
+    ...(phase.automatic_tax ? { automatic_tax: { enabled: Boolean(phase.automatic_tax.enabled) } } : {}),
+    ...(phase.default_tax_rates?.length ? { default_tax_rates: phase.default_tax_rates.map((rate) => idOf(rate)) } : {}),
+  })
+  const discounts = (first.discounts ?? [])
+    .map((entry) =>
+      entry.discount
+        ? { discount: idOf(entry.discount) }
+        : entry.promotion_code
+          ? { promotion_code: idOf(entry.promotion_code) }
+          : entry.coupon
+            ? { coupon: idOf(entry.coupon) }
+            : null,
+    )
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+  const tax = taxOf(first)
+  try {
+    await client.subscriptionSchedules.update(schedule.id, {
     end_behavior: "release",
     proration_behavior: "none",
     metadata: { followUp: FOLLOW_UP_MARKER },
@@ -79,15 +108,29 @@ export const scheduleMonthlyAfterFirstYear = async (
         items: [{ price: item.price.id, quantity: item.quantity ?? 1 }],
         start_date: first.start_date,
         end_date: first.end_date,
+        ...tax,
+        ...(discounts.length ? { discounts } : {}),
         metadata: { followUp: FOLLOW_UP_MARKER },
       },
       {
         items: [monthly],
         duration: { interval: "month", interval_count: 1 },
         proration_behavior: "none",
+        ...tax,
         metadata: { followUp: FOLLOW_UP_MARKER, billingCycle: "monthly" },
       },
     ],
-  })
+    })
+  } catch (error) {
+    // F5: never leave a schedule without the monthly phase behind (it would
+    // renew yearly again). Release it and fail, so the webhook answers 5xx
+    // and Stripe delivers the event again.
+    try {
+      await client.subscriptionSchedules.release(schedule.id)
+    } catch (releaseError) {
+      console.error("[VectoBeat] Could not release the incomplete schedule:", schedule.id, releaseError)
+    }
+    throw error
+  }
   return { scheduled: true, scheduleId: schedule.id }
 }
