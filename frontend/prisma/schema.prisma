@@ -904,3 +904,11 @@ model ContractCancellation {
   @@map("contract_cancellations")
 }
 
+/// Section 312f BGB: one contract confirmation per subscription (security review F11).
+model ContractConfirmation {
+  subscriptionId String    @id @map("subscription_id") @db.VarChar(255)
+  claimedAt      DateTime  @default(now()) @map("claimed_at")
+  sentAt         DateTime? @map("sent_at")
+
+  @@map("contract_confirmations")
+}

@@ -1,6 +1,7 @@
 import type Stripe from "stripe"
-import { CONFIRMATION_MARKER, sendContractConfirmation } from "./contract-confirmation"
+import { CONFIRMATION_MARKER, sendContractConfirmation, type ConfirmationClaims } from "./contract-confirmation"
 import { scheduleMonthlyAfterFirstYear } from "./yearly-follow-up"
+import type { sendNotificationEmail } from "./mailer"
 
 /**
  * Legal duties after a completed subscription checkout, run by the one Stripe
@@ -22,19 +23,21 @@ export const subscriptionIdOf = (session: Stripe.Checkout.Session) =>
     ? session.subscription
     : (session.subscription as { id?: string } | null)?.id ?? null
 
-export const runCheckoutDuties = async (session: Stripe.Checkout.Session, client: StripeForDuties) => {
+export const runCheckoutDuties = async (
+  session: Stripe.Checkout.Session,
+  client: StripeForDuties,
+  options: { claims?: ConfirmationClaims | null; send?: typeof sendNotificationEmail } = {},
+) => {
   const subscriptionId = subscriptionIdOf(session)
   if (!subscriptionId) return { skipped: true as const }
   const subscription = await client.subscriptions.retrieve(subscriptionId)
   // F5: a failure is thrown on, the webhook answers 5xx and Stripe retries.
   const schedule = await scheduleMonthlyAfterFirstYear(subscription, client)
-  let confirmation: unknown = null
-  try {
-    confirmation = await sendContractConfirmation(session, subscription, {
-      markSent: (id, sentAt) => client.subscriptions.update(id, { metadata: { [CONFIRMATION_MARKER]: sentAt } }),
-    })
-  } catch (error) {
-    console.error("[VectoBeat] Could not send the contract confirmation:", error)
-  }
+  // F11: a failed send is thrown on as well; the claim makes the retry safe.
+  const confirmation = await sendContractConfirmation(session, subscription, {
+    markSent: (id, sentAt) => client.subscriptions.update(id, { metadata: { [CONFIRMATION_MARKER]: sentAt } }),
+    ...(options.claims !== undefined ? { claims: options.claims } : {}),
+    ...(options.send ? { send: options.send } : {}),
+  })
   return { skipped: false as const, schedule, confirmation }
 }

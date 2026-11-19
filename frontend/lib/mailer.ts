@@ -26,6 +26,8 @@ export interface NotificationEmailPayload {
   to: string
   subject: string
   preview?: string
+  /** Plain-text part; without it the preview line is sent as text. */
+  text?: string
   html: string
   from?: string
   /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
@@ -44,7 +46,7 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
       from: payload.from || smtpFrom,
       to: payload.to,
       subject: payload.subject,
-      text: payload.preview || "",
+      text: payload.text || payload.preview || "",
       html: payload.html,
       ...(payload.headers ? { headers: payload.headers } : {}),
       ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),

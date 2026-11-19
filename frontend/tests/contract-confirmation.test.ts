@@ -14,7 +14,10 @@ import {
   legalPlainText,
   orderFromCheckout,
   sendContractConfirmation,
+  prismaConfirmationClaims,
+  CLAIM_STALE_MS,
 } from "@/lib/contract-confirmation"
+import { createFakePrisma, type Row } from "./fake-prisma"
 import type { NotificationEmailPayload } from "@/lib/mailer"
 import { terms } from "@/lib/legal/terms"
 import { withdrawal } from "@/lib/legal/withdrawal"
@@ -93,6 +96,7 @@ test("sent once per subscription and marked in Stripe; not marked when delivery 
     markSent: async (id: string, at: string) => {
       marks.push([id, at])
     },
+    claims: null,
   }
   assert.equal(await sendContractConfirmation(session(), subscription(), deps), "sent")
   assert.equal(sent.length, 1)
@@ -104,7 +108,7 @@ test("sent once per subscription and marked in Stripe; not marked when delivery 
   assert.equal(sent.length, 1)
 
   const failing = { ...deps, send: async () => ({ delivered: false, reason: "Transport unavailable" }) }
-  assert.equal(await sendContractConfirmation(session(), subscription(), failing), "failed")
+  await assert.rejects(sendContractConfirmation(session(), subscription(), failing), /not delivered: Transport unavailable/)
   assert.equal(marks.length, 1)
   assert.equal(
     await sendContractConfirmation(session({ customer_details: null, customer_email: null }), subscription(), deps),
@@ -123,4 +127,114 @@ test("the mail layer passes attachments on; the webhook sends after checkout; te
   assert.match(documentText(terms.en), /contract confirmation by email/)
   assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /Bestätigungs-E-Mail/)
   assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /confirmation email/)
+})
+
+/** Fake Prisma whose contractConfirmation.create enforces the primary key like MySQL. */
+const claimDb = (tables: Record<string, Row[]>) => {
+  const model = createFakePrisma(tables).contractConfirmation
+  return {
+    contractConfirmation: {
+      findUnique: model.findUnique,
+      updateMany: model.updateMany,
+      update: model.update,
+      deleteMany: model.deleteMany,
+      create: async (args: { data: Row }) => {
+        if ((tables.contractConfirmation ?? []).some((row) => row.subscriptionId === args.data.subscriptionId)) {
+          throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" })
+        }
+        return model.create(args)
+      },
+    },
+  }
+}
+
+test("security review F11: two parallel deliveries send exactly one confirmation", async () => {
+  const tables: Record<string, Row[]> = { contractConfirmation: [] }
+  const claims = prismaConfirmationClaims(claimDb(tables))
+  const sent: NotificationEmailPayload[] = []
+  const deps = {
+    claims,
+    send: async (mail: NotificationEmailPayload) => {
+      sent.push(mail)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return { delivered: true }
+    },
+    markSent: async () => undefined,
+  }
+  const results = await Promise.all([
+    sendContractConfirmation(session(), subscription(), deps),
+    sendContractConfirmation(session(), subscription(), deps),
+  ])
+  assert.deepEqual(results.sort(), ["in_progress", "sent"])
+  assert.equal(sent.length, 1)
+  assert.ok(tables.contractConfirmation[0].sentAt instanceof Date)
+  // A later delivery (Stripe metadata not yet updated) sees the row.
+  assert.equal(await sendContractConfirmation(session(), subscription(), deps), "already_sent")
+  assert.equal(sent.length, 1)
+})
+
+test("security review F11: a failed send frees the claim and fails, so the retry sends", async () => {
+  const tables: Record<string, Row[]> = { contractConfirmation: [] }
+  const claims = prismaConfirmationClaims(claimDb(tables))
+  const markSent = async () => undefined
+  await assert.rejects(
+    sendContractConfirmation(session(), subscription(), { claims, markSent, send: async () => ({ delivered: false, reason: "smtp down" }) }),
+    /not delivered/,
+  )
+  assert.equal(tables.contractConfirmation.length, 0)
+  const sent: NotificationEmailPayload[] = []
+  const retry = await sendContractConfirmation(session(), subscription(), {
+    claims,
+    markSent,
+    send: async (mail: NotificationEmailPayload) => {
+      sent.push(mail)
+      return { delivered: true }
+    },
+  })
+  assert.equal(retry, "sent")
+  assert.equal(sent.length, 1)
+
+  // A claim left behind by a crashed process is taken over after CLAIM_STALE_MS.
+  const stale: Record<string, Row[]> = {
+    contractConfirmation: [{ subscriptionId: "sub_1", claimedAt: new Date(Date.now() - CLAIM_STALE_MS - 1000), sentAt: null }],
+  }
+  const takeover = await sendContractConfirmation(session(), subscription(), {
+    claims: prismaConfirmationClaims(claimDb(stale)),
+    markSent,
+    send: async () => ({ delivered: true }),
+  })
+  assert.equal(takeover, "sent")
+
+  // The webhook passes the error on (500, Stripe retries).
+  const duties = fs.readFileSync(path.join(__dirname, "..", "lib", "stripe-checkout-duties.ts"), "utf8")
+  assert.doesNotMatch(duties, /Could not send the contract confirmation/)
+  assert.match(duties, /const confirmation = await sendContractConfirmation/)
+})
+
+test("security review F11: the confirmation has a real text part", () => {
+  const mail = buildContractConfirmation({
+    language: "de",
+    email: "kunde@example.test",
+    name: "Erika_Muster",
+    tierName: "Pro",
+    billingCycle: "monthly",
+    guildName: null,
+    amount: 4.99,
+    currency: "eur",
+    orderedAt: new Date("2026-11-19T10:00:00Z"),
+    ageConfirmedAt: null,
+    earlyStartConfirmedAt: null,
+  } as any)
+  assert.ok(mail.text && mail.text.length > 300)
+  assert.match(mail.text, /Hallo Erika_Muster,/)
+  assert.match(mail.text, /- Plan: Pro/)
+  assert.match(mail.text, /Widerrufsbelehrung/)
+  assert.doesNotMatch(mail.text, /\*\*|\\_/)
+  const mailer = fs.readFileSync(path.join(__dirname, "..", "lib", "mailer.ts"), "utf8")
+  assert.match(mailer, /text: payload\.text \|\| payload\.preview \|\| ""/)
+  const sql = fs.readFileSync(
+    path.join(__dirname, "..", "prisma", "migrations", "20261119230000_contract-confirmation-claims", "migration.sql"),
+    "utf8",
+  )
+  assert.match(sql, /PRIMARY KEY \(`subscription_id`\)/)
 })

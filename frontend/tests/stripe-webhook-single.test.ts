@@ -77,6 +77,22 @@ test("a completed checkout runs the schedule and the confirmation", async () => 
     customer_details: { email: "kunde@example.test", name: null },
     metadata: {},
   } as unknown as Stripe.Checkout.Session
-  await runCheckoutDuties(session, stubClient(subscription, calls) as any)
+  const mails: string[] = []
+  const send = async (mail: { to: string }) => {
+    mails.push(mail.to)
+    return { delivered: true }
+  }
+  await runCheckoutDuties(session, stubClient(subscription, calls) as any, { claims: null, send: send as any })
   assert.deepEqual(calls.slice(0, 3), ["retrieve sub_1", "schedule.create", "schedule.update"])
+  assert.deepEqual(mails, ["kunde@example.test"])
+  assert.ok(calls.includes("update sub_1"), "marker set in Stripe")
+
+  // F11: no mail transport -> the duties throw, the webhook answers 500.
+  await assert.rejects(
+    runCheckoutDuties(session, stubClient({ ...subscription, schedule: null } as any, []) as any, {
+      claims: null,
+      send: async () => ({ delivered: false, reason: "Transport unavailable" }),
+    }),
+    /not delivered/,
+  )
 })
