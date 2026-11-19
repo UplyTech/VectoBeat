@@ -13,7 +13,8 @@ interface BlogCommentsProps {
 
 export function BlogComments({ postIdentifier, initialComments }: BlogCommentsProps) {
   const session = useBlogSession()
-  const isAuthenticated = session.status === "authenticated" && !!session.token && !!session.discordId
+  // The token is optional: without one the request carries the HttpOnly session cookie (R6-3).
+  const isAuthenticated = session.status === "authenticated" && !!session.discordId
   const [comments, setComments] = useState<BlogComment[]>(initialComments)
   const [message, setMessage] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -31,7 +32,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
     setError(null)
     setSuccess(null)
 
-    if (!isAuthenticated || !session.token || !session.discordId) {
+    if (!isAuthenticated || !session.discordId) {
       setError("Please sign in first.")
       return
     }

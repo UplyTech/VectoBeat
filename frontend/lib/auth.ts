@@ -7,10 +7,17 @@ import { apiAuthBypassEnabled } from "./api-auth"
 // Same switches as the API key check; never active in production.
 export const authBypassEnabled = () => apiAuthBypassEnabled()
 
+// Values a browser sends when it has no stored token (R6-3: logins no
+// longer hand the token to the page); the HttpOnly cookie applies then.
+const EMPTY_BEARER_VALUES = new Set(["", "null", "undefined"])
+
 export const extractBearerToken = (request: NextRequest) => {
   const header = request.headers.get("authorization")
-  if (header?.startsWith("Bearer ")) {
-    return header.substring(7)
+  if (header === "Bearer" || header?.startsWith("Bearer ")) {
+    const value = header.substring(6).trim()
+    if (!EMPTY_BEARER_VALUES.has(value)) {
+      return value
+    }
   }
 
   const cookieToken = request.cookies.get("discord_token")?.value

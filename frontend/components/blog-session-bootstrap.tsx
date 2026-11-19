@@ -1,5 +1,6 @@
 "use client"
 
+import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useEffect } from "react"
 import { BLOG_SESSION_EVENT } from "@/lib/blog-session"
 
@@ -31,16 +32,10 @@ export function BlogSessionBootstrap({ initialToken = null, initialDiscordId = n
       dispatchSession(token, discordId)
     }
 
-    const url = new URL(window.location.href)
-    const tokenFromUrl = url.searchParams.get("token")
-    const discordIdFromUrl = url.searchParams.get("user_id")
-
-    if (tokenFromUrl && discordIdFromUrl) {
-      persistSession(tokenFromUrl, discordIdFromUrl)
-      url.searchParams.delete("token")
-      url.searchParams.delete("user_id")
-      const cleanedPath = `${url.pathname}${url.searchParams.toString() ? `?${url.searchParams}` : ""}${url.hash}`
-      window.history.replaceState({}, document.title, cleanedPath)
+    // A fresh login brings only user_id; the session is the HttpOnly cookie (R6-3).
+    const { userId: discordIdFromUrl } = adoptLoginFromUrl()
+    if (discordIdFromUrl) {
+      dispatchSession("", discordIdFromUrl)
       return
     }
 

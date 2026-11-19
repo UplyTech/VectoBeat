@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { useCallback, useEffect } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -16,14 +16,14 @@ const hasAnalyticsConsent = () => typeof window !== "undefined" && window.__vect
 
 export function SiteAnalyticsTracker() {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   const track = useCallback(() => {
     if (typeof window === "undefined" || !hasAnalyticsConsent()) {
       return
     }
-    const path = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ""}`
-    const payload = { path, referrer: document.referrer || null }
+    // Path only (R6-3): query strings can carry tokens or personal data.
+    const referrer = document.referrer ? document.referrer.split(/[?#]/)[0] : null
+    const payload = { path: pathname, referrer }
     const url = "/api/metrics/track"
     try {
       if (navigator.sendBeacon) {
@@ -40,7 +40,7 @@ export function SiteAnalyticsTracker() {
     } catch (error) {
       console.warn("[VectoBeat] Failed to record page view:", error)
     }
-  }, [pathname, searchParams])
+  }, [pathname])
 
   useEffect(() => {
     track()

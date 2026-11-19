@@ -1,5 +1,6 @@
 "use client"
 
+import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -1131,20 +1132,13 @@ const profileShareUrl = profileShareSlug
 
     const checkAuth = async () => {
       try {
-        const urlParams = new URLSearchParams(window.location.search)
-        const tokenFromUrl = urlParams.get("token")
-        const userIdFromUrl = urlParams.get("user_id")
+        // A fresh login brings only user_id; the session is the HttpOnly cookie (R6-3).
+        const { userId: userIdFromUrl } = adoptLoginFromUrl()
 
         const storedToken = localStorage.getItem("discord_token") || undefined
         const storedUserId = localStorage.getItem("discord_user_id") || undefined
-        const token = tokenFromUrl || storedToken
+        const token = storedToken
         const userId = userIdFromUrl || storedUserId
-
-        if (tokenFromUrl && userIdFromUrl) {
-          localStorage.setItem("discord_token", tokenFromUrl)
-          localStorage.setItem("discord_user_id", userIdFromUrl)
-          window.history.replaceState({}, document.title, window.location.pathname)
-        }
 
         const response = await fetch("/api/verify-session", {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,

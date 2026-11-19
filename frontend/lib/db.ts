@@ -2603,9 +2603,13 @@ export const recordSitePageView = async ({
   try {
     const db = getPool()
     if (!db) return
-    const { host: referrerHost, path: referrerPath } = parseReferrerForStorage(referrer)
-    const normalizedPath = normalizeStringWithLength(path, 191)
-    const normalizedReferrer = normalizeOptionalString(referrer, 190)
+    // R6-3: never store query strings or fragments; they can carry session
+    // tokens or personal data.
+    const withoutQuery = (value: string) => value.split(/[?#]/)[0]
+    const cleanReferrer = referrer ? withoutQuery(referrer) : null
+    const { host: referrerHost, path: referrerPath } = parseReferrerForStorage(cleanReferrer)
+    const normalizedPath = normalizeStringWithLength(withoutQuery(path) || "/", 191)
+    const normalizedReferrer = normalizeOptionalString(cleanReferrer, 190)
     const normalizedReferrerPath = normalizeOptionalString(referrerPath, 191)
 
     await db.sitePageView.create({

@@ -14,7 +14,8 @@ interface BlogReactionsProps {
 
 export function BlogReactions({ postIdentifier, initialReactions }: BlogReactionsProps) {
   const session = useBlogSession()
-  const isAuthenticated = session.status === "authenticated" && !!session.token && !!session.discordId
+  // The token is optional: without one the request carries the HttpOnly session cookie (R6-3).
+  const isAuthenticated = session.status === "authenticated" && !!session.discordId
   const [counts, setCounts] = useState<BlogReactionSummary>(initialReactions)
   const [userReaction, setUserReaction] = useState<"up" | "down" | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -34,7 +35,7 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
     const controller = new AbortController()
 
     const loadReactions = async () => {
-      if (!isAuthenticated || !session.token || !session.discordId) {
+      if (!isAuthenticated || !session.discordId) {
         setUserReaction(null)
         return
       }
@@ -69,7 +70,7 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
 
   const handleReact = useCallback(
     async (reaction: "up" | "down") => {
-      if (!isAuthenticated || !session.token || !session.discordId) {
+      if (!isAuthenticated || !session.discordId) {
         setStatusMessage("Please sign in first.")
         return
       }
