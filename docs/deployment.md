@@ -26,3 +26,10 @@ docker compose logs -f frontend bot
 - Frontend: `/` (healthcheck baked into Compose) and `/api/dashboard/overview` (auth required) once sessions are seeded.
 - Bot: `GET /status` (mapped to port `3051`) plus Grafana dashboards in `docs/grafana/`.
 - After upgrades, run the smoke flow in `docs/troubleshooting.md#smoke-checklist` against a fresh compose stack to confirm parity with the marketing site.
+
+## Stripe webhook
+- Register exactly one endpoint in Stripe (test and live mode): `https://vectobeat.uplytech.de/api/webhooks/stripe`.
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`.
+- The signing secret of that endpoint goes into `STRIPE_WEBHOOK_SECRET`.
+- `/api/stripe/webhook` is only an alias that runs the same handler, so an older registration keeps working. Do not register both, or every event is handled twice.
+- After `checkout.session.completed` the handler also schedules the monthly follow-up of yearly plans (Section 309 no. 9 BGB) and sends the contract confirmation (Section 312f BGB).

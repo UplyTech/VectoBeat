@@ -100,9 +100,9 @@ test("an unknown plan is not scheduled", async () => {
 })
 
 test("the webhook schedules the follow-up after a completed checkout; the terms describe it", () => {
-  const webhook = fs.readFileSync(path.join(__dirname, "..", "app", "api", "stripe", "webhook", "route.ts"), "utf8")
-  const completed = webhook.slice(webhook.indexOf('case "checkout.session.completed"'), webhook.indexOf('case "invoice.paid"'))
-  assert.match(completed, /scheduleMonthlyAfterFirstYear\(subscription, stripe\)/)
+  const webhook = fs.readFileSync(path.join(__dirname, "..", "lib", "stripe-checkout-duties.ts"), "utf8")
+  const completed = webhook
+  assert.match(completed, /scheduleMonthlyAfterFirstYear\(subscription, client\)/)
   assert.match(documentText(terms.de), /monatlich weiter|monatliche Abrechnung/)
   assert.match(documentText(terms.en), /billed monthly/)
   assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /309/)

@@ -116,8 +116,8 @@ test("the mail layer passes attachments on; the webhook sends after checkout; te
   const root = path.join(__dirname, "..")
   const mailer = fs.readFileSync(path.join(root, "lib", "mailer.ts"), "utf8")
   assert.match(mailer, /attachments: payload\.attachments/)
-  const webhook = fs.readFileSync(path.join(root, "app", "api", "stripe", "webhook", "route.ts"), "utf8")
-  const completed = webhook.slice(webhook.indexOf('case "checkout.session.completed"'), webhook.indexOf('case "invoice.paid"'))
+  const webhook = fs.readFileSync(path.join(root, "lib", "stripe-checkout-duties.ts"), "utf8")
+  const completed = webhook
   assert.match(completed, /sendContractConfirmation\(session, subscription/)
   assert.match(documentText(terms.de), /Vertragsbestätigung per E-Mail/)
   assert.match(documentText(terms.en), /contract confirmation by email/)

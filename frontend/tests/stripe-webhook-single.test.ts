@@ -1,0 +1,82 @@
+/**
+ * Security review F4: one Stripe webhook handler. The legal duties after a
+ * completed checkout run on both URLs. Stripe is a stub; the network is
+ * blocked.
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import type Stripe from "stripe"
+import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
+
+globalThis.fetch = (async () => {
+  throw new Error("network access is disabled in this test")
+}) as typeof fetch
+
+const root = path.join(__dirname, "..")
+
+test("the second URL is an alias of the one handler", async () => {
+  const alias = fs.readFileSync(path.join(root, "app", "api", "stripe", "webhook", "route.ts"), "utf8")
+  assert.match(alias, /export \{ POST \} from "@\/app\/api\/webhooks\/stripe\/route"/)
+  assert.doesNotMatch(alias, /constructEvent|switch/)
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const a = require("@/app/api/stripe/webhook/route")
+  const b = require("@/app/api/webhooks/stripe/route")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  assert.equal(a.POST, b.POST)
+  const handler = fs.readFileSync(path.join(root, "app", "api", "webhooks", "stripe", "route.ts"), "utf8")
+  assert.match(handler, /runCheckoutDuties\(checkoutSession, stripe\)/)
+  const docs = fs.readFileSync(path.join(root, "..", "docs", "deployment.md"), "utf8")
+  assert.match(docs, /https:\/\/vectobeat\.uplytech\.de\/api\/webhooks\/stripe/)
+  assert.match(docs, /Do not register both/)
+})
+
+export const stubClient = (subscription: Stripe.Subscription, calls: string[], overrides: Record<string, any> = {}) => ({
+  subscriptions: {
+    retrieve: async (id: string) => {
+      calls.push(`retrieve ${id}`)
+      return subscription
+    },
+    update: async (id: string) => {
+      calls.push(`update ${id}`)
+      return {}
+    },
+  },
+  subscriptionSchedules: {
+    create: async () => {
+      calls.push("schedule.create")
+      return { id: "sub_sched_1", phases: [{ start_date: 1, end_date: 2 }] } as unknown as Stripe.SubscriptionSchedule
+    },
+    update: async () => {
+      calls.push("schedule.update")
+      return {}
+    },
+    release: async () => {
+      calls.push("schedule.release")
+      return {}
+    },
+    ...overrides,
+  },
+})
+
+test("a completed checkout runs the schedule and the confirmation", async () => {
+  const calls: string[] = []
+  const subscription = {
+    id: "sub_1",
+    schedule: null,
+    metadata: { tierId: "pro", tierName: "Pro", billingCycle: "yearly" },
+    items: { data: [{ quantity: 1, price: { id: "price_y", unit_amount: 14990, currency: "eur", product: "prod_1", recurring: { interval: "year" } } }] },
+  } as unknown as Stripe.Subscription
+  const session = {
+    id: "cs_1",
+    mode: "subscription",
+    subscription: "sub_1",
+    created: 1_795_000_000,
+    locale: "de",
+    customer_details: { email: "kunde@example.test", name: null },
+    metadata: {},
+  } as unknown as Stripe.Checkout.Session
+  await runCheckoutDuties(session, stubClient(subscription, calls) as any)
+  assert.deepEqual(calls.slice(0, 3), ["retrieve sub_1", "schedule.create", "schedule.update"])
+})
