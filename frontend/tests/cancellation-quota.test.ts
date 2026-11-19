@@ -1,0 +1,114 @@
+/**
+ * Review round 2, N1: separate mail pools for known addresses, unknown
+ * addresses and support copies; digest instead of single copies for
+ * unknown or blocked requests; alarm when the customer pool is empty.
+ * The first test is the PoC from the review (scratchpad/quota-poc.ts).
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import { createFakePrisma, type Row } from "./fake-prisma"
+import { parseCancellation, sendSupportDigest, submitCancellation } from "@/lib/contract-cancellation"
+import { createMemoryStore, LIMITS, useCancellationStore } from "@/lib/cancellation-rate-limit"
+
+globalThis.fetch = (async () => {
+  throw new Error("network access is disabled in this test")
+}) as typeof fetch
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+for (const mod of [require("node:https"), require("node:http")]) {
+  mod.request = () => {
+    throw new Error("network access is disabled in this test")
+  }
+}
+
+const SUPPORT = "support@uplytech.de"
+
+const setup = () => {
+  useCancellationStore(createMemoryStore())
+  const tables: Record<string, Row[]> = { contractCancellation: [], userContact: [] }
+  const mails: Array<{ to: string; subject: string }> = []
+  const send = async (mail: { to: string; subject: string }) => {
+    mails.push(mail)
+    return { delivered: true }
+  }
+  const declare = async (email: string, options: { matched: boolean; clientAllowed?: boolean }) => {
+    const parsed = parseCancellation({ email, kind: "ordinary", endAt: "earliest", language: "de" })
+    assert.ok(parsed.ok)
+    const { record, delivery } = await submitCancellation(parsed.data, {
+      db: createFakePrisma(tables),
+      send,
+      matchAddress: async () => options.matched,
+      ...(options.clientAllowed === false ? { clientAllowed: false } : {}),
+    })
+    await delivery
+    return record
+  }
+  return { tables, mails, declare }
+}
+
+test("PoC N1: 60 blocked requests with unknown addresses leave the customer mail and the support copy intact", async () => {
+  const { mails, declare } = setup()
+  for (let i = 0; i < 60; i += 1) await declare(`x${i}@example.invalid`, { matched: false, clientAllowed: false })
+  const singleCopies = mails.filter((mail) => mail.to === SUPPORT && /^Kündigung eingegangen/.test(mail.subject)).length
+  const digests = mails.filter((mail) => mail.to === SUPPORT && /^Kündigungen ohne Einzelkopie/.test(mail.subject)).length
+  assert.equal(singleCopies, 0, "no single copies for blocked or unknown requests")
+  assert.equal(digests, 1, "one digest per hour")
+  mails.length = 0
+  const record = await declare("kunde@example.org", { matched: true })
+  assert.equal(record.channel, "email")
+  assert.deepEqual(mails.map((mail) => mail.to).sort(), ["kunde@example.org", SUPPORT])
+  useCancellationStore(null)
+})
+
+test("unknown addresses never use up the pool of known ones, and the support pool is separate", async () => {
+  const { mails, declare } = setup()
+  for (let i = 0; i < LIMITS.unknown.limit + 10; i += 1) await declare(`fremd${i}@example.invalid`, { matched: false })
+  const unknownMails = mails.filter((mail) => mail.to.endsWith("@example.invalid")).length
+  assert.equal(unknownMails, LIMITS.unknown.limit)
+  mails.length = 0
+  for (let i = 0; i < 5; i += 1) await declare(`kunde${i}@example.org`, { matched: true })
+  assert.equal(mails.filter((mail) => mail.to.endsWith("@example.org")).length, 5)
+  assert.equal(mails.filter((mail) => mail.to === SUPPORT && /^Kündigung eingegangen/.test(mail.subject)).length, 5)
+  useCancellationStore(null)
+})
+
+test("the digest lists every declaration without single copy, once, and marks them", async () => {
+  const { tables, mails, declare } = setup()
+  await declare("a@example.invalid", { matched: false })
+  await declare("b@example.invalid", { matched: false })
+  await declare("c@example.org", { matched: true, clientAllowed: false })
+  const digests = mails.filter((mail) => /^Kündigungen ohne Einzelkopie/.test(mail.subject))
+  assert.deepEqual(digests.map((mail) => mail.subject), ["Kündigungen ohne Einzelkopie: 1"], "first digest at once, then hourly")
+  const open = tables.contractCancellation.filter((row) => row.supportNotifiedAt === null)
+  assert.equal(open.length, 2)
+  // Next hour (job or next declaration): the rest in one mail.
+  const next = await sendSupportDigest({ db: createFakePrisma(tables), send: async (mail) => (mails.push(mail), { delivered: true }), allowDigest: async () => true })
+  assert.equal(next.sent, 2)
+  assert.equal(tables.contractCancellation.filter((row) => row.supportNotifiedAt === null).length, 0)
+  assert.equal((await sendSupportDigest({ db: createFakePrisma(tables), send: async () => ({ delivered: true }), allowDigest: async () => true })).sent, 0)
+  useCancellationStore(null)
+})
+
+test("empty customer pool: error log and at most one alarm mail per hour", async () => {
+  const { mails, declare } = setup()
+  const errors: unknown[] = []
+  const original = console.error
+  console.error = (...args: unknown[]) => {
+    errors.push(args.join(" "))
+  }
+  try {
+    for (let i = 0; i < LIMITS.global.limit + 3; i += 1) await declare(`kunde${i}@example.org`, { matched: true })
+  } finally {
+    console.error = original
+  }
+  assert.equal(mails.filter((mail) => mail.to.endsWith("@example.org")).length, LIMITS.global.limit)
+  assert.equal(mails.filter((mail) => /Kontingent .* erschöpft/.test(mail.subject)).length, 1)
+  assert.ok(errors.some((line) => /pool for customers is empty/.test(String(line))))
+  useCancellationStore(null)
+})
+
+test("docs describe the Cloudflare rate limit rule for the cancellation routes", () => {
+  const docs = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "operations.md"), "utf8")
+  assert.match(docs, /Cloudflare-Rate-Limit[\s\S]*\/api\/contract-cancellation/)
+})

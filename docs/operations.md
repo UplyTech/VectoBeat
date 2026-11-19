@@ -35,7 +35,7 @@ Day-2 guidance for keeping the bot and control panel healthy.
 - Without `TRUST_CLOUDFLARE` every Cloudflare edge counts as one client. The cancellation button still works for everyone, because its limits only stop mails, never the declaration.
 
 ## Kündigungen über den Kündigungsbutton (§ 312k BGB)
-Jede Erklärung von `/vertraege-kuendigen` landet in `contract_cancellations` und als Mail mit Referenz `K-…` beim Support. Die eingegebene Adresse bekommt eine Eingangsbestätigung mit festem Text. Gehört sie zu einem Konto (`user_contacts`) oder einem Stripe-Kunden, enthält die Mail den Link „Kündigung zum Laufzeitende bestätigen“ (7 Tage, einmalig). Der Link öffnet nur eine Seite mit Knopf; erst der Klick (POST) setzt das System bei allen aktiven oder trialing Abos, deren Stripe-Kunden-E-Mail oder Konto-E-Mail passt, `cancel_at_period_end` und schickt das Enddatum; `confirmed_at` und `cancelled_subscriptions` zeigen das Ergebnis. Für alle Erklärungen ohne Klick oder ohne Treffer prüft der Support so:
+Jede Erklärung von `/vertraege-kuendigen` landet in `contract_cancellations`. Eine Einzelmail mit Referenz `K-…` bekommt der Support für Adressen mit Konto oder Stripe-Kunde; alle übrigen Erklärungen (unbekannte Adresse, Client über dem Limit, Support-Kontingent leer) stehen in der stündlichen Sammelmeldung „Kündigungen ohne Einzelkopie“ (`support_notified_at` leer heißt: noch nicht gemeldet). Die eingegebene Adresse bekommt eine Eingangsbestätigung mit festem Text. Gehört sie zu einem Konto (`user_contacts`) oder einem Stripe-Kunden, enthält die Mail den Link „Kündigung zum Laufzeitende bestätigen“ (7 Tage, einmalig). Der Link öffnet nur eine Seite mit Knopf; erst der Klick (POST) setzt das System bei allen aktiven oder trialing Abos, deren Stripe-Kunden-E-Mail oder Konto-E-Mail passt, `cancel_at_period_end` und schickt das Enddatum; `confirmed_at` und `cancelled_subscriptions` zeigen das Ergebnis. Für alle Erklärungen ohne Klick oder ohne Treffer prüft der Support so:
 
 1. **Zuordnen.** Das Stripe-Abo suchen: über die angegebene Discord-ID, die E-Mail-Adresse und den Vertrag (Plan, Server).
 2. **Abgleichen.** `cancel_at` (bzw. „zum Periodenende kündigen“) nur setzen, wenn die Angaben zu den Kontodaten passen. Es muss mindestens eins zutreffen:
@@ -46,3 +46,13 @@ Jede Erklärung von `/vertraege-kuendigen` landet in `contract_cancellations` un
 5. **Widerspruch.** Meldet sich der Inhaber auf den automatischen Hinweis („nicht du?“), die Erklärung als nicht vom Inhaber stammend vermerken und nichts ändern.
 
 Ein erkanntes Konto (Discord-ID oder E-Mail-Adresse in `user_contacts`) bekommt automatisch einen neutralen Hinweis an seine Konto-Adresse, wenn sie von der eingegebenen Adresse abweicht. Die Support-Mail nennt, wie das Konto erkannt wurde.
+
+### Mail-Kontingente und Missbrauchsschutz
+
+Je Stunde gelten getrennte Töpfe (`lib/cancellation-rate-limit.ts`): 60 Mails an Adressen mit Konto oder Stripe-Kunde, 15 an unbekannte Adressen, 60 Einzelkopien an den Support, je eine Sammelmeldung und eine Warnung. Dazu 3 Mails je Empfänger in 24 Stunden und 5 Erklärungen je Client in 10 Minuten. Ist der Topf für echte Kunden leer, schreibt die App einen Fehler ins Log und schickt höchstens einmal je Stunde die Warnung „Kontingent für Kündigungsbestätigungen erschöpft“. Dann: Zugriffe prüfen und die fehlenden Eingangsbestätigungen aus `contract_cancellations` (`confirmation_channel = page_limit`) nachsenden.
+
+**Cloudflare-Rate-Limit (am Rand, vor der App):** Security → WAF → Rate limiting rules, eine Regel:
+- Ausdruck: `(http.request.method eq "POST" and starts_with(http.request.uri.path, "/api/contract-cancellation"))`
+- Zählung je IP (`ip.src`), Schwelle 10 Anfragen in 1 Minute, Aktion „Block“ für 10 Minuten (im Free-Plan: Zeitraum 10 Sekunden, Schwelle 3, Block 10 Sekunden).
+- Antwort: Standard (429). Die Erklärung selbst ist durch die App-Grenzen schon gespeichert; die Regel schützt nur vor Massenanfragen.
+- Voraussetzung, damit die App die echte IP sieht: `TRUST_CLOUDFLARE=true` (siehe `lib/client-ip.ts`).

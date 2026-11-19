@@ -903,6 +903,7 @@ model ContractCancellation {
   confirmTokenHash      String?   @unique @map("confirm_token_hash") @db.VarChar(64)
   confirmTokenExpiresAt DateTime? @map("confirm_token_expires_at")
   confirmedAt           DateTime? @map("confirmed_at")
+  supportNotifiedAt      DateTime? @map("support_notified_at")
   cancelledSubscriptions Int?     @map("cancelled_subscriptions")
 
   @@index([receivedAt], name: "contract_cancellations_received_idx")

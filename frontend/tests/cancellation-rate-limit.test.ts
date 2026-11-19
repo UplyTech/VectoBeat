@@ -75,17 +75,18 @@ test("when only blocked keys are left, new keys are refused (fail closed)", asyn
   assert.equal(await store.hit("d", 1, 600_000, T0 + 600_001), true)
 })
 
-test("mails are capped per recipient and globally; the support copy only globally", async () => {
+test("mails are capped per recipient and per pool; support copies have their own pool (N1)", async () => {
   useCancellationStore(createMemoryStore())
   for (let i = 0; i < LIMITS.recipient.limit; i += 1) assert.equal(await allowMailTo("Erika@Example.test", T0 + i), true)
   assert.equal(await allowMailTo("erika@example.test", T0 + 10), false, "same address, other case")
-  for (let i = 0; i < 20; i += 1) assert.equal(await allowSupportMail(T0 + 20 + i), true)
-  let allowed = LIMITS.recipient.limit + 20
+  for (let i = 0; i < LIMITS.support.limit; i += 1) assert.equal(await allowSupportMail(T0 + 20 + i), true)
+  assert.equal(await allowSupportMail(T0 + 90), false, "support pool full")
+  let allowed = LIMITS.recipient.limit
   for (let i = 0; allowed < LIMITS.global.limit; i += 1) {
     if (await allowMailTo(`user${i}@example.test`, T0 + 100 + i)) allowed += 1
   }
   assert.equal(await allowMailTo("fresh@example.test", T0 + 1000), false, "global cap reached")
-  assert.equal(await allowSupportMail(T0 + 1000), false)
+  assert.equal(await allowMailTo("other@example.invalid", T0 + 1000, { known: false }), true, "unknown pool untouched")
   assert.equal(await allowMailTo("fresh@example.test", T0 + LIMITS.global.windowMs + 1000), true)
   useCancellationStore(null)
 })

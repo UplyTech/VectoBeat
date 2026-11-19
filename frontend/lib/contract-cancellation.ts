@@ -4,7 +4,7 @@ import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
 import { sendNotificationEmail } from "./mailer"
 import { getPrismaClient } from "./prisma"
 import { logError } from "./utils/error-handling"
-import { allowMailTo, allowSupportMail } from "./cancellation-rate-limit"
+import { allowMailTo, allowPoolAlarm, allowSupportDigest, allowSupportMail, mailQuota, type MailQuota } from "./cancellation-rate-limit"
 
 /**
  * Cancellation button under § 312k BGB. Reachable without sign-in from the
@@ -228,8 +228,14 @@ type Deps = {
   allowMail?: (email: string) => Promise<boolean>
   /** False when the client is over its limit: the declaration is stored, but no customer mail goes out. */
   clientAllowed?: boolean
-  /** Limit for the support copy (global only). */
+  /** Limit for the customer mail with the reason of a refusal; default: lib/cancellation-rate-limit. */
+  quota?: (email: string, known: boolean) => Promise<MailQuota>
+  /** Pool for single support copies. */
   allowSupport?: () => Promise<boolean>
+  /** One digest per hour for declarations without single copy. */
+  allowDigest?: () => Promise<boolean>
+  /** One alarm per hour when the pool for real customers is empty. */
+  allowAlarm?: () => Promise<boolean>
   /** True if the address belongs to an account or a Stripe customer; default: user_contacts, then Stripe. */
   matchAddress?: (email: string) => Promise<boolean>
   /** Account address of the contract holder, if the declaration names a known account; default: user_contacts. */
@@ -282,9 +288,29 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
       logError("[VectoBeat] Could not drop the unused confirmation token:", error)
     }
   }
-  if (deps.clientAllowed === false) {
-    record.channel = "page_limit"
-  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email, Date.now(), { known: matched })))(record.email))) {
+  let quota: MailQuota = "ok"
+  if (deps.clientAllowed !== false) {
+    quota = deps.allowMail
+      ? (await deps.allowMail(record.email)) ? "ok" : "recipient"
+      : await (deps.quota ?? ((email: string, known: boolean) => mailQuota(email, Date.now(), { known })))(record.email, matched)
+  }
+  if (quota === "pool" && matched) {
+    // N1: real customers get no mail any more; never stay silent about it.
+    logError("[VectoBeat] Cancellation mail pool for customers is empty; confirmations go out on the page only", null)
+    if (await (deps.allowAlarm ?? (() => allowPoolAlarm()))()) {
+      await send({
+        to: SUPPORT_EMAIL,
+        subject: "Warnung: Kontingent für Kündigungsbestätigungen erschöpft",
+        html: renderMarkdownEmail({
+          title: "Kontingent erschöpft",
+          intro: "Kündigungsbestätigungen an Kunden gehen gerade nicht per Mail raus",
+          markdown: "Das stündliche Kontingent für Mails an bekannte Adressen ist aufgebraucht. Die Erklärungen werden gespeichert und auf der Seite bestätigt, die Mails fehlen. Bitte Zugriffe prüfen (Cloudflare-Regel, docs/operations.md) und die Eingangsbestätigungen aus `contract_cancellations` nachsenden.",
+        }),
+        text: "Das stündliche Kontingent für Kündigungsbestätigungen an bekannte Adressen ist aufgebraucht. Bitte Zugriffe prüfen und die Bestätigungen aus contract_cancellations nachsenden.",
+      })
+    }
+  }
+  if (deps.clientAllowed === false || quota !== "ok") {
     record.channel = "page_limit"
   } else {
     const mail = customerConfirmationMail(record)
@@ -313,9 +339,75 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
   } catch (error) {
     logError("[VectoBeat] Could not store the cancellation confirmation channel:", error)
   }
-  if (await (deps.allowSupport ?? (() => allowSupportMail()))()) {
-    await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
+  // N1: single copies only for known addresses or recognised accounts from
+  // clients under their limit, from their own pool. Everything else goes into the hourly digest.
+  if ((matched || record.holder) && deps.clientAllowed !== false && (await (deps.allowSupport ?? (() => allowSupportMail()))())) {
+    const copy = await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
+    if (copy?.delivered) {
+      try {
+        await db.contractCancellation.update({ where: { id: record.id }, data: { supportNotifiedAt: new Date() } })
+      } catch (error) {
+        logError("[VectoBeat] Could not mark the support copy:", error)
+      }
+    }
   }
+  await sendSupportDigest({ db, send, allowDigest: deps.allowDigest })
+}
+
+const DIGEST_MAX_ROWS = 500
+
+/**
+ * N1: one mail per hour to support listing every declaration that got no
+ * single copy (unknown address, client over its limit, support pool empty).
+ * Runs after each declaration and from the hourly job (instrumentation.ts).
+ * Lists reference, time, kind and channel; the details are in the table.
+ */
+export const sendSupportDigest = async (deps: {
+  db?: Record<string, any> | null
+  send?: typeof sendNotificationEmail
+  allowDigest?: () => Promise<boolean>
+  now?: Date
+} = {}) => {
+  const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
+  if (!db) return { sent: 0 }
+  const pending: Array<Record<string, any>> = await db.contractCancellation.findMany({
+    where: { supportNotifiedAt: null },
+    orderBy: { receivedAt: "asc" },
+    take: DIGEST_MAX_ROWS,
+  })
+  if (!pending.length) return { sent: 0 }
+  if (!(await (deps.allowDigest ?? (() => allowSupportDigest()))())) return { sent: 0 }
+  const rows = pending.slice(0, DIGEST_MAX_ROWS)
+  const lines = rows.map((row) =>
+    `- ${md(cancellationReference(String(row.id)))}, ${md(formatReceived(new Date(row.receivedAt), "de"))}, ${md(String(row.kind ?? ""))}, Bestätigung: ${md(String(row.confirmationChannel ?? "offen"))}`,
+  )
+  const send = deps.send ?? sendNotificationEmail
+  const subject = `Kündigungen ohne Einzelkopie: ${rows.length}`
+  const result = await send({
+    to: SUPPORT_EMAIL,
+    subject,
+    html: renderMarkdownEmail({
+      title: "Kündigungen, Sammelmeldung",
+      intro: `${rows.length} Erklärungen ohne Einzelmail (unbekannte Adresse, Client über dem Limit oder Kontingent leer)`,
+      markdown: `${lines.join("\n")}\n\nDetails in \`contract_cancellations\`. Prüfablauf: docs/operations.md, Abschnitt „Kündigungen über den Kündigungsbutton“.`,
+    }),
+    text: `${subject}\n\nDetails in contract_cancellations, Prüfablauf in docs/operations.md.`,
+  })
+  if (!result?.delivered) return { sent: 0 }
+  await db.contractCancellation.updateMany({
+    where: { id: { in: rows.map((row) => row.id) } },
+    data: { supportNotifiedAt: deps.now ?? new Date() },
+  })
+  return { sent: rows.length }
+}
+
+/** Hourly digest run, started from instrumentation.ts next to the retention job. */
+export const startSupportDigest = (intervalMs = 60 * 60 * 1000) => {
+  const timer = setInterval(() => {
+    sendSupportDigest().catch((error) => logError("[VectoBeat] Support digest failed:", error))
+  }, intervalMs)
+  ;(timer as { unref?: () => void }).unref?.()
+  return () => clearInterval(timer)
 }
 
 /**
@@ -346,6 +438,7 @@ export const submitCancellation = async (
       receivedAt,
       confirmTokenHash: hashConfirmToken(confirmToken),
       confirmTokenExpiresAt: new Date(receivedAt.getTime() + CONFIRM_TOKEN_TTL_MS),
+      supportNotifiedAt: null,
     },
   })
   const delivery = new Promise<void>((resolve) => setImmediate(resolve))

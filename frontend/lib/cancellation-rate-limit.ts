@@ -4,12 +4,17 @@ import { logError } from "./utils/error-handling"
 
 /**
  * Abuse guards of the public cancellation button (§ 312k BGB, security
- * review). Three counters:
+ * review). Counters:
  * - per client: 5 declarations in 10 minutes, IPv4 per address, IPv6 per /64,
  * - per recipient: 3 confirmation mails in 24 hours to the same address,
- * - global: 60 outgoing cancellation mails per hour (customer and support),
- * - unknown: 15 mails per hour to addresses without account or Stripe
- *   customer, counted apart, so they never use up the quota of real customers.
+ * - three separate pools per hour (review round 2, N1), so no pool can use up
+ *   another one:
+ *   - global: 60 mails to addresses of an account or Stripe customer,
+ *   - unknown: 15 mails to addresses without account or Stripe customer,
+ *   - support: 60 single copies to our support address (only for known
+ *     addresses from clients under their limit; everything else goes into
+ *     the hourly digest, see lib/contract-cancellation.ts),
+ * - digest and alarm: at most one mail per hour each.
  *
  * Shared store: Redis (keys "vectobeat:cancel:*", fixed windows with expiry)
  * when REDIS_HOST or REDIS_URL is set. Without Redis, or when it fails, an
@@ -23,6 +28,9 @@ export const LIMITS = {
   recipient: { limit: 3, windowMs: 24 * 60 * 60 * 1000 },
   global: { limit: 60, windowMs: 60 * 60 * 1000 },
   unknown: { limit: 15, windowMs: 60 * 60 * 1000 },
+  support: { limit: 60, windowMs: 60 * 60 * 1000 },
+  digest: { limit: 1, windowMs: 60 * 60 * 1000 },
+  alarm: { limit: 1, windowMs: 60 * 60 * 1000 },
 } as const
 
 export type CounterStore = {
@@ -127,14 +135,30 @@ export const allowClient = (ip: string | null | undefined, now = Date.now()) =>
   defaultStore().hit(`ip:${rateLimitBucket(ip)}`, LIMITS.client.limit, LIMITS.client.windowMs, now)
 
 /** Per recipient address (hashed, so Redis holds no address) and the global cap for outgoing mails. */
-export const allowMailTo = async (email: string, now = Date.now(), options: { known?: boolean } = {}) => {
+export type MailQuota = "ok" | "recipient" | "pool"
+
+/** Like allowMailTo, but says which counter refused: the recipient or the pool. */
+export const mailQuota = async (email: string, now = Date.now(), options: { known?: boolean } = {}): Promise<MailQuota> => {
   const current = defaultStore()
-  if (!(await current.hit(`rcpt:${hashed(email)}`, LIMITS.recipient.limit, LIMITS.recipient.windowMs, now))) return false
-  // Addresses without account have their own smaller bucket (automatic review).
-  if (options.known === false) return current.hit("global-unknown", LIMITS.unknown.limit, LIMITS.unknown.windowMs, now)
-  return current.hit("global", LIMITS.global.limit, LIMITS.global.windowMs, now)
+  if (!(await current.hit(`rcpt:${hashed(email)}`, LIMITS.recipient.limit, LIMITS.recipient.windowMs, now))) return "recipient"
+  // Addresses without account have their own smaller pool (automatic review).
+  const pool = options.known === false
+    ? await current.hit("global-unknown", LIMITS.unknown.limit, LIMITS.unknown.windowMs, now)
+    : await current.hit("global", LIMITS.global.limit, LIMITS.global.windowMs, now)
+  return pool ? "ok" : "pool"
 }
 
-/** Global cap only, for the copy to our own support address. */
+export const allowMailTo = async (email: string, now = Date.now(), options: { known?: boolean } = {}) =>
+  (await mailQuota(email, now, options)) === "ok"
+
+/** Own pool for the single copies to our support address. */
 export const allowSupportMail = (now = Date.now()) =>
-  defaultStore().hit("global", LIMITS.global.limit, LIMITS.global.windowMs, now)
+  defaultStore().hit("support", LIMITS.support.limit, LIMITS.support.windowMs, now)
+
+/** At most one support digest per hour. */
+export const allowSupportDigest = (now = Date.now()) =>
+  defaultStore().hit("digest", LIMITS.digest.limit, LIMITS.digest.windowMs, now)
+
+/** At most one alarm per hour when the pool for real customers is empty. */
+export const allowPoolAlarm = (now = Date.now()) =>
+  defaultStore().hit("alarm", LIMITS.alarm.limit, LIMITS.alarm.windowMs, now)
