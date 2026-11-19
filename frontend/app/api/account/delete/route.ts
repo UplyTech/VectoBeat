@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { requireUser } from "@/lib/route-guards"
 import { ACCOUNT_DELETION_CONFIRMATION, deleteUserAccount } from "@/lib/account-deletion"
 import { logError } from "@/lib/utils/error-handling"
+import { isJsonRequest, isSameOriginRequest } from "@/lib/same-origin"
 
 const SESSION_COOKIES = ["discord_token", "discord_user_id", "discord_id", "discordId", "discord_pkce_verifier", "discord_pkce_redirect"]
 
@@ -23,6 +24,13 @@ export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
   const remove = deps.remove ?? deleteUserAccount
 
   return async (request: NextRequest) => {
+    // Security S6: only same-origin JSON (JSON forces a CORS preflight).
+    if (!isSameOriginRequest(request)) {
+      return NextResponse.json({ error: "cross_origin_forbidden" }, { status: 403 })
+    }
+    if (!isJsonRequest(request)) {
+      return NextResponse.json({ error: "json_required" }, { status: 415 })
+    }
     let body: Record<string, unknown> | null = null
     try {
       body = await request.json()

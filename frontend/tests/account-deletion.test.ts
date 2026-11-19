@@ -146,3 +146,39 @@ test("security S5: the user key cannot delete, nor can a session with an open 2F
   }
   assert.deepEqual(removed, [])
 })
+
+test("security S6: deletion only as same-origin JSON", async () => {
+  const removed: string[] = []
+  const handler = createAccountDeleteHandler({
+    guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: "hash", twoFactorPending: false })) as never,
+    remove: (async (id: string) => {
+      removed.push(id)
+      return { ok: true, deleted: {} }
+    }) as never,
+  })
+  const send = (headers: Record<string, string>) =>
+    handler(
+      new NextRequest(
+        new Request("https://vectobeat.test/api/account/delete", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ discordId: ME, confirmation: "DELETE" }),
+        }),
+      ),
+    )
+  const json = { "content-type": "application/json" }
+
+  assert.equal((await send({ ...json, "sec-fetch-site": "same-site" })).status, 403)
+  assert.equal((await send({ ...json, "sec-fetch-site": "cross-site" })).status, 403)
+  assert.equal((await send({ ...json, origin: "https://evil.uplytech.de" })).status, 403)
+  assert.equal((await send({ ...json, origin: "null" })).status, 403)
+  assert.equal((await send({ "content-type": "text/plain", "sec-fetch-site": "same-origin" })).status, 415)
+  assert.equal((await send({})).status, 415)
+  assert.deepEqual(removed, [])
+
+  assert.equal(
+    (await send({ ...json, "sec-fetch-site": "same-origin", origin: "https://vectobeat.test", host: "vectobeat.test" })).status,
+    200,
+  )
+  assert.deepEqual(removed, [ME])
+})
