@@ -476,7 +476,16 @@ model NewsletterSubscriber {
   email        String   @unique
   name         String?
   subscribedAt DateTime @default(now()) @map("subscribed_at")
+  // Double opt-in: null until the link in the confirmation mail is used.
+  confirmedAt  DateTime? @map("confirmed_at")
+  // Null for sign-ups from before double opt-in (no confirmation mail sent).
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+  // SHA-256 of the confirmation token; cleared on confirmation.
+  confirmTokenHash String? @unique @map("confirm_token_hash") @db.VarChar(64)
+  // Personal unsubscribe token for the link in every newsletter.
+  unsubscribeToken String? @unique @map("unsubscribe_token") @db.VarChar(64)
 
+  @@index([confirmedAt, confirmationSentAt], name: "newsletter_subscribers_confirmation_idx")
   @@map("newsletter_subscribers")
 }
 

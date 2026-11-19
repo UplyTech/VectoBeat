@@ -5490,27 +5490,6 @@ export const addBlogComment = async (
   }
 }
 
-export const addNewsletterSubscriber = async (email: string, name?: string | null) => {
-  try {
-    const db = getPool()
-    if (!db) return { created: false }
-
-    await db.newsletterSubscriber.upsert({
-      where: { email: email.trim().toLowerCase() },
-      update: {},
-      create: {
-        email: email.trim().toLowerCase(),
-        name: name?.trim() || null,
-      },
-    })
-
-    return { created: true }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to add newsletter subscriber:", error)
-    return { created: false }
-  }
-}
-
 interface NewsletterCampaignRecord {
   id: string
   subject: string
@@ -5601,26 +5580,6 @@ export const createNewsletterCampaign = async ({
   } catch (error) {
     logDbError("[VectoBeat] Failed to create newsletter campaign:", error)
     return null
-  }
-}
-
-export const listNewsletterSubscribers = async () => {
-  try {
-    const db = getPool()
-    if (!db) return []
-
-    const rows = await db.newsletterSubscriber.findMany({
-      select: { email: true, name: true },
-      orderBy: { subscribedAt: "asc" },
-    })
-
-    return rows.map((row) => ({
-      email: row.email,
-      name: row.name,
-    }))
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to load newsletter subscribers:", error)
-    return []
   }
 }
 

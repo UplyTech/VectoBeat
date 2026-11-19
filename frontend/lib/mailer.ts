@@ -28,6 +28,8 @@ export interface NotificationEmailPayload {
   preview?: string
   html: string
   from?: string
+  /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
+  headers?: Record<string, string>
 }
 
 export const sendNotificationEmail = async (payload: NotificationEmailPayload) => {
@@ -42,6 +44,7 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
       subject: payload.subject,
       text: payload.preview || "",
       html: payload.html,
+      ...(payload.headers ? { headers: payload.headers } : {}),
     })
 
     return { delivered: true }
