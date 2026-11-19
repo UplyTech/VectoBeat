@@ -10,6 +10,7 @@ import path from "node:path"
 import {
   MAX_AVATAR_BYTES,
   readLimited,
+  sniffImageType,
   clearAvatarCache,
   fetchDiscordAvatar,
   normalizeDiscordAvatarUrl,
@@ -22,7 +23,7 @@ import { privacy } from "@/lib/legal/privacy"
 import { documentText } from "@/lib/legal/types"
 
 const AVATAR = "https://cdn.discordapp.com/avatars/123456789012345678/abcdef0123456789.png?size=1024"
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
 
 const fakeFetch = (options: { type?: string; body?: Uint8Array; length?: number; ok?: boolean } = {}) => {
   const calls: Array<{ url: string; init?: Record<string, unknown> }> = []
@@ -196,4 +197,17 @@ test("security S2: the size limit applies while streaming, also without Content-
     },
   }
   assert.deepEqual(await readLimited(small, MAX_AVATAR_BYTES), PNG)
+})
+
+test("security S4: the file signature must match the declared image type", async () => {
+  assert.equal(sniffImageType(PNG), "image/png")
+  assert.equal(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), "image/jpeg")
+  assert.equal(sniffImageType(new TextEncoder().encode("GIF89a....")), "image/gif")
+  assert.equal(sniffImageType(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ")), "image/webp")
+  assert.equal(sniffImageType(new TextEncoder().encode("<html><script>")), null)
+
+  const html = new TextEncoder().encode("<html><script>alert(1)</script></html>")
+  assert.equal(await fetchDiscordAvatar(AVATAR, fakeFetch({ body: html }).impl as never), null, "HTML labelled image/png")
+  clearAvatarCache()
+  assert.equal(await fetchDiscordAvatar(AVATAR, fakeFetch({ type: "image/jpeg" }).impl as never), null, "PNG labelled image/jpeg")
 })
