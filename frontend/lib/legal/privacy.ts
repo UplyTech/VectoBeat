@@ -1,0 +1,549 @@
+import { LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, mailLink, providerLine } from "./company"
+import { p, table, ul, type LegalDocumentSet } from "./types"
+
+const privacyMail = mailLink(PRIVACY_EMAIL)
+
+export const privacy: LegalDocumentSet = {
+  de: {
+    title: "Datenschutzerklärung",
+    lead: `Für die Website und das Panel unter ${PANEL_HOST} und für den Discord-Bot VectoBeat.`,
+    updated: LEGAL_UPDATED,
+    sections: [
+      {
+        id: "verantwortlicher",
+        title: "1. Verantwortlicher",
+        blocks: [
+          p(`${providerLine("de")}`),
+          p(`E-Mail für Datenschutzanfragen: ${privacyMail}`),
+          p("Einen Datenschutzbeauftragten haben wir nicht bestellt, weil keine gesetzliche Pflicht dazu besteht."),
+        ],
+      },
+      {
+        id: "ueberblick",
+        title: "2. Überblick",
+        blocks: [
+          p(
+            "Wir verarbeiten die Daten, die wir für Website, Panel, Bot, Abrechnung und Support brauchen. Wir verkaufen keine Daten und zeigen keine Werbung Dritter. Die Reichweitenmessung läuft nur mit Ihrer Einwilligung und auf unserem eigenen Server.",
+          ),
+        ],
+      },
+      {
+        id: "hosting",
+        title: "3. Hosting und Server-Protokolle",
+        blocks: [
+          p(
+            `Website, Panel, Datenbank, Bot und Audioserver laufen auf einem gemieteten Server von 24fire in Deutschland bzw. der EU (${OPEN.hosterDe}). 24fire verarbeitet die Daten für uns als Auftragsverarbeiter (Art. 28 DSGVO).`,
+          ),
+          p(
+            "Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten: IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Referrer und Browserkennung.",
+          ),
+          ul(
+            "Zweck: Auslieferung der Seiten, Sicherheit, Abwehr von Angriffen, Fehlersuche.",
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb).",
+            "Speicherdauer: [[OFFEN: Speicherdauer der Webserver-Protokolle festlegen und technisch umsetzen]]. Betriebsprotokolle des Bots: 14 Tage.",
+          ),
+          p(
+            "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. [[OFFEN: prüfen und angeben, ob dabei Signale an CrowdSec SAS, Frankreich, gemeldet werden]]",
+          ),
+          p(
+            "Unsere Domains verwaltet Cloudflare, Inc., USA. [[OFFEN: angeben, ob Cloudflare nur DNS bereitstellt oder den Datenverkehr als Proxy durchleitet; im zweiten Fall verarbeitet Cloudflare IP-Adressen und Anfragen, dann AVV nötig]]",
+          ),
+          p("TLS-Zertifikate beziehen wir von Let's Encrypt (Internet Security Research Group, USA). Dabei werden keine Daten von Ihnen übermittelt."),
+        ],
+      },
+      {
+        id: "konto",
+        title: "4. Anmeldung mit Discord und Benutzerkonto",
+        blocks: [
+          p(
+            "Für das Panel melden Sie sich über Discord an (OAuth2). Discord übermittelt uns Ihre Discord-ID, Benutzer- und Anzeigenamen, Profilbild, E-Mail-Adresse und die Liste Ihrer Server mit Ihren Rechten dort. Ihr Discord-Passwort erfahren wir nicht.",
+          ),
+          p(
+            "Im Konto speichern wir außerdem, was Sie selbst eintragen oder einstellen, zum Beispiel Name, Anschrift, Telefonnummer, Sprache, Benachrichtigungen, Datenschutz-Einstellungen, verknüpfte Konten und Bot-Einstellungen.",
+          ),
+          ul(
+            "Zweck: Bereitstellung von Konto und Panel.",
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag).",
+            "Herkunft: Discord Inc. und Ihre eigenen Angaben.",
+            "Speicherdauer: bis zur Löschung des Kontos.",
+            "Ohne Discord-Anmeldung können Sie das Panel nicht nutzen. Der Bot funktioniert auch ohne Panel-Konto.",
+          ),
+          p("Nach der Anmeldung lädt Ihr Browser Ihr Profilbild direkt von Discord (cdn.discordapp.com). Dabei erhält Discord Ihre IP-Adresse."),
+        ],
+      },
+      {
+        id: "sicherheit-konto",
+        title: "5. Sicherheit des Kontos",
+        blocks: [
+          ul(
+            "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, IP-Adresse, Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
+            "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
+            "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
+            "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben, speichern wir, wer das wann für welches Konto getan hat.",
+          ),
+          ul(
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
+            "Speicherdauer: Anmelde- und Sitzungsdaten 90 Tage nach Ende der Sitzung. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
+          ),
+        ],
+      },
+      {
+        id: "bot",
+        title: "6. Der Bot in Discord-Servern",
+        blocks: [
+          p("Lädt ein Server-Betreiber VectoBeat ein, verarbeitet der Bot Daten der Mitglieder, die ihn nutzen, auch ohne Panel-Konto:"),
+          ul(
+            "Discord-IDs von Server, Kanälen und Nutzern, Rollen und Rechte, soweit für Befehle und DJ-Rechte nötig;",
+            "Befehle und ihre Inhalte, zum Beispiel Suchbegriffe, dazu Warteschlangen und Wiedergabestatus;",
+            "gespeicherte Playlists und Server-Einstellungen;",
+            "Fehler- und Betriebsprotokolle.",
+          ),
+          p(
+            "Suchbegriffe und Titel-Links gibt unser Audioserver (Lavalink) an die jeweilige Musikquelle weiter, um den Titel zu finden. Dabei sieht die Quelle nur die IP-Adresse unseres Servers. Liedtexte fragen wir mit Titel und Künstler bei LRCLIB (lrclib.net) ab. Für Empfehlungen speichern wir, welche Titel nacheinander gespielt wurden, mit der Server-ID, ohne Bezug zu einzelnen Personen.",
+          ),
+          ul(
+            "Zweck: Musikwiedergabe und Bot-Funktionen.",
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO gegenüber Nutzern mit Vertrag; Art. 6 Abs. 1 lit. f DSGVO gegenüber anderen Server-Mitgliedern (den vom Server gewünschten Dienst erbringen).",
+            "Speicherdauer: Warteschlangen bis zum automatischen Ablauf; Playlists und Server-Einstellungen, bis der Server-Betreiber sie löscht oder die Löschung verlangt; Empfehlungsprotokoll 90 Tage; Bot-Protokolle 14 Tage.",
+          ),
+          p("Für diese Verarbeitung sind wir selbst verantwortlich."),
+        ],
+      },
+      {
+        id: "zahlungen",
+        title: "7. Bezahlte Pläne und Unterstützung (Stripe)",
+        blocks: [
+          p(
+            "Bezahlte Pläne und freiwillige Zahlungen über „Unterstützen“ wickeln wir über Stripe Payments Europe, Ltd., Irland, ab. Zahlungsdaten, Rechnungsanschrift und gegebenenfalls Ihre USt-IdNr. geben Sie auf den Seiten von Stripe ein. Von Stripe erhalten wir Name, E-Mail-Adresse, Anschrift, Kundennummer sowie Abo- und Zahlungsstatus, aber keine vollständigen Karten- oder Kontodaten.",
+          ),
+          ul(
+            "Zweck: Vertragsschluss, Zahlung, Rechnung, steuerliche Pflichten.",
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 14b UStG.",
+            "Stripe verarbeitet Daten teils als unser Auftragsverarbeiter, teils als eigener Verantwortlicher, etwa zur Betrugsprävention. Stripe kann Daten an Stripe, Inc. in den USA übermitteln. Hinweise von Stripe: [stripe.com/de/privacy](https://stripe.com/de/privacy)",
+            "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten bis zum Ende der Verjährung, in der Regel 3 Jahre nach Vertragsende.",
+          ),
+          p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein."),
+        ],
+      },
+      {
+        id: "kontakt",
+        title: "8. Kontaktformular, Support-Desk und E-Mail",
+        blocks: [
+          p("Schreiben Sie uns über das Kontaktformular, den Support-Desk oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten."),
+          ul(
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen Vertrag geht; sonst Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).",
+            "Speicherdauer: 12 Monate nach Abschluss der Anfrage; betrifft sie einen Vertrag, 3 Jahre.",
+          ),
+        ],
+      },
+      {
+        id: "forum",
+        title: "9. Forum, Blog-Kommentare und öffentliches Profil",
+        blocks: [
+          p("Beiträge im Forum und Kommentare im Blog sind mit Ihrem Anzeigenamen öffentlich sichtbar. Ihr Profil ist nur öffentlich, wenn Sie das in den Einstellungen einschalten."),
+          ul(
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+            "Moderation: Meldungen, Verwarnungen, Sperren und Einsprüche speichern wir mit Grund, Zeitpunkt und beteiligten Moderatoren (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 bis 18 DSA und Art. 6 Abs. 1 lit. f DSGVO).",
+            "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach Ablauf der Maßnahme.",
+          ),
+        ],
+      },
+      {
+        id: "emails",
+        title: "10. E-Mails und Newsletter",
+        blocks: [
+          p(
+            "Dienst-E-Mails wie Willkommensnachricht, Sicherheitswarnungen und Antworten auf Tickets senden wir zur Vertragserfüllung bzw. zum Schutz Ihres Kontos (Art. 6 Abs. 1 lit. b und f DSGVO). Alle E-Mails verschicken wir über unseren eigenen Mailserver auf dem in Abschnitt 3 genannten Server, ohne weiteren Dienstleister.",
+          ),
+          p(
+            "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen und den Zeitpunkt der Anmeldung. Abmelden können Sie sich jederzeit per E-Mail an " +
+              privacyMail +
+              ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen. [[OFFEN: Bestätigungslink (Double-Opt-in) und Abmeldelink in jeder Newsletter-E-Mail sind technisch noch nicht umgesetzt]]",
+          ),
+        ],
+      },
+      {
+        id: "reichweite",
+        title: "11. Reichweitenmessung (nur mit Einwilligung)",
+        blocks: [
+          p(
+            "Wählen Sie im Banner „Akzeptieren“, erfassen wir bei jedem Seitenaufruf: aufgerufene Seite ohne Parameter, verweisende Seite ohne Parameter, Land, Browserkennung, Zeitpunkt und einen Hashwert (SHA-256) Ihrer IP-Adresse statt der Adresse selbst. Die Messung läuft auf unserem Server, Dritte sind nicht beteiligt.",
+          ),
+          ul(
+            "Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG.",
+            "Speicherdauer: 14 Monate.",
+            "Widerruf: jederzeit über „Datenschutz-Einstellungen“ unten auf jeder Seite oder im Konto unter „Datenschutz“. Sind Sie angemeldet, speichern wir Ihre Entscheidung auch im Konto, damit sie auf allen Geräten gilt.",
+          ),
+        ],
+      },
+      {
+        id: "geraet",
+        title: "12. Speicherung auf Ihrem Gerät",
+        blocks: [
+          table(
+            ["Name", "Art", "Zweck", "Dauer"],
+            [
+              ["discord_token, discord_user_id, discord_id, discordId", "Cookie und lokaler Speicher", "Anmeldung und Sitzung", "7 Tage bzw. bis zur Abmeldung"],
+              ["Anmelde-Prüfwerte (OAuth)", "Cookie", "Schutz des Anmeldevorgangs", "5 Minuten"],
+              ["vectobeat_cookie_consent", "lokaler Speicher", "Ihre Entscheidung im Banner", "30 Tage"],
+              ["preferred_language", "lokaler Speicher", "von Ihnen gewählte Sprache", "bis Sie sie ändern"],
+            ],
+          ),
+          p(
+            "Alle Einträge sind für den von Ihnen gewünschten Dienst unbedingt erforderlich und brauchen keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Weitere Cookies oder Werbe-Kennungen setzen wir nicht.",
+          ),
+        ],
+      },
+      {
+        id: "discord-anzeige",
+        title: "13. Discord-Anzeige auf der Startseite",
+        blocks: [p("Die Startseite zeigt, wie viele Mitglieder unseres Discord-Servers online sind. Diese Zahlen holt unser Server bei Discord ab und speichert sie kurz zwischen. Ihr Browser verbindet sich dafür nicht mit Discord.")],
+      },
+      {
+        id: "github",
+        title: "14. Beiträge auf GitHub",
+        blocks: [
+          p(
+            "Der Quellcode von VectoBeat liegt auf GitHub. Schreiben Sie dort ein Issue oder einen Beitrag, nutzen Sie GitHub (GitHub, Inc., USA) unter dessen Bedingungen; Ihr Beitrag und Ihr GitHub-Name sind dort öffentlich. Wir lesen und beantworten Beiträge (Art. 6 Abs. 1 lit. f DSGVO, Interesse an der Weiterentwicklung).",
+          ),
+        ],
+      },
+      {
+        id: "empfaenger",
+        title: "15. Empfänger",
+        blocks: [
+          ul(
+            "24fire (Hosting, Auftragsverarbeiter), Deutschland bzw. EU;",
+            "Discord Inc., USA: Anmeldung, Bot-Betrieb, Profilbilder;",
+            "Stripe Payments Europe, Ltd., Irland, und Stripe, Inc., USA: Zahlungen;",
+            "Cloudflare, Inc., USA: Domains (siehe Abschnitt 3);",
+            "CrowdSec SAS, Frankreich: Schutz vor Angriffen (siehe Abschnitt 3);",
+            "Let's Encrypt (Internet Security Research Group, USA): Zertifikate, ohne Daten von Ihnen;",
+            "GitHub, Inc., USA: nur wenn Sie dort selbst schreiben;",
+            "Musikquellen und LRCLIB: nur Suchbegriffe, Titel und Künstler, ohne Ihre Kennung;",
+            "Behörden, wenn wir gesetzlich dazu verpflichtet sind.",
+          ),
+        ],
+      },
+      {
+        id: "drittlaender",
+        title: "16. Übermittlung in Drittländer",
+        blocks: [
+          p(
+            "Discord, Stripe, Inc., Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO); darauf stützen wir die Übermittlung, soweit der Empfänger zertifiziert ist. [[OFFEN: Zertifizierung jedes US-Empfängers auf dataprivacyframework.gov prüfen; ohne Zertifizierung Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO nennen]]",
+          ),
+        ],
+      },
+      {
+        id: "rechte",
+        title: "17. Ihre Rechte",
+        blocks: [
+          p(
+            "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3).",
+          ),
+          p(
+            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF herunterladen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
+          ),
+          p(
+            "**Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir weisen zwingende schutzwürdige Gründe nach oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.**",
+          ),
+        ],
+      },
+      {
+        id: "beschwerde",
+        title: "18. Beschwerderecht",
+        blocks: [
+          p(
+            "Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa an Ihrem Wohnort oder bei der für uns zuständigen Behörde: Unabhängiges Landeszentrum für Datenschutz Schleswig-Holstein (ULD), Holstenstraße 98, 24103 Kiel, [www.datenschutzzentrum.de](https://www.datenschutzzentrum.de)",
+          ),
+        ],
+      },
+      {
+        id: "alter",
+        title: "19. Mindestalter",
+        blocks: [p("Den kostenlosen Plan können Sie ab 16 Jahren nutzen, bezahlte Pläne ab 18 Jahren. Einwilligungen, etwa für die Reichweitenmessung oder den Newsletter, können Sie ab 16 Jahren selbst erteilen.")],
+      },
+      {
+        id: "automatisiert",
+        title: "20. Automatisierte Entscheidungen",
+        blocks: [p("Wir treffen keine ausschließlich automatisierten Entscheidungen, die Sie rechtlich oder ähnlich erheblich beeinträchtigen (Art. 22 DSGVO). Der Missbrauchsschutz begrenzt Anfragen höchstens kurzzeitig.")],
+      },
+      {
+        id: "aenderungen",
+        title: "21. Änderungen",
+        blocks: [p("Wir passen diese Erklärung an, wenn sich unsere Verarbeitung oder die Rechtslage ändert. Es gilt die hier veröffentlichte Fassung.")],
+      },
+    ],
+  },
+  en: {
+    title: "Privacy policy",
+    lead: `For the website and panel at ${PANEL_HOST} and for the VectoBeat Discord bot.`,
+    updated: LEGAL_UPDATED,
+    sections: [
+      {
+        id: "verantwortlicher",
+        title: "1. Controller",
+        blocks: [
+          p(`${providerLine("en")}`),
+          p(`Email for privacy requests: ${privacyMail}`),
+          p("We have not appointed a data protection officer because there is no legal obligation to do so."),
+        ],
+      },
+      {
+        id: "ueberblick",
+        title: "2. Overview",
+        blocks: [
+          p(
+            "We process the data we need for the website, panel, bot, billing and support. We do not sell data and do not show third-party ads. Audience measurement runs only with your consent and on our own server.",
+          ),
+        ],
+      },
+      {
+        id: "hosting",
+        title: "3. Hosting and server logs",
+        blocks: [
+          p(
+            `Website, panel, database, bot and audio server run on a rented server from 24fire in Germany or the EU (${OPEN.hosterEn}). 24fire processes the data on our behalf as a processor (Art. 28 GDPR).`,
+          ),
+          p(
+            "When you open any page, the server processes technically necessary data: IP address, date and time, requested address, status code, amount of data transferred, referrer and browser identifier.",
+          ),
+          ul(
+            "Purpose: delivering the pages, security, fending off attacks, troubleshooting.",
+            "Legal basis: Art. 6(1)(f) GDPR (legitimate interest in secure operation).",
+            "Retention: [[OFFEN: set the retention period of the web server logs and enforce it technically]]. Bot operating logs: 14 days.",
+          ),
+          p(
+            "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. [[OFFEN: check and state whether signals are reported to CrowdSec SAS, France]]",
+          ),
+          p(
+            "Our domains are managed by Cloudflare, Inc., USA. [[OFFEN: state whether Cloudflare only provides DNS or proxies the traffic; in the second case Cloudflare processes IP addresses and requests and a processing agreement is needed]]",
+          ),
+          p("We obtain TLS certificates from Let's Encrypt (Internet Security Research Group, USA). No data about you is transferred for this."),
+        ],
+      },
+      {
+        id: "konto",
+        title: "4. Sign-in with Discord and user account",
+        blocks: [
+          p(
+            "You sign in to the panel with Discord (OAuth2). Discord sends us your Discord ID, user and display name, avatar, email address and the list of your servers with your permissions there. We never learn your Discord password.",
+          ),
+          p(
+            "In the account we also store what you enter or set yourself, for example name, address, phone number, language, notifications, privacy settings, linked accounts and bot settings.",
+          ),
+          ul(
+            "Purpose: providing the account and panel.",
+            "Legal basis: Art. 6(1)(b) GDPR (contract).",
+            "Source: Discord Inc. and your own entries.",
+            "Retention: until the account is deleted.",
+            "Without a Discord sign-in you cannot use the panel. The bot also works without a panel account.",
+          ),
+          p("After sign-in your browser loads your avatar directly from Discord (cdn.discordapp.com). Discord receives your IP address in the process."),
+        ],
+      },
+      {
+        id: "sicherheit-konto",
+        title: "5. Account security",
+        blocks: [
+          ul(
+            "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, IP address, browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
+            "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
+            "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
+            "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in, we store who did it, when and for which account.",
+          ),
+          ul(
+            "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
+            "Retention: sign-in and session data 90 days after the session ends. Log of staff actions: [[OFFEN: set the retention period]].",
+          ),
+        ],
+      },
+      {
+        id: "bot",
+        title: "6. The bot in Discord servers",
+        blocks: [
+          p("When a server owner invites VectoBeat, the bot processes data of the members who use it, even without a panel account:"),
+          ul(
+            "Discord IDs of the server, channels and users, roles and permissions, as far as needed for commands and DJ permissions;",
+            "commands and their content, for example search terms, plus queues and playback state;",
+            "saved playlists and server settings;",
+            "error and operating logs.",
+          ),
+          p(
+            "Our audio server (Lavalink) passes search terms and track links to the music source to find the track. The source only sees our server's IP address. We look up lyrics with title and artist at LRCLIB (lrclib.net). For recommendations we store which tracks were played after each other, with the server ID and without reference to individual people.",
+          ),
+          ul(
+            "Purpose: music playback and bot features.",
+            "Legal basis: Art. 6(1)(b) GDPR towards users with a contract; Art. 6(1)(f) GDPR towards other server members (providing the service the server asked for).",
+            "Retention: queues until they expire automatically; playlists and server settings until the server owner deletes them or asks for deletion; recommendation log 90 days; bot logs 14 days.",
+          ),
+          p("We are the controller for this processing."),
+        ],
+      },
+      {
+        id: "zahlungen",
+        title: "7. Paid plans and support payments (Stripe)",
+        blocks: [
+          p(
+            "Paid plans and voluntary payments via \"Support us\" are processed by Stripe Payments Europe, Ltd., Ireland. You enter payment data, billing address and, where applicable, your VAT ID on Stripe's pages. From Stripe we receive name, email address, address, customer number and subscription and payment status, but no full card or account data.",
+          ),
+          ul(
+            "Purpose: concluding the contract, payment, invoice, tax obligations.",
+            "Legal basis: Art. 6(1)(b) GDPR; for retention Art. 6(1)(c) GDPR in conjunction with Section 147 AO and Section 14b UStG.",
+            "Stripe processes data partly as our processor and partly as an independent controller, for example for fraud prevention. Stripe may transfer data to Stripe, Inc. in the USA. Stripe's notice: [stripe.com/privacy](https://stripe.com/privacy)",
+            "Retention: invoices and accounting records 8 years; other contract data until the limitation period ends, usually 3 years after the contract ends.",
+          ),
+          p("When you order, we also store that and when you confirmed that you are at least 18 years old."),
+        ],
+      },
+      {
+        id: "kontakt",
+        title: "8. Contact form, support desk and email",
+        blocks: [
+          p("If you write to us via the contact form, the support desk or email, we process your details (name, email address, message, company if given) and our replies."),
+          ul(
+            "Legal basis: Art. 6(1)(b) GDPR if it concerns a contract; otherwise Art. 6(1)(f) GDPR (answering your request).",
+            "Retention: 12 months after the request is closed; 3 years if it concerns a contract.",
+          ),
+        ],
+      },
+      {
+        id: "forum",
+        title: "9. Forum, blog comments and public profile",
+        blocks: [
+          p("Forum posts and blog comments are public together with your display name. Your profile is only public if you switch this on in the settings."),
+          ul(
+            "Legal basis: Art. 6(1)(b) GDPR.",
+            "Moderation: we store reports, warnings, bans and appeals with reason, time and the moderators involved (Art. 6(1)(c) GDPR in conjunction with Art. 16 to 18 DSA, and Art. 6(1)(f) GDPR).",
+            "Retention: posts until you delete them or your account; moderation data 12 months after the measure ends.",
+          ),
+        ],
+      },
+      {
+        id: "emails",
+        title: "10. Emails and newsletter",
+        blocks: [
+          p(
+            "We send service emails such as the welcome message, security warnings and ticket replies to perform the contract or to protect your account (Art. 6(1)(b) and (f) GDPR). All emails go out through our own mail server on the server named in section 3, without any further provider.",
+          ),
+          p(
+            "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). We store your email address, optionally your name and the time of sign-up. You can unsubscribe at any time by email to " +
+              privacyMail +
+              ". Unconfirmed sign-ups are deleted after 30 days. [[OFFEN: the confirmation link (double opt-in) and an unsubscribe link in every newsletter email are not implemented yet]]",
+          ),
+        ],
+      },
+      {
+        id: "reichweite",
+        title: "11. Audience measurement (consent only)",
+        blocks: [
+          p(
+            "If you choose \"Accept\" in the banner, we record for each page view: the page without parameters, the referring page without parameters, country, browser identifier, time and a hash (SHA-256) of your IP address instead of the address itself. The measurement runs on our server; no third parties are involved.",
+          ),
+          ul(
+            "Legal basis: Art. 6(1)(a) GDPR and Section 25(1) TDDDG.",
+            "Retention: 14 months.",
+            "Withdrawal: at any time via \"Privacy settings\" at the bottom of every page or in your account under \"Privacy\". If you are signed in, we also store your choice in the account so it applies on all devices.",
+          ),
+        ],
+      },
+      {
+        id: "geraet",
+        title: "12. Storage on your device",
+        blocks: [
+          table(
+            ["Name", "Type", "Purpose", "Duration"],
+            [
+              ["discord_token, discord_user_id, discord_id, discordId", "Cookie and local storage", "Sign-in and session", "7 days or until sign-out"],
+              ["Sign-in check values (OAuth)", "Cookie", "Protecting the sign-in", "5 minutes"],
+              ["vectobeat_cookie_consent", "Local storage", "Your choice in the banner", "30 days"],
+              ["preferred_language", "Local storage", "Language you chose", "until you change it"],
+            ],
+          ),
+          p(
+            "All entries are strictly necessary for the service you asked for and need no consent (Section 25(2) no. 2 TDDDG). We set no other cookies or advertising identifiers.",
+          ),
+        ],
+      },
+      {
+        id: "discord-anzeige",
+        title: "13. Discord display on the home page",
+        blocks: [p("The home page shows how many members of our Discord server are online. Our server fetches these numbers from Discord and caches them briefly. Your browser does not connect to Discord for this.")],
+      },
+      {
+        id: "github",
+        title: "14. Contributions on GitHub",
+        blocks: [
+          p(
+            "The VectoBeat source code is on GitHub. If you open an issue or post there, you use GitHub (GitHub, Inc., USA) under its terms; your post and GitHub name are public there. We read and answer posts (Art. 6(1)(f) GDPR, interest in improving the service).",
+          ),
+        ],
+      },
+      {
+        id: "empfaenger",
+        title: "15. Recipients",
+        blocks: [
+          ul(
+            "24fire (hosting, processor), Germany or EU;",
+            "Discord Inc., USA: sign-in, bot operation, avatars;",
+            "Stripe Payments Europe, Ltd., Ireland, and Stripe, Inc., USA: payments;",
+            "Cloudflare, Inc., USA: domains (see section 3);",
+            "CrowdSec SAS, France: protection against attacks (see section 3);",
+            "Let's Encrypt (Internet Security Research Group, USA): certificates, without data about you;",
+            "GitHub, Inc., USA: only if you post there yourself;",
+            "music sources and LRCLIB: only search terms, title and artist, without your identifier;",
+            "authorities, where we are legally obliged.",
+          ),
+        ],
+      },
+      {
+        id: "drittlaender",
+        title: "16. Transfers to third countries",
+        blocks: [
+          p(
+            "Discord, Stripe, Inc., Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR); we base transfers on it where the recipient is certified. [[OFFEN: check every US recipient's certification on dataprivacyframework.gov; without certification name the standard contractual clauses under Art. 46(2)(c) GDPR]]",
+          ),
+        ],
+      },
+      {
+        id: "rechte",
+        title: "17. Your rights",
+        blocks: [
+          p(
+            "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to withdraw consent with effect for the future (Art. 7(3)).",
+          ),
+          p(
+            `In your account under "Privacy" you can download your data as a PDF. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
+          ),
+          p(
+            "**Right to object (Art. 21 GDPR): where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you may object at any time on grounds relating to your particular situation. We will then stop processing the data unless we demonstrate compelling legitimate grounds or the processing serves the establishment, exercise or defence of legal claims. You may object to processing for direct marketing at any time without giving reasons.**",
+          ),
+        ],
+      },
+      {
+        id: "beschwerde",
+        title: "18. Right to lodge a complaint",
+        blocks: [
+          p(
+            "You can lodge a complaint with a data protection supervisory authority, for example where you live or with the authority responsible for us: Unabhängiges Landeszentrum für Datenschutz Schleswig-Holstein (ULD), Holstenstraße 98, 24103 Kiel, Germany, [www.datenschutzzentrum.de](https://www.datenschutzzentrum.de)",
+          ),
+        ],
+      },
+      {
+        id: "alter",
+        title: "19. Minimum age",
+        blocks: [p("You can use the free plan from the age of 16 and paid plans from the age of 18. You can give consent yourself, for example for audience measurement or the newsletter, from the age of 16.")],
+      },
+      {
+        id: "automatisiert",
+        title: "20. Automated decisions",
+        blocks: [p("We make no decisions based solely on automated processing that legally or similarly significantly affect you (Art. 22 GDPR). Abuse protection limits requests for short periods at most.")],
+      },
+      {
+        id: "aenderungen",
+        title: "21. Changes",
+        blocks: [p("We update this policy when our processing or the law changes. The version published here applies.")],
+      },
+    ],
+  },
+}

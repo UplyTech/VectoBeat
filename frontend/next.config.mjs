@@ -66,6 +66,15 @@ const nextConfig = {
     NEXT_PUBLIC_PLAN_CAPABILITIES: JSON.stringify(planCapabilitiesData),
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
   },
+  // Issue #55: EULA and SLA were folded into the terms, the partner page became
+  // "Technik, die wir nutzen". Old links keep working.
+  async redirects() {
+    return [
+      { source: "/eula", destination: "/terms#nutzungsrechte", statusCode: 301 },
+      { source: "/sla", destination: "/terms#verfuegbarkeit", statusCode: 301 },
+      { source: "/partners", destination: "/technik", statusCode: 301 },
+    ]
+  },
   async headers() {
     return [
       {
