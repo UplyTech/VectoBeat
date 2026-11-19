@@ -248,7 +248,7 @@ export const privacy: LegalDocumentSet = {
             "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3).",
           ),
           p(
-            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF herunterladen. Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
+            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF und in maschinenlesbarer Form als JSON herunterladen (Art. 20 DSGVO). Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
           ),
           p(
             "**Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir weisen zwingende schutzwürdige Gründe nach oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.**",
@@ -525,7 +525,7 @@ export const privacy: LegalDocumentSet = {
             "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to withdraw consent with effect for the future (Art. 7(3)).",
           ),
           p(
-            `In your account under "Privacy" you can download your data as a PDF. We log every export with your Discord ID and the time and delete that entry after 30 days. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
+            `In your account under "Privacy" you can download your data as a PDF and in machine-readable form as JSON (Art. 20 GDPR). We log every export with your Discord ID and the time and delete that entry after 30 days. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
           ),
           p(
             "**Right to object (Art. 21 GDPR): where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you may object at any time on grounds relating to your particular situation. We will then stop processing the data unless we demonstrate compelling legitimate grounds or the processing serves the establishment, exercise or defence of legal claims. You may object to processing for direct marketing at any time without giving reasons.**",

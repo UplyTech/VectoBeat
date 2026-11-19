@@ -1028,7 +1028,7 @@ const profileShareUrl = profileShareSlug
     [appRouter, formData.discordId, formData.username],
   )
 
-  const handleDownloadData = useCallback(async () => {
+  const handleDownloadData = useCallback(async (format: "pdf" | "json" = "pdf") => {
     if (!formData.discordId) {
       setPrivacyError("You must be signed in to download your data.")
       return
@@ -1040,7 +1040,8 @@ const profileShareUrl = profileShareSlug
       if (authToken) {
         headers.Authorization = `Bearer ${authToken}`
       }
-      const response = await fetch(`/api/account/export?discordId=${formData.discordId}`, {
+      const formatQuery = format === "json" ? "&format=json" : ""
+      const response = await fetch(`/api/account/export?discordId=${formData.discordId}${formatQuery}`, {
         headers: Object.keys(headers).length ? headers : undefined,
         credentials: "include",
       })
@@ -1051,7 +1052,7 @@ const profileShareUrl = profileShareSlug
       const url = window.URL.createObjectURL(blob)
       const anchor = document.createElement("a")
       anchor.href = url
-      anchor.download = `vectobeat-data-${formData.discordId}.pdf`
+      anchor.download = `vectobeat-data-${formData.discordId}.${format}`
       anchor.click()
       window.URL.revokeObjectURL(url)
     } catch (error) {
@@ -2303,11 +2304,18 @@ const profileShareUrl = profileShareSlug
                         <div className="pt-4 border-t border-border/30 space-y-2">
                           <p className="text-sm text-foreground/60">Data & Privacy</p>
                           <button
-                            onClick={handleDownloadData}
+                            onClick={() => void handleDownloadData("pdf")}
                             disabled={downloadingData}
                             className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
                           >
-                            {downloadingData ? "Preparing PDF export..." : "Download My Data (PDF)"}
+                            {downloadingData ? "Preparing export..." : "Download My Data (PDF)"}
+                          </button>
+                          <button
+                            onClick={() => void handleDownloadData("json")}
+                            disabled={downloadingData}
+                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
+                          >
+                            Download My Data (JSON, machine-readable)
                           </button>
                           <button className="w-full px-4 py-3 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors text-left">
                             Delete My Account
