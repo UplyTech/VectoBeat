@@ -249,3 +249,13 @@ test("review L1: every browser storage key the panel writes is in the privacy ta
   assert.match(de, /two_factor_verified_<Discord-ID>/)
   assert.match(en, /two_factor_verified_<Discord ID>/)
 })
+
+test("review L2: no legal-form placeholder; the VAT placeholder names the business ID number (DE/EN)", () => {
+  const de = textOf(imprint, "de")
+  const en = textOf(imprint, "en")
+  assert.doesNotMatch(de, /Rechtsform/)
+  assert.doesNotMatch(en, /Legal form/)
+  assert.match(de, /Wirtschafts-Identifikationsnummer \(§ 5 Abs\. 1 Nr\. 6 DDG\)/)
+  assert.match(en, /business identification number/)
+  assert.equal(listOpenPlaceholders(imprint.de).length, listOpenPlaceholders(imprint.en).length)
+})

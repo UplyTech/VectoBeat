@@ -33,10 +33,8 @@ export const providerLine = (lang: "de" | "en") =>
   }`
 
 export const OPEN = {
-  legalFormDe: "[[OFFEN: Rechtsform nach der Gewerbeanmeldung, z. B. Einzelunternehmen]]",
-  legalFormEn: "[[OFFEN: legal form after the business registration, e.g. sole proprietorship]]",
-  vatDe: "[[OFFEN: USt-IdNr. bzw. Hinweis nach § 19 UStG, nach Klärung mit dem Steuerberater]]",
-  vatEn: "[[OFFEN: VAT ID or note under Section 19 UStG, after clarification with the tax adviser]]",
+  vatDe: "[[OFFEN: USt-IdNr. bzw. Wirtschafts-Identifikationsnummer (§ 5 Abs. 1 Nr. 6 DDG), falls vergeben; sonst Hinweis nach § 19 UStG, nach Klärung mit dem Steuerberater]]",
+  vatEn: "[[OFFEN: VAT ID or business identification number (Section 5(1) no. 6 DDG), if assigned; otherwise note under Section 19 UStG, after clarification with the tax adviser]]",
   priceTaxDe: "[[OFFEN: Umsatzsteuer-Hinweis zu den Preisen (inkl. USt oder § 19 UStG), nach Klärung mit dem Steuerberater]]",
   priceTaxEn: "[[OFFEN: VAT note for prices (incl. VAT or Section 19 UStG), after clarification with the tax adviser]]",
   hosterDe: "[[OFFEN: Firmierung und Sitz von 24fire laut Auftragsverarbeitungsvertrag]]",
