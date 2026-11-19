@@ -110,7 +110,8 @@ test("route serves the stored avatar of a public profile and 404 for private one
   const res = await call("alice")
   assert.equal(res.status, 200)
   assert.equal(res.headers.get("content-type"), "image/png")
-  assert.match(res.headers.get("cache-control") ?? "", /max-age=3600/)
+  // Security S3: no shared caches, short browser cache, so a profile set to private disappears quickly.
+  assert.equal(res.headers.get("cache-control"), "private, max-age=300")
   assert.equal(res.headers.get("x-content-type-options"), "nosniff")
   assert.deepEqual(new Uint8Array(await res.arrayBuffer()), PNG)
 

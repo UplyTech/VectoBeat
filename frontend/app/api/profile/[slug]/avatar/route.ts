@@ -33,7 +33,7 @@ export const createProfileAvatarHandler = (deps: AvatarDeps = {}) => {
       headers: {
         "Content-Type": image.contentType,
         "Content-Length": String(image.body.byteLength),
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, max-age=300",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'",
       },
