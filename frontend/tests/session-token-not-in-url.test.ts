@@ -126,3 +126,12 @@ test("R7-7: a migration ends every session that existed while tokens were in URL
   const sql = fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8").replace(/\s+/g, " ")
   assert.match(sql, /UPDATE `user_sessions` SET `revoked_at` = CURRENT_TIMESTAMP\(3\) WHERE `revoked_at` IS NULL;/)
 })
+
+test("R7b-4: the deploy docs say to stop old instances before the migrations", () => {
+  // Old code still running after the migration would create sessions with
+  // the token in the URL again, which the R7-7 migration does not revoke.
+  for (const doc of ["../docs/operations.md", "../docs/frontend.md"]) {
+    const text = fs.readFileSync(doc, "utf8")
+    assert.match(text, /[Ss]top (all )?(old|running) (frontend )?instances before (running )?`npx prisma migrate deploy`/, doc)
+  }
+})

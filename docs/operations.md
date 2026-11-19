@@ -6,6 +6,7 @@ Day-2 guidance for keeping the bot and control panel healthy.
 - Build images directly from `frontend/Dockerfile` and `bot/Dockerfile`; avoid ad-hoc Dockerfiles so Compose stays truthful.
 - Run `python3 scripts/validate_env.py`, `npm run test:server-settings`, and regenerate command docs (`python scripts/generate_command_reference.py`) before tagging.
 - Apply database migrations before cutting traffic over: `cd frontend && npx prisma migrate deploy`.
+- Stop old frontend instances before `npx prisma migrate deploy`, not after (no rolling deploy across a migration). Some migrations act on the data present when they run, for example by ending all active sessions; old code still serving would create new data the migration never sees. If an old instance did run after the migration, run that migration's SQL once more after the switch.
 
 ## Restarts & scaling
 - Frontend and bot are safe to restart independently; queue snapshots are persisted in the durable queue-sync store and mirrored to `/api/bot/queue-sync`.
