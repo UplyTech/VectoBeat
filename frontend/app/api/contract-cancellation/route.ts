@@ -10,6 +10,8 @@ import { logError } from "@/lib/utils/error-handling"
  * and mails it to the address they entered; it reads no account data.
  * Abuse guards in lib/cancellation-rate-limit.ts: 5 declarations per client
  * (IPv6 per /64) in 10 minutes, mails capped per recipient and globally.
+ * The limits never block the button (security review F2): above a limit the
+ * declaration is still stored and confirmed on the page, only no mail goes out.
  */
 
 export async function POST(request: NextRequest) {
@@ -19,9 +21,6 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 })
   }
-  if (!(await allowClient(resolveRateLimitIp(request.headers)))) {
-    return NextResponse.json({ error: "rate" }, { status: 429 })
-  }
   const parsed = parseCancellation(body ?? {})
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 })
@@ -29,7 +28,8 @@ export async function POST(request: NextRequest) {
   try {
     // The mail part runs after the answer; the answer never says whether
     // the address belongs to an account (no enumeration).
-    const { record, delivery } = await submitCancellation(parsed.data)
+    const clientAllowed = await allowClient(resolveRateLimitIp(request.headers))
+    const { record, delivery } = await submitCancellation(parsed.data, { clientAllowed })
     void delivery
     return NextResponse.json(cancellationResponse(record))
   } catch (error) {

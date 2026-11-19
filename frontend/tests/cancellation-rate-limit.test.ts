@@ -142,3 +142,30 @@ test("the route uses the shared limiter, the old clear-all map is gone", () => {
   const lib = fs.readFileSync(path.join(root, "lib", "contract-cancellation.ts"), "utf8")
   assert.doesNotMatch(lib, /attempts\.clear\(\)/)
 })
+
+test("security review F2: a client over its limit is still accepted, only without mail", async () => {
+  useCancellationStore(createMemoryStore())
+  const route = fs.readFileSync(path.join(__dirname, "..", "app", "api", "contract-cancellation", "route.ts"), "utf8")
+  assert.doesNotMatch(route, /status: 429/)
+  assert.match(route, /submitCancellation\(parsed\.data, \{ clientAllowed \}\)/)
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "565656", email: "erika@example.test" }],
+  }
+  const sent: string[] = []
+  const parsed = parseCancellation({ name: "E", email: "erika@example.test", contract: "Pro", kind: "ordinary", language: "de" })
+  assert.ok(parsed.ok)
+  const { record, delivery } = await submitCancellation(parsed.data, {
+    db: createFakePrisma(tables),
+    clientAllowed: false,
+    send: async (mail) => {
+      sent.push(mail.to)
+      return { delivered: true }
+    },
+  })
+  await delivery
+  assert.equal(tables.contractCancellation.length, 1)
+  assert.equal(record.channel, "page_limit")
+  assert.ok(!sent.includes("erika@example.test"))
+  useCancellationStore(null)
+})

@@ -47,3 +47,26 @@ export const rateLimitBucket = (raw: string | null | undefined): string => {
   if (ip.kind === "v4") return ip.octets.join(".")
   return `${ip.groups.slice(0, 4).join(":")}::/64`
 }
+
+/** IP address as number (IPv4 32 bit, IPv6 128 bit) for range checks; null if not an IP. */
+export const ipToBigInt = (raw: string | null | undefined): { version: 4 | 6; value: bigint } | null => {
+  const ip = parseIp(raw)
+  if (!ip) return null
+  if (ip.kind === "v4") return { version: 4, value: ip.octets.reduce((acc, octet) => (acc << 8n) | BigInt(octet), 0n) }
+  return { version: 6, value: ip.groups.reduce((acc, group) => (acc << 16n) | BigInt(parseInt(group, 16)), 0n) }
+}
+
+/** True if the address lies in one of the CIDR ranges. */
+export const ipInRanges = (raw: string | null | undefined, ranges: readonly string[]): boolean => {
+  const ip = ipToBigInt(raw)
+  if (!ip) return false
+  return ranges.some((range) => {
+    const [base, bitsRaw] = range.split("/")
+    const net = ipToBigInt(base)
+    if (!net || net.version !== ip.version) return false
+    const width = ip.version === 4 ? 32 : 128
+    const bits = Number(bitsRaw)
+    const shift = BigInt(width - bits)
+    return ip.value >> shift === net.value >> shift
+  })
+}

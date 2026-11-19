@@ -27,3 +27,9 @@ Day-2 guidance for keeping the bot and control panel healthy.
 - Quick triage lives in `docs/troubleshooting.md`.
 - Security findings should be cross-referenced with `docs/security/threat-model.md` and `docs/security/secure-coding-guidelines.md`.
 - If queue sync or telemetry stalls, verify `QUEUE_SYNC_ENDPOINT`/`QUEUE_TELEMETRY_ENDPOINT` and control-panel API keys, then replay queue snapshots with queue commands or refresh the Status API feed in the UI.
+
+## Client address behind Cloudflare and Traefik
+- Rate limits (proxy, cancellation button) and the shortened sign-in IP use `resolveRateLimitIp` in `frontend/lib/client-ip.ts`.
+- Traefik appends the address it saw to `X-Forwarded-For`; `TRUSTED_PROXY_HOPS` (default 1) is the number of own proxies that do so.
+- When Cloudflare proxies the domain, set `TRUST_CLOUDFLARE=true`. The app then takes `CF-Connecting-IP` only if the address Traefik saw lies in the Cloudflare ranges (`CLOUDFLARE_RANGES`, from cloudflare.com/ips-v4 and /ips-v6, read 19.11.2026). Requests that reach Traefik directly keep the address Traefik saw, so a forged header has no effect. Check the ranges on every release.
+- Without `TRUST_CLOUDFLARE` every Cloudflare edge counts as one client. The cancellation button still works for everyone, because its limits only stop mails, never the declaration.

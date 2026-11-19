@@ -160,6 +160,8 @@ type Deps = {
   knownAddress?: (email: string) => Promise<boolean>
   /** Limit for the customer mail (per recipient and global); default: lib/cancellation-rate-limit. */
   allowMail?: (email: string) => Promise<boolean>
+  /** False when the client is over its limit: the declaration is stored, but no customer mail goes out. */
+  clientAllowed?: boolean
   /** Limit for the support copy (global only). */
   allowSupport?: () => Promise<boolean>
 }
@@ -184,6 +186,8 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
   }
   if (!known) {
     record.channel = "page_unknown_address"
+  } else if (deps.clientAllowed === false) {
+    record.channel = "page_limit"
   } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
     record.channel = "page_limit"
   } else {
