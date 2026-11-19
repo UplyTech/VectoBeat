@@ -4,6 +4,7 @@ import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
 import { sendNotificationEmail } from "./mailer"
 import { getPrismaClient } from "./prisma"
 import { logError } from "./utils/error-handling"
+import { allowMailTo, allowSupportMail } from "./cancellation-rate-limit"
 
 /**
  * Cancellation button under § 312k BGB. Reachable without sign-in from the
@@ -151,34 +152,16 @@ const supportMail = (record: CancellationRecord) => {
   })
 }
 
-const WINDOW_MS = 10 * 60 * 1000
-const LIMIT = 5
-const attempts = new Map<string, number[]>()
-
-/** Abuse guard of the public route: at most 5 declarations per client address in 10 minutes. */
-export const allowCancellationAttempt = (key: string, now: number) => {
-  const recent = (attempts.get(key) ?? []).filter((time) => now - time < WINDOW_MS)
-  if (recent.length >= LIMIT) {
-    attempts.set(key, recent)
-    return false
-  }
-  recent.push(now)
-  attempts.set(key, recent)
-  if (attempts.size > 10_000) attempts.clear()
-  return true
-}
-
-/** Test hook: forget the counted attempts. */
-export const resetCancellationRateLimit = () => attempts.clear()
-
 type Deps = {
   db?: Record<string, any> | null
   send?: typeof sendNotificationEmail
   now?: Date
   /** True if the address belongs to a known account; default: user_contacts. */
   knownAddress?: (email: string) => Promise<boolean>
-  /** Rate limit for outgoing mails (recipient and global); default: allow. */
+  /** Limit for the customer mail (per recipient and global); default: lib/cancellation-rate-limit. */
   allowMail?: (email: string) => Promise<boolean>
+  /** Limit for the support copy (global only). */
+  allowSupport?: () => Promise<boolean>
 }
 
 const knownAddressIn = (db: Record<string, any>) => async (email: string) => {
@@ -216,7 +199,7 @@ export const submitCancellation = async (input: CancellationInput, deps: Deps = 
   }
   if (!known) {
     record.channel = "page_unknown_address"
-  } else if (deps.allowMail && !(await deps.allowMail(record.email))) {
+  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
     record.channel = "page_limit"
   } else {
     const mail = customerConfirmationMail(record)
@@ -231,7 +214,7 @@ export const submitCancellation = async (input: CancellationInput, deps: Deps = 
       logError("[VectoBeat] Could not mark the cancellation confirmation as sent:", error)
     }
   }
-  if (!deps.allowMail || (await deps.allowMail(SUPPORT_EMAIL))) {
+  if (await (deps.allowSupport ?? (() => allowSupportMail()))()) {
     await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
   }
   return record

@@ -12,11 +12,9 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
 import {
   CANCELLATION_COPY,
-  allowCancellationAttempt,
   cancellationReference,
   cancellationSummary,
   parseCancellation,
-  resetCancellationRateLimit,
   submitCancellation,
 } from "@/lib/contract-cancellation"
 import { purgeExpiredPersonalData } from "@/lib/retention"
@@ -187,16 +185,6 @@ test("a failed confirmation mail is reported, the declaration is still stored", 
   assert.equal(tables.contractCancellation[0].confirmationSentAt, undefined)
   assert.equal(record.confirmationSent, false)
   assert.equal(record.channel, "page_failed")
-})
-
-test("the public route limits each client to 5 declarations in 10 minutes", () => {
-  resetCancellationRateLimit()
-  const start = 1_000_000
-  for (let i = 0; i < 5; i += 1) assert.equal(allowCancellationAttempt("ip-a", start + i), true)
-  assert.equal(allowCancellationAttempt("ip-a", start + 10), false)
-  assert.equal(allowCancellationAttempt("ip-b", start + 10), true)
-  assert.equal(allowCancellationAttempt("ip-a", start + 10 * 60 * 1000 + 10), true)
-  resetCancellationRateLimit()
 })
 
 test("declarations are deleted 3 years after the end of the year of receipt", async () => {

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { resolveRateLimitIp } from "@/lib/client-ip"
+import { allowClient } from "@/lib/cancellation-rate-limit"
 import {
-  allowCancellationAttempt,
   cancellationReference,
   cancellationSummary,
   parseCancellation,
@@ -13,9 +13,9 @@ import { logError } from "@/lib/utils/error-handling"
  * § 312k BGB: the cancellation button must work without sign-in, so this
  * route is public on purpose. It only writes the declaration of the caller
  * and mails it to the address they entered; it reads no account data.
- * Abuse guard: at most 5 declarations per client address in 10 minutes.
+ * Abuse guards in lib/cancellation-rate-limit.ts: 5 declarations per client
+ * (IPv6 per /64) in 10 minutes, mails capped per recipient and globally.
  */
-const allow = allowCancellationAttempt
 
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 })
   }
-  if (!allow(resolveRateLimitIp(request.headers), Date.now())) {
+  if (!(await allowClient(resolveRateLimitIp(request.headers)))) {
     return NextResponse.json({ error: "rate" }, { status: 429 })
   }
   const parsed = parseCancellation(body ?? {})
