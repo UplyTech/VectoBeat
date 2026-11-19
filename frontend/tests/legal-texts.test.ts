@@ -82,8 +82,8 @@ test("privacy policy carries the retention periods decided by the owner", () => 
   const de = textOf(privacy, "de")
   for (const phrase of [
     /Speicherdauer: 14 Monate/, // page views
-    /Anmelde- und Sitzungsdaten 90 Tage/, // sign-ins
-    /12 Monate nach Abschluss der Anfrage; betrifft sie einen Vertrag, 3 Jahre/, // contact, tickets
+    /Sitzungsdaten 90 Tage nach Ende der Sitzung/, // sign-ins
+    /12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre/, // contact, tickets
     /Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen/, // newsletter
     /Moderationsdaten 12 Monate/,
     /Empfehlungsprotokoll 90 Tage/, // music learning log
@@ -167,4 +167,56 @@ test("Discord counts are fetched by the server; the browser component calls only
   const component = fs.readFileSync(path.join(process.cwd(), "components/discord-widget.tsx"), "utf8")
   assert.match(component, /fetch\("\/api\/discord\/widget"\)/)
   assert.doesNotMatch(component, /fetch\(`https:\/\/discord\.com/)
+})
+
+// Follow-up to issue #55: the privacy policy and the technology must agree.
+test("privacy policy and the deletion job use the same periods", async () => {
+  const { RETENTION } = await import("@/lib/retention")
+  const de = textOf(privacy, "de")
+  const en = textOf(privacy, "en")
+  assert.match(de, new RegExp(`Speicherdauer: ${RETENTION.pageViewMonths} Monate`))
+  assert.match(de, new RegExp(`Sitzungsdaten ${RETENTION.sessionDays} Tage nach Ende der Sitzung`))
+  assert.match(de, new RegExp(`Anmeldeereignisse ${RETENTION.loginEventDays} Tage`))
+  assert.match(de, new RegExp(`${RETENTION.supportMonths} Monate nach der letzten Nachricht; betrifft sie einen Vertrag, ${RETENTION.supportContractYears} Jahre`))
+  assert.match(de, new RegExp(`Moderationsdaten ${RETENTION.moderationMonths} Monate`))
+  assert.match(de, new RegExp(`Empfehlungsprotokoll ${RETENTION.musicLearningDays} Tage`))
+  assert.match(de, new RegExp(`Nicht bestätigte Anmeldungen löschen wir nach ${RETENTION.unconfirmedNewsletterDays} Tagen`))
+  assert.match(en, new RegExp(`${RETENTION.supportMonths} months after the last message; ${RETENTION.supportContractYears} years if it concerns a contract`))
+})
+
+test("privacy policy describes HMAC page views, login events, double opt-in and no phone at checkout", () => {
+  for (const lang of ["de", "en"] as const) {
+    const text = textOf(privacy, lang)
+    assert.match(text, /HMAC/, `${lang}: HMAC`)
+    assert.doesNotMatch(text, /SHA-256\) (Ihrer|of your) IP/, `${lang}: old SHA-256 wording`)
+    assert.match(text, lang === "de" ? /Anmeldeereignisse/ : /Sign-in events/, `${lang}: login events`)
+    assert.match(text, lang === "de" ? /Bestätigungslink/ : /confirmation link/, `${lang}: double opt-in`)
+    assert.match(text, lang === "de" ? /Abmeldelink/ : /unsubscribe link/, `${lang}: unsubscribe link`)
+    assert.match(text, lang === "de" ? /keine Telefonnummer/ : /no phone number/, `${lang}: checkout without phone`)
+  }
+  const open = listOpenPlaceholders(privacy.de).join(" ")
+  assert.doesNotMatch(open, /Double-Opt-in|Abmeldelink/)
+})
+
+test("panel and home page make no response-time or 24/7 monitoring promises", () => {
+  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8")
+  const panel = read("app/control-panel/page.tsx")
+  assert.doesNotMatch(panel, /SLA/)
+  assert.match(panel, /2 business days/)
+  assert.doesNotMatch(read("app/page.tsx"), /24\/7 incident monitoring/)
+  assert.doesNotMatch(read("app/developer/page.tsx"), /SLA/)
+})
+
+test("docker compose caps the stdout logs of frontend and bot", () => {
+  const compose = fs.readFileSync(path.join(process.cwd(), "..", "docker-compose.yml"), "utf8")
+  for (const service of ["frontend", "bot"]) {
+    const start = compose.indexOf(`  ${service}:`)
+    assert.ok(start >= 0, `${service} missing`)
+    const rest = compose.slice(start + 3)
+    const next = rest.search(/\r?\n {2}[a-z][\w-]*:\r?\n/)
+    const block = next >= 0 ? rest.slice(0, next) : rest
+    assert.match(block, /logging:[\s\S]*?driver: json-file/, `${service}: logging driver`)
+    assert.match(block, /max-size: "?\d+m"?/, `${service}: max-size`)
+    assert.match(block, /max-file: "?\d+"?/, `${service}: max-file`)
+  }
 })

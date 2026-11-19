@@ -33,6 +33,13 @@ services:
       - db
       - proxy
     restart: unless-stopped
+    logging:
+      # Docker rotates stdout logs by size only (json-file has no time limit):
+      # at most 3 files of 10 MB per service. See the privacy policy, section 3.
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -74,6 +81,12 @@ services:
       # every run and would delete the data with it.
       - bot-data:/app/data
     restart: unless-stopped
+    logging:
+      # Same limits as the frontend: at most 3 files of 10 MB.
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     security_opt:
       - no-new-privileges:true
     networks:

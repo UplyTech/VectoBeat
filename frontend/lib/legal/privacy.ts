@@ -40,7 +40,7 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Zweck: Auslieferung der Seiten, Sicherheit, Abwehr von Angriffen, Fehlersuche.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb).",
-            "Speicherdauer: [[OFFEN: Speicherdauer der Webserver-Protokolle festlegen und technisch umsetzen]]. Betriebsprotokolle des Bots: 14 Tage.",
+            "Speicherdauer: [[OFFEN: Speicherdauer der Webserver-Protokolle festlegen und technisch umsetzen]]. Betriebsprotokolle des Bots: 14 Tage. Die Konsolenausgaben der Container von Panel und Bot rotiert Docker nach Größe, höchstens drei Dateien zu je 10 MB pro Dienst. [[OFFEN: Docker begrenzt diese Ausgaben nur nach Größe, nicht nach Zeit. Für feste 14 Tage auf dem Server den Log-Treiber journald mit MaxRetentionSec=14day einrichten oder die Größe am tatsächlichen Aufkommen ausrichten und prüfen]]",
           ),
           p(
             "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. [[OFFEN: prüfen und angeben, ob dabei Signale an CrowdSec SAS, Frankreich, gemeldet werden]]",
@@ -77,13 +77,14 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, IP-Adresse, Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
+            "Anmeldeereignisse: Die Datenbank hat eine Tabelle für Anmeldeereignisse (Discord-ID, Sitzung, Zeitpunkt, IP-Adresse, Browserkennung, ungefährer Ort und ob wir Sie per E-Mail gewarnt haben). Die aktuelle Version des Panels legt dort keine neuen Einträge an. Vorhandene Einträge stehen in Ihrem Datenexport und im Sicherheitsprotokoll der Server, deren bezahlten Plan Sie halten; dieses Protokoll sehen alle, die im Panel Zugriff auf den Server haben.",
             "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
             "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
             "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben, speichern wir, wer das wann für welches Konto getan hat.",
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
-            "Speicherdauer: Anmelde- und Sitzungsdaten 90 Tage nach Ende der Sitzung. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
+            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeereignisse 90 Tage. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
           ),
         ],
       },
@@ -114,7 +115,7 @@ export const privacy: LegalDocumentSet = {
         title: "7. Bezahlte Pläne und Unterstützung (Stripe)",
         blocks: [
           p(
-            "Bezahlte Pläne und freiwillige Zahlungen über „Unterstützen“ wickeln wir über Stripe Payments Europe, Ltd., Irland, ab. Zahlungsdaten, Rechnungsanschrift und gegebenenfalls Ihre USt-IdNr. geben Sie auf den Seiten von Stripe ein. Von Stripe erhalten wir Name, E-Mail-Adresse, Anschrift, Kundennummer sowie Abo- und Zahlungsstatus, aber keine vollständigen Karten- oder Kontodaten.",
+            "Bezahlte Pläne und freiwillige Zahlungen über „Unterstützen“ wickeln wir über Stripe Payments Europe, Ltd., Irland, ab. Zahlungsdaten, Rechnungsanschrift und gegebenenfalls Ihre USt-IdNr. geben Sie auf den Seiten von Stripe ein. Von Stripe erhalten wir Name, E-Mail-Adresse, Anschrift, Kundennummer sowie Abo- und Zahlungsstatus, aber keine vollständigen Karten- oder Kontodaten. Bei der Bestellung fragen wir keine Telefonnummer ab und geben keine an Stripe weiter.",
           ),
           ul(
             "Zweck: Vertragsschluss, Zahlung, Rechnung, steuerliche Pflichten.",
@@ -132,7 +133,7 @@ export const privacy: LegalDocumentSet = {
           p("Schreiben Sie uns über das Kontaktformular, den Support-Desk oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten."),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen Vertrag geht; sonst Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).",
-            "Speicherdauer: 12 Monate nach Abschluss der Anfrage; betrifft sie einen Vertrag, 3 Jahre.",
+            "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
           ),
         ],
       },
@@ -144,7 +145,7 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             "Moderation: Meldungen, Verwarnungen, Sperren und Einsprüche speichern wir mit Grund, Zeitpunkt und beteiligten Moderatoren (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 bis 18 DSA und Art. 6 Abs. 1 lit. f DSGVO).",
-            "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach Ablauf der Maßnahme.",
+            "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach der Maßnahme; ein Einspruch wird mit seiner Maßnahme gelöscht.",
           ),
         ],
       },
@@ -156,9 +157,9 @@ export const privacy: LegalDocumentSet = {
             "Dienst-E-Mails wie Willkommensnachricht, Sicherheitswarnungen und Antworten auf Tickets senden wir zur Vertragserfüllung bzw. zum Schutz Ihres Kontos (Art. 6 Abs. 1 lit. b und f DSGVO). Alle E-Mails verschicken wir über unseren eigenen Mailserver auf dem in Abschnitt 3 genannten Server, ohne weiteren Dienstleister.",
           ),
           p(
-            "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen und den Zeitpunkt der Anmeldung. Abmelden können Sie sich jederzeit per E-Mail an " +
+            "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Nach der Anmeldung schicken wir Ihnen eine E-Mail mit einem Bestätigungslink. Erst wenn Sie ihn nutzen, erhalten Sie den Newsletter (Double-Opt-in). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen, den Zeitpunkt der Anmeldung, wann die Bestätigungs-E-Mail verschickt wurde und wann Sie bestätigt haben, um die Einwilligung nachweisen zu können (Art. 7 Abs. 1 DSGVO). Jede Newsletter-E-Mail enthält einen Abmeldelink; die Abmeldung löscht Ihre Adresse aus der Liste. Abmelden können Sie sich auch per E-Mail an " +
               privacyMail +
-              ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen. [[OFFEN: Bestätigungslink (Double-Opt-in) und Abmeldelink in jeder Newsletter-E-Mail sind technisch noch nicht umgesetzt]]",
+              ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen.",
           ),
         ],
       },
@@ -167,7 +168,7 @@ export const privacy: LegalDocumentSet = {
         title: "11. Reichweitenmessung (nur mit Einwilligung)",
         blocks: [
           p(
-            "Wählen Sie im Banner „Akzeptieren“, erfassen wir bei jedem Seitenaufruf: aufgerufene Seite ohne Parameter, verweisende Seite ohne Parameter, Land, Browserkennung, Zeitpunkt und einen Hashwert (SHA-256) Ihrer IP-Adresse statt der Adresse selbst. Die Messung läuft auf unserem Server, Dritte sind nicht beteiligt.",
+            "Wählen Sie im Banner „Akzeptieren“, erfassen wir bei jedem Seitenaufruf: aufgerufene Seite ohne Parameter, verweisende Seite ohne Parameter, Land, Browserkennung, Zeitpunkt und statt Ihrer IP-Adresse einen mit einem geheimen Schlüssel gebildeten Prüfwert (HMAC-SHA256). Damit zählen wir verschiedene Besucher, ohne die Adresse zu speichern. Die Messung läuft auf unserem Server, Dritte sind nicht beteiligt.",
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG.",
@@ -311,7 +312,7 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Purpose: delivering the pages, security, fending off attacks, troubleshooting.",
             "Legal basis: Art. 6(1)(f) GDPR (legitimate interest in secure operation).",
-            "Retention: [[OFFEN: set the retention period of the web server logs and enforce it technically]]. Bot operating logs: 14 days.",
+            "Retention: [[OFFEN: set the retention period of the web server logs and enforce it technically]]. Bot operating logs: 14 days. Docker rotates the console output of the panel and bot containers by size, at most three files of 10 MB per service. [[OFFEN: Docker limits this output by size only, not by time. For a fixed 14 days set up the journald log driver with MaxRetentionSec=14day on the server, or size the limit to the actual log volume and check it]]",
           ),
           p(
             "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. [[OFFEN: check and state whether signals are reported to CrowdSec SAS, France]]",
@@ -348,13 +349,14 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, IP address, browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
+            "Sign-in events: the database has a table for sign-in events (Discord ID, session, time, IP address, browser identifier, approximate location and whether we sent you a warning email). The current version of the panel creates no new entries there. Existing entries appear in your data export and in the security log of the servers whose paid plan you hold; everyone with panel access to that server can see this log.",
             "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
             "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
             "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in, we store who did it, when and for which account.",
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
-            "Retention: sign-in and session data 90 days after the session ends. Log of staff actions: [[OFFEN: set the retention period]].",
+            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in events 90 days. Log of staff actions: [[OFFEN: set the retention period]].",
           ),
         ],
       },
@@ -385,7 +387,7 @@ export const privacy: LegalDocumentSet = {
         title: "7. Paid plans and support payments (Stripe)",
         blocks: [
           p(
-            "Paid plans and voluntary payments via \"Support us\" are processed by Stripe Payments Europe, Ltd., Ireland. You enter payment data, billing address and, where applicable, your VAT ID on Stripe's pages. From Stripe we receive name, email address, address, customer number and subscription and payment status, but no full card or account data.",
+            "Paid plans and voluntary payments via \"Support us\" are processed by Stripe Payments Europe, Ltd., Ireland. You enter payment data, billing address and, where applicable, your VAT ID on Stripe's pages. From Stripe we receive name, email address, address, customer number and subscription and payment status, but no full card or account data. We ask for no phone number when you order and pass none to Stripe.",
           ),
           ul(
             "Purpose: concluding the contract, payment, invoice, tax obligations.",
@@ -403,7 +405,7 @@ export const privacy: LegalDocumentSet = {
           p("If you write to us via the contact form, the support desk or email, we process your details (name, email address, message, company if given) and our replies."),
           ul(
             "Legal basis: Art. 6(1)(b) GDPR if it concerns a contract; otherwise Art. 6(1)(f) GDPR (answering your request).",
-            "Retention: 12 months after the request is closed; 3 years if it concerns a contract.",
+            "Retention: 12 months after the last message; 3 years if it concerns a contract. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
           ),
         ],
       },
@@ -415,7 +417,7 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Legal basis: Art. 6(1)(b) GDPR.",
             "Moderation: we store reports, warnings, bans and appeals with reason, time and the moderators involved (Art. 6(1)(c) GDPR in conjunction with Art. 16 to 18 DSA, and Art. 6(1)(f) GDPR).",
-            "Retention: posts until you delete them or your account; moderation data 12 months after the measure ends.",
+            "Retention: posts until you delete them or your account; moderation data 12 months after the measure; an appeal is deleted together with its measure.",
           ),
         ],
       },
@@ -427,9 +429,9 @@ export const privacy: LegalDocumentSet = {
             "We send service emails such as the welcome message, security warnings and ticket replies to perform the contract or to protect your account (Art. 6(1)(b) and (f) GDPR). All emails go out through our own mail server on the server named in section 3, without any further provider.",
           ),
           p(
-            "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). We store your email address, optionally your name and the time of sign-up. You can unsubscribe at any time by email to " +
+            "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). After you sign up we send you an email with a confirmation link. You only receive the newsletter once you use it (double opt-in). We store your email address, optionally your name, the time of sign-up, when the confirmation email was sent and when you confirmed, so we can prove your consent (Art. 7(1) GDPR). Every newsletter email contains an unsubscribe link; unsubscribing deletes your address from the list. You can also unsubscribe by email to " +
               privacyMail +
-              ". Unconfirmed sign-ups are deleted after 30 days. [[OFFEN: the confirmation link (double opt-in) and an unsubscribe link in every newsletter email are not implemented yet]]",
+              ". Unconfirmed sign-ups are deleted after 30 days.",
           ),
         ],
       },
@@ -438,7 +440,7 @@ export const privacy: LegalDocumentSet = {
         title: "11. Audience measurement (consent only)",
         blocks: [
           p(
-            "If you choose \"Accept\" in the banner, we record for each page view: the page without parameters, the referring page without parameters, country, browser identifier, time and a hash (SHA-256) of your IP address instead of the address itself. The measurement runs on our server; no third parties are involved.",
+            "If you choose \"Accept\" in the banner, we record for each page view: the page without parameters, the referring page without parameters, country, browser identifier, time and, instead of your IP address, a value computed from it with a secret key (HMAC-SHA256). It lets us count distinct visitors without storing the address. The measurement runs on our server; no third parties are involved.",
           ),
           ul(
             "Legal basis: Art. 6(1)(a) GDPR and Section 25(1) TDDDG.",
