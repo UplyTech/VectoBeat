@@ -7,6 +7,7 @@ import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { formatCountWithPlus } from "@/lib/format-number"
 import { HomePlanCarousel } from "@/components/home-plan-carousel"
+import { paymentsEnabled } from "@/lib/payments"
 import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 
@@ -186,7 +187,7 @@ export default async function PricingPage() {
               Slides rotate every 5 seconds. Hover to pause or drag/swipe to inspect each tier.
             </p>
           </div>
-          <HomePlanCarousel />
+          <HomePlanCarousel paymentsEnabled={paymentsEnabled()} />
         </div>
       </section>
 

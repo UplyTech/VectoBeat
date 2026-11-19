@@ -1,0 +1,158 @@
+/**
+ * Issue #80 (owner decision 19.11.2026): paid plans are off on the server
+ * until PAYMENTS_ENABLED=true. Checkout and portal answer 503
+ * payments_disabled, the plan cards show "coming soon" instead of an order
+ * button. Owners of an existing subscription keep the portal. No network.
+ */
+import test from "node:test"
+import assert from "node:assert/strict"
+import https from "node:https"
+import http from "node:http"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { NextRequest } from "next/server"
+
+const blocked = () => {
+  throw new Error("network access is disabled in this test")
+}
+;(https as unknown as Record<string, unknown>).request = blocked
+;(http as unknown as Record<string, unknown>).request = blocked
+process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
+delete process.env.PAYMENTS_ENABLED
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const db = require("@/lib/db") as Record<string, unknown>
+const { stripe } = require("@/lib/stripe") as { stripe: any }
+const { paymentsEnabled } = require("@/lib/payments") as typeof import("@/lib/payments")
+const { createCheckoutHandlers } = require("@/app/api/checkout/route")
+const billingPortal = require("@/app/api/billing/portal/route") as { POST: (req: NextRequest) => Promise<Response> }
+const stripePortal = require("@/app/api/stripe/portal/route") as { POST: (req: NextRequest) => Promise<Response> }
+const adminSubscriptions = require("@/app/api/admin/subscriptions/route") as { POST: (req: NextRequest) => Promise<Response> }
+const { HomePlanCarousel } = require("@/components/home-plan-carousel") as typeof import("@/components/home-plan-carousel")
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const OWNER = "111111111111111111"
+const KEY = `vbk_${OWNER}_signature`
+const stripeCalls: string[] = []
+let subscriptions: unknown[] = []
+const originals: Array<[Record<string, unknown>, string, unknown]> = []
+const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
+  originals.push([target, name, target[name]])
+  target[name] = value
+}
+
+test.beforeEach(() => {
+  stripeCalls.length = 0
+  subscriptions = []
+  delete process.env.PAYMENTS_ENABLED
+  patch(db, "verifyUserApiKey", (key: string, id: string) => key === KEY && id === OWNER)
+  patch(db, "getStoredUserProfile", async (id: string) => ({ id, email: null, guilds: [{ id: "g1", name: "G", isAdmin: true }] }))
+  patch(db, "getUserRole", async () => "admin")
+  patch(db, "getUserContact", async (id: string) => ({ email: null, phone: null, stripeCustomerId: `cus_${id}` }))
+  patch(db, "getUserSubscriptions", async () => subscriptions)
+  patch(stripe.billingPortal.sessions, "create", async () => {
+    stripeCalls.push("portal")
+    return { url: "https://billing.example.test/portal" }
+  })
+  patch(stripe.checkout.sessions, "create", async () => {
+    stripeCalls.push("checkout")
+    return { url: "https://checkout.example.test" }
+  })
+  patch(stripe.subscriptions, "create", async () => {
+    stripeCalls.push("subscription")
+    return { id: "sub_x" }
+  })
+})
+test.afterEach(() => {
+  while (originals.length) {
+    const [target, name, value] = originals.pop()!
+    target[name] = value
+  }
+})
+
+const post = (url: string, body: Record<string, unknown>) =>
+  new NextRequest(
+    new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${KEY}` },
+      body: JSON.stringify(body),
+    }),
+  )
+
+test("the switch is off unless PAYMENTS_ENABLED is true or 1", () => {
+  assert.equal(paymentsEnabled({}), false)
+  assert.equal(paymentsEnabled({ PAYMENTS_ENABLED: "false" }), false)
+  assert.equal(paymentsEnabled({ PAYMENTS_ENABLED: "yes" }), false)
+  assert.equal(paymentsEnabled({ PAYMENTS_ENABLED: "true" }), true)
+  assert.equal(paymentsEnabled({ PAYMENTS_ENABLED: " 1 " }), true)
+  const example = require("node:fs").readFileSync(require("node:path").join(process.cwd(), "..", ".env.example"), "utf8")
+  assert.match(example, /^PAYMENTS_ENABLED=false$/m)
+})
+
+test("checkout answers 503 payments_disabled and creates no Stripe session", async () => {
+  const res = await createCheckoutHandlers({ verifyUser: async () => ({ valid: true, user: { guilds: [{ id: "g1", isAdmin: true }] } }) }).POST(
+    post("https://vectobeat.example/api/checkout", {
+      tierId: "pro",
+      billingCycle: "monthly",
+      customerEmail: "fan@example.org",
+      discordId: OWNER,
+      guildId: "g1",
+      ageConfirmed: true,
+      earlyStartConfirmed: true,
+    }),
+  )
+  assert.equal(res.status, 503)
+  assert.deepEqual(await res.json(), { error: "payments_disabled" })
+  assert.deepEqual(stripeCalls, [])
+})
+
+test("the portal is closed for accounts without a subscription and open for running ones", async () => {
+  for (const [route, url] of [
+    [billingPortal, "https://vectobeat.example/api/billing/portal"],
+    [stripePortal, "https://vectobeat.example/api/stripe/portal"],
+  ] as const) {
+    subscriptions = []
+    const closed = await route.POST(post(url, { discordId: OWNER }))
+    assert.equal(closed.status, 503, url)
+    assert.deepEqual(await closed.json(), { error: "payments_disabled" })
+    // A running subscription stays manageable (payment method, cancellation).
+    subscriptions = [{ id: "sub_1", status: "active" }]
+    assert.equal((await route.POST(post(url, { discordId: OWNER }))).status, 200, url)
+  }
+  assert.deepEqual(stripeCalls, ["portal", "portal"])
+})
+
+test("staff cannot create a paid subscription while sales are off", async () => {
+  const res = await adminSubscriptions.POST(
+    post("https://vectobeat.example/api/admin/subscriptions", { discordId: OWNER, updates: { discordServerId: "g1", pricePerMonth: 5 } }),
+  )
+  assert.equal(res.status, 503)
+  assert.deepEqual(stripeCalls, [])
+})
+
+test("with PAYMENTS_ENABLED=true the portal opens without a subscription again", async () => {
+  process.env.PAYMENTS_ENABLED = "true"
+  subscriptions = []
+  assert.equal((await billingPortal.POST(post("https://vectobeat.example/api/billing/portal", { discordId: OWNER }))).status, 200)
+  assert.deepEqual(stripeCalls, ["portal"])
+})
+
+test("the plan cards show the note instead of an order button while sales are off", () => {
+  const off = renderToStaticMarkup(createElement(HomePlanCarousel, { paymentsEnabled: false }))
+  assert.match(off, /Bezahlpläne folgen in Kürze|Paid plans are coming soon/)
+  assert.doesNotMatch(off, /plan-age-confirmation|plan-early-start-confirmation/)
+  // Only the free plan keeps a button inside the cards.
+  const cardButtons = (off.match(/<button[^>]*class="w-full inline-flex/g) ?? []).length
+  assert.equal(cardButtons, 1)
+  const on = renderToStaticMarkup(createElement(HomePlanCarousel, { paymentsEnabled: true }))
+  assert.doesNotMatch(on, /data-payments-soon/)
+  assert.match(on, /plan-age-confirmation/)
+  assert.ok((on.match(/<button[^>]*class="w-full inline-flex/g) ?? []).length > 1)
+})
+
+test("both plan pages pass the server switch to the cards", () => {
+  const fs = require("node:fs") as typeof import("node:fs")
+  for (const file of ["app/page.tsx", "app/pricing/page.tsx"]) {
+    assert.match(fs.readFileSync(file, "utf8"), /<HomePlanCarousel paymentsEnabled=\{paymentsEnabled\(\)\} \/>/, file)
+  }
+})

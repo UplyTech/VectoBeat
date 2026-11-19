@@ -8,6 +8,7 @@ import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
 import { checkoutSubmitNotice } from "@/lib/legal/checkout"
+import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -24,11 +25,13 @@ const normalizeCountry = (value?: string | null): string | undefined => {
 type CheckoutDeps = {
   verifyUser?: typeof verifyRequestForUser
   ensureCustomer?: typeof ensureStripeCustomerForUser
+  paymentsOn?: () => boolean
 }
 
 export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
   const ensureCustomer = deps.ensureCustomer ?? ensureStripeCustomerForUser
+  const paymentsOn = deps.paymentsOn ?? (() => paymentsEnabled())
 
   const POST = async (request: NextRequest) => {
   try {
@@ -72,6 +75,10 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }
     const discordId = claimedDiscordId.trim()
+    // Paid plans are switched off on the server until #80 is done; no Stripe session is created.
+    if (!paymentsOn()) {
+      return paymentsDisabledResponse()
+    }
     if (typeof guildId === "string" && guildId.length > 0) {
       const ownGuild = (auth.user?.guilds ?? []).find((guild) => guild.id === guildId)
       if (!ownGuild?.isAdmin) {

@@ -6,7 +6,7 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
-import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
@@ -64,7 +64,12 @@ function isEmailValid(email: string): boolean {
   return true
 }
 
-export function HomePlanCarousel() {
+/**
+ * `paymentsEnabled` comes from the server (PAYMENTS_ENABLED, lib/payments.ts).
+ * Off (default): the plans are shown, paid ones with a "coming soon" note
+ * instead of an order button, and no order form.
+ */
+export function HomePlanCarousel({ paymentsEnabled = false }: { paymentsEnabled?: boolean } = {}) {
   const totalSlides = tierEntries.length
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
   const [activeSlide, setActiveSlide] = useState(0)
@@ -442,6 +447,12 @@ export function HomePlanCarousel() {
         </button>
       </div>
 
+      {!paymentsEnabled && (
+        <p role="note" data-payments-soon className="max-w-2xl mx-auto text-center text-sm font-semibold text-foreground/80">
+          {PAYMENTS_SOON_COPY[uiLanguage]}
+        </p>
+      )}
+      {paymentsEnabled && (<>
       <p className="text-xs text-foreground/50 text-center">{PLAN_COPY.instructions}</p>
       <div className="max-w-2xl mx-auto rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-left">
         <label htmlFor="plan-age-confirmation" className="flex items-start gap-3 text-sm text-foreground/80 cursor-pointer">
@@ -524,6 +535,7 @@ export function HomePlanCarousel() {
           )}
         </div>
       )}
+      </>)}
 
       <div
         className={`relative rounded-3xl border border-border/40 bg-card/30 py-8 px-4 ${prefersTouch ? "overflow-x-auto" : "md:overflow-hidden"
@@ -610,6 +622,14 @@ export function HomePlanCarousel() {
                     )}
                   </div>
 
+                  {!paymentsEnabled && tierKey !== "free" ? (
+                    <p
+                      data-payments-soon
+                      className="w-full text-center py-3 rounded-lg border border-border/50 text-sm font-semibold text-foreground/70 mb-8"
+                    >
+                      {PAYMENTS_SOON_COPY[uiLanguage]}
+                    </p>
+                  ) : (
                   <button
                     onClick={() => handleSubscribe(tierKey)}
                     className={`w-full inline-flex justify-center py-3 rounded-lg font-semibold transition-all mb-8 ${tier.highlighted
@@ -620,6 +640,7 @@ export function HomePlanCarousel() {
                   >
                     {checkoutLoading === tierKey ? PLAN_COPY.redirecting : buttonLabel}
                   </button>
+                  )}
 
                   <div className="space-y-4">
                     <p className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">{PLAN_COPY.featuresLabel}</p>

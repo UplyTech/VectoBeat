@@ -11,6 +11,7 @@ import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { formatCountWithPlus } from "@/lib/format-number"
 import { Music, Zap, Radio, BarChart3, Users, Shield, AlertCircle, TrendingUp, GitBranch, Clock, Lock } from "lucide-react"
 import { HomePlanCarousel } from "@/components/home-plan-carousel"
+import { paymentsEnabled } from "@/lib/payments"
 import { buildPageMetadata } from "@/lib/seo"
 
 const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
@@ -560,7 +561,7 @@ export default async function Home() {
             <p className="text-xl text-foreground/70">Start free and upgrade as you grow. Cancel anytime, no commitment.</p>
           </div>
           <div className="max-w-6xl mx-auto">
-            <HomePlanCarousel />
+            <HomePlanCarousel paymentsEnabled={paymentsEnabled()} />
             <div className="text-center mt-8">
               <Link
                 href="/pricing"

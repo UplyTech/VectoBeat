@@ -21,6 +21,8 @@ process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeh
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_placeholder"
 process.env.STRIPE_PRICE_PRO_MONTHLY = "4.99"
 process.env.STRIPE_PRICE_PRO_YEARLY = "49.99"
+// The checkout flow with sales on; the switch itself: payments-gate.test.ts.
+process.env.PAYMENTS_ENABLED = "true"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const db = require("@/lib/db") as Record<string, unknown>

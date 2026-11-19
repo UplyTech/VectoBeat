@@ -2,6 +2,12 @@
  * Age rules for ordering (issue #55, F9): free plan from 16, paid plans from 18.
  * Texts for the plan page and the Stripe order page. Panel copy uses "du".
  */
+/** Shown instead of the order button while PAYMENTS_ENABLED is off (#80). */
+export const PAYMENTS_SOON_COPY = {
+  de: "Bezahlpläne folgen in Kürze",
+  en: "Paid plans are coming soon",
+} as const
+
 export const PAID_PLAN_MIN_AGE = 18
 export const FREE_PLAN_MIN_AGE = 16
 
