@@ -130,6 +130,17 @@ const loadModule = (file: string): ModuleInfo | null => {
 
 const infoFor = (node: ts.Node) => loadModule(node.getSourceFile().fileName)
 
+/**
+ * What calling a value achieves (R7-5):
+ * - NONE: no guard involved;
+ * - RETURNED: the call yields a guard's verdict, which the caller must use;
+ * - CHECKED: a guard ran and its verdict was used.
+ */
+const NONE = 0
+const RETURNED = 1
+const CHECKED = 2
+type Reach = typeof NONE | typeof RETURNED | typeof CHECKED
+
 type Ctx = { pattern: RegExp; seen: Set<string> }
 
 const firstVisit = (ctx: Ctx, node: ts.Node) => {
@@ -162,6 +173,13 @@ const dottedName = (expr: ts.Expression): string | null => {
     const left = dottedName(inner.expression)
     return left ? `${left}.${inner.name.text}` : inner.name.text
   }
+  return null
+}
+
+const rootIdentifier = (expr: ts.Expression): ts.Identifier | null => {
+  const inner = unwrap(expr)
+  if (ts.isIdentifier(inner)) return inner
+  if (ts.isPropertyAccessExpression(inner)) return rootIdentifier(inner.expression)
   return null
 }
 
@@ -210,7 +228,7 @@ const moduleExports = (info: ModuleInfo, seen = new Set<string>()): Set<string> 
 }
 
 /** Module-level export: local declaration, alias, import or star re-export. */
-const exportReaches = (info: ModuleInfo, name: string, ctx: Ctx): boolean => {
+const exportReaches = (info: ModuleInfo, name: string, ctx: Ctx): Reach => {
   const alias = info.exportAliases.get(name)
   if (alias && alias !== name) return moduleSymbolReaches(info, alias, ctx)
   if (info.declarations.has(name) || info.imports.has(name)) return moduleSymbolReaches(info, name, ctx)
@@ -219,26 +237,30 @@ const exportReaches = (info: ModuleInfo, name: string, ctx: Ctx): boolean => {
     const targetInfo = target ? loadModule(target) : null
     if (targetInfo && moduleExports(targetInfo).has(name)) return exportReaches(targetInfo, name, ctx)
   }
-  return false
+  return NONE
 }
 
-const moduleSymbolReaches = (info: ModuleInfo, name: string, ctx: Ctx): boolean => {
+const isGuardName = (name: string, ctx: Ctx) => ctx.pattern.test(`${name}(`)
+
+const moduleSymbolReaches = (info: ModuleInfo, name: string, ctx: Ctx): Reach => {
   const declaration = info.declarations.get(name)
   if (declaration) return valueReaches(declaration, ctx)
   const imported = info.imports.get(name)
-  if (!imported) return false
+  if (!imported) return NONE
+  // R7-5: a guard counts only when it is imported; a local declaration with
+  // the same name is followed like any other function (and is no guard).
+  if (isGuardName(imported.name, ctx) || isGuardName(name, ctx)) return RETURNED
   const target = resolveModule(info.file, imported.from)
   const targetInfo = target ? loadModule(target) : null
-  return targetInfo ? exportReaches(targetInfo, imported.name, ctx) : false
+  return targetInfo ? exportReaches(targetInfo, imported.name, ctx) : NONE
 }
 
-/** Whether calling what `id` names performs a check. */
-const identifierReaches = (id: ts.Identifier, ctx: Ctx): boolean => {
-  if (ctx.pattern.test(`${id.text}(`)) return true
+/** What calling the value `id` names achieves. */
+const identifierReaches = (id: ts.Identifier, ctx: Ctx): Reach => {
   const local = findLocalBinding(id, id.text)
   if (local) return valueReaches(local, ctx)
   const info = infoFor(id)
-  return info ? moduleSymbolReaches(info, id.text, ctx) : false
+  return info ? moduleSymbolReaches(info, id.text, ctx) : NONE
 }
 
 /** The declaration a value expression stands for: a function, or a binding. */
@@ -290,8 +312,8 @@ const returnedObjects = (fn: ts.FunctionLikeDeclaration): ts.ObjectLiteralExpres
   return found
 }
 
-/** Whether calling property `prop` of the value `expr` performs a check. */
-const memberReaches = (expr: ts.Expression, prop: string, ctx: Ctx): boolean => {
+/** What calling property `prop` of the value `expr` achieves. */
+const memberReaches = (expr: ts.Expression, prop: string, ctx: Ctx): Reach => {
   const inner = unwrap(expr)
   if (ts.isObjectLiteralExpression(inner)) {
     for (const property of inner.properties) {
@@ -299,87 +321,183 @@ const memberReaches = (expr: ts.Expression, prop: string, ctx: Ctx): boolean => 
       if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === prop) return valueReaches(property.initializer, ctx)
       if (ts.isMethodDeclaration(property) && ts.isIdentifier(property.name) && property.name.text === prop) return valueReaches(property, ctx)
     }
-    return false
+    return NONE
   }
   if (ts.isCallExpression(inner)) {
     // A factory: the property of the object it returns.
     const factory = functionOf(resolveValue(inner.expression))
-    if (!factory) return false
-    return returnedObjects(factory).some((object) => memberReaches(object, prop, ctx))
+    if (!factory) return NONE
+    return Math.max(NONE, ...returnedObjects(factory).map((object) => memberReaches(object, prop, ctx))) as Reach
   }
   if (ts.isIdentifier(inner)) {
     const binding = resolveValue(inner)
     if (binding && ts.isVariableDeclaration(binding) && binding.initializer) return memberReaches(binding.initializer, prop, ctx)
   }
-  return false
+  return NONE
 }
 
-/** Whether calling the value a node stands for performs a check. */
-const valueReaches = (node: ts.Node, ctx: Ctx): boolean => {
-  if (!firstVisit(ctx, node)) return false
-  if (isFunctionNode(node)) return node.body ? bodyReaches(node.body, ctx) : false
-  if (ts.isClassDeclaration(node)) return false
-  if (ts.isVariableDeclaration(node)) return node.initializer ? valueReaches(node.initializer, ctx) : false
-  if (ts.isParameter(node)) return node.initializer ? valueReaches(node.initializer, ctx) : false
+/** What calling the value a node stands for achieves. */
+const valueReaches = (node: ts.Node, ctx: Ctx): Reach => {
+  if (!firstVisit(ctx, node)) return NONE
+  if (isFunctionNode(node)) return node.body ? bodyReaches(node.body, ctx) : NONE
+  if (ts.isClassDeclaration(node)) return NONE
+  if (ts.isVariableDeclaration(node)) return node.initializer ? valueReaches(node.initializer, ctx) : NONE
+  if (ts.isParameter(node)) return node.initializer ? valueReaches(node.initializer, ctx) : NONE
   if (ts.isBindingElement(node)) {
     // const { POST } = createX()  →  property POST of what createX() returns.
     const declaration = node.parent.parent
     const prop =
       node.propertyName && ts.isIdentifier(node.propertyName) ? node.propertyName.text : ts.isIdentifier(node.name) ? node.name.text : null
     if (prop && ts.isVariableDeclaration(declaration) && declaration.initializer) return memberReaches(declaration.initializer, prop, ctx)
-    return false
+    return NONE
   }
-  if (!ts.isExpression(node)) return false
+  if (!ts.isExpression(node)) return NONE
   const expr = unwrap(node)
   if (expr !== node) return valueReaches(expr, ctx)
   if (ts.isIdentifier(expr)) return identifierReaches(expr, ctx)
   if (ts.isPropertyAccessExpression(expr)) {
-    if (ctx.pattern.test(`${dottedName(expr) ?? ""}(`)) return true
+    const root = rootIdentifier(expr)
+    // stripe.webhooks.constructEvent and the like: a guard on an imported or module-level object.
+    if (root && isGuardName(dottedName(expr) ?? "", ctx) && !findLocalBinding(root, root.text)) return RETURNED
     return memberReaches(expr.expression, expr.name.text, ctx)
   }
   if (ts.isBinaryExpression(expr)) {
     // deps.verifyUser ?? verifyRequestForUser: the default applies in production.
-    return valueReaches(expr.left, ctx) || valueReaches(expr.right, ctx)
+    return Math.max(valueReaches(expr.left, ctx), valueReaches(expr.right, ctx)) as Reach
   }
-  if (ts.isConditionalExpression(expr)) return valueReaches(expr.whenTrue, ctx) || valueReaches(expr.whenFalse, ctx)
+  if (ts.isConditionalExpression(expr)) return Math.max(valueReaches(expr.whenTrue, ctx), valueReaches(expr.whenFalse, ctx)) as Reach
   if (ts.isCallExpression(expr)) {
-    // A wrapper such as withAuth(handler): the wrapper checks, or the wrapped function does.
-    return callReaches(expr, ctx) || expr.arguments.some((argument) => valueReaches(argument, ctx))
+    // The value is what a call returns: a factory's handler
+    // (`export const GET = createHandler()`) or a wrapper such as
+    // withAuth(handler), which runs the function it returns and, assumed,
+    // the wrapped function.
+    const factory = functionOf(resolveValue(expr.expression))
+    const returned = factory ? returnedFunctions(factory).map((fn) => valueReaches(fn, ctx)) : []
+    return Math.max(NONE, ...returned, ...expr.arguments.map((argument) => valueReaches(argument, ctx))) as Reach
   }
-  return false
+  return NONE
 }
 
-/** Whether a call checks: its callee is a guard, or calling the callee reaches one. */
-const callReaches = (call: ts.CallExpression, ctx: Ctx): boolean => {
-  const name = dottedName(call.expression)
-  if (name && ctx.pattern.test(`${name}(`)) return true
-  const callee = unwrap(call.expression)
-  if (ts.isIdentifier(callee)) {
-    if (identifierReaches(callee, ctx)) return true
-  } else if (ts.isPropertyAccessExpression(callee)) {
-    if (memberReaches(callee.expression, callee.name.text, ctx)) return true
-  } else if (isFunctionNode(callee)) {
-    if (valueReaches(callee, ctx)) return true
+/** Functions a function returns: inline, or named in its own scope. */
+const returnedFunctions = (fn: ts.FunctionLikeDeclaration): ts.Node[] => {
+  const found: ts.Node[] = []
+  const add = (expr: ts.Expression) => {
+    const inner = unwrap(expr)
+    if (isFunctionNode(inner)) found.push(inner)
+    else if (ts.isIdentifier(inner)) {
+      const binding = findLocalBinding(inner, inner.text)
+      if (binding) found.push(binding)
+    }
   }
-  // Inline callbacks are part of the body walk; functions passed by name
-  // are not followed (only an exported wrapper's arguments are, see
-  // valueReaches), so a mere mention never counts.
-  return false
-}
-
-/** Whether any call made in a function body (including its inline callbacks) checks. */
-const bodyReaches = (body: ts.Node, ctx: Ctx): boolean => {
-  let found = false
+  if (!fn.body) return found
+  if (!ts.isBlock(fn.body)) {
+    add(fn.body)
+    return found
+  }
   const visit = (node: ts.Node) => {
-    if (found || ts.isTypeNode(node)) return
-    if (ts.isCallExpression(node) && callReaches(node, ctx)) {
-      found = true
+    if (isFunctionNode(node)) return
+    if (ts.isReturnStatement(node) && node.expression) add(node.expression)
+    ts.forEachChild(node, visit)
+  }
+  ts.forEachChild(fn.body, visit)
+  return found
+}
+
+/** What calling the callee of `call` achieves, without looking at how the result is used. */
+const calleeReaches = (call: ts.CallExpression, ctx: Ctx): Reach => {
+  const callee = unwrap(call.expression)
+  if (ts.isIdentifier(callee)) return identifierReaches(callee, ctx)
+  if (ts.isPropertyAccessExpression(callee)) return valueReaches(callee, ctx)
+  if (isFunctionNode(callee)) return valueReaches(callee, ctx)
+  return NONE
+}
+
+type Usage = "discarded" | "returned" | "used"
+
+/** Whether the result of `call` is used, returned to the caller, or thrown away (R7-5). */
+const usageOf = (call: ts.CallExpression): Usage => {
+  let node: ts.Node = call
+  while (
+    node.parent &&
+    (ts.isAwaitExpression(node.parent) ||
+      ts.isParenthesizedExpression(node.parent) ||
+      ts.isAsExpression(node.parent) ||
+      ts.isNonNullExpression(node.parent) ||
+      ts.isSatisfiesExpression(node.parent))
+  ) {
+    node = node.parent
+  }
+  const parent = node.parent
+  if (!parent || ts.isExpressionStatement(parent) || ts.isVoidExpression(parent)) return "discarded"
+  if (ts.isReturnStatement(parent)) return "returned"
+  if (ts.isArrowFunction(parent) && parent.body === node) return "returned"
+  if (ts.isVariableDeclaration(parent) && parent.initializer === node) {
+    const names: ts.Identifier[] = []
+    const collect = (name: ts.BindingName) => {
+      if (ts.isIdentifier(name)) names.push(name)
+      else for (const element of name.elements) if (!ts.isOmittedExpression(element)) collect(element.name)
+    }
+    collect(parent.name)
+    let scope: ts.Node = parent
+    while (scope.parent && !isFunctionNode(scope) && !ts.isSourceFile(scope)) scope = scope.parent
+    let referenced = false
+    const visit = (child: ts.Node) => {
+      if (referenced) return
+      if (ts.isIdentifier(child) && !names.includes(child) && names.some((name) => name.text === child.text)) referenced = true
+      ts.forEachChild(child, visit)
+    }
+    visit(scope)
+    return referenced ? "used" : "discarded"
+  }
+  return "used"
+}
+
+/** What a call achieves: a guard verdict counts only when it is used. */
+const callReaches = (call: ts.CallExpression, ctx: Ctx): Reach => {
+  const reach = calleeReaches(call, ctx)
+  if (reach !== RETURNED) return reach
+  const usage = usageOf(call)
+  return usage === "used" ? CHECKED : usage === "returned" ? RETURNED : NONE
+}
+
+const isConstantFalse = (expr: ts.Expression) => {
+  const inner = unwrap(expr)
+  return (
+    inner.kind === ts.SyntaxKind.FalseKeyword ||
+    inner.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isNumericLiteral(inner) && Number(inner.text) === 0) ||
+    (ts.isStringLiteral(inner) && inner.text === "") ||
+    (ts.isIdentifier(inner) && inner.text === "undefined")
+  )
+}
+
+/**
+ * What the calls in a function body achieve. Skipped (R7-5): branches that
+ * can never run (`if (false)`), and nested functions that are only defined;
+ * a nested function counts when it is called (followed through the call) or
+ * passed inline as a callback.
+ */
+const bodyReaches = (body: ts.Node, ctx: Ctx): Reach => {
+  let best: Reach = NONE
+  const visit = (node: ts.Node) => {
+    if (best === CHECKED || ts.isTypeNode(node)) return
+    if (isFunctionNode(node) && node !== body.parent) {
+      const parent = node.parent
+      const isCallback = parent && ts.isCallExpression(parent) && parent.arguments.some((argument) => unwrap(argument) === node)
+      if (!isCallback) return
+    }
+    if (ts.isIfStatement(node) && isConstantFalse(node.expression)) {
+      if (node.elseStatement) visit(node.elseStatement)
       return
+    }
+    if (ts.isCallExpression(node)) {
+      best = Math.max(best, callReaches(node, ctx)) as Reach
+      if (best === CHECKED) return
     }
     ts.forEachChild(node, visit)
   }
   visit(body)
-  return found
+  return best
 }
 
 /** The exported HTTP handlers of a route file. */
@@ -390,9 +508,13 @@ export const exportedHandlers = (file: string): string[] => {
   return HTTP_METHODS.filter((method) => exported.has(method))
 }
 
-/** Whether the exported handler `method` of `file` reaches a call matching `pattern`. */
+/**
+ * Whether the exported handler `method` of `file` checks its caller: it, or
+ * a function it calls, calls an imported guard matching `pattern` in code
+ * that can run, and uses the guard's result.
+ */
 export const handlerReachesCheck = (file: string, method: string, pattern: RegExp) => {
   const info = loadModule(file)
   if (!info) return false
-  return exportReaches(info, method, { pattern, seen: new Set() })
+  return exportReaches(info, method, { pattern, seen: new Set() }) === CHECKED
 }

@@ -53,8 +53,10 @@ const PUBLIC_WRITES: Record<string, string> = {
 
 // Anything that checks a caller: user session/key, guild access, service
 // key, staff role, Stripe or Discord signature.
+// Only imported guards count (R7-5); ^verify( is crypto.verify, the Ed25519
+// check of Discord interaction signatures.
 const AUTH_CHECK =
-  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent|isRequestVerified\(/
+  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent|^verify\(/
 
 // app/api routes without any of those checks, each with the reason it is
 // public. A new route without a check fails the inventory test below.
@@ -241,7 +243,7 @@ test("the per-handler inventory flags an unchecked handler next to a checked one
       [
         'import { requireUser } from "@/lib/route-guards"',
         "const guarded = async (request: Request) => requireUser(request as never)",
-        "export async function GET(request: Request) { await guarded(request); return new Response() }",
+        "export async function GET(request: Request) { const g = await guarded(request); if (!g.ok) return g.response; return new Response() }",
         "export async function DELETE() { return new Response() }",
         "export const { PUT } = { PUT: async () => new Response() }",
       ].join("\n"),
