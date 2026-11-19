@@ -1,0 +1,101 @@
+/**
+ * Avatars on public profile pages are fetched by our server (review H4):
+ * visitors no longer contact cdn.discordapp.com, so Discord gets no visitor
+ * IP addresses. Not an open proxy: the URL comes from the stored profile,
+ * only cdn.discordapp.com avatar paths pass, redirects are refused, only
+ * images up to MAX_AVATAR_BYTES are kept, results are cached in memory.
+ */
+export const MAX_AVATAR_BYTES = 512 * 1024
+export const AVATAR_CACHE_MS = 6 * 60 * 60 * 1000
+const AVATAR_CACHE_MAX_ENTRIES = 200
+const AVATAR_SIZE = "128"
+const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"])
+
+export type AvatarImage = { body: Uint8Array; contentType: string }
+
+type FetchLike = (
+  url: string,
+  init?: { signal?: AbortSignal; redirect?: "error" | "follow" | "manual"; headers?: Record<string, string> },
+) => Promise<{
+  ok: boolean
+  status: number
+  headers: { get: (name: string) => string | null }
+  arrayBuffer: () => Promise<ArrayBuffer>
+}>
+
+/**
+ * Returns the normalised Discord avatar URL, or null if the value is not a
+ * cdn.discordapp.com avatar (https, default port, no credentials,
+ * /avatars/... or /embed/avatars/...).
+ */
+export const normalizeDiscordAvatarUrl = (value: unknown): string | null => {
+  if (typeof value !== "string" || !value.trim()) return null
+  let url: URL
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== "https:") return null
+  if (url.hostname.toLowerCase() !== "cdn.discordapp.com") return null
+  if (url.port || url.username || url.password) return null
+  if (!/^\/(embed\/)?avatars\/[A-Za-z0-9_/.-]+$/.test(url.pathname) || url.pathname.includes("..")) return null
+  url.hash = ""
+  url.search = ""
+  url.searchParams.set("size", AVATAR_SIZE)
+  return url.toString()
+}
+
+const cache = new Map<string, { image: AvatarImage; expires: number }>()
+
+export const clearAvatarCache = () => cache.clear()
+
+const remember = (key: string, image: AvatarImage, now: number) => {
+  cache.delete(key)
+  cache.set(key, { image, expires: now + AVATAR_CACHE_MS })
+  while (cache.size > AVATAR_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value
+    if (oldest === undefined) break
+    cache.delete(oldest)
+  }
+}
+
+export const fetchDiscordAvatar = async (
+  rawUrl: unknown,
+  fetchImpl: FetchLike,
+  now: number = Date.now(),
+): Promise<AvatarImage | null> => {
+  const url = normalizeDiscordAvatarUrl(rawUrl)
+  if (!url) return null
+
+  const cached = cache.get(url)
+  if (cached && cached.expires > now) return cached.image
+
+  let res: Awaited<ReturnType<FetchLike>>
+  try {
+    res = await fetchImpl(url, { signal: AbortSignal.timeout(5000), redirect: "error" })
+  } catch {
+    return null
+  }
+  if (!res.ok) return null
+
+  const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
+  if (!ALLOWED_TYPES.has(contentType)) return null
+  const declared = Number(res.headers.get("content-length") ?? "")
+  if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) return null
+
+  let body: Uint8Array
+  try {
+    body = new Uint8Array(await res.arrayBuffer())
+  } catch {
+    return null
+  }
+  if (body.byteLength === 0 || body.byteLength > MAX_AVATAR_BYTES) return null
+
+  const image = { body, contentType }
+  remember(url, image, now)
+  return image
+}
+
+/** Path of the proxied avatar for a public profile handle. */
+export const profileAvatarPath = (handle: string) => `/api/profile/${encodeURIComponent(handle)}/avatar`

@@ -87,6 +87,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/newsletter/unsubscribe/route.ts": "own check: personal unsubscribe token from the newsletter link (RFC 8058 one-click)",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
+  "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
   "app/api/security/headers/route.ts": "public description of the site's security headers",
   "app/api/security/patches/route.ts": "public security changelog",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",

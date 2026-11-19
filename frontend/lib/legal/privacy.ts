@@ -68,7 +68,8 @@ export const privacy: LegalDocumentSet = {
             "Speicherdauer: bis zur Löschung des Kontos.",
             "Ohne Discord-Anmeldung können Sie das Panel nicht nutzen. Der Bot funktioniert auch ohne Panel-Konto.",
           ),
-          p("Nach der Anmeldung lädt Ihr Browser Ihr Profilbild direkt von Discord (cdn.discordapp.com). Dabei erhält Discord Ihre IP-Adresse."),
+          p("Nach der Anmeldung lädt Ihr Browser Ihr eigenes Profilbild direkt von Discord (cdn.discordapp.com). Dabei erhält Discord Ihre IP-Adresse."),
+          p("Auf öffentlichen Profilseiten lädt Ihr Browser das Profilbild von unserem Server. Unser Server holt es bei Discord ab und hält es bis zu 6 Stunden im Arbeitsspeicher vor. Besucher öffentlicher Profile haben dabei keine Verbindung zu Discord; Discord sieht nur die IP-Adresse unseres Servers."),
         ],
       },
       {
@@ -340,7 +341,8 @@ export const privacy: LegalDocumentSet = {
             "Retention: until the account is deleted.",
             "Without a Discord sign-in you cannot use the panel. The bot also works without a panel account.",
           ),
-          p("After sign-in your browser loads your avatar directly from Discord (cdn.discordapp.com). Discord receives your IP address in the process."),
+          p("After sign-in your browser loads your own avatar directly from Discord (cdn.discordapp.com). Discord receives your IP address in the process."),
+          p("On public profile pages your browser loads the avatar from our server. Our server fetches it from Discord and keeps it in memory for up to 6 hours. Visitors of public profiles have no connection to Discord; Discord only sees our server's IP address."),
         ],
       },
       {

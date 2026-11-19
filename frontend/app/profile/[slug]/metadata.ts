@@ -1,5 +1,5 @@
 import { buildPageMetadata } from "@/lib/seo"
-import { buildProfileKeywords, buildProfileSeoDescription, fetchPublicProfile } from "./profile-utils"
+import { buildProfileAvatarUrl, buildProfileKeywords, buildProfileSeoDescription, fetchPublicProfile } from "./profile-utils"
 
 const FALLBACK = buildPageMetadata({
   title: "Profiles | VectoBeat Community",
@@ -38,10 +38,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     path: `/profile/${handle}`,
     image: profile.avatarUrl
       ? {
-          url: profile.avatarUrl,
+          url: buildProfileAvatarUrl(handle),
           alt: `${name} on VectoBeat`,
-          width: 1200,
-          height: 630,
+          width: 128,
+          height: 128,
         }
       : undefined,
     keywords,
