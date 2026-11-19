@@ -52,7 +52,7 @@ const SECRET = authenticator.generateSecret()
 
 // ---------------------------------------------------------------- fake Prisma
 type Row = Record<string, any>
-const tables: Record<string, Row[]> = { userSession: [], userSecurity: [], userBackupCode: [] }
+const tables: Record<string, Row[]> = { userSession: [], userSecurity: [], userBackupCode: [], automationAction: [], userContact: [] }
 
 const matches = (row: Row, where: Row = {}): boolean =>
   Object.entries(where).every(([key, condition]) => {
@@ -126,6 +126,9 @@ const fakePrisma = {
     lastPasswordChange: null,
   }),
   userBackupCode: model("userBackupCode", {}),
+  // Audit entries (R7-4) and the owner's contact for alerts.
+  automationAction: model("automationAction", {}),
+  userContact: model("userContact", {}),
   // Interactive transaction: the stand-in runs the callback on itself.
   $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(fakePrisma),
 } as Record<string, any>

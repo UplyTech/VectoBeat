@@ -2878,6 +2878,32 @@ export const recordAutomationAction = async (action: AutomationActionInput) => {
   }
 }
 
+/**
+ * Lasting audit entry for a staff action on a user account (R7-4), kept in
+ * the existing automation_actions audit table under the key
+ * `account:<discordId>` (no guild). Unlike recordAutomationAction it throws
+ * when the entry cannot be written, so the caller can refuse the action.
+ */
+export const recordAccountSecurityAudit = async (entry: {
+  targetId: string
+  actorId: string
+  action: string
+  description: string
+}) => {
+  const db = getPool()
+  if (!db) throw new Error("Audit log unavailable")
+  await db.automationAction.create({
+    data: {
+      guildId: `account:${entry.targetId}`,
+      action: entry.action,
+      category: "admin",
+      description: entry.description,
+      metadata: { actorId: entry.actorId, targetId: entry.targetId } as Prisma.InputJsonValue,
+      createdAt: new Date(),
+    },
+  })
+}
+
 export type AutomationActionRecord = {
   id: string
   guildId: string
