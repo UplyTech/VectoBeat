@@ -182,3 +182,30 @@ test("security S6: deletion only as same-origin JSON", async () => {
   )
   assert.deepEqual(removed, [ME])
 })
+
+test("security S7: the running-plan check happens inside the transaction", async () => {
+  const tables = seed()
+  tables.subscription.push({ id: "sub-live", discordId: ME, status: "trialing" })
+  const inner = createFakePrisma(tables) as unknown as {
+    subscription: Record<string, unknown>
+    $transaction: (fn: (tx: unknown) => Promise<unknown>) => Promise<unknown>
+  }
+  let insideTransaction = false
+  const outer = {
+    ...inner,
+    subscription: {
+      ...inner.subscription,
+      count: async () => {
+        throw new Error("plan check outside the transaction")
+      },
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+      insideTransaction = true
+      return inner.$transaction(fn)
+    },
+  }
+  const result = await deleteUserAccount(ME, outer as never)
+  assert.ok(insideTransaction)
+  assert.deepEqual(result, { ok: false, reason: "active_subscription" })
+  assert.equal(tables.userProfile.length, 2, "nothing deleted")
+})

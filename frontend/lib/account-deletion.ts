@@ -28,15 +28,17 @@ export const deleteUserAccount = async (
   if (!client) return { ok: false, reason: "no_database" }
   const db = client as Record<string, any>
 
-  const live = await db.subscription.count({
-    where: { discordId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
-  })
-  if (live > 0) return { ok: false, reason: "active_subscription" }
-
   const deleted: Record<string, number> = {}
   const count = (value: { count?: number } | null | undefined) => value?.count ?? 0
 
-  await db.$transaction(async (tx: Record<string, any>) => {
+  // The plan check runs inside the transaction (security review S7), so a
+  // checkout finishing at the same moment cannot leave a plan without account.
+  const blocked = await db.$transaction(async (tx: Record<string, any>) => {
+    const live = await tx.subscription.count({
+      where: { discordId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
+    })
+    if (live > 0) return true
+
     const contact = await tx.userContact.findUnique({ where: { discordId } })
     const email = typeof contact?.email === "string" && contact.email.trim() ? contact.email.trim().toLowerCase() : null
 
@@ -70,8 +72,10 @@ export const deleteUserAccount = async (
     deleted.newsletterSubscriber = email
       ? count(await tx.newsletterSubscriber.deleteMany({ where: { email } }))
       : 0
+    return false
   })
 
+  if (blocked) return { ok: false, reason: "active_subscription" }
   return { ok: true, deleted }
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
