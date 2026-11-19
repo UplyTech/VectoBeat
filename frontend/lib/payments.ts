@@ -44,9 +44,11 @@ export const portalAllowed = async (discordId: string, env: Record<string, strin
 /**
  * Portal configuration while sales are off (security review F6): payment
  * method, invoices and cancellation stay, plan changes are switched off so
- * nobody can buy an upgrade through the portal. Created in code once per
- * process; with PAYMENTS_ENABLED the default configuration of the Stripe
- * account applies.
+ * nobody can buy an upgrade through the portal. Looked up in Stripe by its
+ * metadata and created only if missing (review N7a: no new configuration per
+ * process start); with PAYMENTS_ENABLED the default configuration of the
+ * Stripe account applies. Bump RESTRICTED_PORTAL_VERSION when the features
+ * change, so a new configuration is made.
  */
 export const RESTRICTED_PORTAL_FEATURES = {
   customer_update: { enabled: false },
@@ -56,10 +58,29 @@ export const RESTRICTED_PORTAL_FEATURES = {
   subscription_update: { enabled: false },
 } as const
 
+export const RESTRICTED_PORTAL_VERSION = "2"
+
 type PortalConfigClient = {
   billingPortal: {
-    configurations: { create: (params: Stripe.BillingPortal.ConfigurationCreateParams) => Promise<{ id: string }> }
+    configurations: {
+      list: (params: { active: boolean; limit: number }) => Promise<{ data: Array<{ id: string; metadata?: Record<string, string> | null }> }>
+      create: (params: Stripe.BillingPortal.ConfigurationCreateParams) => Promise<{ id: string }>
+    }
   }
+}
+
+const findOrCreateRestricted = async (client: PortalConfigClient) => {
+  const existing = await client.billingPortal.configurations.list({ active: true, limit: 100 })
+  const match = existing.data.find(
+    (configuration) =>
+      configuration.metadata?.vectobeat === "payments_disabled" && configuration.metadata?.version === RESTRICTED_PORTAL_VERSION,
+  )
+  if (match) return match.id
+  const created = await client.billingPortal.configurations.create({
+    features: RESTRICTED_PORTAL_FEATURES as unknown as Stripe.BillingPortal.ConfigurationCreateParams.Features,
+    metadata: { vectobeat: "payments_disabled", version: RESTRICTED_PORTAL_VERSION },
+  })
+  return created.id
 }
 
 let restrictedConfiguration: Promise<string> | null = null
@@ -74,12 +95,7 @@ export const portalConfigurationFor = async (
 ): Promise<{ configuration?: string }> => {
   if (paymentsEnabled(env)) return {}
   if (!restrictedConfiguration) {
-    restrictedConfiguration = client.billingPortal.configurations
-      .create({
-        features: RESTRICTED_PORTAL_FEATURES as unknown as Stripe.BillingPortal.ConfigurationCreateParams.Features,
-        metadata: { vectobeat: "payments_disabled" },
-      })
-      .then((configuration) => configuration.id)
+    restrictedConfiguration = findOrCreateRestricted(client)
     restrictedConfiguration.catch(() => {
       restrictedConfiguration = null
     })

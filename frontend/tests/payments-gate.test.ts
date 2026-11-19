@@ -55,6 +55,9 @@ test.beforeEach(() => {
   patch(db, "getUserRole", async () => "admin")
   patch(db, "getUserContact", async (id: string) => ({ email: null, phone: null, stripeCustomerId: `cus_${id}` }))
   patch(db, "getUserSubscriptions", async () => subscriptions)
+  patch(stripe.billingPortal.configurations, "list", async () => ({
+    data: configurations.map((params, index) => ({ id: index === 0 ? "bpc_restricted" : `bpc_${index}`, metadata: params.metadata })),
+  }))
   patch(stripe.billingPortal.configurations, "create", async (params: Record<string, any>) => {
     configurations.push(params)
     return { id: "bpc_restricted" }
@@ -191,4 +194,34 @@ test("security review F6: running or unpaid subscriptions keep the portal, witho
   portalParams.length = 0
   assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 200)
   assert.equal(portalParams[0].configuration, undefined)
+})
+
+test("review N7a: an existing restricted portal configuration is reused, not created again", async () => {
+  const { portalConfigurationFor, RESTRICTED_PORTAL_VERSION } = await import("@/lib/payments")
+  const created: unknown[] = []
+  const client = {
+    billingPortal: {
+      configurations: {
+        list: async () => ({
+          data: [
+            { id: "bpc_old", metadata: { vectobeat: "payments_disabled" } },
+            { id: "bpc_current", metadata: { vectobeat: "payments_disabled", version: RESTRICTED_PORTAL_VERSION } },
+          ],
+        }),
+        create: async (params: unknown) => {
+          created.push(params)
+          return { id: "bpc_new" }
+        },
+      },
+    },
+  }
+  resetPortalConfigurationCache()
+  assert.deepEqual(await portalConfigurationFor(client, {}), { configuration: "bpc_current" })
+  resetPortalConfigurationCache()
+  assert.deepEqual(await portalConfigurationFor(client, {}), { configuration: "bpc_current" }, "after a restart as well")
+  assert.equal(created.length, 0)
+  resetPortalConfigurationCache()
+  const empty = { billingPortal: { configurations: { ...client.billingPortal.configurations, list: async () => ({ data: [] }) } } }
+  assert.deepEqual(await portalConfigurationFor(empty, {}), { configuration: "bpc_new" })
+  assert.equal(created.length, 1)
 })
