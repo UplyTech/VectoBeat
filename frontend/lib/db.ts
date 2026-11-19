@@ -3619,18 +3619,23 @@ const securityDefaults: UserSecuritySettings = {
   lastPasswordChange: null,
 }
 
+/**
+ * Security settings of an account. Fails closed (R6-5): a database error is
+ * thrown, never answered with the defaults, so no caller can mistake an
+ * outage for "2FA off". Without a configured database there is nothing to
+ * read and the defaults apply (sessions are rejected then anyway).
+ */
 export const getUserSecurity = async (discordId: string): Promise<UserSecuritySettings> => {
+  const db = getPool()
+  if (!db) {
+    return securityDefaults
+  }
+
   try {
-    const db = getPool()
-    if (!db) {
-      return securityDefaults
-    }
-
-    const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
-
     const row = await db.userSecurity.findUnique({
       where: { discordId },
     })
+    const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
 
     return {
       twoFactorEnabled: row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled,
@@ -3642,66 +3647,45 @@ export const getUserSecurity = async (discordId: string): Promise<UserSecuritySe
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load security settings:", error)
-    return securityDefaults
+    throw new Error("Security settings are unavailable")
   }
 }
 
+/**
+ * Writes only the fields present in `updates` (R6-5); nothing is filled in
+ * from a previous read. Throws when the write fails. Returns the settings as
+ * stored afterwards.
+ */
 export const updateUserSecurity = async (
   discordId: string,
   updates: Partial<UserSecuritySettings>,
 ): Promise<UserSecuritySettings> => {
-  const current = await getUserSecurity(discordId)
-  const nextValues = {
-    twoFactorEnabled: updates.twoFactorEnabled ?? current.twoFactorEnabled,
-    twoFactorSecret: "twoFactorSecret" in updates ? updates.twoFactorSecret ?? null : current.twoFactorSecret,
-    loginAlerts: updates.loginAlerts ?? current.loginAlerts,
-    lastPasswordChange: updates.lastPasswordChange ?? current.lastPasswordChange,
+  const data: Record<string, unknown> = {}
+  if (typeof updates.twoFactorEnabled === "boolean") data.twoFactorEnabled = updates.twoFactorEnabled
+  if ("twoFactorSecret" in updates) data.twoFactorSecret = updates.twoFactorSecret ?? null
+  if (typeof updates.loginAlerts === "boolean") data.loginAlerts = updates.loginAlerts
+  if ("lastPasswordChange" in updates) {
+    const value = updates.lastPasswordChange ? new Date(updates.lastPasswordChange) : null
+    if (value === null || !Number.isNaN(value.getTime())) data.lastPasswordChange = value
   }
-  const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
+
+  const db = getPool()
+  if (!db) {
+    return { ...securityDefaults, ...(data as Partial<UserSecuritySettings>), lastPasswordChange: updates.lastPasswordChange ?? null }
+  }
 
   try {
-    const db = getPool()
-    if (!db) {
-      return {
-        ...current,
-        ...nextValues,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-      }
-    }
-
     await db.userSecurity.upsert({
       where: { discordId },
-      update: {
-        twoFactorEnabled: nextValues.twoFactorEnabled,
-        twoFactorSecret: nextValues.twoFactorSecret,
-        loginAlerts: nextValues.loginAlerts,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-        lastPasswordChange: nextValues.lastPasswordChange ? new Date(nextValues.lastPasswordChange) : null,
-      },
-      create: {
-        discordId,
-        twoFactorEnabled: nextValues.twoFactorEnabled,
-        twoFactorSecret: nextValues.twoFactorSecret,
-        loginAlerts: nextValues.loginAlerts,
-        backupCodesRemaining: backupCount,
-        activeSessions: sessionCount,
-        lastPasswordChange: nextValues.lastPasswordChange ? new Date(nextValues.lastPasswordChange) : null,
-      },
+      update: data as Prisma.UserSecurityUpdateInput,
+      create: { discordId, ...data } as Prisma.UserSecurityCreateInput,
     })
   } catch (error) {
     logDbError("[VectoBeat] Failed to update security settings:", error)
+    throw new Error("Security settings could not be saved")
   }
 
-  return {
-    twoFactorEnabled: nextValues.twoFactorEnabled,
-    twoFactorSecret: nextValues.twoFactorSecret,
-    loginAlerts: nextValues.loginAlerts,
-    backupCodesRemaining: backupCount,
-    activeSessions: sessionCount,
-    lastPasswordChange: nextValues.lastPasswordChange,
-  }
+  return getUserSecurity(discordId)
 }
 
 export type TwoFactorAttemptState = {

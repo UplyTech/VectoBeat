@@ -54,7 +54,8 @@ export async function GET(request: NextRequest) {
   const subscriptions = await getUserSubscriptions(discordId)
   const tiers = subscriptions.map((sub: SubscriptionSummary) => normalizeTierId(sub.tier))
   const role = await getUserRole(discordId)
-  const security = await getUserSecurity(discordId)
+  // Display flag only; the 2FA check itself happened above. Unknown on a read error.
+  const security = await getUserSecurity(discordId).catch(() => null)
   const user = verification.user || null
   const username = (user as any)?.username || (user as any)?.displayName || discordId
   const displayName = (user as any)?.displayName || (user as any)?.username || username
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
     tiers,
     // The server already checked the challenge for this session.
     requiresTwoFactor: false,
-    twoFactorEnabled: security.twoFactorEnabled,
+    twoFactorEnabled: security ? security.twoFactorEnabled : null,
   })
 }
 

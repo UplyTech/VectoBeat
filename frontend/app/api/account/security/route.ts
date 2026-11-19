@@ -18,8 +18,13 @@ export async function GET(request: NextRequest) {
   const guard = await requireUser(request, discordId)
   if (!guard.ok) return guard.response
 
-  const security = await getUserSecurity(discordId)
-  return NextResponse.json(withoutSecret(security))
+  try {
+    const security = await getUserSecurity(discordId)
+    return NextResponse.json(withoutSecret(security))
+  } catch (error) {
+    console.error("[VectoBeat] Failed to load security settings:", error)
+    return NextResponse.json({ error: "Failed to load security settings" }, { status: 500 })
+  }
 }
 
 /**
