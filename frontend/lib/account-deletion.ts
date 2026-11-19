@@ -49,8 +49,10 @@ export const deleteUserAccount = async (
   const deleted: Record<string, number> = {}
   const count = (value: { count?: number } | null | undefined) => value?.count ?? 0
 
-  // The plan check runs inside the transaction (security review S7), so a
-  // checkout finishing at the same moment cannot leave a plan without account.
+  // The plan check runs inside the transaction (security review S7). Under
+  // Serializable, MySQL turns the count into a locking read (shared next-key
+  // locks on the discord_id index), so a concurrent subscription insert by the
+  // Stripe webhook waits until the deletion is done (review N2).
   const blocked = await db.$transaction(async (tx: Record<string, any>) => {
     const live = await tx.subscription.count({
       where: { discordId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
@@ -99,7 +101,7 @@ export const deleteUserAccount = async (
       ? count(await tx.newsletterSubscriber.deleteMany({ where: { email: { in: emails } } }))
       : 0
     return false
-  })
+  }, { isolationLevel: "Serializable" })
 
   if (blocked) return { ok: false, reason: "active_subscription" }
   return { ok: true, deleted }
