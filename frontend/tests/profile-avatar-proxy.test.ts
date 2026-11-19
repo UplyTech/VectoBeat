@@ -15,6 +15,8 @@ import {
   profileAvatarPath,
 } from "@/lib/avatar-proxy"
 import { createProfileAvatarHandler } from "@/app/api/profile/[slug]/avatar/route"
+import { getPublicProfileAvatarSource } from "@/lib/profile-avatar-source"
+import { createFakePrisma } from "./fake-prisma"
 import { privacy } from "@/lib/legal/privacy"
 import { documentText } from "@/lib/legal/types"
 
@@ -131,4 +133,28 @@ test("the public profile page and its metadata no longer point visitors at the D
 test("privacy policy describes the server-side avatar fetch (DE/EN)", () => {
   assert.match(documentText(privacy.de), /Auf öffentlichen Profilseiten lädt Ihr Browser das Profilbild von unserem Server/)
   assert.match(documentText(privacy.en), /On public profile pages your browser loads the avatar from our server/)
+})
+
+test("security S1: the avatar lookup reads only visibility and avatar URL and writes nothing", async () => {
+  const tables = {
+    userProfileSetting: [{ id: "s1", discordId: "111", handle: "alice" }],
+    userProfile: [
+      { id: "p1", discordId: "111", username: "alice", avatarUrl: AVATAR },
+      { id: "p2", discordId: "222", username: "bob", avatarUrl: AVATAR },
+      { id: "p3", discordId: "333", username: "carol", avatarUrl: AVATAR },
+    ],
+    userPrivacy: [
+      { id: "v1", discordId: "111", profilePublic: true },
+      { id: "v2", discordId: "222", profilePublic: false },
+    ],
+  }
+  const before = JSON.stringify(tables)
+  const db = createFakePrisma(tables)
+  assert.deepEqual(await getPublicProfileAvatarSource("alice", db), { avatarUrl: AVATAR })
+  assert.deepEqual(await getPublicProfileAvatarSource("bob", db), { restricted: true })
+  assert.deepEqual(await getPublicProfileAvatarSource("carol", db), { restricted: true }, "no privacy row means private")
+  assert.equal(await getPublicProfileAvatarSource("nobody", db), null)
+  assert.equal(JSON.stringify(tables), before, "no row was created or changed")
+  const route = fs.readFileSync(path.join(__dirname, "..", "app", "api", "profile", "[slug]", "avatar", "route.ts"), "utf8")
+  assert.doesNotMatch(route, /getPublicProfileBySlug/)
 })
