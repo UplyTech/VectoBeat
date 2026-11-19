@@ -81,6 +81,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
+  "app/api/discord/widget/route.ts": "public online/member counts of the community Discord, fetched server-side so browsers do not contact Discord",
   "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
