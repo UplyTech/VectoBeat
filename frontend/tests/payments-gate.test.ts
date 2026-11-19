@@ -167,13 +167,13 @@ test("both plan pages pass the server switch to the cards", () => {
   }
 })
 
-test("security review F6: only active or trialing subscriptions keep the portal, without plan changes", async () => {
+test("security review F6: running or unpaid subscriptions keep the portal, without plan changes", async () => {
   const url = "https://vectobeat.example/api/billing/portal"
-  for (const status of ["canceled", "incomplete_expired", "past_due", "unpaid", "incomplete"]) {
+  for (const status of ["canceled", "incomplete_expired", "incomplete", "paused"]) {
     subscriptions = [{ id: "sub_1", status }]
     assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 503, status)
   }
-  for (const status of ["active", "trialing"]) {
+  for (const status of ["active", "trialing", "past_due", "unpaid"]) {
     subscriptions = [{ id: "sub_0", status: "canceled" }, { id: "sub_1", status }]
     assert.equal((await billingPortal.POST(post(url, { discordId: OWNER }))).status, 200, status)
   }
@@ -183,7 +183,7 @@ test("security review F6: only active or trialing subscriptions keep the portal,
   assert.equal(configurations[0].features.subscription_update.enabled, false)
   assert.equal(configurations[0].features.subscription_cancel.enabled, true)
   assert.equal(configurations[0].features.payment_method_update.enabled, true)
-  assert.equal(portalParams.length, 3)
+  assert.equal(portalParams.length, 5)
   for (const params of portalParams) assert.equal(params.configuration, "bpc_restricted")
 
   // With sales on, the account's default configuration applies.

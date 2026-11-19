@@ -24,8 +24,13 @@ export const paymentsDisabledResponse = () =>
  * have a subscription, so they can still change the payment method or
  * cancel (§ 312k BGB). Everyone else gets `payments_disabled`.
  */
-/** Subscription states that keep the portal while sales are off (security review F6). */
-export const PORTAL_STATUSES = new Set(["active", "trialing"])
+/**
+ * Subscription states that keep the portal while sales are off (security
+ * review F6, owner decision 19.11.2026): running plans and plans with a
+ * failed payment, so the customer can change the card or cancel. New
+ * subscriptions stay blocked (no plan changes in the portal, see below).
+ */
+export const PORTAL_STATUSES = new Set(["active", "trialing", "past_due", "unpaid"])
 
 export const portalAllowed = async (discordId: string, env: Record<string, string | undefined> = process.env) => {
   if (paymentsEnabled(env)) return true
