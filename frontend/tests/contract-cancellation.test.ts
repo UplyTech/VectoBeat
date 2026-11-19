@@ -143,7 +143,7 @@ test("every address gets a confirmation with fixed text and a confirmation link,
   assert.match(customer.html, /Außerordentliche Kündigung/)
   assert.match(customer.html, /312k Abs\. 4/)
   // Owner decision: link to confirm the cancellation at the end of the term; token stored only as hash.
-  const link = /https:\/\/[^\s")]+\/vertraege-kuendigen\/bestaetigen\?token=([A-Za-z0-9_-]{43})/.exec(customer.html)
+  const link = /https:\/\/[^\s")]+\/vertraege-kuendigen\/bestaetigen#token=([A-Za-z0-9_-]{43})/.exec(customer.html)
   assert.ok(link, "confirmation link in the mail")
   assert.match(customer.html, /Kündigung zum Laufzeitende bestätigen/)
   assert.equal(row.confirmTokenHash, hashConfirmToken(link[1]))

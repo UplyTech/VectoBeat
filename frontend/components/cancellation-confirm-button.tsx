@@ -1,20 +1,30 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CANCELLATION_COPY, type CancellationLanguage } from "@/lib/contract-cancellation-copy"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 
-type State = "idle" | "sending" | "done" | "donePending" | "invalid" | "gone" | "error"
+type State = "loading" | "idle" | "sending" | "done" | "donePending" | "invalid" | "gone" | "error"
 
 /**
  * The link from the mail opens this page; nothing happens before the click
- * (mail scanners fetch links). The click sends the token in a same-origin
- * JSON POST.
+ * (mail scanners fetch links). The token comes from the fragment (#token=…,
+ * never sent to the server) and is removed from the address bar right away.
+ * The click sends it in a same-origin JSON POST.
  */
-export function CancellationConfirmButton({ token, language }: { token: string; language: CancellationLanguage }) {
+export function CancellationConfirmButton({ language }: { language: CancellationLanguage }) {
   const t = CANCELLATION_COPY[language].confirm
-  const [state, setState] = useState<State>(token ? "idle" : "invalid")
+  const [token, setToken] = useState("")
+  const [state, setState] = useState<State>("loading")
+
+  // Reads the fragment only; no request here.
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") ?? ""
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    setToken(value)
+    setState(value ? "idle" : "invalid")
+  }, [])
 
   const confirm = async () => {
     setState("sending")
@@ -49,7 +59,7 @@ export function CancellationConfirmButton({ token, language }: { token: string; 
       ) : (
         <>
           <p className="text-foreground/80">{t.lead}</p>
-          <Button type="button" size="lg" onClick={confirm} disabled={state === "sending"}>
+          <Button type="button" size="lg" onClick={confirm} disabled={state !== "idle"}>
             {state === "sending" ? t.sending : t.button}
           </Button>
         </>

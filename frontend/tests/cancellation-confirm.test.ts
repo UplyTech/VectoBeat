@@ -165,7 +165,11 @@ test("route: GET changes nothing, POST needs same-origin JSON, 403 for a wrong t
   assert.match(page, /referrer: "no-referrer"/)
   const button = fs.readFileSync(path.join(root, "components", "cancellation-confirm-button.tsx"), "utf8")
   assert.match(button, /onClick=\{confirm\}/)
-  assert.doesNotMatch(button, /useEffect/, "no automatic POST on page load")
+  // The effect only reads the fragment; the only request is in confirm().
+  const effect = /useEffect\(\(\) => \{([\s\S]*?)\n  \}, \[\]\)/.exec(button)
+  assert.ok(effect, "fragment reader")
+  assert.doesNotMatch(effect[1], /fetch|confirm\(/, "no automatic POST on page load")
+  assert.equal((button.match(/fetch\(/g) ?? []).length, 1)
   const route = fs.readFileSync(path.join(root, "app", "api", "contract-cancellation", "confirm", "route.ts"), "utf8")
   assert.doesNotMatch(route, /export (async function|const) GET/)
   // Never behind the sales gate.
@@ -208,7 +212,7 @@ test("only addresses of an account or Stripe customer get the link; page answer 
   }
   const known = await run("kunde@example.test", true)
   const unknown = await run("fremd@example.test", false)
-  const linkIn = (to: string) => /bestaetigen\?token=/.test(mails.find((mail) => mail.to === to)?.html ?? "")
+  const linkIn = (to: string) => /bestaetigen#token=/.test(mails.find((mail) => mail.to === to)?.html ?? "")
   assert.equal(linkIn("kunde@example.test"), true)
   assert.equal(linkIn("fremd@example.test"), false, "unknown address: receipt without link")
   assert.match(mails.find((mail) => mail.to === "fremd@example.test")!.html, /Eingangsbestätigung nach § 312k Abs\. 4/)
@@ -295,4 +299,17 @@ test("N3: a foreign schedule is not released and its subscription goes to suppor
   assert.equal(tables.contractCancellation[0].cancelledSubscriptions, 1)
   const support = mails.find((mail) => mail.to === "support@uplytech.de")!
   assert.match(support.html, /sub_foreign \(fremder Schedule sub_sched_foreign_9, nicht gekündigt\)/)
+})
+
+test("N4: the token travels in the fragment; old query links are redirected without it", async () => {
+  const { confirmLink } = await import("@/lib/contract-cancellation")
+  const link = confirmLink(TOKEN, "en")
+  assert.match(link, /\/vertraege-kuendigen\/bestaetigen\?lang=en#token=A{43}$/)
+  assert.doesNotMatch(link.split("#")[0], /token/)
+  const page = fs.readFileSync(path.join(root, "app", "vertraege-kuendigen", "bestaetigen", "page.tsx"), "utf8")
+  assert.match(page, /redirect\(TOKEN_FORMAT\.test\(legacy\) \? `\$\{base\}#token=\$\{legacy\}` : base\)/)
+  const button = fs.readFileSync(path.join(root, "components", "cancellation-confirm-button.tsx"), "utf8")
+  assert.match(button, /window\.location\.hash/)
+  assert.match(button, /history\.replaceState/)
+  assert.doesNotMatch(button, /token: string; language/, "no token prop from the server")
 })
