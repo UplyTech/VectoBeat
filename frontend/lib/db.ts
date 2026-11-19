@@ -3620,6 +3620,8 @@ export const getSiteTrafficSummary = async (days = 30) => {
 interface UserSecuritySettings {
   twoFactorEnabled: boolean
   twoFactorSecret: string | null
+  /** 2FA has to be set up again (it was on without a secret, R6-6). */
+  twoFactorSetupRequired: boolean
   loginAlerts: boolean
   backupCodesRemaining: number
   activeSessions: number
@@ -3629,6 +3631,7 @@ interface UserSecuritySettings {
 const securityDefaults: UserSecuritySettings = {
   twoFactorEnabled: false,
   twoFactorSecret: null,
+  twoFactorSetupRequired: false,
   loginAlerts: true,
   backupCodesRemaining: 0,
   activeSessions: 0,
@@ -3653,9 +3656,15 @@ export const getUserSecurity = async (discordId: string): Promise<UserSecuritySe
     })
     const [backupCount, sessionCount] = await Promise.all([countBackupCodes(discordId), countActiveSessions(discordId)])
 
+    const secret = row?.twoFactorSecret || null
+    const markedOn = row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled
+    // R6-6: "on" without a secret can never be passed; it counts as off and
+    // asks for a new setup instead of locking the owner out.
+    const missingSecret = markedOn && !secret
     return {
-      twoFactorEnabled: row?.twoFactorEnabled ?? securityDefaults.twoFactorEnabled,
-      twoFactorSecret: row?.twoFactorSecret ?? securityDefaults.twoFactorSecret,
+      twoFactorEnabled: markedOn && !missingSecret,
+      twoFactorSecret: secret,
+      twoFactorSetupRequired: missingSecret || Boolean(row?.twoFactorSetupRequired),
       loginAlerts: row?.loginAlerts ?? securityDefaults.loginAlerts,
       backupCodesRemaining: backupCount,
       activeSessions: sessionCount,
@@ -3677,7 +3686,11 @@ export const updateUserSecurity = async (
   updates: Partial<UserSecuritySettings>,
 ): Promise<UserSecuritySettings> => {
   const data: Record<string, unknown> = {}
-  if (typeof updates.twoFactorEnabled === "boolean") data.twoFactorEnabled = updates.twoFactorEnabled
+  if (typeof updates.twoFactorEnabled === "boolean") {
+    data.twoFactorEnabled = updates.twoFactorEnabled
+    // Turning 2FA on (setup + verify) completes a required new setup.
+    if (updates.twoFactorEnabled) data.twoFactorSetupRequired = false
+  }
   if ("twoFactorSecret" in updates) data.twoFactorSecret = updates.twoFactorSecret ?? null
   if (typeof updates.loginAlerts === "boolean") data.loginAlerts = updates.loginAlerts
   if ("lastPasswordChange" in updates) {

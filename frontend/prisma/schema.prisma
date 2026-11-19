@@ -320,6 +320,8 @@ model UserSecurity {
   twoFactorLockedUntil    DateTime? @map("two_factor_locked_until")
   twoFactorLastStep       Int?      @map("two_factor_last_step")
   twoFactorWindowStart    DateTime? @map("two_factor_window_start")
+  // 2FA was marked on without a secret and was turned off (R6-6); the account page asks for a new setup.
+  twoFactorSetupRequired  Boolean   @default(false) @map("two_factor_setup_required")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 

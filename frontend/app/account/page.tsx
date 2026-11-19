@@ -77,6 +77,7 @@ const PROFILE_FORM_DEFAULTS = {
 
 const SECURITY_DEFAULTS = {
   twoFactorEnabled: false,
+  twoFactorSetupRequired: false,
   loginAlerts: true,
   backupCodesRemaining: 5,
   activeSessions: 1,
@@ -1954,6 +1955,11 @@ const profileShareUrl = profileShareSlug
                               Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
                               and enter the generated passcode on the next screen.
                             </p>
+                            {security.twoFactorSetupRequired && !security.twoFactorEnabled && (
+                              <p className="mt-2 text-sm text-destructive">
+                                Your 2FA was switched off because its setup was incomplete. Set it up again to protect your account.
+                              </p>
+                            )}
                           </div>
                           <button
                             onClick={() =>
