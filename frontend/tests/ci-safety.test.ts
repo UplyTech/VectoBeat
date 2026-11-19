@@ -128,16 +128,34 @@ test("docs index is present and links resolve", () => {
   );
 });
 
-test("README exposes public bot badges", () => {
+test("README badges show real, pinned values", () => {
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
+  // Badges for a live site, bot invite and DiscordBotList listing were removed on purpose
+  // while VectoBeat is not live yet (F523); they return with the UplyTech API rework (#81).
   const expectedSnippets = [
-    "Bot%20Invite-Add%20VectoBeat",
-    "DiscordBotList-View%20Listing",
+    "Discord-Join%20Support",
+    "Next.js-16.4",
+    "TypeScript-5.9",
+    "Node.js-22",
+    "Python-3.12",
+    "discord.py-2.7%2B",
+    "Lavalink-v4",
+    "License-Apache%202.0",
   ];
   for (const snippet of expectedSnippets) {
     assert.ok(
       readme.includes(snippet),
       `README is missing the badge snippet: ${snippet}`,
+    );
+  }
+  const removedSnippets = [
+    "Bot%20Invite-Add%20VectoBeat",
+    "DiscordBotList-View%20Listing",
+  ];
+  for (const snippet of removedSnippets) {
+    assert.ok(
+      !readme.includes(snippet),
+      `README still shows a badge for something that is not live: ${snippet}`,
     );
   }
 });
