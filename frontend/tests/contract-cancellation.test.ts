@@ -32,7 +32,7 @@ const root = path.join(__dirname, "..")
 const VALID = {
   name: "Erika Muster",
   email: "Erika@Example.test",
-  discordId: "565656",
+  discordId: "565656565656565656",
   contract: "Pro für Server Musikzimmer",
   kind: "ordinary",
   endAt: "earliest",
@@ -300,4 +300,53 @@ test("security review F3: the holder of a recognised account gets a neutral noti
   assert.match(ops, /Kündigungen über den Kündigungsbutton/)
   assert.match(ops, /nur setzen, wenn die Angaben zu den Kontodaten passen/)
   assert.match(ops, /an die Konto-Adresse des Inhabers schreiben \(nie an die eingegebene Adresse\)/)
+})
+
+test("security review F8: strict snowflake, calendar day, email and code-point cuts", () => {
+  assert.deepEqual(parseCancellation({ ...VALID, discordId: "Erika#1234" }), { ok: false, error: "discordId" })
+  assert.deepEqual(parseCancellation({ ...VALID, discordId: "1234567890123456" }), { ok: false, error: "discordId" })
+  assert.deepEqual(parseCancellation({ ...VALID, discordId: "123456789012345678901" }), { ok: false, error: "discordId" })
+  assert.equal(parseCancellation({ ...VALID, discordId: "12345678901234567" }).ok, true)
+  assert.equal(parseCancellation({ ...VALID, discordId: "" }).ok, true)
+
+  for (const day of ["2026-02-30", "2026-13-01", "2026-04-31", "2026-00-10", "2025-02-29"]) {
+    assert.deepEqual(parseCancellation({ ...VALID, endAt: day }), { ok: false, error: "endAt" }, day)
+  }
+  assert.equal(parseCancellation({ ...VALID, endAt: "2028-02-29" }).ok, true)
+
+  for (const email of ["a b@example.test", "a<b>@example.test", "a@example", "a@-x.test", "a@example.t", `${"a".repeat(65)}@example.test`, `a@${"b".repeat(250)}.test`]) {
+    assert.deepEqual(parseCancellation({ ...VALID, email }), { ok: false, error: "email" }, email)
+  }
+  for (const email of ["erika.muster+vb@mail.example.de", "x@xn--bcher-kva.example", "x@example.xn--p1ai"]) {
+    assert.equal(parseCancellation({ ...VALID, email }).ok, true, email)
+  }
+
+  // 119 letters plus an emoji (two UTF-16 units): the cut never splits it.
+  const parsed = parseCancellation({ ...VALID, name: `${"a".repeat(119)}\u{1F600}\u{1F600}`, contract: "Pro\u0007 Server" })
+  assert.ok(parsed.ok)
+  if (parsed.ok) {
+    assert.equal(Array.from(parsed.data.name).length, 120)
+    assert.ok(parsed.data.name.endsWith("\u{1F600}"))
+    assert.doesNotMatch(parsed.data.name, /[\uD800-\uDBFF]$/)
+    assert.equal(parsed.data.contract, "Pro Server")
+  }
+})
+
+test("security review F8: the route takes only same-origin JSON", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { POST } = require("@/app/api/contract-cancellation/route") as { POST: (r: any) => Promise<Response> }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { NextRequest } = require("next/server")
+  const request = (headers: Record<string, string>) =>
+    new NextRequest(new Request("https://vectobeat.example/api/contract-cancellation", { method: "POST", headers, body: JSON.stringify(VALID) }))
+  const cross = await POST(request({ "content-type": "application/json", origin: "https://evil.example", "sec-fetch-site": "cross-site" }))
+  assert.equal(cross.status, 403)
+  const sameSite = await POST(request({ "content-type": "application/json", "sec-fetch-site": "same-site" }))
+  assert.equal(sameSite.status, 403)
+  const form = await POST(request({ "content-type": "application/x-www-form-urlencoded", "sec-fetch-site": "same-origin" }))
+  assert.equal(form.status, 415)
+  const text = await POST(request({ "content-type": "text/plain" }))
+  assert.equal(text.status, 415)
+  const route = fs.readFileSync(path.join(root, "app", "api", "contract-cancellation", "route.ts"), "utf8")
+  assert.ok(route.indexOf("isSameOriginRequest(request)") < route.indexOf("request.json()"))
 })

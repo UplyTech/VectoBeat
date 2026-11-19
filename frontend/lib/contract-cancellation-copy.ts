@@ -8,7 +8,7 @@ export const CANCELLATION_COPY = {
     lead: "Hier kündigst du einen bezahlten Plan von VectoBeat, auch ohne Anmeldung. Du bekommst sofort eine Bestätigung per E-Mail.",
     name: "Vor- und Nachname",
     email: "E-Mail-Adresse für die Bestätigung",
-    discordId: "Discord-ID oder Discord-Name (falls bekannt)",
+    discordId: "Discord-ID, 17 bis 20 Ziffern (freiwillig, hilft bei der Zuordnung)",
     contract: "Welcher Vertrag? Plan und Server, z. B. „Pro für Server Musikzimmer“",
     kind: "Art der Kündigung",
     ordinary: "Ordentliche Kündigung",
@@ -27,6 +27,7 @@ export const CANCELLATION_COPY = {
     errors: {
       name: "Bitte gib deinen Namen an.",
       email: "Bitte gib eine gültige E-Mail-Adresse an.",
+      discordId: "Die Discord-ID besteht aus 17 bis 20 Ziffern. Lass das Feld leer, wenn du sie nicht kennst.",
       contract: "Bitte gib an, welchen Vertrag du kündigst.",
       reason: "Bitte gib den Grund für die außerordentliche Kündigung an.",
       endAt: "Bitte wähle ein gültiges Datum.",
@@ -39,7 +40,7 @@ export const CANCELLATION_COPY = {
     lead: "Cancel a paid VectoBeat plan here, also without signing in. You get a confirmation by email right away.",
     name: "First and last name",
     email: "Email address for the confirmation",
-    discordId: "Discord ID or Discord name (if known)",
+    discordId: "Discord ID, 17 to 20 digits (optional, helps us find your contract)",
     contract: "Which contract? Plan and server, e.g. \"Pro for server Music Room\"",
     kind: "Kind of cancellation",
     ordinary: "Ordinary cancellation",
@@ -58,6 +59,7 @@ export const CANCELLATION_COPY = {
     errors: {
       name: "Please enter your name.",
       email: "Please enter a valid email address.",
+      discordId: "A Discord ID has 17 to 20 digits. Leave the field empty if you do not know it.",
       contract: "Please state which contract you are cancelling.",
       reason: "Please state the reason for the extraordinary cancellation.",
       endAt: "Please choose a valid date.",

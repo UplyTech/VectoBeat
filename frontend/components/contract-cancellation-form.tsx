@@ -131,7 +131,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
         </div>
         <div className="space-y-2">
           <Label htmlFor="cancel-discord">{t.discordId}</Label>
-          <Input id="cancel-discord" name="discordId" maxLength={64} />
+          <Input id="cancel-discord" name="discordId" inputMode="numeric" pattern="\d{17,20}" maxLength={20} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="cancel-email">{t.email}</Label>

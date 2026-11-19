@@ -53,8 +53,22 @@ export type CancellationRecord = CancellationInput & {
 /** Reference printed on the page and in the mail, from the stored id. */
 export const cancellationReference = (id: string) => `K-${id.replace(/-/g, "").slice(0, 12).toUpperCase()}`
 
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i
-const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "")
+// Security review F8: strict input checks.
+// Local part from a safe character set; domain labels; TLD letters or IDN (xn--).
+const EMAIL =
+  /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,8}(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/i
+/** Discord IDs are snowflakes: 17 to 20 digits. */
+export const DISCORD_SNOWFLAKE = /^\d{17,20}$/
+/** Collapses whitespace, drops control characters, cuts by code point (never inside a surrogate pair). */
+const normalise = (value: unknown) =>
+  typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim() : ""
+const clean = (value: unknown, max: number) => Array.from(normalise(value)).slice(0, max).join("")
+/** A real calendar day: 2026-02-30 does not roll over into March. */
+const isCalendarDay = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
 
 
 export type CancellationError = keyof (typeof CANCELLATION_COPY)["de"]["errors"]
@@ -64,19 +78,21 @@ export const parseCancellation = (
 ): { ok: true; data: CancellationInput } | { ok: false; error: CancellationError } => {
   const language: CancellationLanguage = body.language === "en" ? "en" : "de"
   const name = clean(body.name, 120)
-  const email = clean(body.email, 254).toLowerCase()
-  const discordId = clean(body.discordId, 64) || null
+  const rawEmail = normalise(body.email).toLowerCase()
+  const email = rawEmail.length <= 254 ? rawEmail : ""
+  const discordId = clean(body.discordId, 21) || null
   const contract = clean(body.contract, 300)
   const kind: CancellationKind = body.kind === "extraordinary" ? "extraordinary" : "ordinary"
   const reason = clean(body.reason, 1000) || null
   const rawEnd = clean(body.endAt, 10)
   if (!name) return { ok: false, error: "name" }
   if (!EMAIL.test(email)) return { ok: false, error: "email" }
+  if (discordId && !DISCORD_SNOWFLAKE.test(discordId)) return { ok: false, error: "discordId" }
   if (!contract) return { ok: false, error: "contract" }
   if (kind === "extraordinary" && !reason) return { ok: false, error: "reason" }
   let endAt: CancellationInput["endAt"] = "earliest"
   if (rawEnd && rawEnd !== "earliest") {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawEnd) || Number.isNaN(new Date(`${rawEnd}T00:00:00Z`).getTime())) {
+    if (!isCalendarDay(rawEnd)) {
       return { ok: false, error: "endAt" }
     }
     endAt = rawEnd

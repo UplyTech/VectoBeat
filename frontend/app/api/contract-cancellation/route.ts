@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { resolveRateLimitIp } from "@/lib/client-ip"
 import { allowClient } from "@/lib/cancellation-rate-limit"
 import { cancellationResponse, parseCancellation, submitCancellation } from "@/lib/contract-cancellation"
+import { isJsonRequest, isSameOriginRequest } from "@/lib/same-origin"
 import { logError } from "@/lib/utils/error-handling"
 
 /**
@@ -15,6 +16,15 @@ import { logError } from "@/lib/utils/error-handling"
  */
 
 export async function POST(request: NextRequest) {
+  // Security review F8: only same-origin JSON, as for account/delete. The
+  // form on /vertraege-kuendigen always sends that; JSON forces a CORS
+  // preflight for other sites.
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "cross_origin_forbidden" }, { status: 403 })
+  }
+  if (!isJsonRequest(request)) {
+    return NextResponse.json({ error: "json_required" }, { status: 415 })
+  }
   let body: Record<string, unknown>
   try {
     body = (await request.json()) as Record<string, unknown>
