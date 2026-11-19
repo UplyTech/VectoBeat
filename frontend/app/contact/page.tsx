@@ -127,13 +127,13 @@ export default function ContactPage() {
           <div className="grid md:grid-cols-2 gap-6">
             {[
               {
-                plan: "Standard Care (Free & Starter)",
+                plan: "Standard Care (Free)",
                 responseTime: "Usually within 2 working days",
                 channel: "Email & Support Desk",
                 sla: "Best effort, no guaranteed availability.",
               },
               {
-                plan: "Priority Care (Pro, Growth, Scale & Enterprise)",
+                plan: "Priority Care (all paid plans)",
                 responseTime: "Usually within 2 working days, paid plans first",
                 channel: "Email & Support Desk",
                 sla: "Answered before free-plan requests. No guaranteed availability.",
@@ -355,7 +355,7 @@ export default function ContactPage() {
               {
                 question: "How do I get help if something breaks?",
                 answer:
-                  "Start with the Support Desk chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+                  "Start with the Support Desk chat for real-time ticketing, or email support@uplytech.de. We usually reply within 2 working days; paid plans are answered first.",
               },
               {
                 question: "What do you log about our community?",

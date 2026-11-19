@@ -2483,7 +2483,7 @@ export default function ControlPanelPage() {
     const hasContact = Boolean(scaleContact)
     const managerName = scaleContact?.managerName || "Dedicated account manager"
     const escalationNotes =
-      scaleContact?.escalationNotes || "Escalation bridge will be configured by your success pod."
+      scaleContact?.escalationNotes || "Escalation notes have not been added yet."
     return (
       <div className="rounded-lg border border-primary/40 bg-card/20 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -2491,7 +2491,7 @@ export default function ControlPanelPage() {
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Account manager</p>
             <h3 className="text-lg font-bold">Escalation & coverage</h3>
             <p className="text-sm text-foreground/60">
-              Reach your account team anytime and follow the documented escalation path for urgent incidents.
+              Your contact person and the escalation notes for urgent incidents. We usually reply within 2 working days; paid plans are answered first.
             </p>
           </div>
           <button
@@ -2513,7 +2513,7 @@ export default function ControlPanelPage() {
         )}
         {!hasContact && !scaleContactLoading && (
           <p className="text-sm text-foreground/65">
-            Your account manager details are being provisioned. Ops will share direct contacts shortly.
+            Contact details have not been added yet.
           </p>
         )}
         {hasContact && (
@@ -3235,7 +3235,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Security &amp; Compliance Desk</p>
               <p className="text-xs text-foreground/60">
-                Growth plans unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
+                Growth plans unlock exportable audit logs for commands, API calls, and administrative changes with filtering.
               </p>
             </div>
           </div>

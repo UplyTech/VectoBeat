@@ -65,7 +65,7 @@ const PRICING_FAQ = [
   {
     question: "How do I get help if something breaks?",
     answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de. We usually reply within 2 working days; paid plans are answered first.",
   },
   {
     question: "Is there an API or webhook access?",
@@ -141,7 +141,7 @@ export default async function PricingPage() {
   const comparisonRows = [
     {
       label: "Lossless Discord playback",
-      tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", growth: "Lossless", scale: "Lossless", enterprise: "Lossless + regional routing" },
+      tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", growth: "Lossless", scale: "Lossless", enterprise: "Lossless" },
     },
     {
       label: "Automation toolkit & queue AI",
@@ -314,14 +314,14 @@ export default async function PricingPage() {
           <div className="text-center">
             <h2 className="text-4xl font-bold">Support coverage included</h2>
             <p className="text-foreground/70 mt-3">
-              Every plan connects to the Support Desk. Pick the response window your moderators rely on.
+              Every plan connects to the Support Desk. We usually reply within 2 working days; paid plans are answered first.
             </p>
           </div>
           <div className="grid gap-6 md:grid-cols-2">
             {[
               {
                 title: "Standard Care",
-                subtitle: "Included with Free & Starter",
+                subtitle: "Included with Free",
                 bullets: [
                   "Email + Support Desk ticketing",
                   "Reply usually within 2 working days",
@@ -330,11 +330,11 @@ export default async function PricingPage() {
               },
               {
                 title: "Priority Care",
-                subtitle: "Included with Pro, Growth, Scale & Enterprise",
+                subtitle: "Included with every paid plan",
                 bullets: [
-                  "Dedicated escalation channel",
                   "Support requests answered first",
-                  "Quarterly health review with recommendations",
+                  "Reply usually within 2 working days",
+                  "Access to the public incident feed",
                 ],
               },
             ].map((tier) => (

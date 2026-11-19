@@ -37,7 +37,7 @@ const FEATURE_FAQ = [
   {
     question: "Does VectoBeat support hi-fi sources out of the box?",
     answer:
-      "Yes. Lossless playback, adaptive buffering, and per-guild quality controls are available on day one. Enterprise tiers add regional routing plus pinned shards for broadcasts.",
+      "Yes. Lossless playback, adaptive buffering, and per-guild quality controls are available on day one.",
   },
   {
     question: "What automation options do operators get?",
@@ -268,8 +268,8 @@ export default async function FeaturesPage() {
           </div>
           <div className="p-5 rounded-2xl border border-border/40 bg-background/70">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Security</p>
-            <h3 className="text-xl font-semibold mb-2">Enterprise-grade isolation</h3>
-            <p className="text-sm text-foreground/70">Scoped OAuth, per-route rate limiting, and audit-ready logs across EU / US / APAC.</p>
+            <h3 className="text-xl font-semibold mb-2">Access control</h3>
+            <p className="text-sm text-foreground/70">Scoped OAuth, per-route rate limiting, and exportable audit logs.</p>
           </div>
         </div>
       </section>
@@ -465,8 +465,8 @@ export default async function FeaturesPage() {
                     tiers: { free: false, starter: true, pro: true, growth: true, scale: true, enterprise: true },
                   },
                   {
-                    feature: "Priority Care (<4h 24/7)",
-                    tiers: { free: false, starter: false, pro: true, growth: true, scale: true, enterprise: true },
+                    feature: "Support answered first",
+                    tiers: { free: false, starter: true, pro: true, growth: true, scale: true, enterprise: true },
                   },
                   {
                     feature: "White-label options",

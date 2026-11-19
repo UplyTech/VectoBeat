@@ -65,7 +65,6 @@ export const metadata = buildPageMetadata({
     "discord analytics",
     "discord automation",
     "vectobeat",
-    "24/7 discord radio",
     "discord playback automation",
     "discord bot observability",
     "discord music analytics",
@@ -108,7 +107,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How do I get help if something breaks?",
     answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de. We usually reply within 2 working days; paid plans are answered first.",
   },
   {
     question: "What do you log about our community?",
@@ -333,7 +332,7 @@ export default async function Home() {
                 <h3 className="text-xl font-semibold">Search visibility highlights</h3>
                 <ul className="space-y-2 text-foreground/70">
                   <li>
-                    99.9% uptime tracked in real time with public {render("{{uptime}} uptime feed.")} View our{" "}
+                    Uptime tracked in real time with a public {render("{{uptime}} uptime feed.")} View our{" "}
                     <Link href="/stats" className="text-primary underline">
                       live status dashboard
                     </Link>{" "}
@@ -492,18 +491,18 @@ export default async function Home() {
                 <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
                   <Shield className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2">Enterprise security</h3>
+                <h3 className="text-lg font-semibold mb-2">Security</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  GDPR-compliant processing, encryption, and audit-ready controls protect your community data.
+                  Encrypted connections, two-factor sign-in and exportable audit logs for your server.
                 </p>
               </div>
               <div className="p-6 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
                 <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
                   <Radio className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2">Global scale</h3>
+                <h3 className="text-lg font-semibold mb-2">Hosted in Germany</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  Multi-region routing ensures low latency for every geography.
+                  VectoBeat runs on a rented server in Germany (EU).
                 </p>
               </div>
               <div className="p-6 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
@@ -577,96 +576,6 @@ export default async function Home() {
 
 
 
-        <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">
-              {render("Loved by {{servers}} server communities")}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;VectoBeat keeps our tournament broadcasts smooth—no lag, no downtime, and analytics that prove it.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Esports Lead</p>
-                  <p className="text-sm text-foreground/60">Weekly tournament</p>
-                </div>
-              </div>
-              <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;The live uptime telemetry gave us confidence to make VectoBeat the official music bot for our
-                  organization.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Server Owner</p>
-                  <p className="text-sm text-foreground/60">{render("{{guilds}} guild network")}</p>
-                </div>
-              </div>
-              <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Support helped us wire custom automations in days instead of weeks.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Technical Lead</p>
-                  <p className="text-sm text-foreground/60">Professional server</p>
-                </div>
-              </div>
-              <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Setup was incredibly easy. Within minutes we had professional-grade streaming running.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">New Server Admin</p>
-                  <p className="text-sm text-foreground/60">Growing community</p>
-                </div>
-              </div>
-              <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Multi-source support means we never run out of music, and streaming is copyright-safe.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Content Creator</p>
-                  <p className="text-sm text-foreground/60">{render("{{streams}} streams logged")}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
 
         <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">

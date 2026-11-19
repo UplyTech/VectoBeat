@@ -83,10 +83,8 @@ function SuccessContent() {
 
   const planPerks = useMemo(
     () => [
-      "Priority routing across all Lavalink clusters",
-      "Advanced analytics dashboards refreshed every minute",
-      "Incident escalation through the on-call engineering desk",
-      "White-glove onboarding session for your moderation team",
+      "Your plan features are unlocked in the control panel",
+      "Support requests answered first, usually within 2 working days",
     ],
     [],
   )

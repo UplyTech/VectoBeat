@@ -150,7 +150,6 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       <p><strong>Plan:</strong> ${escapeHtml(String(membership.tier))}</p>
       <p><strong>Contact:</strong> ${contact ? escapeHtml(contact) : "Not provided"}</p>
       <p><strong>Hours Requested:</strong> ${hours}</p>
-      <p><strong>SLA:</strong> ${slaMinutes} minutes</p>
       <p><strong>Request:</strong></p>
       <p>${escapeHtml(summary).replace(/\n/g, "<br/>")}</p>
     `

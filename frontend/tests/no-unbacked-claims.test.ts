@@ -57,3 +57,17 @@ test("C1: no invented hosting regions, certifications or audits", () => {
     /SOC ?2|ISO\/?(IEC)? ?27001|FedRAMP|HIPAA|\bAWS\b|eu-central-1|eu-west-1|us-east-1|us-west-2|Last audit|attestation for auditors|Chief Trust/i
   assert.deepEqual(findHits(pattern), [])
 })
+
+test("C2: no 24/7, SLA, on-call, TAM, uptime or multi-region promises and no invented testimonials", () => {
+  const pattern =
+    /24\/7|24x7|<\s?4 ?h\b|under 4h|\bSLA:|minute SLA|[Oo]n-call (engineer|staff|desk|crew)|\bTAM\b|99[.,]9 ?%|uptime guarantee|[Mm]ulti-region|EU ?\/ ?US ?\/ ?APAC|guaranteed response window|GDPR[- ]compliant|DSGVO-konform|audit-ready|Esports Lead|regional routing|Global clusters|incident bridge|[Ww]hite-glove|Loved by \{\{servers\}\}/
+  assert.deepEqual(findHits(pattern), [])
+})
+
+test("C2: support wording matches the terms (2 working days, paid plans first)", () => {
+  const files = ["app/page.tsx", "app/pricing/page.tsx", "app/contact/page.tsx"]
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(frontendRoot, file), "utf8")
+    assert.match(text, /within 2 working days; paid plans are answered first/, `${file}: support FAQ`)
+  }
+})

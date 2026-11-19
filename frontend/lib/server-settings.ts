@@ -169,7 +169,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "lavalinkRegion",
         label: "Preferred Lavalink region",
-        description: "Scale plans can pin playback to a dedicated regional cluster.",
+        description: "Prefer Lavalink nodes in a region when such nodes are configured. Today all playback runs in Germany (EU).",
         type: "select",
         minTier: "scale",
         choices: [
@@ -340,14 +340,14 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "incidentEscalation",
         label: "Incident escalation",
-        description: "Automatically open an incident with on-call staff when regional uptime drops.",
+        description: "Send an incident alert to the VectoBeat team when playback fails.",
         type: "boolean",
         minTier: "scale",
       },
       {
         key: "priorityCare",
-        label: "Priority Care (<4h 24/7)",
-        description: "Escalate outages directly to the on-call engineer crew with under 4h responses.",
+        label: "Priority alerts",
+        description: "Mark outage alerts as priority. We usually reply within 2 working days; paid plans are answered first.",
         type: "boolean",
         minTier: "pro",
       },
