@@ -154,3 +154,26 @@ test("no lock alert when the owner turned login alerts off", async () => {
   assert.equal((await challenge(session(true), wrongCode())).status, 400)
   assert.equal(mails.length, 0)
 })
+
+test("R7b-2: when the conditional slot update hits no row, no code is checked", async () => {
+  // A concurrent request took the lock between the reads and the update.
+  // The slot is taken with updateMany (affected rows are reliable on MySQL);
+  // even an update that ignored the extra filters must not let a code through.
+  const real = fake as Record<string, any>
+  const raced = new Proxy(real, {
+    get: (target, prop: string) => {
+      if (prop !== "userSecurity") return target[prop]
+      const model = target.userSecurity
+      return {
+        ...model,
+        updateMany: async (args: Row) => (args.data?.twoFactorConsecutiveFailures ? { count: 0 } : model.updateMany(args)),
+        update: async ({ where, data, select }: Row) => model.update({ where: { discordId: where.discordId }, data, select }),
+      }
+    },
+  })
+  patch(prismaModule, "getPrismaClient", () => raced)
+  const result = await twoFactor.checkTwoFactorCode(OWNER, authenticator.generate(SECRET), { requireEnabled: true, sessionHash: null, signIn: true })
+  assert.equal(result.ok, false, "a code was checked without a counted slot")
+  assert.equal(security().twoFactorLastStep, null)
+  assert.equal(security().twoFactorConsecutiveFailures, 0)
+})

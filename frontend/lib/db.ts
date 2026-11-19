@@ -3851,17 +3851,14 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
   }
 }
 
-const isRecordNotFound = (error: unknown) =>
-  Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "P2025")
-
 export type TwoFactorReservation =
   | { window: number; consecutive: number }
   | { lockedUntil: Date }
 
 /**
  * Takes one account-wide attempt slot before a code is checked. Two
- * counters go up together in one atomic update, and the same update checks
- * the lock (R7-1), so parallel requests cannot check more codes than the
+ * counters go up together in one atomic UPDATE, and the same statement
+ * checks the lock (R7-1, R7b-2: updateMany, affected rows must be 1), so parallel requests cannot check more codes than the
  * limits allow:
  * - `window`: checks in the current window of `windowMs`; an expired window
  *   or lock starts a new one;
@@ -3896,21 +3893,22 @@ export const reserveTwoFactorAttempt = async (
     })
     const unlocked = options.ignoreLock ? {} : { OR: [{ twoFactorLockedUntil: null }, { twoFactorLockedUntil: { lte: now } }] }
     const increment = { twoFactorFailedAttempts: { increment: 1 }, twoFactorConsecutiveFailures: { increment: 1 } }
-    const select = { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true } as const
-    const take = async (where: Prisma.UserSecurityWhereUniqueInput, data: Prisma.UserSecurityUpdateInput) => {
-      try {
-        return await db.userSecurity.update({ where, data, select })
-      } catch (error) {
-        if (isRecordNotFound(error)) return null
-        throw error
-      }
-    }
-    const row =
-      (await take({ discordId, ...unlocked, twoFactorConsecutiveFailures: { lt: options.backoffFrom - 1 } }, increment)) ??
+    // R7b-2: one UPDATE statement with all conditions (updateMany); MySQL
+    // reports the affected rows reliably. Exactly one row means the slot is
+    // taken; the counters are read afterwards and can only be higher than
+    // this request's own values under parallel requests (stricter, never
+    // looser).
+    const take = async (where: Prisma.UserSecurityWhereInput, data: Prisma.UserSecurityUpdateManyMutationInput) =>
+      (await db.userSecurity.updateMany({ where, data })).count === 1
+    const taken =
+      (await take({ discordId, ...unlocked, twoFactorConsecutiveFailures: { lt: options.backoffFrom - 1 } }, increment)) ||
       (await take({ discordId, ...unlocked }, { ...increment, twoFactorLockedUntil: new Date(now.getTime() + options.provisionalLockMs) }))
-    if (row) return { window: row.twoFactorFailedAttempts, consecutive: row.twoFactorConsecutiveFailures }
-    const current = await db.userSecurity.findUnique({ where: { discordId }, select: { twoFactorLockedUntil: true } })
+    const current = await db.userSecurity.findUnique({
+      where: { discordId },
+      select: { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true, twoFactorLockedUntil: true },
+    })
     if (!current) return null
+    if (taken) return { window: current.twoFactorFailedAttempts, consecutive: current.twoFactorConsecutiveFailures }
     return { lockedUntil: current.twoFactorLockedUntil ?? new Date(now.getTime() + options.provisionalLockMs) }
   } catch (error) {
     logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
