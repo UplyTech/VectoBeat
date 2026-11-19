@@ -90,3 +90,44 @@ test("privacy policy and account page offer the JSON export", async () => {
   const page = fs.readFileSync(path.join(__dirname, "..", "app", "account", "page.tsx"), "utf8")
   assert.match(page, /handleDownloadData\("json"\)/)
 })
+
+test("security S11: every column of the exported models is either allowlisted or withheld", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const { EXPORT_FIELDS, EXPORT_SECTIONS, WITHHELD_FIELDS } = await import("@/lib/account-export-json")
+  const schema = fs.readFileSync(path.join(__dirname, "..", "prisma", "schema.prisma"), "utf8")
+  const modelNames = new Set([...schema.matchAll(/^model (\w+) \{/gm)].map((match) => match[1]))
+  for (const model of new Set(Object.values(EXPORT_SECTIONS))) {
+    const body = schema.match(new RegExp(String.raw`^model ${model} \{([\s\S]*?)^\}`, "m"))?.[1]
+    assert.ok(body, `model ${model} exists`)
+    const columns = body
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("//") && !line.startsWith("@@"))
+      .map((line) => line.split(/\s+/))
+      .filter(([, type]) => type && !modelNames.has(type.replace(/[?[\]]/g, "")))
+      .map(([name]) => name)
+    const known = new Set([...EXPORT_FIELDS[model], ...WITHHELD_FIELDS[model]])
+    for (const column of columns) assert.ok(known.has(column), `${model}.${column} is neither exported nor withheld`)
+    for (const field of EXPORT_FIELDS[model]) assert.ok(columns.includes(field), `${model}.${field} is not a column`)
+    for (const field of WITHHELD_FIELDS[model]) assert.ok(!EXPORT_FIELDS[model].includes(field), `${model}.${field} both ways`)
+  }
+})
+
+test("security S11: unknown fields and the payload apiKey are not exported", () => {
+  const out = buildJsonExport(
+    USER,
+    {
+      profile: { discordId: USER, username: "tester", newColumn: "x", encryptedPayload: "enc" },
+      security: { twoFactorEnabled: true, twoFactorLastStep: 42 },
+      serverSettings: [{ guildId: "g1", settings: { webhookSecret: "whsec_1", theme: "dark" } }],
+      somethingNew: { a: 1 },
+    },
+    { id: USER, username: "tester", email: "me@example.test", apiKey: "vb_key_1", guilds: [{ id: "g1", name: "G", icon: "i" }] },
+    new Date("2026-11-19T00:00:00Z"),
+  )
+  const json = JSON.stringify(out)
+  assert.doesNotMatch(json, /newColumn|encryptedPayload|twoFactorLastStep|whsec_1|vb_key_1|somethingNew|"icon"/)
+  assert.match(json, /"theme":"dark"/)
+  assert.match(json, /"email":"me@example.test"/)
+})
