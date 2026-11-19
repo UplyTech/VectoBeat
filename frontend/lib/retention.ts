@@ -32,6 +32,8 @@ export const RETENTION = {
   scaleContactMonths: 12,
   /** Logs of API key changes and forum actions (actor ID and name). */
   auditEventMonths: 12,
+  /** Staff actions on an account (2FA unlock, viewing the sign-in history): automation_actions with guild_id "account:<id>". */
+  staffAuditDays: 90,
   /** Log entries of data export requests. */
   dataExportLogDays: 30,
   /** Infractions and ban appeals. */
@@ -86,6 +88,7 @@ export type RetentionResult = {
   sitePageViews: number
   userSessions: number
   userLoginEvents: number
+  staffAuditEntries: number
   contactMessages: number
   userInfractions: number
   banAppeals: number
@@ -112,6 +115,7 @@ export const purgeExpiredPersonalData = async (
     sitePageViews: 0,
     userSessions: 0,
     userLoginEvents: 0,
+    staffAuditEntries: 0,
     contactMessages: 0,
     userInfractions: 0,
     banAppeals: 0,
@@ -159,6 +163,16 @@ export const purgeExpiredPersonalData = async (
 
   await step("userLoginEvents", async () =>
     count(await db.userLoginEvent.deleteMany({ where: { createdAt: { lt: daysBefore(now, RETENTION.loginEventDays) } } })),
+  )
+
+  // Only the staff log on accounts (recordAccountSecurityAudit); guild
+  // automation entries are not touched here.
+  await step("staffAuditEntries", async () =>
+    count(
+      await db.automationAction.deleteMany({
+        where: { guildId: { startsWith: "account:" }, createdAt: { lt: daysBefore(now, RETENTION.staffAuditDays) } },
+      }),
+    ),
   )
 
   await step("contactMessages", async () => {

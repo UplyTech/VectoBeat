@@ -145,6 +145,35 @@ test("privacy policy covers the security features from rounds 5 to 7", () => {
   }
 })
 
+test("privacy policy states the server facts instead of placeholders (DE/EN)", async () => {
+  const { RETENTION } = await import("@/lib/retention")
+  const de = textOf(privacy, "de")
+  const en = textOf(privacy, "en")
+  // Hoster from its imprint.
+  for (const text of [de, en]) {
+    assert.match(text, /24fire GmbH, Kronenstraße 4, 68723 Schwetzingen/)
+    assert.match(text, /Discord, Inc\., Stripe, LLC, Cloudflare, Inc\. (und|and) GitHub, Inc\./)
+    assert.match(text, /dataprivacyframework\.gov/)
+    assert.match(text, /Art\. 46( Abs\. 2 lit\. c DSGVO|\(2\)\(c\) GDPR)/)
+  }
+  assert.match(de, /Zugriffsprotokolle des Webservers \(Traefik\) mit IP-Adresse 7 Tage/)
+  assert.match(de, /Systemprotokolle des Servers \(journald\) 30 Tage/)
+  assert.match(de, /Betriebsprotokolle des Bots 14 Tage/)
+  assert.match(de, /höchstens drei Dateien zu je 10 MB pro Dienst/)
+  assert.match(de, /IP-Adresse, Zeitpunkt und Art des Angriffs an CrowdSec SAS, Frankreich, und bezieht von dort die gemeinsame Blockliste/)
+  assert.match(de, /Für vectobeat\.uplytech\.de und www\.uplytech\.de leitet Cloudflare den Datenverkehr als Proxy durch/)
+  assert.match(de, /Data Processing Addendum von Cloudflare/)
+  assert.match(de, new RegExp(`Protokoll von Verwaltungsaktionen ${RETENTION.staffAuditDays} Tage`))
+  assert.match(en, /access logs of the web server \(Traefik\) with IP address 7 days/)
+  assert.match(en, /System logs of the server \(journald\) 30 days/)
+  assert.match(en, /CrowdSec SAS, France, and receives the shared block list/)
+  assert.match(en, /Cloudflare proxies the traffic/)
+  assert.match(en, new RegExp(`Log of staff actions ${RETENTION.staffAuditDays} days`))
+  // No placeholder is left in the privacy policy.
+  assert.deepEqual(listOpenPlaceholders(privacy.de), [])
+  assert.deepEqual(listOpenPlaceholders(privacy.en), [])
+})
+
 test("technology page lists names only and is not called a partner page", () => {
   for (const lang of ["de", "en"] as const) {
     const text = textOf(technology, lang)

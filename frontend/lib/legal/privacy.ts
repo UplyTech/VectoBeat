@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, mailLink, providerLine } from "./company"
+import { HOSTER, LEGAL_UPDATED, PANEL_HOST, PRIVACY_EMAIL, mailLink, providerLine } from "./company"
 import { p, table, ul, type LegalDocumentSet } from "./types"
 
 const privacyMail = mailLink(PRIVACY_EMAIL)
@@ -32,7 +32,7 @@ export const privacy: LegalDocumentSet = {
         title: "3. Hosting und Server-Protokolle",
         blocks: [
           p(
-            `Website, Panel, Datenbank, Bot und Audioserver laufen auf einem gemieteten Server von 24fire in Deutschland bzw. der EU (${OPEN.hosterDe}). 24fire verarbeitet die Daten für uns als Auftragsverarbeiter (Art. 28 DSGVO).`,
+            `Website, Panel, Datenbank, Bot und Audioserver laufen auf einem gemieteten Server von ${HOSTER.name}, ${HOSTER.address}, Deutschland, in Deutschland bzw. der EU. 24fire verarbeitet die Daten für uns als Auftragsverarbeiter (Art. 28 DSGVO).`,
           ),
           p(
             "Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten: IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Referrer und Browserkennung.",
@@ -40,13 +40,13 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Zweck: Auslieferung der Seiten, Sicherheit, Abwehr von Angriffen, Fehlersuche.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb).",
-            "Speicherdauer: [[OFFEN: Speicherdauer der Webserver-Protokolle festlegen und technisch umsetzen]]. Betriebsprotokolle des Bots: 14 Tage. Die Konsolenausgaben der Container von Panel und Bot rotiert Docker nach Größe, höchstens drei Dateien zu je 10 MB pro Dienst. [[OFFEN: Docker begrenzt diese Ausgaben nur nach Größe, nicht nach Zeit. Für feste 14 Tage auf dem Server den Log-Treiber journald mit MaxRetentionSec=14day einrichten oder die Größe am tatsächlichen Aufkommen ausrichten und prüfen]]",
+            "Speicherdauer: Zugriffsprotokolle des Webservers (Traefik) mit IP-Adresse 7 Tage. Systemprotokolle des Servers (journald) 30 Tage. Betriebsprotokolle des Bots 14 Tage. Die Konsolenausgaben der Container von Panel und Bot begrenzt Docker nach Größe, nicht nach Zeit: höchstens drei Dateien zu je 10 MB pro Dienst, danach wird die älteste überschrieben.",
           ),
           p(
-            "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. [[OFFEN: prüfen und angeben, ob dabei Signale an CrowdSec SAS, Frankreich, gemeldet werden]]",
+            "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. Erkennt CrowdSec einen Angriff, meldet es ein Signal mit IP-Adresse, Zeitpunkt und Art des Angriffs an CrowdSec SAS, Frankreich, und bezieht von dort die gemeinsame Blockliste der CrowdSec-Gemeinschaft. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz des Servers und seiner Nutzer).",
           ),
           p(
-            "Unsere Domains verwaltet Cloudflare, Inc., USA. [[OFFEN: angeben, ob Cloudflare nur DNS bereitstellt oder den Datenverkehr als Proxy durchleitet; im zweiten Fall verarbeitet Cloudflare IP-Adressen und Anfragen, dann AVV nötig]]",
+            "Unsere Domains verwaltet Cloudflare, Inc., USA. Für vectobeat.uplytech.de und www.uplytech.de leitet Cloudflare den Datenverkehr als Proxy durch (Schutz vor Überlastungsangriffen, schnellere Auslieferung). Dabei verarbeitet Cloudflare Ihre IP-Adresse und die Daten der Anfrage für uns als Auftragsverarbeiter nach dem Data Processing Addendum von Cloudflare (Art. 28 DSGVO). Zur Übermittlung in die USA siehe Abschnitt 16.",
           ),
           p("TLS-Zertifikate beziehen wir von Let's Encrypt (Internet Security Research Group, USA). Dabei werden keine Daten von Ihnen übermittelt."),
         ],
@@ -78,7 +78,7 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, IP-Adresse, Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
-            "Anmeldeverlauf: Nach jeder abgeschlossenen Anmeldung (mit Zwei-Faktor-Anmeldung erst nach dem richtigen Code) speichern wir Discord-ID, Zeitpunkt, eine gekürzte IP-Adresse (bei IPv4 ist die letzte Zahl 0, bei IPv6 bleiben nur die ersten 48 Bit), Land und Stadt, soweit Cloudflare sie aus der IP-Adresse ableitet und mitliefert (nur wenn Cloudflare den Datenverkehr durchleitet, siehe Abschnitt 3), sowie Browser und Betriebssystem ohne genaue Versionsnummern. Ihren eigenen Verlauf sehen Sie im Konto unter „Sicherheit“ und in Ihrem Datenexport. Daneben sehen ihn nur Mitarbeitende von UplyTech, etwa wenn Sie uns einen fremden Zugriff melden; jeden dieser Zugriffe protokollieren wir (wer, wann, welches Konto). Server-Admins sehen im Sicherheitsprotokoll eines Servers nur ihre eigenen Anmeldungen, nie die anderer Personen.",
+            "Anmeldeverlauf: Nach jeder abgeschlossenen Anmeldung (mit Zwei-Faktor-Anmeldung erst nach dem richtigen Code) speichern wir Discord-ID, Zeitpunkt, eine gekürzte IP-Adresse (bei IPv4 ist die letzte Zahl 0, bei IPv6 bleiben nur die ersten 48 Bit), Land und Stadt, die Cloudflare aus der IP-Adresse ableitet und mitliefert (siehe Abschnitt 3), sowie Browser und Betriebssystem ohne genaue Versionsnummern. Ihren eigenen Verlauf sehen Sie im Konto unter „Sicherheit“ und in Ihrem Datenexport. Daneben sehen ihn nur Mitarbeitende von UplyTech, etwa wenn Sie uns einen fremden Zugriff melden; jeden dieser Zugriffe protokollieren wir (wer, wann, welches Konto). Server-Admins sehen im Sicherheitsprotokoll eines Servers nur ihre eigenen Anmeldungen, nie die anderer Personen.",
             "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
             "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
             "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben oder Ihren Anmeldeverlauf einzusehen, speichern wir, wer das wann für welches Konto getan hat.",
@@ -86,7 +86,7 @@ export const privacy: LegalDocumentSet = {
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
-            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
+            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen 90 Tage.",
           ),
         ],
       },
@@ -219,10 +219,10 @@ export const privacy: LegalDocumentSet = {
         title: "15. Empfänger",
         blocks: [
           ul(
-            "24fire (Hosting, Auftragsverarbeiter), Deutschland bzw. EU;",
+            `${HOSTER.name}, ${HOSTER.address}, Deutschland (Hosting, Auftragsverarbeiter);`,
             "Discord Inc., USA: Anmeldung, Bot-Betrieb, Profilbilder;",
-            "Stripe Payments Europe, Ltd., Irland, und Stripe, Inc., USA: Zahlungen;",
-            "Cloudflare, Inc., USA: Domains (siehe Abschnitt 3);",
+            "Stripe Payments Europe, Ltd., Irland, sowie Stripe, Inc. und Stripe, LLC, USA: Zahlungen;",
+            "Cloudflare, Inc., USA: Domains und Proxy für das Panel und www.uplytech.de, Auftragsverarbeiter (siehe Abschnitt 3);",
             "CrowdSec SAS, Frankreich: Schutz vor Angriffen (siehe Abschnitt 3);",
             "Let's Encrypt (Internet Security Research Group, USA): Zertifikate, ohne Daten von Ihnen;",
             "GitHub, Inc., USA: nur wenn Sie dort selbst schreiben;",
@@ -236,7 +236,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Übermittlung in Drittländer",
         blocks: [
           p(
-            "Discord, Stripe, Inc., Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO); darauf stützen wir die Übermittlung, soweit der Empfänger zertifiziert ist. [[OFFEN: Zertifizierung jedes US-Empfängers auf dataprivacyframework.gov prüfen; ohne Zertifizierung Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO nennen]]",
+            "Discord, Stripe, Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO). Darauf stützen wir die Übermittlung: Discord, Inc., Stripe, LLC, Cloudflare, Inc. und GitHub, Inc. sind dort zertifiziert (Liste auf dataprivacyframework.gov, geprüft am 19.11.2026). Entfällt eine Zertifizierung, gelten die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die diese Anbieter in ihre Verträge zur Auftragsverarbeitung bzw. Datenübermittlung aufgenommen haben.",
           ),
         ],
       },
@@ -309,7 +309,7 @@ export const privacy: LegalDocumentSet = {
         title: "3. Hosting and server logs",
         blocks: [
           p(
-            `Website, panel, database, bot and audio server run on a rented server from 24fire in Germany or the EU (${OPEN.hosterEn}). 24fire processes the data on our behalf as a processor (Art. 28 GDPR).`,
+            `Website, panel, database, bot and audio server run on a rented server from ${HOSTER.name}, ${HOSTER.address}, Germany, in Germany or the EU. 24fire processes the data on our behalf as a processor (Art. 28 GDPR).`,
           ),
           p(
             "When you open any page, the server processes technically necessary data: IP address, date and time, requested address, status code, amount of data transferred, referrer and browser identifier.",
@@ -317,13 +317,13 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Purpose: delivering the pages, security, fending off attacks, troubleshooting.",
             "Legal basis: Art. 6(1)(f) GDPR (legitimate interest in secure operation).",
-            "Retention: [[OFFEN: set the retention period of the web server logs and enforce it technically]]. Bot operating logs: 14 days. Docker rotates the console output of the panel and bot containers by size, at most three files of 10 MB per service. [[OFFEN: Docker limits this output by size only, not by time. For a fixed 14 days set up the journald log driver with MaxRetentionSec=14day on the server, or size the limit to the actual log volume and check it]]",
+            "Retention: access logs of the web server (Traefik) with IP address 7 days. System logs of the server (journald) 30 days. Bot operating logs 14 days. Docker limits the console output of the panel and bot containers by size, not by time: at most three files of 10 MB per service, after which the oldest is overwritten.",
           ),
           p(
-            "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. [[OFFEN: check and state whether signals are reported to CrowdSec SAS, France]]",
+            "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. When CrowdSec detects an attack, it reports a signal with the IP address, time and type of attack to CrowdSec SAS, France, and receives the shared block list of the CrowdSec community from there. Legal basis: Art. 6(1)(f) GDPR (protecting the server and its users).",
           ),
           p(
-            "Our domains are managed by Cloudflare, Inc., USA. [[OFFEN: state whether Cloudflare only provides DNS or proxies the traffic; in the second case Cloudflare processes IP addresses and requests and a processing agreement is needed]]",
+            "Our domains are managed by Cloudflare, Inc., USA. For vectobeat.uplytech.de and www.uplytech.de Cloudflare proxies the traffic (protection against overload attacks, faster delivery). In doing so Cloudflare processes your IP address and the request data on our behalf as a processor under Cloudflare's Data Processing Addendum (Art. 28 GDPR). For the transfer to the USA see section 16.",
           ),
           p("We obtain TLS certificates from Let's Encrypt (Internet Security Research Group, USA). No data about you is transferred for this."),
         ],
@@ -355,7 +355,7 @@ export const privacy: LegalDocumentSet = {
         blocks: [
           ul(
             "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, IP address, browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
-            "Sign-in history: after every completed sign-in (with two-factor sign-in only after the correct code) we store your Discord ID, the time, a shortened IP address (for IPv4 the last number is 0, for IPv6 only the first 48 bits remain), the country and city where Cloudflare derives them from the IP address and passes them on (only if Cloudflare proxies the traffic, see section 3), and browser and operating system without exact version numbers. You can see your own history in your account under \"Security\" and in your data export. Apart from you, only UplyTech staff can see it, for example when you report access by someone else; we log each such access (who, when, which account). Server admins see only their own sign-ins in a server's security log, never those of other people.",
+            "Sign-in history: after every completed sign-in (with two-factor sign-in only after the correct code) we store your Discord ID, the time, a shortened IP address (for IPv4 the last number is 0, for IPv6 only the first 48 bits remain), the country and city that Cloudflare derives from the IP address and passes on (see section 3), and browser and operating system without exact version numbers. You can see your own history in your account under \"Security\" and in your data export. Apart from you, only UplyTech staff can see it, for example when you report access by someone else; we log each such access (who, when, which account). Server admins see only their own sign-ins in a server's security log, never those of other people.",
             "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
             "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
             "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in or to view your sign-in history, we store who did it, when and for which account.",
@@ -363,7 +363,7 @@ export const privacy: LegalDocumentSet = {
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
-            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in history 90 days after the sign-in. Log of staff actions: [[OFFEN: set the retention period]].",
+            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in history 90 days after the sign-in. Log of staff actions 90 days.",
           ),
         ],
       },
@@ -496,10 +496,10 @@ export const privacy: LegalDocumentSet = {
         title: "15. Recipients",
         blocks: [
           ul(
-            "24fire (hosting, processor), Germany or EU;",
+            `${HOSTER.name}, ${HOSTER.address}, Germany (hosting, processor);`,
             "Discord Inc., USA: sign-in, bot operation, avatars;",
-            "Stripe Payments Europe, Ltd., Ireland, and Stripe, Inc., USA: payments;",
-            "Cloudflare, Inc., USA: domains (see section 3);",
+            "Stripe Payments Europe, Ltd., Ireland, and Stripe, Inc. and Stripe, LLC, USA: payments;",
+            "Cloudflare, Inc., USA: domains and proxy for the panel and www.uplytech.de, processor (see section 3);",
             "CrowdSec SAS, France: protection against attacks (see section 3);",
             "Let's Encrypt (Internet Security Research Group, USA): certificates, without data about you;",
             "GitHub, Inc., USA: only if you post there yourself;",
@@ -513,7 +513,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Transfers to third countries",
         blocks: [
           p(
-            "Discord, Stripe, Inc., Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR); we base transfers on it where the recipient is certified. [[OFFEN: check every US recipient's certification on dataprivacyframework.gov; without certification name the standard contractual clauses under Art. 46(2)(c) GDPR]]",
+            "Discord, Stripe, Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR). We base transfers on it: Discord, Inc., Stripe, LLC, Cloudflare, Inc. and GitHub, Inc. are certified there (list at dataprivacyframework.gov, checked on 19 November 2026). Should a certification lapse, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR), which these providers have included in their data processing or data transfer terms.",
           ),
         ],
       },

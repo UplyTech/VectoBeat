@@ -265,3 +265,17 @@ test("the scheduler runs once at start, then on its interval, and can be stopped
   stop()
   assert.equal(timers.length, 0)
 })
+
+test("staff audit entries on accounts are deleted after 90 days; guild automation entries stay", async () => {
+  assert.equal(RETENTION.staffAuditDays, 90)
+  const tables: Record<string, Row[]> = {
+    automationAction: [
+      { id: "staff-old", guildId: "account:121212", action: "login_events_view", createdAt: daysAgo(91) },
+      { id: "staff-new", guildId: "account:121212", action: "two_factor_unlock", createdAt: daysAgo(30) },
+      { id: "guild-old", guildId: "343434", action: "queue_clear", createdAt: daysAgo(400) },
+    ],
+  }
+  const result = await purgeExpiredPersonalData(NOW, createFakePrisma(tables))
+  assert.deepEqual(ids(tables.automationAction), ["guild-old", "staff-new"])
+  assert.equal(result.staffAuditEntries, 1)
+})

@@ -46,6 +46,10 @@ export const OPEN = {
   vatEn: "[[OFFEN: VAT ID or business identification number (Section 5(1) no. 6 DDG), if assigned; otherwise note under Section 19 UStG, after clarification with the tax adviser]]",
   priceTaxDe: "[[OFFEN: Umsatzsteuer-Hinweis zu den Preisen (inkl. USt oder § 19 UStG), nach Klärung mit dem Steuerberater]]",
   priceTaxEn: "[[OFFEN: VAT note for prices (incl. VAT or Section 19 UStG), after clarification with the tax adviser]]",
-  hosterDe: "[[OFFEN: Firmierung und Sitz von 24fire laut Auftragsverarbeitungsvertrag]]",
-  hosterEn: "[[OFFEN: legal name and seat of 24fire as stated in the data processing agreement]]",
+} as const
+
+/** Hosting provider, as in its imprint (24fire.de/impressum, read 19.11.2026; Amtsgericht Mannheim HRB 747763). */
+export const HOSTER = {
+  name: "24fire GmbH",
+  address: "Kronenstraße 4, 68723 Schwetzingen",
 } as const
