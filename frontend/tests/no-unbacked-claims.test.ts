@@ -133,3 +133,13 @@ test("docs: no certification, compliance, 24/7, uptime or account-manager claims
   assert.deepEqual(findDocHits(certifications), [])
   assert.deepEqual(findDocHits(promises), [])
 })
+
+test("review N3: old saved regions (us, apac) are shown as auto in the panel", () => {
+  const panel = fs.readFileSync(path.join(frontendRoot, "app", "control-panel", "page.tsx"), "utf8")
+  assert.match(panel, /const desiredRegion = storedRegion in regionLabels \? storedRegion : "auto"/)
+  assert.match(panel, /value=\{desiredRegion\}/)
+  assert.doesNotMatch(panel, /desiredRegion\.toUpperCase\(\)/)
+  const labels = { auto: "Auto", eu: "Europe (Germany)" } as Record<string, string>
+  const show = (stored: string) => labels[stored in labels ? stored : "auto"]
+  assert.deepEqual(["us", "apac", "eu", "auto"].map(show), ["Auto", "Auto", "Europe (Germany)", "Auto"])
+})

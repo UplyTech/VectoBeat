@@ -2570,13 +2570,16 @@ export default function ControlPanelPage() {
         </div>
       )
     }
-    const desiredRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
     // Only regions that exist: one server in Germany (EU).
     const regionLabels: Record<string, string> = {
       auto: "Auto",
       eu: "Europe (Germany)",
     }
-    const desiredLabel = regionLabels[desiredRegion] || desiredRegion.toUpperCase()
+    // Old saved values such as "us" or "apac" behave like "auto" in the bot,
+    // so the panel shows them as "auto" too (review N3).
+    const storedRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    const desiredRegion = storedRegion in regionLabels ? storedRegion : "auto"
+    const desiredLabel = regionLabels[desiredRegion]
     const currentNodeRegion = (routingPlayerState?.nodeRegion || "").toLowerCase()
     const currentNodeName = routingPlayerState?.nodeName || null
     const usingFallback =
@@ -2640,7 +2643,7 @@ export default function ControlPanelPage() {
             {usingFallback && (
               <p className="text-xs text-amber-400">
                 Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
-                {desiredRegion.toUpperCase()} capacity.
+                {desiredLabel} capacity.
               </p>
             )}
           </div>
@@ -2683,7 +2686,7 @@ export default function ControlPanelPage() {
             </label>
             <select
               id={REGION_SELECT_ID}
-              value={serverSettings.lavalinkRegion}
+              value={desiredRegion}
               onChange={(event) =>
                 handleServerFeatureChange(
                   "lavalinkRegion",
