@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { rateLimitBucket } from "./ip-truncate"
 import { logError } from "./utils/error-handling"
 
@@ -93,6 +94,35 @@ export const createRedisStore = (client: RedisLike, fallback: CounterStore): Cou
   },
 })
 
+/**
+ * Review N7c: the same connection settings as the bot (bot/config.yml):
+ * REDIS_DB selects the database, REDIS_CA_PATH switches on TLS with that CA.
+ * With REDIS_URL, a database in the URL path wins over REDIS_DB.
+ */
+export const redisOptionsFromEnv = (
+  env: Record<string, string | undefined> = process.env,
+  readCa: (file: string) => Buffer | string = (file) => readFileSync(file),
+) => {
+  const base = { enableOfflineQueue: false, maxRetriesPerRequest: 1, lazyConnect: false }
+  const db = env.REDIS_DB !== undefined && env.REDIS_DB !== "" ? Number(env.REDIS_DB) : undefined
+  const tls = env.REDIS_CA_PATH ? { ca: readCa(env.REDIS_CA_PATH), ...(env.REDIS_HOST ? { servername: env.REDIS_HOST } : {}) } : undefined
+  const common = { ...base, ...(db !== undefined && Number.isInteger(db) && db >= 0 ? { db } : {}), ...(tls ? { tls } : {}) }
+  if (env.REDIS_URL) {
+    const fromPath = /^rediss?:\/\/[^/]+\/(\d+)/.exec(env.REDIS_URL)
+    if (fromPath) delete (common as { db?: number }).db
+    return { url: env.REDIS_URL, options: common }
+  }
+  return {
+    url: null,
+    options: {
+      host: env.REDIS_HOST,
+      port: Number(env.REDIS_PORT) || 6379,
+      password: env.REDIS_PASSWORD || undefined,
+      ...common,
+    },
+  }
+}
+
 const memory = createMemoryStore()
 let store: CounterStore | null = null
 
@@ -104,16 +134,18 @@ const defaultStore = (): CounterStore => {
       // Loaded lazily so tests and builds without Redis never open a connection.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { Redis } = require("ioredis") as typeof import("ioredis")
-      const options = { enableOfflineQueue: false, maxRetriesPerRequest: 1, lazyConnect: false }
-      const client = process.env.REDIS_URL
-        ? new Redis(process.env.REDIS_URL, options)
-        : new Redis({
-          host: process.env.REDIS_HOST,
-          port: Number(process.env.REDIS_PORT) || 6379,
-          password: process.env.REDIS_PASSWORD || undefined,
-          ...options,
-        })
-      client.on("error", () => {})
+      const { url, options } = redisOptionsFromEnv()
+      const client = url ? new Redis(url, options) : new Redis(options)
+      // Not silent: say once that the counters fall back to this instance.
+      let warned = false
+      client.on("error", (error: unknown) => {
+        if (warned) return
+        warned = true
+        logError("[VectoBeat] Cancellation rate limit: Redis connection failed, counting per instance until it is back", error)
+      })
+      client.on("ready", () => {
+        warned = false
+      })
       store = createRedisStore(client, memory)
     } catch (error) {
       logError("[VectoBeat] Cancellation rate limit: Redis client not available, using memory", error)
