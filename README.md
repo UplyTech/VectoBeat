@@ -6,19 +6,17 @@
     <strong>Python</strong>, <strong>discord.py</strong>, <strong>Lavalink v4</strong>, and a <strong>Next.js</strong> control panel.
   </p>
   <p>
-    <a href="https://vectobeat.uplytech.de"><img src="https://img.shields.io/badge/VectoBeat-Visit%20Website-0A84FF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit VectoBeat website"></a>
-    <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36768832&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
-    <a href="https://discordbotlist.com/bots/vectobeat"><img src="https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?style=for-the-badge&logo=discord&logoColor=white" alt="DiscordBotList listing"></a>
-    <a href="https://discord.gg/DtHPAEHxZk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord Support"></a>
-    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.1+-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js"></a>
-    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5+-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
-    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
-    <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"></a>
-    <a href="https://discordpy.readthedocs.io/"><img src="https://img.shields.io/badge/discord.py-2.x-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py"></a>
-    <a href="https://github.com/lavalink-devs/Lavalink"><img src="https://img.shields.io/badge/Lavalink-v4-ff8f00?style=for-the-badge&logo=sonicwall&logoColor=white" alt="Lavalink"></a>
-    <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-Containers-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
-    <a href="https://www.mysql.com/"><img src="https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL"></a>
-    <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-0A0A0A?style=for-the-badge" alt="License"></a>
+    <strong>Status:</strong> not publicly available yet. The website, the bot invite and the bot listing return once VectoBeat runs behind the UplyTech API (<a href="https://github.com/UplyTech/VectoBeat/issues/81">issue #81</a>). Paid plans are switched off.
+  </p>
+  <p>
+    <a href="https://discord.gg/DtHPAEHxZk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the VectoBeat support server on Discord"></a>
+    <a href="frontend/package.json"><img src="https://img.shields.io/badge/Next.js-16.4-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16.4, pinned in frontend/package.json"></a>
+    <a href="frontend/package.json"><img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.9, declared in frontend/package.json"></a>
+    <a href="frontend/Dockerfile"><img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22, base image in frontend/Dockerfile"></a>
+    <a href="bot/Dockerfile"><img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12, base image in bot/Dockerfile"></a>
+    <a href="bot/requirements.txt"><img src="https://img.shields.io/badge/discord.py-2.7%2B-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py 2.7 or newer, declared in bot/requirements.txt"></a>
+    <a href="docs/INSTALL_LAVALINK.md"><img src="https://img.shields.io/badge/Lavalink-v4-ff8f00?style=for-the-badge&logo=sonicwall&logoColor=white" alt="Lavalink v4, see docs/INSTALL_LAVALINK.md"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-0A0A0A?style=for-the-badge" alt="License: Apache 2.0, see the LICENSE file"></a>
   </p>
   <p>
     Workflows (repository members only, the repository is private):
@@ -49,7 +47,7 @@
 
 <h2 id="overview">🎯 Overview</h2>
 <p>
-  VectoBeat is a production-ready Discord music bot that emphasises audibility, runtime transparency, and administrative control.
+  VectoBeat is a Discord music bot that emphasises audibility, runtime transparency, and administrative control.
   Lavalink powers audio transport and yt-dlp handles multi-source ingestion while the control panel enforces plan rules, queue sync, concierge/success pod workflows, and compliance exports.
 </p>
 
@@ -189,8 +187,7 @@ npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/
         <p>Copy <code>.env.example</code> → <code>.env</code>. One file powers bot + frontend.</p>
         <pre><code>cp .env.example .env
 python3 scripts/validate_env.py</code></pre>
-        <p style="font-size: 0.9rem;">Before publishing invites, swap the hero badge client IDs for your live bot.</p>
-      </td>
+              </td>
       <td width="33%">
         <h3>2️⃣ Local dev</h3>
         <p><strong>Bot:</strong> <code>cd bot && python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && set -a && source ../.env && set +a && python -m src.main</code></p>
