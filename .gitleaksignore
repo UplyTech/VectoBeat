@@ -16,6 +16,7 @@ f01520b61f837edd07df6c2cdd1bcb6c3ff56b18:frontend/components/discord-widget.tsx:
 1ff24778cc8fd8b81ada5a265ea948971ba54c0e:frontend/components/discord-widget.tsx:discord-client-id:28
 57066036764bd9cf4f98a30517aea98861905026:frontend/components/discord-widget.tsx:discord-client-id:28
 96241cd5a71e25242c20b269f811a2e787803264:frontend/components/discord-widget.tsx:discord-client-id:28
+07c417b8cdc8881d389aff4e98336cea91e7f00e:frontend/lib/discord-widget.ts:discord-client-id:21
 2e9d9f1e23230b335f7341accf661e3bee04301a:frontend/tests/user-api-key-constant-time.test.ts:discord-client-id:29
 #
 # Archived Snyk pull request texts: the tracking pixel URL carries Snyk's own
