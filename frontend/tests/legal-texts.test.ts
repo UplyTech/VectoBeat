@@ -240,3 +240,12 @@ test("review M7: terms say whether the contract text is stored and accessible (A
   assert.match(en, /\(5\) We store the contract text/)
   assert.match(de, /verlangen, dass wir vor Ablauf der Widerrufsfrist beginnen/)
 })
+
+test("review L1: every browser storage key the panel writes is in the privacy table", () => {
+  const de = textOf(privacy, "de")
+  const en = textOf(privacy, "en")
+  const twoFactor = fs.readFileSync(path.join(__dirname, "..", "app", "two-factor", "page.tsx"), "utf8")
+  assert.match(twoFactor, /two_factor_verified_\$\{discordId\}/)
+  assert.match(de, /two_factor_verified_<Discord-ID>/)
+  assert.match(en, /two_factor_verified_<Discord ID>/)
+})
