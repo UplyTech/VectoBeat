@@ -46,6 +46,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       successPath,
       cancelPath,
       ageConfirmed,
+      earlyStartConfirmed,
     } = body
 
     if (!tierId || typeof tierId !== "string") {
@@ -84,6 +85,13 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "age_confirmation_required" }, { status: 400 })
     }
     const ageConfirmedAt = new Date().toISOString()
+
+    // Start before the withdrawal period ends, knowing that compensation is
+    // owed on withdrawal (§ 356 Abs. 4, § 357a Abs. 2 BGB; review H2).
+    if (earlyStartConfirmed !== true) {
+      return NextResponse.json({ error: "early_start_confirmation_required" }, { status: 400 })
+    }
+    const earlyStartConfirmedAt = ageConfirmedAt
 
     const priceResolution = resolveStripePrice(tierId, billingCycle)
     const priceId: string | null = priceResolution.type === "id" ? priceResolution.value : null
@@ -246,6 +254,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       customerName: customerName || "",
       locale,
       ageConfirmedAt,
+      earlyStartConfirmedAt,
       ...(normalizedAddress?.country ? { billingCountry: normalizedAddress.country } : {}),
     }
 

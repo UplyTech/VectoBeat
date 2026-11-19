@@ -6,7 +6,7 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
-import { AGE_CONFIRMATION_COPY } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY } from "@/lib/legal/checkout"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
@@ -82,6 +82,8 @@ export function HomePlanCarousel() {
   const [ageConfirmed, setAgeConfirmed] = useState(false)
   const uiLanguage = useUiLanguage()
   const ageCopy = AGE_CONFIRMATION_COPY[uiLanguage]
+  const [earlyStartConfirmed, setEarlyStartConfirmed] = useState(false)
+  const earlyStartCopy = EARLY_START_COPY[uiLanguage]
   const [prefersTouch, setPrefersTouch] = useState(false)
   const [supportsPointerEvents, setSupportsPointerEvents] = useState<boolean>(
     typeof window === "undefined" ? true : "PointerEvent" in window,
@@ -343,6 +345,11 @@ export function HomePlanCarousel() {
       setError(ageCopy.required)
       return
     }
+    // Start before the withdrawal period ends (§ 356 Abs. 4 BGB). The server refuses without it, too.
+    if (!earlyStartConfirmed) {
+      setError(earlyStartCopy.required)
+      return
+    }
 
     let resolvedSession = session
     if (!resolvedSession?.id) {
@@ -395,6 +402,7 @@ export function HomePlanCarousel() {
           customerName: session?.displayName || session?.username || null,
           locale: navigatorLocale,
           ageConfirmed: true,
+          earlyStartConfirmed: true,
         }),
       })
 
@@ -460,6 +468,22 @@ export function HomePlanCarousel() {
             {ageCopy.withdrawal}
           </a>
         </p>
+        <label
+          htmlFor="plan-early-start-confirmation"
+          className="mt-3 flex items-start gap-3 text-sm text-foreground/80 cursor-pointer"
+        >
+          <input
+            id="plan-early-start-confirmation"
+            type="checkbox"
+            checked={earlyStartConfirmed}
+            onChange={(event) => {
+              setEarlyStartConfirmed(event.target.checked)
+              if (event.target.checked && error === earlyStartCopy.required) setError(null)
+            }}
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span>{earlyStartCopy.label}</span>
+        </label>
       </div>
       {(error || !session?.email || Array.isArray(session?.guilds)) && (
         <div className="max-w-2xl mx-auto text-center space-y-2">

@@ -115,7 +115,7 @@ const checkout = (body: Record<string, unknown>, session = true) =>
       new Request("https://vectobeat.example/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", ...(session ? { authorization: "Bearer attacker-session" } : {}) },
-        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ageConfirmed: true, ...body }),
+        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ageConfirmed: true, earlyStartConfirmed: true, ...body }),
       }),
     ),
   )
@@ -180,6 +180,55 @@ test("issue #55: the Stripe order page states the age limit and the session reco
   assert.match(sent.custom_text.submit.message, /ab 18 Jahren/)
   assert.match(sent.metadata.ageConfirmedAt, /^\d{4}-\d{2}-\d{2}T/)
   assert.equal(sent.subscription_data.metadata.ageConfirmedAt, sent.metadata.ageConfirmedAt)
+})
+
+test("review H2: checkout without the early-start request creates no Stripe session", async () => {
+  let created = 0
+  patch(stripe.checkout.sessions, "create", async () => {
+    created += 1
+    return { url: "https://checkout.example.test/session" }
+  })
+  for (const earlyStartConfirmed of [undefined, false, "true", 1]) {
+    const res = await checkout({
+      discordId: ATTACKER,
+      customerEmail: ATTACKER_EMAIL,
+      guildId: ATTACKER_GUILD,
+      earlyStartConfirmed,
+    })
+    assert.equal(res.status, 400)
+    assert.equal((await res.json()).error, "early_start_confirmation_required")
+  }
+  assert.equal(created, 0)
+  assert.equal(calls.created.length, 0, "no Stripe customer either")
+})
+
+test("review H2: the session records when the early start was requested", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD })
+  assert.equal(res.status, 200)
+  const sent = params as unknown as Record<string, any>
+  assert.match(sent.metadata.earlyStartConfirmedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(sent.subscription_data.metadata.earlyStartConfirmedAt, sent.metadata.earlyStartConfirmedAt)
+})
+
+test("review H2: the plan page asks for the early start with the compensation notice (DE/EN)", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { EARLY_START_COPY } = require("@/lib/legal/checkout")
+  const fs = require("node:fs") as typeof import("node:fs")
+  const path = require("node:path") as typeof import("node:path")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  assert.match(EARLY_START_COPY.de.label, /vor Ablauf der Widerrufsfrist mit der Leistung beginnt/)
+  assert.match(EARLY_START_COPY.de.label, /Wertersatz/)
+  assert.match(EARLY_START_COPY.de.required, /\bdu\b/)
+  assert.match(EARLY_START_COPY.en.label, /before the withdrawal period ends/)
+  assert.match(EARLY_START_COPY.en.label, /compensation/)
+  const carousel = fs.readFileSync(path.join(__dirname, "..", "components", "home-plan-carousel.tsx"), "utf8")
+  assert.match(carousel, /earlyStartConfirmed: true/)
+  assert.match(carousel, /if \(!earlyStartConfirmed\)/)
 })
 
 test("issue #55: checkout neither asks for nor passes on a phone number", async () => {
