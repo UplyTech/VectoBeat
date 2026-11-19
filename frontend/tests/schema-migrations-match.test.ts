@@ -29,10 +29,12 @@ const columnsOf = (block: string) =>
       .map((line) => /@map\("([^"]+)"\)/.exec(line[2])?.[1] ?? line[1]),
   )
 
-test("every column of the 2026-11-19 migrations is in the model of its table", () => {
+test("every column of the migrations from 2026-11-19 on is in the model of its table", () => {
   const models = modelsByTable()
-  const dirs = fs.readdirSync(path.join(prisma, "migrations")).filter((dir) => dir.startsWith("20261119"))
-  assert.ok(dirs.length >= 3)
+  // Review R3: every migration from 20261119 on, also 202611200* and later.
+  const dirs = fs.readdirSync(path.join(prisma, "migrations")).filter((dir) => /^\d{14}/.test(dir) && dir.slice(0, 8) >= "20261119")
+  assert.ok(dirs.length >= 5)
+  assert.ok(dirs.some((dir) => dir.startsWith("20261120")), "the 2026-11-20 migrations are covered")
   let checked = 0
   for (const dir of dirs) {
     const sql = fs.readFileSync(path.join(prisma, "migrations", dir, "migration.sql"), "utf8")
