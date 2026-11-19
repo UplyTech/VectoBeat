@@ -11,8 +11,11 @@ type DeleteDeps = {
 }
 
 /**
- * Deletes the caller's own account (review M4). Needs a confirmed session or
- * user key of exactly that account and the typed confirmation "DELETE".
+ * Deletes the caller's own account (review M4). Needs a confirmed browser
+ * session of exactly that account (no user key: it cannot be revoked, so a
+ * leaked key must not be able to delete; security review S5; a session with
+ * an open 2FA challenge is refused by requireUser) and the typed
+ * confirmation "DELETE".
  * A running paid plan answers 409; it has to be cancelled first.
  */
 export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
@@ -28,6 +31,9 @@ export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
     }
     const auth = await guard(request, body?.discordId)
     if (!auth.ok) return auth.response
+    if (!auth.sessionHash) {
+      return NextResponse.json({ error: "session_required" }, { status: 401 })
+    }
     if (body?.confirmation !== ACCOUNT_DELETION_CONFIRMATION) {
       return NextResponse.json({ error: "confirmation_required" }, { status: 400 })
     }

@@ -77,7 +77,7 @@ test("route: only the signed-in owner, only with the typed confirmation; cookies
   const handler = createAccountDeleteHandler({
     guard: (async (_req: NextRequest, id: unknown) =>
       id === ME
-        ? { ok: true, discordId: ME, user: null, sessionHash: null, twoFactorPending: false }
+        ? { ok: true, discordId: ME, user: null, sessionHash: "hash", twoFactorPending: false }
         : { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) }) as never,
     remove: (async (id: string) => {
       removed.push(id)
@@ -99,7 +99,7 @@ test("route: only the signed-in owner, only with the typed confirmation; cookies
 
 test("route: running plan answers 409", async () => {
   const handler = createAccountDeleteHandler({
-    guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: null, twoFactorPending: false })) as never,
+    guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: "hash", twoFactorPending: false })) as never,
     remove: (async () => ({ ok: false, reason: "active_subscription" })) as never,
   })
   const res = await handler(request({ discordId: ME, confirmation: "DELETE" }))
@@ -110,4 +110,39 @@ test("privacy policy describes self-service deletion and what stays (DE/EN)", ()
   assert.match(documentText(privacy.de), /Ihr Konto können Sie dort auch selbst löschen/)
   assert.match(documentText(privacy.de), /Aufbewahrt bleiben nur Vertragsdaten und Rechnungen/)
   assert.match(documentText(privacy.en), /You can also delete your account there yourself/)
+})
+
+test("security S5: the user key cannot delete, nor can a session with an open 2FA challenge", async () => {
+  const removed: string[] = []
+  const remove = (async (id: string) => {
+    removed.push(id)
+    return { ok: true, deleted: {} }
+  }) as never
+
+  // User key: valid for the account, but no browser session behind it.
+  const viaKey = createAccountDeleteHandler({
+    guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: null, twoFactorPending: false })) as never,
+    remove,
+  })
+  const keyRes = await viaKey(request({ discordId: ME, confirmation: "DELETE" }))
+  assert.equal(keyRes.status, 401)
+  assert.deepEqual(await keyRes.json(), { error: "session_required" })
+
+  // Real requireUser: a pending 2FA session is refused before anything happens.
+  const auth = require("@/lib/auth") as Record<string, unknown>
+  const original = auth.verifyRequestForUser
+  const seen: unknown[] = []
+  auth.verifyRequestForUser = async (_req: unknown, _id: unknown, _deps: unknown, options: unknown) => {
+    seen.push(options)
+    return { valid: false, twoFactorPending: true }
+  }
+  try {
+    const res = await createAccountDeleteHandler({ remove })(request({ discordId: ME, confirmation: "DELETE" }))
+    assert.equal(res.status, 401)
+    assert.deepEqual(await res.json(), { error: "two_factor_required" })
+    assert.deepEqual(seen, [{ allowTwoFactorPending: undefined }])
+  } finally {
+    auth.verifyRequestForUser = original
+  }
+  assert.deepEqual(removed, [])
 })
