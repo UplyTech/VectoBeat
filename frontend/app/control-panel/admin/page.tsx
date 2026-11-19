@@ -103,7 +103,6 @@ type AdminUserRow = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -5746,7 +5745,6 @@ export default function AdminControlPanelPage() {
               <p>Profile public: {userPreview.privacy?.profilePublic ? "Yes" : "No"}</p>
               <p>Search visibility: {userPreview.privacy?.searchVisibility ? "Enabled" : "Hidden"}</p>
               <p>Analytics opt-in: {userPreview.privacy?.analyticsOptIn ? "Yes" : "No"}</p>
-              <p>Data sharing: {userPreview.privacy?.dataSharing ? "Yes" : "No"}</p>
             </div>
             <div className="rounded-lg border border-border/50 bg-card/40 p-3 space-y-2">
               <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Security</p>

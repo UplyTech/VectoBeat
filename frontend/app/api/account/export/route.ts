@@ -189,7 +189,6 @@ export async function GET(request: NextRequest) {
   gen.drawKeyValue("Last Password Change", formatDate(userData.security?.lastPasswordChange))
   gen.drawKeyValue("Public Profile", userData.privacy?.profilePublic ? "Yes" : "No")
   gen.drawKeyValue("Search Visibility", userData.privacy?.searchVisibility ? "Yes" : "No")
-  gen.drawKeyValue("Data Sharing", userData.privacy?.dataSharing ? "Yes" : "No")
   gen.drawKeyValue("Analytics Opt-In", userData.privacy?.analyticsOptIn ? "Yes" : "No")
 
   if (userData.userBackupCodes && userData.userBackupCodes.length > 0) {

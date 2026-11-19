@@ -65,7 +65,6 @@ const PRIVACY_DEFAULTS = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
-  dataSharing: false,
 }
 
 const PROFILE_FORM_DEFAULTS = {

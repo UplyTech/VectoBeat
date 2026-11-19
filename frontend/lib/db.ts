@@ -211,7 +211,6 @@ export type AdminUserSummary = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -668,7 +667,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: true,
           searchVisibility: true,
           analyticsOptIn: true,
-          dataSharing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -833,7 +831,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: priv.profilePublic,
           searchVisibility: priv.searchVisibility,
           analyticsOptIn: priv.analyticsOptIn,
-          dataSharing: priv.dataSharing,
           createdAt: priv.createdAt?.toISOString() ?? null,
           updatedAt: priv.updatedAt?.toISOString() ?? null,
         }
@@ -2176,7 +2173,6 @@ interface UserPrivacySettings {
   profilePublic: boolean
   searchVisibility: boolean
   analyticsOptIn: boolean
-  dataSharing: boolean
   // When the stored row was last written (ISO string), null without a row. The
   // cookie banner compares it with its local decision so the newer one wins.
   updatedAt: string | null
@@ -2188,7 +2184,6 @@ const privacyDefaults: UserPrivacySettings = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
-  dataSharing: false,
   updatedAt: null,
 }
 
@@ -2211,7 +2206,6 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
       profilePublic: row.profilePublic ?? privacyDefaults.profilePublic,
       searchVisibility: row.searchVisibility ?? privacyDefaults.searchVisibility,
       analyticsOptIn: row.analyticsOptIn ?? privacyDefaults.analyticsOptIn,
-      dataSharing: row.dataSharing ?? privacyDefaults.dataSharing,
       updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     }
   } catch (error) {
@@ -2240,14 +2234,12 @@ export const updateUserPrivacy = async (
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
       create: {
         discordId,
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
     })
     merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt

@@ -85,7 +85,6 @@ test("privacy GET returns the server timestamp for the banner", async () => {
       profilePublic: false,
       searchVisibility: true,
       analyticsOptIn: false,
-      dataSharing: false,
       updatedAt: iso(T0),
     }),
   })
@@ -109,7 +108,6 @@ test("privacy PUT does not let the client set the timestamp", async () => {
         profilePublic: false,
         searchVisibility: true,
         analyticsOptIn: true,
-        dataSharing: false,
         updatedAt: iso(T0),
       }
     },
@@ -196,7 +194,7 @@ test("review M5: no partner data sharing switch, the opt-in is not called anonym
     verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
     savePrivacy: async (_id: string, updates: Record<string, unknown>) => {
       saved = updates
-      return { profilePublic: false, searchVisibility: true, analyticsOptIn: false, dataSharing: false, updatedAt: iso(T0) }
+      return { profilePublic: false, searchVisibility: true, analyticsOptIn: false, updatedAt: iso(T0) }
     },
   } as never)
   const res = await PUT(
@@ -208,4 +206,16 @@ test("review M5: no partner data sharing switch, the opt-in is not called anonym
   )
   assert.equal(res.status, 200)
   assert.deepEqual(saved, { analyticsOptIn: true })
+})
+
+test("security S10: dataSharing is neither written, read nor shown any more; old values are reset", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const root = path.join(__dirname, "..")
+  for (const file of ["lib/db.ts", "app/api/account/export/route.ts", "app/control-panel/admin/page.tsx", "app/account/page.tsx", "app/api/account/privacy/route.ts"]) {
+    const source = fs.readFileSync(path.join(root, file), "utf8").replace(/\/\/.*$/gm, "")
+    assert.doesNotMatch(source, /dataSharing/, file)
+  }
+  const migration = fs.readFileSync(path.join(root, "prisma", "migrations", "20261119180000_reset-data-sharing", "migration.sql"), "utf8")
+  assert.match(migration, /UPDATE `user_privacy` SET `data_sharing` = false/)
 })
