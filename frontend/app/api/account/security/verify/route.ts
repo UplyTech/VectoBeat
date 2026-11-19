@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Two-factor setup not initiated" }, { status: 400 })
     }
 
-    const result = await checkTwoFactorCode(discordId, token, { requireEnabled: false, sessionHash: guard.sessionHash })
+    const result = await checkTwoFactorCode(discordId, token, { requireEnabled: false, sessionHash: guard.sessionHash, sessionConfirmed: true })
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
     }

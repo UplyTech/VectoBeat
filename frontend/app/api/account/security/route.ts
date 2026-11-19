@@ -63,7 +63,7 @@ export async function PUT(request: NextRequest) {
         if (typeof code !== "string" || !code.trim()) {
           return NextResponse.json({ error: "A current 2FA code is required to turn 2FA off." }, { status: 400 })
         }
-        const result = await checkTwoFactorCode(discordId, code, { requireEnabled: true, sessionHash: guard.sessionHash })
+        const result = await checkTwoFactorCode(discordId, code, { requireEnabled: true, sessionHash: guard.sessionHash, sessionConfirmed: true })
         if (!result.ok) {
           return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
         }

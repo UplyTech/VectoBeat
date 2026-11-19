@@ -20,7 +20,13 @@ export async function POST(request: NextRequest) {
     if (!guard.ok) return guard.response
 
     // The session has its own limit and is revoked when it runs out.
-    const result = await checkTwoFactorCode(guard.discordId, token, { requireEnabled: true, sessionHash: guard.sessionHash })
+    const result = await checkTwoFactorCode(guard.discordId, token, {
+      requireEnabled: true,
+      sessionHash: guard.sessionHash,
+      // A confirmed session may lift the hard lock (R6-1); a pending one signs in.
+      sessionConfirmed: !guard.twoFactorPending,
+      signIn: guard.twoFactorPending,
+    })
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, twoFactorFailureInit(result))
     }

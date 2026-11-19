@@ -3750,6 +3750,8 @@ export type TwoFactorAttemptState = {
   enabled: boolean
   secret: string | null
   failedAttempts: number
+  /** Failed codes in a row over all windows (R6-1). */
+  consecutiveFailures: number
   lockedUntil: Date | null
   lastStep: number | null
 }
@@ -3765,6 +3767,7 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
       enabled: row.twoFactorEnabled,
       secret: row.twoFactorSecret ? await readTwoFactorSecret(discordId, row.twoFactorSecret) : null,
       failedAttempts: row.twoFactorFailedAttempts ?? 0,
+      consecutiveFailures: row.twoFactorConsecutiveFailures ?? 0,
       lockedUntil: row.twoFactorLockedUntil ?? null,
       lastStep: row.twoFactorLastStep ?? null,
     }
@@ -3775,13 +3778,19 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
 }
 
 /**
- * Takes one account-wide attempt slot before a code is checked. The counter
- * covers a window of `windowMs`: an expired window or lock starts a new
- * one. The increment is atomic, so parallel requests cannot check more codes
- * than the limit allows. Returns the count in the current window, or null
- * when the counter cannot be written.
+ * Takes one account-wide attempt slot before a code is checked. Two
+ * counters go up together in one atomic update, so parallel requests cannot
+ * check more codes than the limits allow:
+ * - `window`: checks in the current window of `windowMs`; an expired window
+ *   or lock starts a new one;
+ * - `consecutive`: failed codes in a row, never reset by time (R6-1).
+ * Returns both, or null when the counters cannot be written.
  */
-export const reserveTwoFactorAttempt = async (discordId: string, now: Date, windowMs: number): Promise<number | null> => {
+export const reserveTwoFactorAttempt = async (
+  discordId: string,
+  now: Date,
+  windowMs: number,
+): Promise<{ window: number; consecutive: number } | null> => {
   try {
     const db = getPool()
     if (!db) return null
@@ -3798,10 +3807,10 @@ export const reserveTwoFactorAttempt = async (discordId: string, now: Date, wind
     })
     const row = await db.userSecurity.update({
       where: { discordId },
-      data: { twoFactorFailedAttempts: { increment: 1 } },
-      select: { twoFactorFailedAttempts: true },
+      data: { twoFactorFailedAttempts: { increment: 1 }, twoFactorConsecutiveFailures: { increment: 1 } },
+      select: { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true },
     })
-    return row.twoFactorFailedAttempts
+    return { window: row.twoFactorFailedAttempts, consecutive: row.twoFactorConsecutiveFailures }
   } catch (error) {
     logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
     return null
@@ -3849,6 +3858,39 @@ export const lockTwoFactor = async (discordId: string, until: Date) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to lock two-factor challenge:", error)
   }
+}
+
+/**
+ * Settles the consecutive-failure slot that a successful check reserved
+ * (R6-1). `reset` (successful sign-in, owner unlock) sets the count to 0;
+ * otherwise only this check's own slot is given back.
+ */
+export const settleTwoFactorSuccess = async (discordId: string, reset: boolean) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    if (reset) {
+      await db.userSecurity.updateMany({ where: { discordId }, data: { twoFactorConsecutiveFailures: 0 } })
+    } else {
+      await db.userSecurity.updateMany({
+        where: { discordId, twoFactorConsecutiveFailures: { gt: 0 } },
+        data: { twoFactorConsecutiveFailures: { increment: -1 } },
+      })
+    }
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to settle two-factor attempt:", error)
+  }
+}
+
+/** Staff action (R6-1): lifts every 2FA lock and counter of an account. */
+export const unlockTwoFactor = async (discordId: string) => {
+  const db = getPool()
+  if (!db) return false
+  const result = await db.userSecurity.updateMany({
+    where: { discordId },
+    data: { twoFactorConsecutiveFailures: 0, twoFactorFailedAttempts: 0, twoFactorLockedUntil: null, twoFactorWindowStart: null },
+  })
+  return result.count > 0
 }
 
 /**
