@@ -112,3 +112,43 @@ test("docs describe the Cloudflare rate limit rule for the cancellation routes",
   const docs = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "operations.md"), "utf8")
   assert.match(docs, /Cloudflare-Rate-Limit[\s\S]*\/api\/contract-cancellation/)
 })
+
+test("review N7d: above the hourly store cap the declaration is stored compactly, without mail, same answer", async () => {
+  const { cancellationResponse } = await import("@/lib/contract-cancellation")
+  useCancellationStore(createMemoryStore())
+  const tables: Record<string, Row[]> = { contractCancellation: [], userContact: [] }
+  const mails: string[] = []
+  const send = async (mail: { to: string }) => {
+    mails.push(mail.to)
+    return { delivered: true }
+  }
+  const long = "x".repeat(900)
+  const parsed = parseCancellation({ email: "kunde@example.org", name: "Erika", contract: long, kind: "extraordinary", reason: long, endAt: "earliest", language: "de" })
+  assert.ok(parsed.ok)
+  const errors: unknown[] = []
+  const original = console.error
+  console.error = (...args: unknown[]) => errors.push(args.join(" "))
+  let over
+  let normal
+  try {
+    over = await submitCancellation(parsed.data, { db: createFakePrisma(tables), send, allowStore: async () => false, matchAddress: async () => true })
+    await over.delivery
+    normal = await submitCancellation(parsed.data, { db: createFakePrisma(tables), send, allowStore: async () => true, matchAddress: async () => true, allowDigest: async () => false })
+    await normal.delivery
+  } finally {
+    console.error = original
+  }
+  const compact = tables.contractCancellation[0]
+  assert.equal(compact.email, "kunde@example.org")
+  assert.equal(String(compact.contract).length, 200)
+  assert.equal(String(compact.reason).length, 200)
+  assert.equal(compact.confirmTokenHash ?? null, null, "no link")
+  assert.equal(compact.confirmationChannel, "page_limit")
+  assert.equal(compact.supportNotifiedAt, null, "support sees it in the digest")
+  assert.ok(errors.some((line) => /store cap reached/.test(String(line))))
+  assert.deepEqual(mails.filter((to) => to === "kunde@example.org").length, 1, "only the normal one got a mail")
+  const strip = (body: ReturnType<typeof cancellationResponse>) => ({ ...body, reference: "K-X", receivedAt: "T" })
+  assert.deepEqual(strip(cancellationResponse(over.record)), strip(cancellationResponse(normal.record)), "same answer")
+  assert.equal(LIMITS.store.limit, 300)
+  useCancellationStore(null)
+})

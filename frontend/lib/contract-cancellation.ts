@@ -4,7 +4,7 @@ import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
 import { sendNotificationEmail } from "./mailer"
 import { getPrismaClient } from "./prisma"
 import { logError } from "./utils/error-handling"
-import { allowMailTo, allowPoolAlarm, allowSupportDigest, allowSupportMail, mailQuota, type MailQuota } from "./cancellation-rate-limit"
+import { allowMailTo, allowPoolAlarm, allowStoreFull, allowSupportDigest, allowSupportMail, mailQuota, type MailQuota } from "./cancellation-rate-limit"
 
 /**
  * Cancellation button under § 312k BGB. Reachable without sign-in from the
@@ -245,6 +245,8 @@ type Deps = {
   allowDigest?: () => Promise<boolean>
   /** One alarm per hour when the pool for real customers is empty. */
   allowAlarm?: () => Promise<boolean>
+  /** False above the hourly cap for full declarations (review N7d). */
+  allowStore?: () => Promise<boolean>
   /** True if the address belongs to an account or a Stripe customer; default: user_contacts, then Stripe. */
   matchAddress?: (email: string) => Promise<boolean>
   /** Account address of the contract holder, if the declaration names a known account; default: user_contacts. */
@@ -364,6 +366,8 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
 }
 
 const DIGEST_MAX_ROWS = 500
+/** Free text length of a compact declaration (review N7d). */
+const COMPACT_MAX = 200
 
 /**
  * N1: one mail per hour to support listing every declaration that got no
@@ -431,6 +435,32 @@ export const submitCancellation = async (
   const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
   if (!db) throw new Error("Database unavailable")
   const receivedAt = deps.now ?? new Date()
+  // Review N7d: a flood must not fill the table with full rows that are kept
+  // for 3 years. Under § 312k BGB every declaration still has to be accepted,
+  // so above the hourly cap it is stored in compact form (free text cut, no
+  // link, no mail) and only logged; support sees it in the hourly digest.
+  // The response stays the same, so nothing can be read from it.
+  if (!(await (deps.allowStore ?? (() => allowStoreFull()))())) {
+    const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false, channel: "page_limit" }
+    await db.contractCancellation.create({
+      data: {
+        id: record.id,
+        name: clean(record.name, COMPACT_MAX),
+        email: record.email,
+        discordId: record.discordId,
+        contract: clean(record.contract, COMPACT_MAX),
+        kind: record.kind,
+        reason: record.reason === null ? null : clean(record.reason, COMPACT_MAX),
+        endAt: record.endAt,
+        language: record.language,
+        receivedAt,
+        confirmationChannel: "page_limit",
+        supportNotifiedAt: null,
+      },
+    })
+    logError("[VectoBeat] Cancellation store cap reached; declaration stored in compact form without mail", null)
+    return { record, delivery: Promise.resolve() }
+  }
   const confirmToken = randomBytes(32).toString("base64url")
   const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false, confirmToken }
   await db.contractCancellation.create({
