@@ -90,8 +90,9 @@ const model = (name: string, defaults: Row) => ({
   },
   update: async ({ where, data }: Row) => {
     const row = tables[name].find((entry) => matches(entry, where))
-    if (!row) throw new Error(`${name}.update: no row`)
-    return applyData(row, data)
+    // Like Prisma: P2025 when no record matches, and a copy of the record.
+    if (!row) throw Object.assign(new Error(`${name}.update: no row`), { code: "P2025" })
+    return { ...applyData(row, data) }
   },
   updateMany: async ({ where, data }: Row) => {
     const rows = tables[name].filter((row) => matches(row, where))
@@ -119,6 +120,7 @@ const fakePrisma = {
     twoFactorSecret: null,
     loginAlerts: true,
     twoFactorFailedAttempts: 0,
+    twoFactorConsecutiveFailures: 0,
     twoFactorLockedUntil: null,
     twoFactorLastStep: null,
     lastPasswordChange: null,
@@ -152,6 +154,7 @@ test.beforeEach(() => {
       twoFactorSecret: SECRET,
       loginAlerts: true,
       twoFactorFailedAttempts: 0,
+      twoFactorConsecutiveFailures: 0,
       twoFactorLockedUntil: null,
       twoFactorLastStep: null,
       lastPasswordChange: null,

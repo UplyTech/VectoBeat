@@ -2,7 +2,9 @@ import {
   consumeBackupCode,
   consumeTwoFactorStep,
   getTwoFactorAttemptState,
+  getUserContact,
   lockTwoFactor,
+  releaseSessionTwoFactorAttempt,
   reserveSessionTwoFactorAttempt,
   reserveTwoFactorAttempt,
   resetSessionTwoFactorAttempts,
@@ -11,6 +13,8 @@ import {
 } from "./db"
 import { matchTwoFactorStep } from "./two-factor"
 import { normalizeBackupCode } from "./backup-codes"
+import { sendTwoFactorAlertEmail } from "./email-notifications"
+import { logError } from "./utils/error-handling"
 
 /** Failed codes a session (pending or active) may send before it is revoked. */
 export const TWO_FACTOR_SESSION_MAX_ATTEMPTS = 5
@@ -53,6 +57,20 @@ const sessionEnded = (): TwoFactorCheckResult => ({
   error: "Too many invalid codes. This session was ended; sign in again.",
 })
 
+/**
+ * Emails the owner (R7-1) when the backoff starts and when the hard lock is
+ * reached, once each, if login alerts are on. Never fails the check.
+ */
+const alertOwner = async (discordId: string, kind: "backoff" | "hard-lock", loginAlerts: boolean) => {
+  if (!loginAlerts) return
+  try {
+    const contact = await getUserContact(discordId)
+    if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind })
+  } catch (error) {
+    logError("Failed to send the 2FA lock alert", error)
+  }
+}
+
 /** Backoff lock after the n-th failure in a row: 15 min, 30 min, 1 h, ... up to 24 h. */
 export const twoFactorBackoffMs = (consecutive: number) =>
   consecutive < TWO_FACTOR_BACKOFF_FROM
@@ -70,12 +88,18 @@ export const twoFactorBackoffMs = (consecutive: number) =>
  * - Per account, in a row (R6-1): the count survives windows and locks and
  *   is reset only by a successful sign-in (`signIn`). From 10 failures on
  *   every failure locks with exponential backoff (15 min doubling up to
- *   24 h); at 100 only a confirmed session (`sessionConfirmed`) may still
- *   check a code (423 for everyone else). Its valid code lifts the lock.
- *   Trade-off: someone holding the owner's Discord login can block new
- *   sign-ins, but cannot guess more than 100 codes in a row and cannot end
- *   the owner's confirmed sessions; the owner unlocks from one of those, or
- *   support does (POST /api/admin/users/two-factor-unlock).
+ *   24 h); the lock is taken atomically with the attempt slot (R7-1), so
+ *   there is one guess per backoff period even under parallel requests. At
+ *   100 only a confirmed session (`sessionConfirmed`) may still check a
+ *   code (423 for everyone else), even while a backoff lock runs; its valid
+ *   code lifts both locks. The owner gets an email when the backoff starts
+ *   and at the hard lock (login alerts on).
+ *   Trade-off: someone holding the owner's Discord login blocks the owner's
+ *   new sign-ins from the 10th failure in a row on, for up to 24 h per
+ *   failure, and from 100 on until unlock. They cannot guess more than 100
+ *   codes in a row and cannot end the owner's confirmed sessions; the owner
+ *   unlocks from one of those, or support does
+ *   (POST /api/admin/users/two-factor-unlock).
  * - All slots are taken before the code is compared, so parallel requests
  *   get no extra guesses.
  * - A valid code is accepted only if its time step is newer than the last
@@ -107,7 +131,9 @@ export const checkTwoFactorCode = async (
   if (hardLocked && !confirmed) {
     return hardLockedResult()
   }
-  if (state.lockedUntil && state.lockedUntil.getTime() > now) {
+  // R7-1: the owner lifting the hard lock from a confirmed session is not held up by the backoff lock.
+  const ignoreLock = hardLocked && confirmed
+  if (!ignoreLock && state.lockedUntil && state.lockedUntil.getTime() > now) {
     return lockedResult(state.lockedUntil, now)
   }
 
@@ -122,9 +148,18 @@ export const checkTwoFactorCode = async (
     }
   }
 
-  const reserved = await reserveTwoFactorAttempt(discordId, new Date(now), TWO_FACTOR_WINDOW_MS)
+  const reserved = await reserveTwoFactorAttempt(discordId, new Date(now), TWO_FACTOR_WINDOW_MS, {
+    backoffFrom: TWO_FACTOR_BACKOFF_FROM,
+    provisionalLockMs: TWO_FACTOR_WINDOW_MS,
+    ignoreLock,
+  })
   if (reserved === null) {
     return { ok: false, status: 400, error: "Invalid verification code." }
+  }
+  if ("lockedUntil" in reserved) {
+    // Another request holds the lock (R7-1); nothing was counted or checked.
+    if (sessionHash) await releaseSessionTwoFactorAttempt(discordId, sessionHash)
+    return lockedResult(reserved.lockedUntil, now)
   }
   const { window: accountAttempt, consecutive } = reserved
   if (consecutive > TWO_FACTOR_CONSECUTIVE_MAX && !confirmed) {
@@ -160,6 +195,8 @@ export const checkTwoFactorCode = async (
   if (lockMs > 0) {
     await lockTwoFactor(discordId, new Date(now + lockMs))
   }
+  if (consecutive === TWO_FACTOR_BACKOFF_FROM) await alertOwner(discordId, "backoff", state.loginAlerts)
+  if (consecutive === TWO_FACTOR_CONSECUTIVE_MAX) await alertOwner(discordId, "hard-lock", state.loginAlerts)
   if (sessionHash && sessionAttempt >= TWO_FACTOR_SESSION_MAX_ATTEMPTS) {
     await revokeSessionByHash(discordId, sessionHash)
     return sessionEnded()

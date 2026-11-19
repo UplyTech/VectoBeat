@@ -3799,6 +3799,8 @@ export type TwoFactorAttemptState = {
   consecutiveFailures: number
   lockedUntil: Date | null
   lastStep: number | null
+  /** The owner wants security emails (R7-1: lock alerts). */
+  loginAlerts: boolean
 }
 
 /** Secret, attempt counter, lock and last accepted time step of an account's TOTP. */
@@ -3815,6 +3817,7 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
       consecutiveFailures: row.twoFactorConsecutiveFailures ?? 0,
       lockedUntil: row.twoFactorLockedUntil ?? null,
       lastStep: row.twoFactorLastStep ?? null,
+      loginAlerts: row.loginAlerts ?? true,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load two-factor state:", error)
@@ -3822,20 +3825,35 @@ export const getTwoFactorAttemptState = async (discordId: string): Promise<TwoFa
   }
 }
 
+const isRecordNotFound = (error: unknown) =>
+  Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "P2025")
+
+export type TwoFactorReservation =
+  | { window: number; consecutive: number }
+  | { lockedUntil: Date }
+
 /**
  * Takes one account-wide attempt slot before a code is checked. Two
- * counters go up together in one atomic update, so parallel requests cannot
- * check more codes than the limits allow:
+ * counters go up together in one atomic update, and the same update checks
+ * the lock (R7-1), so parallel requests cannot check more codes than the
+ * limits allow:
  * - `window`: checks in the current window of `windowMs`; an expired window
  *   or lock starts a new one;
  * - `consecutive`: failed codes in a row, never reset by time (R6-1).
- * Returns both, or null when the counters cannot be written.
+ * From `backoffFrom - 1` failures in a row on, the slot is only taken
+ * together with a provisional lock of `provisionalLockMs`: parallel requests
+ * then find the account locked, so there is one guess per backoff period.
+ * A valid code lifts the lock; a wrong one extends it to the full backoff.
+ * `ignoreLock` (a confirmed session lifting the hard lock) skips the lock.
+ * Returns the counters, `{ lockedUntil }` when locked, or null when the
+ * counters cannot be written.
  */
 export const reserveTwoFactorAttempt = async (
   discordId: string,
   now: Date,
   windowMs: number,
-): Promise<{ window: number; consecutive: number } | null> => {
+  options: { backoffFrom: number; provisionalLockMs: number; ignoreLock?: boolean },
+): Promise<TwoFactorReservation | null> => {
   try {
     const db = getPool()
     if (!db) return null
@@ -3850,12 +3868,24 @@ export const reserveTwoFactorAttempt = async (
       },
       data: { twoFactorFailedAttempts: 0, twoFactorWindowStart: now },
     })
-    const row = await db.userSecurity.update({
-      where: { discordId },
-      data: { twoFactorFailedAttempts: { increment: 1 }, twoFactorConsecutiveFailures: { increment: 1 } },
-      select: { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true },
-    })
-    return { window: row.twoFactorFailedAttempts, consecutive: row.twoFactorConsecutiveFailures }
+    const unlocked = options.ignoreLock ? {} : { OR: [{ twoFactorLockedUntil: null }, { twoFactorLockedUntil: { lte: now } }] }
+    const increment = { twoFactorFailedAttempts: { increment: 1 }, twoFactorConsecutiveFailures: { increment: 1 } }
+    const select = { twoFactorFailedAttempts: true, twoFactorConsecutiveFailures: true } as const
+    const take = async (where: Prisma.UserSecurityWhereUniqueInput, data: Prisma.UserSecurityUpdateInput) => {
+      try {
+        return await db.userSecurity.update({ where, data, select })
+      } catch (error) {
+        if (isRecordNotFound(error)) return null
+        throw error
+      }
+    }
+    const row =
+      (await take({ discordId, ...unlocked, twoFactorConsecutiveFailures: { lt: options.backoffFrom - 1 } }, increment)) ??
+      (await take({ discordId, ...unlocked }, { ...increment, twoFactorLockedUntil: new Date(now.getTime() + options.provisionalLockMs) }))
+    if (row) return { window: row.twoFactorFailedAttempts, consecutive: row.twoFactorConsecutiveFailures }
+    const current = await db.userSecurity.findUnique({ where: { discordId }, select: { twoFactorLockedUntil: true } })
+    if (!current) return null
+    return { lockedUntil: current.twoFactorLockedUntil ?? new Date(now.getTime() + options.provisionalLockMs) }
   } catch (error) {
     logDbError("[VectoBeat] Failed to count two-factor attempt:", error)
     return null
@@ -3878,6 +3908,20 @@ export const reserveSessionTwoFactorAttempt = async (discordId: string, sessionH
   } catch (error) {
     logDbError("[VectoBeat] Failed to count session two-factor attempt:", error)
     return null
+  }
+}
+
+/** Gives back a session slot taken for a check that never ran (account locked, R7-1). */
+export const releaseSessionTwoFactorAttempt = async (discordId: string, sessionHash: string) => {
+  try {
+    const db = getPool()
+    if (!db) return
+    await db.userSession.updateMany({
+      where: { discordId, sessionHash, twoFactorFailedAttempts: { gt: 0 } },
+      data: { twoFactorFailedAttempts: { increment: -1 } },
+    })
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to release session two-factor attempt:", error)
   }
 }
 

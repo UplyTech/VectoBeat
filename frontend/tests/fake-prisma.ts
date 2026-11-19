@@ -2,7 +2,8 @@
  * In-memory stand-in for the Prisma client, enough for the queries in
  * lib/db.ts that the tests reach: equality, OR, lt/lte/gt/gte/not, `in`,
  * `increment`, findMany/findFirst/findUnique/count/create/update/updateMany/
- * upsert/deleteMany and an interactive $transaction.
+ * upsert/deleteMany and an interactive $transaction. `update` throws a P2025
+ * error when no record matches and returns a copy of the updated record.
  */
 export type Row = Record<string, any>
 
@@ -56,8 +57,10 @@ export const createFakePrisma = (tables: Record<string, Row[]>, defaults: Record
       },
       update: async ({ where, data }: Row) => {
         const row = rows().find((entry) => matches(entry, where))
-        if (!row) throw new Error(`${name}.update: no row`)
-        return applyData(row, data)
+        // Like Prisma: P2025 when no record matches (also for extra filters).
+        if (!row) throw Object.assign(new Error(`${name}.update: no row`), { code: "P2025" })
+        // A snapshot, like the record Prisma returns.
+        return { ...applyData(row, data) }
       },
       updateMany: async ({ where, data }: Row) => {
         const hit = rows().filter((row) => matches(row, where))

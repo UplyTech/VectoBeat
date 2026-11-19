@@ -78,6 +78,47 @@ If this was you, no further action is required. Otherwise, revoke the session im
   })
 }
 
+/**
+ * Two-factor alerts to the account owner (R7-1, R7-4): the backoff lock
+ * started, the hard lock was reached, or staff lifted the locks.
+ */
+export const sendTwoFactorAlertEmail = async ({
+  to,
+  kind,
+}: {
+  to: string
+  kind: "backoff" | "hard-lock" | "staff-unlock"
+}) => {
+  const texts = {
+    backoff: {
+      subject: "Security alert: repeated wrong 2FA codes",
+      title: "Repeated wrong two-factor codes",
+      body: "Someone entered several wrong two-factor codes for your VectoBeat account. New sign-ins are paused for a while after each further wrong code. This usually means someone else has your Discord login.",
+    },
+    "hard-lock": {
+      subject: "Security alert: 2FA sign-in blocked",
+      title: "Two-factor sign-in blocked",
+      body: "After 100 wrong two-factor codes in a row, new sign-ins with a code are blocked. Enter a valid code on a device that is still signed in, or contact support to unlock the account.",
+    },
+    "staff-unlock": {
+      subject: "Security notice: 2FA lock lifted by support",
+      title: "Two-factor lock lifted by support",
+      body: "Our support team lifted the two-factor lock of your VectoBeat account. If you did not ask for this, contact support right away.",
+    },
+  }[kind]
+  const markdown = `
+${md(texts.body)}
+
+If this was not you, change your Discord password, end unknown sessions under **Account → Security**, and keep your authenticator app safe.
+`
+  return sendNotificationEmail({
+    to,
+    subject: texts.subject,
+    preview: texts.title,
+    html: renderMarkdownEmail({ title: texts.title, markdown }),
+  })
+}
+
 type TicketEvent = "created" | "response" | "status"
 
 export const sendTicketEventEmail = async ({
