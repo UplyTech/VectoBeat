@@ -134,14 +134,12 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       )
     }
 
-    const slaMinutes = plan.concierge.slaMinutes ?? 240
     const record = await saveRequest({
       guildId,
       tier: membership.tier,
       contact,
       summary,
       hours,
-      slaMinutes,
     })
 
     const html = `
@@ -171,7 +169,6 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
         ok: true,
         requestId: record?.id ?? null,
         usage: nextUsage,
-        slaMinutes,
       })
     } catch (error) {
       console.error("[VectoBeat] Concierge request failed:", error)

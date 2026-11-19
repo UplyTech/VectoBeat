@@ -91,3 +91,10 @@ test("security review: only regions that exist are offered (one server in German
   assert.doesNotMatch(panel, /seamlessly move players/)
   assert.match(fs.readFileSync(path.join(repoRoot, "bot", "src", "configs", "schema.py"), "utf8"), /region: str = "eu"/)
 })
+
+test("security review: no response-time promise (slaMinutes) in the plans or the concierge API", () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(repoRoot, "plan-capabilities.json"), "utf8"), /slaMinutes/)
+  for (const file of ["app/api/concierge/route.ts", "app/api/bot/concierge/route.ts", "lib/plan-capabilities.ts"]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(frontendRoot, file), "utf8"), /slaMinutes/, file)
+  }
+})

@@ -4,9 +4,6 @@
       "queue": 100,
       "conciergeHours": 0
     },
-    "concierge": {
-      "slaMinutes": null
-    },
     "serverSettings": {
       "multiSourceStreaming": false,
       "maxSourceAccessLevel": "core",
@@ -31,9 +28,6 @@
     "limits": {
       "queue": null,
       "conciergeHours": 0
-    },
-    "concierge": {
-      "slaMinutes": null
     },
     "serverSettings": {
       "multiSourceStreaming": true,
@@ -60,9 +54,6 @@
       "queue": null,
       "conciergeHours": 0
     },
-    "concierge": {
-      "slaMinutes": null
-    },
     "serverSettings": {
       "multiSourceStreaming": true,
       "maxSourceAccessLevel": "unlimited",
@@ -87,9 +78,6 @@
     "limits": {
       "queue": null,
       "conciergeHours": 2
-    },
-    "concierge": {
-      "slaMinutes": 240
     },
     "serverSettings": {
       "multiSourceStreaming": true,
@@ -116,9 +104,6 @@
       "queue": null,
       "conciergeHours": null
     },
-    "concierge": {
-      "slaMinutes": 60
-    },
     "serverSettings": {
       "multiSourceStreaming": true,
       "maxSourceAccessLevel": "unlimited",
@@ -143,9 +128,6 @@
     "limits": {
       "queue": null,
       "conciergeHours": null
-    },
-    "concierge": {
-      "slaMinutes": 30
     },
     "serverSettings": {
       "multiSourceStreaming": true,

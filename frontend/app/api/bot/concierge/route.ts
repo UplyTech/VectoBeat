@@ -112,14 +112,12 @@ export const createBotConciergeHandlers = (deps: RouteDeps = {}) => {
         )
       }
 
-      const slaMinutes = plan.concierge.slaMinutes ?? 240
       const record = await saveRequest({
         guildId,
         tier,
         contact,
         summary,
         hours,
-        slaMinutes,
         createdAt: new Date(),
       })
 
