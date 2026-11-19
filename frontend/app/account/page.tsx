@@ -2364,7 +2364,7 @@ const profileShareUrl = profileShareSlug
                             <div id="account-delete-panel" className="rounded-lg border border-red-500/30 bg-red-500/5 p-4 space-y-3 text-sm">
                               <p className="text-foreground/80">
                                 This deletes your profile, settings, sessions, linked accounts, blog comments, forum posts and
-                                newsletter sign-up. Forum threads that others replied to stay without your name. Contract data and
+                                newsletter sign-ups under your contact or Discord email. Forum threads that others replied to stay without your name. Contract data and
                                 invoices are kept for the legal retention periods; support tickets and moderation records until their
                                 deletion periods (see the privacy policy). A running paid plan must be cancelled first.
                               </p>

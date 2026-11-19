@@ -10,6 +10,7 @@
  */
 import { getPrismaClient } from "./prisma"
 import { LIVE_SUBSCRIPTION_STATUSES } from "./retention"
+import { decryptJson, isEncryptionAvailable } from "./encryption"
 
 export const ACCOUNT_DELETION_CONFIRMATION = "DELETE"
 export const DELETED_AUTHOR_NAME = "Deleted account"
@@ -21,9 +22,26 @@ export type AccountDeletionResult =
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type DeletionClient = Record<string, any> | null | undefined
 
+type EncryptedProfile = { encryptedPayload?: string | null; iv?: string | null; authTag?: string | null } | null
+
+/** Discord email from the encrypted profile payload, or null. */
+export const discordEmailFromProfile = (record: EncryptedProfile): string | null => {
+  if (!record?.encryptedPayload || !record.iv || !record.authTag || !isEncryptionAvailable) return null
+  try {
+    const payload = decryptJson<{ email?: unknown }>({ payload: record.encryptedPayload, iv: record.iv, tag: record.authTag })
+    return typeof payload?.email === "string" ? payload.email : null
+  } catch {
+    return null
+  }
+}
+
+const normalizeEmail = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value.trim().toLowerCase() : null
+
 export const deleteUserAccount = async (
   discordId: string,
   client: DeletionClient = getPrismaClient(),
+  readDiscordEmail: (record: EncryptedProfile) => string | null = discordEmailFromProfile,
 ): Promise<AccountDeletionResult> => {
   if (!client) return { ok: false, reason: "no_database" }
   const db = client as Record<string, any>
@@ -39,8 +57,16 @@ export const deleteUserAccount = async (
     })
     if (live > 0) return true
 
+    // Newsletter sign-ups under the contact email and under the Discord
+    // email of the account (security review S9); read before the deletes.
     const contact = await tx.userContact.findUnique({ where: { discordId } })
-    const email = typeof contact?.email === "string" && contact.email.trim() ? contact.email.trim().toLowerCase() : null
+    const profile = await tx.userProfile.findUnique({
+      where: { discordId },
+      select: { encryptedPayload: true, iv: true, authTag: true },
+    })
+    const emails = [...new Set([normalizeEmail(contact?.email), normalizeEmail(readDiscordEmail(profile))])].filter(
+      (value): value is string => Boolean(value),
+    )
 
     const byUser = [
       "userSession",
@@ -69,8 +95,8 @@ export const deleteUserAccount = async (
     deleted.forumThread = count(
       await tx.forumThread.updateMany({ where: { authorId: discordId }, data: { authorId: null, authorName: DELETED_AUTHOR_NAME } }),
     )
-    deleted.newsletterSubscriber = email
-      ? count(await tx.newsletterSubscriber.deleteMany({ where: { email } }))
+    deleted.newsletterSubscriber = emails.length
+      ? count(await tx.newsletterSubscriber.deleteMany({ where: { email: { in: emails } } }))
       : 0
     return false
   })

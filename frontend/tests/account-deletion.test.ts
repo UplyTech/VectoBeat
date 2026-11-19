@@ -111,6 +111,7 @@ test("privacy policy describes self-service deletion and what stays (DE/EN)", ()
   assert.match(documentText(privacy.de), /Ihr Konto können Sie dort auch selbst löschen/)
   assert.match(documentText(privacy.de), /Aufbewahrt bleiben nur Vertragsdaten und Rechnungen/)
   assert.match(documentText(privacy.en), /You can also delete your account there yourself/)
+  assert.match(documentText(privacy.de), /Newsletter-Anmeldungen unter Ihrer Kontakt- oder Discord-E-Mail-Adresse/)
 })
 
 test("security S5: the user key cannot delete, nor can a session with an open 2FA challenge", async () => {
@@ -254,4 +255,18 @@ test("security S8: the Discord token is revoked after the deletion, without real
   assert.equal(res.status, 200, "a failed revocation does not undo or block the deletion")
   assert.deepEqual(order, ["delete", "revoke"])
   assert.deepEqual(revoked, ["session-tok"])
+})
+
+test("security S9: newsletter sign-ups under the Discord email are deleted too", async () => {
+  const tables = seed()
+  tables.userProfile[0] = { ...tables.userProfile[0], encryptedPayload: "x", iv: "y", authTag: "z" }
+  tables.newsletterSubscriber.push({ id: "n3", email: "discord@example.test" })
+  const seen: unknown[] = []
+  const result = await deleteUserAccount(ME, createFakePrisma(tables), (record) => {
+    seen.push(record)
+    return " Discord@Example.test "
+  })
+  assert.equal(result.ok, true)
+  assert.deepEqual(tables.newsletterSubscriber.map((row) => row.id), ["n2"])
+  assert.equal((seen[0] as { encryptedPayload: string }).encryptedPayload, "x", "read before the profile was deleted")
 })
