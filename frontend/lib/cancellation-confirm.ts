@@ -6,6 +6,7 @@ import { getPrismaClient } from "./prisma"
 import { logError } from "./utils/error-handling"
 import { cancellationReference, hashConfirmToken } from "./contract-cancellation"
 import type { CancellationLanguage } from "./contract-cancellation-copy"
+import { FOLLOW_UP_MARKER } from "./yearly-follow-up"
 
 /**
  * Step after the link "Kündigung zum Laufzeitende bestätigen" (owner decision
@@ -44,7 +45,10 @@ export type ConfirmStripe = {
     list: (params: { customer: string; status: "all"; limit: number }) => Promise<{ data: Stripe.Subscription[] }>
     update: (id: string, params: { cancel_at_period_end: true }) => Promise<unknown>
   }
-  subscriptionSchedules: { release: (id: string) => Promise<unknown> }
+  subscriptionSchedules: {
+    retrieve: (id: string) => Promise<{ id: string; metadata?: Record<string, string> | null }>
+    release: (id: string) => Promise<unknown>
+  }
 }
 
 type Deps = {
@@ -168,7 +172,18 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
         if (!CANCELLABLE.has(subscription.status)) continue
         try {
           const schedule = idOf(subscription.schedule)
-          if (schedule) await stripe.subscriptionSchedules.release(schedule)
+          if (schedule) {
+            // N3: release only our own follow-up schedule (yearly plan to
+            // monthly); a foreign one (e.g. set up by support) stays and the
+            // case goes to support, nothing is cancelled automatically.
+            const expanded = typeof subscription.schedule === "object" ? (subscription.schedule as { metadata?: Record<string, string> | null }) : null
+            const metadata = expanded?.metadata ?? (await stripe.subscriptionSchedules.retrieve(schedule)).metadata
+            if (metadata?.followUp !== FOLLOW_UP_MARKER) {
+              failed.push(`${subscription.id} (fremder Schedule ${schedule}, nicht gekündigt)`)
+              continue
+            }
+            await stripe.subscriptionSchedules.release(schedule)
+          }
           if (!subscription.cancel_at_period_end) await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
           ended.push({ subscriptionId: subscription.id, plan: planOf(subscription), endsAt: periodEnd(subscription) })
         } catch (error) {

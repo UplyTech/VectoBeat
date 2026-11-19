@@ -66,6 +66,7 @@ const stripeStub = (customersByEmail: Record<string, string[]>, subsByCustomer: 
       },
     },
     subscriptionSchedules: {
+      retrieve: async (id) => ({ id, metadata: id.startsWith("sub_sched_foreign") ? { owner: "support" } : { followUp: "monthly_after_first_year" } }),
       release: async (id) => {
         calls.push(`release ${id}`)
         return {}
@@ -278,4 +279,20 @@ test("N2: an undelivered end-date mail is retried, then support gets its text an
 
   const button = fs.readFileSync(path.join(root, "components", "cancellation-confirm-button.tsx"), "utf8")
   assert.match(button, /donePending/)
+})
+
+test("N3: a foreign schedule is not released and its subscription goes to support", async () => {
+  const tables: Record<string, Row[]> = { contractCancellation: [declaration()], userContact: [], subscription: [] }
+  const { client, calls } = stripeStub(
+    { "kunde@example.test": ["cus_1"] },
+    { cus_1: [sub("sub_own", "active", { schedule: "sub_sched_1" }), sub("sub_foreign", "active", { schedule: "sub_sched_foreign_9" })] },
+  )
+  const { mails, send } = mailbox()
+  await confirmCancellation(TOKEN, { db: createFakePrisma(tables), stripe: client, send, now: NOW })
+  assert.ok(calls.includes("release sub_sched_1"))
+  assert.ok(!calls.some((call) => call.includes("sub_sched_foreign")), "foreign schedule untouched")
+  assert.ok(!calls.some((call) => call.startsWith("update sub_foreign")), "not cancelled")
+  assert.equal(tables.contractCancellation[0].cancelledSubscriptions, 1)
+  const support = mails.find((mail) => mail.to === "support@uplytech.de")!
+  assert.match(support.html, /sub_foreign \(fremder Schedule sub_sched_foreign_9, nicht gekündigt\)/)
 })
