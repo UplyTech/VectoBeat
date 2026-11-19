@@ -393,7 +393,6 @@ export function HomePlanCarousel() {
           guildId: resolvedGuild.id,
           guildName: resolvedGuild.name,
           customerName: session?.displayName || session?.username || null,
-          customerPhone: session?.phone || null,
           locale: navigatorLocale,
           ageConfirmed: true,
         }),

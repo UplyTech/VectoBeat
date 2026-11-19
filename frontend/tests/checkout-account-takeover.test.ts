@@ -182,6 +182,26 @@ test("issue #55: the Stripe order page states the age limit and the session reco
   assert.equal(sent.subscription_data.metadata.ageConfirmedAt, sent.metadata.ageConfirmedAt)
 })
 
+test("issue #55: checkout neither asks for nor passes on a phone number", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({
+    discordId: ATTACKER,
+    customerEmail: ATTACKER_EMAIL,
+    guildId: ATTACKER_GUILD,
+    customerPhone: "+49 170 0000000",
+  })
+  assert.equal(res.status, 200)
+  const sent = params as unknown as Record<string, any>
+  assert.equal(sent.phone_number_collection, undefined)
+  assert.equal(JSON.stringify(sent).includes("170 0000000"), false)
+  for (const created of calls.created) assert.equal(created.phone, undefined)
+  for (const contact of calls.contacts) assert.equal(contact.phone, undefined)
+})
+
 test("an existing customer is adopted only with the own verified email and no other owner", () => {
   assert.equal(mayAdoptStripeCustomer(victimCustomer, ATTACKER, ATTACKER_EMAIL), false)
   assert.equal(mayAdoptStripeCustomer(victimCustomer, ATTACKER, VICTIM_EMAIL), false, "owned by another account")
@@ -227,7 +247,8 @@ test("step 3: the Stripe webhook does not copy the checkout email into the conta
         object: "subscription",
         customer: "cus_new",
         status: "active",
-        metadata: { discordId: ATTACKER, guildId: ATTACKER_GUILD, customerEmail: VICTIM_EMAIL, tierId: "pro" },
+        metadata: { discordId: ATTACKER, guildId: ATTACKER_GUILD, customerEmail: VICTIM_EMAIL, customerPhone: "+49 170 0000000", tierId: "pro" },
+        customer_details: { phone: "+49 170 0000000" },
         items: { data: [{ price: { unit_amount: 1000, recurring: { interval: "month" } } }] },
       },
     },
@@ -241,6 +262,8 @@ test("step 3: the Stripe webhook does not copy the checkout email into the conta
   assert.ok(calls.contacts.length > 0, "the webhook did not record the contact")
   for (const contact of calls.contacts) {
     assert.equal(contact.email, undefined)
+    // Issue #55: no phone number from Stripe either.
+    assert.equal(contact.phone, undefined)
   }
 })
 

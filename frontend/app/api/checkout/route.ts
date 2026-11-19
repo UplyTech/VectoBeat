@@ -41,7 +41,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       guildId,
       guildName,
       customerName,
-      customerPhone,
       billingAddress,
       locale: requestLocale,
       successPath,
@@ -149,7 +148,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
           : preferences?.fullName?.trim()
             ? preferences.fullName.trim()
             : null,
-      phone: typeof customerPhone === "string" ? customerPhone : null,
     })
     if (!customerId) {
       return NextResponse.json({ error: "Unable to prepare the billing profile" }, { status: 500 })
@@ -246,7 +244,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       guildName: guildName || "",
       customerEmail,
       customerName: customerName || "",
-      customerPhone: customerPhone || "",
       locale,
       ageConfirmedAt,
       ...(normalizedAddress?.country ? { billingCountry: normalizedAddress.country } : {}),
@@ -280,9 +277,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       tax_id_collection: {
         enabled: true,
       },
-      phone_number_collection: {
-        enabled: true,
-      },
       custom_text: {
         submit: { message: checkoutAgeNotice(locale) },
       },
@@ -298,7 +292,6 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     // tickets and billing data. ensureCustomer already linked the customer.
     await upsertUserContact({
       discordId,
-      phone: typeof customerPhone === "string" && customerPhone.trim() ? customerPhone.trim() : null,
       stripeCustomerId: customerId,
     })
 
