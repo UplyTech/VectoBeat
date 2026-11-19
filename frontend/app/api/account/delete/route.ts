@@ -3,12 +3,15 @@ import { requireUser } from "@/lib/route-guards"
 import { ACCOUNT_DELETION_CONFIRMATION, deleteUserAccount } from "@/lib/account-deletion"
 import { logError } from "@/lib/utils/error-handling"
 import { isJsonRequest, isSameOriginRequest } from "@/lib/same-origin"
+import { extractBearerToken } from "@/lib/auth"
+import { revokeDiscordToken } from "@/lib/discord-revoke"
 
 const SESSION_COOKIES = ["discord_token", "discord_user_id", "discord_id", "discordId", "discord_pkce_verifier", "discord_pkce_redirect"]
 
 type DeleteDeps = {
   guard?: typeof requireUser
   remove?: typeof deleteUserAccount
+  revokeToken?: (token: string | null) => Promise<boolean>
 }
 
 /**
@@ -22,6 +25,7 @@ type DeleteDeps = {
 export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
   const guard = deps.guard ?? requireUser
   const remove = deps.remove ?? deleteUserAccount
+  const revokeToken = deps.revokeToken ?? ((token: string | null) => revokeDiscordToken(token))
 
   return async (request: NextRequest) => {
     // Security S6: only same-origin JSON (JSON forces a CORS preflight).
@@ -52,7 +56,9 @@ export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
         const status = result.reason === "active_subscription" ? 409 : 503
         return NextResponse.json({ error: result.reason }, { status })
       }
-      const response = NextResponse.json({ deleted: true })
+      // Security S8: also end the Discord authorisation of this session token.
+      const revoked = await revokeToken(extractBearerToken(request)).catch(() => false)
+      const response = NextResponse.json({ deleted: true, discordTokenRevoked: revoked })
       SESSION_COOKIES.forEach((name) => response.cookies.delete(name))
       return response
     } catch (error) {
