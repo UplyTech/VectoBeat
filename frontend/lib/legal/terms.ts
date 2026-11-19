@@ -48,12 +48,13 @@ export const terms: LegalDocumentSet = {
         blocks: [
           p("(1) Für die kostenlose Nutzung kommt der Vertrag zustande, wenn Sie den Bot in einen Server einladen oder sich im Panel anmelden."),
           p(
-            "(2) Bezahlte Pläne bestellen Sie so: Plan und Abrechnungsrhythmus auf der Preisseite wählen, bestätigen, dass Sie mindestens 18 Jahre alt sind, mit Discord anmelden, Server auswählen und auf der Bestellseite unseres Zahlungsdienstleisters Stripe Zahlungsart und Rechnungsdaten angeben. Bis zum letzten Schritt können Sie alle Eingaben prüfen und ändern oder den Vorgang abbrechen. Mit dem Klick auf die Bestellschaltfläche geben Sie ein verbindliches Angebot ab. [[OFFEN: Beschriftung der Bestellschaltfläche nach § 312j Abs. 3 BGB, z. B. „Zahlungspflichtig abonnieren“; Stripe Checkout zeigt derzeit „Abonnieren“]]",
+            "(2) Bezahlte Pläne bestellen Sie so: Plan und Abrechnungsrhythmus auf der Preisseite wählen, bestätigen, dass Sie mindestens 18 Jahre alt sind, verlangen, dass wir vor Ablauf der Widerrufsfrist beginnen, mit Discord anmelden, Server auswählen und auf der Bestellseite unseres Zahlungsdienstleisters Stripe Zahlungsart und Rechnungsdaten angeben. Bis zum letzten Schritt können Sie alle Eingaben prüfen und ändern oder den Vorgang abbrechen. Mit dem Klick auf die Bestellschaltfläche geben Sie ein verbindliches Angebot ab. [[OFFEN: Beschriftung der Bestellschaltfläche nach § 312j Abs. 3 BGB, z. B. „Zahlungspflichtig abonnieren“; Stripe Checkout zeigt derzeit „Abonnieren“]]",
           ),
           p(
             "(3) Der Vertrag kommt zustande, wenn die Bestätigungsseite erscheint. Die Bestelldaten, diese AGB und die Widerrufsbelehrung erhalten Sie per E-Mail. [[OFFEN: eigene Bestätigungs-E-Mail mit AGB und Widerrufsbelehrung ist technisch noch nicht umgesetzt]]",
           ),
           p("(4) Vertragssprachen sind Deutsch und Englisch. Bei Abweichungen gilt die deutsche Fassung."),
+          p("(5) Wir speichern den Vertragstext: Ihre Bestelldaten liegen bei uns und bei Stripe. Plan, Preis und Laufzeit sehen Sie im Konto und im Kundenportal von Stripe, Rechnungen ebenfalls dort. Die AGB in der Fassung bei Vertragsschluss stellen wir im Konto nicht zum Abruf bereit; Sie erhalten sie mit der Bestätigung per E-Mail (Abs. 3). Speichern oder drucken Sie diese AGB bitte bei der Bestellung."),
         ],
       },
       {
@@ -235,12 +236,13 @@ export const terms: LegalDocumentSet = {
         blocks: [
           p("(1) For free use, the contract is concluded when you invite the bot to a server or sign in to the panel."),
           p(
-            "(2) You order paid plans as follows: choose plan and billing cycle on the pricing page, confirm that you are at least 18 years old, sign in with Discord, select a server and enter payment method and billing details on the order page of our payment provider Stripe. Up to the last step you can review and change all entries or cancel. By clicking the order button you make a binding offer. [[OFFEN: label of the order button under Section 312j(3) BGB, e.g. \"Zahlungspflichtig abonnieren\"; Stripe Checkout currently shows \"Abonnieren\"]]",
+            "(2) You order paid plans as follows: choose plan and billing cycle on the pricing page, confirm that you are at least 18 years old, request that we start before the withdrawal period ends, sign in with Discord, select a server and enter payment method and billing details on the order page of our payment provider Stripe. Up to the last step you can review and change all entries or cancel. By clicking the order button you make a binding offer. [[OFFEN: label of the order button under Section 312j(3) BGB, e.g. \"Zahlungspflichtig abonnieren\"; Stripe Checkout currently shows \"Abonnieren\"]]",
           ),
           p(
             "(3) The contract is concluded when the confirmation page appears. You receive the order details, these terms and the withdrawal notice by email. [[OFFEN: own confirmation email with terms and withdrawal notice is not implemented yet]]",
           ),
           p("(4) The contract languages are German and English. In case of differences the German version prevails."),
+          p("(5) We store the contract text: your order details are kept by us and by Stripe. You can see plan, price and term in your account and in the Stripe customer portal, invoices there as well. We do not provide the terms in the version valid at conclusion of the contract for retrieval in the account; you receive them with the confirmation by email (para. 3). Please save or print these terms when you order."),
         ],
       },
       {

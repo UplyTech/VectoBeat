@@ -231,3 +231,12 @@ test("docker compose caps the stdout logs of frontend and bot", () => {
     assert.match(block, /max-file: "?\d+"?/, `${service}: max-file`)
   }
 })
+
+test("review M7: terms say whether the contract text is stored and accessible (Art. 246c Nr. 2 EGBGB)", () => {
+  const de = textOf(terms, "de")
+  const en = textOf(terms, "en")
+  assert.match(de, /\(5\) Wir speichern den Vertragstext/)
+  assert.match(de, /stellen wir im Konto nicht zum Abruf bereit; Sie erhalten sie mit der Bestätigung per E-Mail/)
+  assert.match(en, /\(5\) We store the contract text/)
+  assert.match(de, /verlangen, dass wir vor Ablauf der Widerrufsfrist beginnen/)
+})
