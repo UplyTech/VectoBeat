@@ -169,10 +169,52 @@ const knownAddressIn = (db: Record<string, any>) => async (email: string) => {
   return Boolean(contact)
 }
 
-/** Stores the declaration, confirms it by email to a known address, and forwards it to support. */
-export const submitCancellation = async (input: CancellationInput, deps: Deps = {}): Promise<CancellationRecord> => {
-  const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
+/**
+ * Mail part, run after the response: looks up the address, sends the
+ * customer mail if allowed, stores the channel and forwards to support. The
+ * caller never learns the channel (security review: no account enumeration).
+ */
+const deliverConfirmation = async (record: CancellationRecord, db: Record<string, any>, deps: Deps) => {
   const send = deps.send ?? sendNotificationEmail
+  let known = false
+  try {
+    known = await (deps.knownAddress ?? knownAddressIn(db))(record.email)
+  } catch (error) {
+    logError("[VectoBeat] Could not look up the cancellation address:", error)
+  }
+  if (!known) {
+    record.channel = "page_unknown_address"
+  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
+    record.channel = "page_limit"
+  } else {
+    const mail = customerConfirmationMail(record)
+    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
+    record.confirmationSent = Boolean(delivered?.delivered)
+    record.channel = record.confirmationSent ? "email" : "page_failed"
+  }
+  try {
+    await db.contractCancellation.update({
+      where: { id: record.id },
+      data: { confirmationChannel: record.channel, ...(record.confirmationSent ? { confirmationSentAt: new Date() } : {}) },
+    })
+  } catch (error) {
+    logError("[VectoBeat] Could not store the cancellation confirmation channel:", error)
+  }
+  if (await (deps.allowSupport ?? (() => allowSupportMail()))()) {
+    await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
+  }
+}
+
+/**
+ * Stores the declaration and returns at once; `delivery` finishes the mail
+ * part in the background, so the response looks and takes the same for known
+ * and unknown addresses.
+ */
+export const submitCancellation = async (
+  input: CancellationInput,
+  deps: Deps = {},
+): Promise<{ record: CancellationRecord; delivery: Promise<void> }> => {
+  const db = deps.db === undefined ? (getPrismaClient() as unknown as Record<string, any> | null) : deps.db
   if (!db) throw new Error("Database unavailable")
   const receivedAt = deps.now ?? new Date()
   const record: CancellationRecord = { ...input, id: randomUUID(), receivedAt, confirmationSent: false }
@@ -190,32 +232,15 @@ export const submitCancellation = async (input: CancellationInput, deps: Deps = 
       receivedAt,
     },
   })
-
-  let known = false
-  try {
-    known = await (deps.knownAddress ?? knownAddressIn(db))(record.email)
-  } catch (error) {
-    logError("[VectoBeat] Could not look up the cancellation address:", error)
-  }
-  if (!known) {
-    record.channel = "page_unknown_address"
-  } else if (!(await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(record.email))) {
-    record.channel = "page_limit"
-  } else {
-    const mail = customerConfirmationMail(record)
-    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
-    record.confirmationSent = Boolean(delivered?.delivered)
-    record.channel = record.confirmationSent ? "email" : "page_failed"
-  }
-  if (record.confirmationSent) {
-    try {
-      await db.contractCancellation.update({ where: { id: record.id }, data: { confirmationSentAt: new Date() } })
-    } catch (error) {
-      logError("[VectoBeat] Could not mark the cancellation confirmation as sent:", error)
-    }
-  }
-  if (await (deps.allowSupport ?? (() => allowSupportMail()))()) {
-    await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
-  }
-  return record
+  const delivery = new Promise<void>((resolve) => setImmediate(resolve))
+    .then(() => deliverConfirmation(record, db, deps))
+    .catch((error) => logError("[VectoBeat] Cancellation confirmation failed:", error))
+  return { record, delivery }
 }
+
+/** The public answer: identical in shape for every case, no channel. */
+export const cancellationResponse = (record: CancellationRecord) => ({
+  reference: cancellationReference(record.id),
+  receivedAt: record.receivedAt.toISOString(),
+  summary: cancellationSummary(record),
+})

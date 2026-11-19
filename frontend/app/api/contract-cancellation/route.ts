@@ -1,12 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { resolveRateLimitIp } from "@/lib/client-ip"
 import { allowClient } from "@/lib/cancellation-rate-limit"
-import {
-  cancellationReference,
-  cancellationSummary,
-  parseCancellation,
-  submitCancellation,
-} from "@/lib/contract-cancellation"
+import { cancellationResponse, parseCancellation, submitCancellation } from "@/lib/contract-cancellation"
 import { logError } from "@/lib/utils/error-handling"
 
 /**
@@ -32,15 +27,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
   try {
-    const record = await submitCancellation(parsed.data)
-    return NextResponse.json({
-      id: record.id,
-      receivedAt: record.receivedAt.toISOString(),
-      confirmationSent: record.confirmationSent,
-      channel: record.channel ?? "page_failed",
-      reference: cancellationReference(record.id),
-      summary: cancellationSummary(record),
-    })
+    // The mail part runs after the answer; the answer never says whether
+    // the address belongs to an account (no enumeration).
+    const { record, delivery } = await submitCancellation(parsed.data)
+    void delivery
+    return NextResponse.json(cancellationResponse(record))
   } catch (error) {
     logError("[VectoBeat] Cancellation could not be stored:", error)
     return NextResponse.json({ error: "generic" }, { status: 500 })

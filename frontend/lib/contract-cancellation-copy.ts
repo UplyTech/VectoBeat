@@ -21,9 +21,7 @@ export const CANCELLATION_COPY = {
     sending: "Wird gesendet …",
     receivedTitle: "Deine Kündigung ist eingegangen",
     receivedAt: "Eingegangen am",
-    save: "Bitte speichere oder drucke diese Seite. Die Bestätigung haben wir an deine E-Mail-Adresse geschickt.",
-    saveNoMail: "Bitte speichere oder drucke diese Seite. Die Bestätigungs-E-Mail konnte gerade nicht versendet werden; wir schicken sie nach. Bei Fragen schreib an",
-    savePageOnly: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Zu dieser E-Mail-Adresse kennen wir kein Konto, deshalb schicken wir keine E-Mail dorthin. Sobald wir die Kündigung deinem Vertrag zugeordnet haben, bestätigen wir den Endtermin an die Adresse aus deinem Vertrag. Bei Fragen schreib an",
+    save: "Bitte speichere oder drucke diese Seite, sie ist deine Eingangsbestätigung. Gehört die Adresse zu einem Konto bei uns, bestätigen wir zusätzlich per E-Mail.",
     reference: "Referenz",
     print: "Seite drucken oder als PDF speichern",
     errors: {
@@ -54,9 +52,7 @@ export const CANCELLATION_COPY = {
     sending: "Sending …",
     receivedTitle: "Your cancellation has been received",
     receivedAt: "Received on",
-    save: "Please save or print this page. We have sent the confirmation to your email address.",
-    saveNoMail: "Please save or print this page. The confirmation email could not be sent right now; we will send it later. For questions write to",
-    savePageOnly: "Please save or print this page, it is your confirmation of receipt. We know no account for this email address, so we send no email there. Once we have matched the cancellation to your contract, we confirm the end date to the address in your contract. For questions write to",
+    save: "Please save or print this page, it is your confirmation of receipt. If the address belongs to an account with us, we also confirm by email.",
     reference: "Reference",
     print: "Print this page or save it as PDF",
     errors: {

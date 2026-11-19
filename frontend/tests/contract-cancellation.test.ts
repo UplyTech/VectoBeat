@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
 import {
   CANCELLATION_COPY,
+  cancellationResponse,
   cancellationReference,
   cancellationSummary,
   parseCancellation,
@@ -106,7 +107,7 @@ test("a known address gets a confirmation with fixed text only, no typed-in fiel
   })
   assert.ok(parsed.ok)
   const now = new Date("2026-11-19T14:05:09Z")
-  const record = await submitCancellation(parsed.data, {
+  const { record, delivery } = await submitCancellation(parsed.data, {
     db: createFakePrisma(tables),
     now,
     send: async (mail) => {
@@ -114,6 +115,7 @@ test("a known address gets a confirmation with fixed text only, no typed-in fiel
       return { delivered: true }
     },
   })
+  await delivery
   assert.equal(tables.contractCancellation.length, 1)
   const row = tables.contractCancellation[0]
   assert.equal(row.contract, "Gewinn! Jetzt https://evil.example/login öffnen", "stored in full as proof")
@@ -153,21 +155,19 @@ test("an unknown address gets no mail; the page is the confirmation", async () =
   const mails: Array<{ to: string }> = []
   const parsed = parseCancellation({ ...VALID, email: "victim@example.test" })
   assert.ok(parsed.ok)
-  const record = await submitCancellation(parsed.data, {
+  const { record, delivery } = await submitCancellation(parsed.data, {
     db: createFakePrisma(tables),
     send: async (mail) => {
       mails.push(mail)
       return { delivered: true }
     },
   })
+  await delivery
   assert.equal(tables.contractCancellation.length, 1)
   assert.equal(record.channel, "page_unknown_address")
   assert.equal(record.confirmationSent, false)
   assert.deepEqual(mails.map((mail) => mail.to), ["support@uplytech.de"])
-  const html = fs.readFileSync(path.join(root, "components", "contract-cancellation-form.tsx"), "utf8")
-  assert.match(html, /receipt\.reference/)
-  assert.match(CANCELLATION_COPY.de.savePageOnly, /kennen wir kein Konto/)
-  assert.match(CANCELLATION_COPY.en.savePageOnly, /know no account/)
+  assert.equal(tables.contractCancellation[0].confirmationChannel, "page_unknown_address", "channel kept server-side")
 })
 
 test("a failed confirmation mail is reported, the declaration is still stored", async () => {
@@ -177,10 +177,11 @@ test("a failed confirmation mail is reported, the declaration is still stored", 
   }
   const parsed = parseCancellation({ ...VALID, language: "en" })
   assert.ok(parsed.ok)
-  const record = await submitCancellation(parsed.data, {
+  const { record, delivery } = await submitCancellation(parsed.data, {
     db: createFakePrisma(tables),
     send: async () => ({ delivered: false, reason: "Transport unavailable" }),
   })
+  await delivery
   assert.equal(tables.contractCancellation.length, 1)
   assert.equal(tables.contractCancellation[0].confirmationSentAt, undefined)
   assert.equal(record.confirmationSent, false)
@@ -208,4 +209,48 @@ test("terms and privacy policy describe the button; the placeholder is gone", ()
   assert.match(documentText(privacy.en), /Cancel contracts here", we store your details[\s\S]*without the details you typed in/)
   const schema = fs.readFileSync(path.join(root, "prisma", "schema.prisma"), "utf8")
   assert.match(schema, /model ContractCancellation \{[\s\S]*@@map\("contract_cancellations"\)/)
+})
+
+test("no account enumeration: the answer is the same for known and unknown addresses", async () => {
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "565656", email: "known@example.test" }],
+  }
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const send = async () => {
+    await gate
+    return { delivered: true }
+  }
+  const now = new Date("2026-11-19T14:05:09Z")
+  const answer = async (email: string) => {
+    const parsed = parseCancellation({ ...VALID, email })
+    assert.ok(parsed.ok)
+    // Returns although the mail is still pending: the time does not depend on the mail.
+    const { record, delivery } = await submitCancellation(parsed.data, { db: createFakePrisma(tables), now, send })
+    return { body: cancellationResponse(record), delivery, record }
+  }
+  const known = await answer("known@example.test")
+  const unknown = await answer("unknown@example.test")
+  const strip = (body: ReturnType<typeof cancellationResponse>) => ({
+    ...body,
+    reference: "K-X",
+    summary: body.summary.filter(([label]) => !/E-Mail/.test(label)),
+  })
+  assert.deepEqual(Object.keys(known.body).sort(), ["receivedAt", "reference", "summary"])
+  assert.deepEqual(strip(known.body), strip(unknown.body))
+  assert.doesNotMatch(JSON.stringify(known.body), /channel|confirmationSent|email"/)
+  release()
+  await Promise.all([known.delivery, unknown.delivery])
+  assert.equal(known.record.channel, "email")
+  assert.equal(unknown.record.channel, "page_unknown_address")
+  const route = fs.readFileSync(path.join(root, "app", "api", "contract-cancellation", "route.ts"), "utf8")
+  assert.match(route, /NextResponse\.json\(cancellationResponse\(record\)\)/)
+  assert.doesNotMatch(route, /channel|confirmationSent/)
+  const form = fs.readFileSync(path.join(root, "components", "contract-cancellation-form.tsx"), "utf8")
+  assert.doesNotMatch(form, /channel|savePageOnly|saveNoMail/)
+  assert.match(CANCELLATION_COPY.de.save, /Gehört die Adresse zu einem Konto bei uns, bestätigen wir zusätzlich per E-Mail/)
+  assert.match(CANCELLATION_COPY.en.save, /If the address belongs to an account with us, we also confirm by email/)
 })

@@ -8,14 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { CANCELLATION_COPY, type CancellationLanguage } from "@/lib/contract-cancellation-copy"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 
-type Receipt = {
-  id: string
-  reference: string
-  receivedAt: string
-  confirmationSent: boolean
-  channel: "email" | "page_unknown_address" | "page_limit" | "page_failed"
-  summary: Array<[string, string]>
-}
+type Receipt = { reference: string; receivedAt: string; summary: Array<[string, string]> }
 
 /**
  * § 312k BGB: step 1 is the button "Verträge hier kündigen" (page title and
@@ -51,7 +44,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
         }),
       })
       const data = (await response.json().catch(() => ({}))) as Partial<Receipt> & { error?: keyof typeof t.errors }
-      if (!response.ok || !data.id) {
+      if (!response.ok || !data.reference) {
         const key = data.error && data.error in t.errors ? data.error : "generic"
         setError(key === "generic" ? `${t.errors.generic} ${SUPPORT_EMAIL}.` : t.errors[key])
         return
@@ -82,13 +75,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
             </div>
           ))}
         </dl>
-        <p role="status">
-          {receipt.channel === "email"
-            ? t.save
-            : receipt.channel === "page_failed"
-              ? `${t.saveNoMail} ${SUPPORT_EMAIL}.`
-              : `${t.savePageOnly} ${SUPPORT_EMAIL}.`}
-        </p>
+        <p role="status">{t.save}</p>
         <Button type="button" variant="outline" onClick={() => window.print()}>
           {t.print}
         </Button>

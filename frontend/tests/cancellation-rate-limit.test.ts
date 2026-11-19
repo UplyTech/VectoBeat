@@ -98,7 +98,8 @@ test("a capped recipient gets the page confirmation, the declaration is still st
   assert.ok(parsed.ok)
   const channels: string[] = []
   for (let i = 0; i < LIMITS.recipient.limit + 1; i += 1) {
-    const record = await submitCancellation(parsed.data, { db: createFakePrisma(tables), send })
+    const { record, delivery } = await submitCancellation(parsed.data, { db: createFakePrisma(tables), send })
+    await delivery
     channels.push(record.channel ?? "")
   }
   assert.deepEqual(channels, ["email", "email", "email", "page_limit"])
