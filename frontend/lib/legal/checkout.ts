@@ -47,3 +47,29 @@ export const EARLY_START_COPY = {
       "Please confirm that VectoBeat should start before the withdrawal period ends and that you owe compensation if you withdraw. Without this confirmation we cannot unlock the plan right away.",
   },
 } as const
+
+export type BillingCycle = "monthly" | "yearly"
+
+/**
+ * Term, renewal and cancellation for the chosen billing cycle (§ 312j Abs. 2
+ * BGB; review H3). Wording follows terms § 7; the cycle is the interval the
+ * Stripe price recurs with. Shown on the plan page and right above the
+ * Stripe order button.
+ */
+export const checkoutTermsNotice = (language: "de" | "en", cycle: BillingCycle) => {
+  if (language === "de") {
+    return cycle === "monthly"
+      ? "Laufzeit 1 Monat. Der Plan verlängert sich automatisch um jeweils 1 Monat, wenn du nicht bis zum Ende des laufenden Monats kündigst. Kündigen kannst du im Konto über das Stripe-Kundenportal oder per E-Mail."
+      : "Laufzeit 12 Monate, Zahlung im Voraus. Kündigst du nicht bis zum Ende der Laufzeit, läuft der Plan auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von 1 Monat kündbar. Kündigen kannst du im Konto über das Stripe-Kundenportal oder per E-Mail."
+  }
+  return cycle === "monthly"
+    ? "Term 1 month. The plan renews automatically for 1 month at a time unless you cancel before the end of the current month. You can cancel in your account via the Stripe customer portal or by email."
+    : "Term 12 months, paid in advance. If you do not cancel before the end of the term, the plan continues indefinitely and can then be cancelled at any time with 1 month's notice. You can cancel in your account via the Stripe customer portal or by email."
+}
+
+const stripeLanguage = (stripeLocale: string): "de" | "en" =>
+  stripeLocale === "de" || stripeLocale === "auto" ? "de" : "en"
+
+/** Text above the Stripe order button: term and renewal first, then age and terms. */
+export const checkoutSubmitNotice = (stripeLocale: string, cycle: BillingCycle) =>
+  `${checkoutTermsNotice(stripeLanguage(stripeLocale), cycle)} ${checkoutAgeNotice(stripeLocale)}`

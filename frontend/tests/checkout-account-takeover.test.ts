@@ -20,6 +20,7 @@ const blocked = () => {
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_placeholder"
 process.env.STRIPE_PRICE_PRO_MONTHLY = "4.99"
+process.env.STRIPE_PRICE_PRO_YEARLY = "49.99"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const db = require("@/lib/db") as Record<string, unknown>
@@ -229,6 +230,44 @@ test("review H2: the plan page asks for the early start with the compensation no
   const carousel = fs.readFileSync(path.join(__dirname, "..", "components", "home-plan-carousel.tsx"), "utf8")
   assert.match(carousel, /earlyStartConfirmed: true/)
   assert.match(carousel, /if \(!earlyStartConfirmed\)/)
+})
+
+test("review H3: term, renewal and cancellation stand right above the Stripe order button", async () => {
+  const sentFor = async (billingCycle: string, locale: string) => {
+    let params: Record<string, any> | null = null
+    patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+      params = value
+      return { url: "https://checkout.example.test/session" }
+    })
+    const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, billingCycle, locale })
+    assert.equal(res.status, 200)
+    return params as unknown as Record<string, any>
+  }
+  const monthly = await sentFor("monthly", "de")
+  const monthlyText = monthly.custom_text.submit.message as string
+  assert.equal(monthly.line_items[0].price_data.recurring.interval, "month")
+  assert.match(monthlyText, /^Laufzeit 1 Monat\./)
+  assert.match(monthlyText, /verlängert sich automatisch um jeweils 1 Monat/)
+  assert.match(monthlyText, /Kündigen kannst du/)
+  assert.match(monthlyText, /ab 18 Jahren/)
+  assert.ok(monthlyText.length <= 1200, "Stripe allows 1200 characters")
+
+  const yearly = await sentFor("yearly", "en")
+  const yearlyText = yearly.custom_text.submit.message as string
+  assert.equal(yearly.line_items[0].price_data.recurring.interval, "year")
+  assert.match(yearlyText, /^Term 12 months/)
+  assert.match(yearlyText, /continues indefinitely/)
+  assert.match(yearlyText, /1 month's notice/)
+  assert.ok(yearlyText.length <= 1200)
+})
+
+test("review H3: the plan page shows the same term notice for the chosen cycle", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const fs = require("node:fs") as typeof import("node:fs")
+  const path = require("node:path") as typeof import("node:path")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const carousel = fs.readFileSync(path.join(__dirname, "..", "components", "home-plan-carousel.tsx"), "utf8")
+  assert.match(carousel, /checkoutTermsNotice\(uiLanguage, billingCycle\)/)
 })
 
 test("issue #55: checkout neither asks for nor passes on a phone number", async () => {

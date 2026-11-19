@@ -7,7 +7,7 @@ import { upsertUserContact, getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
-import { checkoutAgeNotice } from "@/lib/legal/checkout"
+import { checkoutSubmitNotice } from "@/lib/legal/checkout"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -287,7 +287,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
         enabled: true,
       },
       custom_text: {
-        submit: { message: checkoutAgeNotice(locale) },
+        submit: { message: checkoutSubmitNotice(locale, billingCycle) },
       },
       consent_collection: {
         terms_of_service: "required",

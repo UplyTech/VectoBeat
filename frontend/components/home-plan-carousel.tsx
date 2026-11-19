@@ -6,7 +6,7 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
-import { AGE_CONFIRMATION_COPY, EARLY_START_COPY } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
@@ -484,6 +484,9 @@ export function HomePlanCarousel() {
           />
           <span>{earlyStartCopy.label}</span>
         </label>
+        <p id="plan-term-notice" className="mt-3 text-xs text-foreground/70">
+          {checkoutTermsNotice(uiLanguage, billingCycle)}
+        </p>
       </div>
       {(error || !session?.email || Array.isArray(session?.guilds)) && (
         <div className="max-w-2xl mx-auto text-center space-y-2">
