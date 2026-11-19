@@ -1084,6 +1084,10 @@ const profileShareUrl = profileShareSlug
     if (!window.confirm("Generate new backup codes? Existing codes will immediately stop working.")) {
       return
     }
+    const code = window.prompt("Enter the current 6-digit code from your authenticator app to generate new backup codes.")
+    if (!code || !code.trim()) {
+      return
+    }
     setBackupCodesLoading(true)
     setBackupCodesError(null)
     try {
@@ -1097,7 +1101,7 @@ const profileShareUrl = profileShareSlug
           method: "POST",
           headers,
           credentials: "include",
-          body: JSON.stringify({ discordId: formData.discordId }),
+          body: JSON.stringify({ discordId: formData.discordId, code: code.trim() }),
         })
       if (!response.ok) {
         const payload = await response.json()

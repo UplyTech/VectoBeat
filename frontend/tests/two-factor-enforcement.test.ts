@@ -98,6 +98,11 @@ const model = (name: string, defaults: Row) => ({
     rows.forEach((row) => applyData(row, data))
     return { count: rows.length }
   },
+  deleteMany: async ({ where }: Row = {}) => {
+    const before = tables[name].length
+    tables[name] = tables[name].filter((row) => !matches(row, where))
+    return { count: before - tables[name].length }
+  },
   upsert: async ({ where, update, create }: Row) => {
     const row = tables[name].find((entry) => matches(entry, where))
     if (row) return applyData(row, update)
@@ -119,7 +124,9 @@ const fakePrisma = {
     lastPasswordChange: null,
   }),
   userBackupCode: model("userBackupCode", {}),
-}
+  // Interactive transaction: the stand-in runs the callback on itself.
+  $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(fakePrisma),
+} as Record<string, any>
 
 // ---------------------------------------------------------------- clock
 const realNow = Date.now

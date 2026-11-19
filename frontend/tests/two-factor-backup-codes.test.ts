@@ -3,6 +3,10 @@
  * the 2FA challenge, once each, and are stored hashed (salted scrypt), not
  * reversibly encrypted. They share the challenge's attempt limits. Codes
  * stored encrypted before this change are still accepted once.
+ *
+ * R7-2: new codes only while 2FA is on and with a valid current TOTP code;
+ * turning 2FA on or off deletes all codes, so codes minted before (by
+ * someone with an earlier session) never pass the challenge.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -71,8 +75,15 @@ const challenge = (token: string, code: string) =>
   route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code }))
 const state = (token: string) => db.resolveSessionState(OWNER, hashSessionToken(token))
 
+const totp = (secret = SECRET) => authenticator.generate(secret)
+const mint = (token: string, code?: string) =>
+  route("account/security/backup-codes").POST(
+    req("POST", "/api/account/security/backup-codes", token, { discordId: OWNER, ...(code !== undefined ? { code } : {}) }),
+  )
 const regenerate = async () => {
-  const res = await route("account/security/backup-codes").POST(req("POST", "/api/account/security/backup-codes", session(false), { discordId: OWNER }))
+  // Each regeneration needs a fresh TOTP step (replay guard).
+  tables.userSecurity[0].twoFactorLastStep = null
+  const res = await mint(session(false), totp())
   assert.equal(res.status, 200)
   const { codes } = (await res.json()) as { codes: string[] }
   assert.equal(codes.length, 10)
@@ -122,4 +133,49 @@ test("a backup code stored encrypted before this change is accepted once", async
   assert.equal((await challenge(first, "0a1b2c3d4e")).status, 200)
   const second = session(true)
   assert.equal((await challenge(second, "0A1B2C3D4E")).status, 400)
+})
+
+test("R7-2: backup codes cannot be generated while 2FA is off", async () => {
+  tables.userSecurity[0].twoFactorEnabled = false
+  const res = await mint(session(false), totp())
+  assert.equal(res.status, 409)
+  assert.equal(tables.userBackupCode.length, 0)
+})
+
+test("R7-2: generating backup codes needs a valid current TOTP code", async () => {
+  const token = session(false)
+  assert.equal((await mint(token)).status, 400, "codes generated without a TOTP code")
+  const right = totp()
+  const wrong = String((Number(right) + 1) % 1_000_000).padStart(6, "0")
+  assert.equal((await mint(token, wrong)).status, 400, "codes generated with a wrong TOTP code")
+  assert.equal(tables.userBackupCode.length, 0)
+  assert.equal((await mint(token, right)).status, 200)
+  assert.equal(tables.userBackupCode.length, 10)
+})
+
+test("R7-2: codes minted before 2FA was turned on do not pass the challenge", async () => {
+  // Codes from before: an attacker with an earlier session, or the legacy path.
+  const sealed = encryptText("0A1B2C3D4E")!
+  tables.userBackupCode.push({ id: "pre", discordId: OWNER, encryptedCode: sealed.payload, iv: sealed.iv, authTag: sealed.tag, codeHash: null, usedAt: null, createdAt: new Date() })
+  tables.userSecurity[0].twoFactorEnabled = false
+  tables.userSecurity[0].twoFactorSecret = null
+  const owner = session(false)
+  const setup = await route("account/security/setup").GET(req("GET", `/api/account/security/setup?discordId=${OWNER}`, owner))
+  const { secret } = (await setup.json()) as { secret: string }
+  const verify = await route("account/security/verify").POST(req("POST", "/api/account/security/verify", owner, { discordId: OWNER, token: totp(secret) }))
+  assert.equal(verify.status, 200)
+  assert.equal(tables.userBackupCode.length, 0, "turning 2FA on kept old backup codes")
+  const attacker = session(true)
+  assert.equal((await challenge(attacker, "0A1B2C3D4E")).status, 400)
+  assert.equal(await state(attacker), "pending")
+})
+
+test("R7-2: turning 2FA off deletes the backup codes", async () => {
+  await regenerate()
+  tables.userSecurity[0].twoFactorLastStep = null
+  const res = await route("account/security").PUT(
+    req("PUT", "/api/account/security", session(false), { discordId: OWNER, twoFactorEnabled: false, code: totp() }),
+  )
+  assert.equal(res.status, 200)
+  assert.equal(tables.userBackupCode.length, 0)
 })

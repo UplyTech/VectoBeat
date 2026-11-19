@@ -3742,11 +3742,23 @@ export const updateUserSecurity = async (
   }
 
   try {
-    await db.userSecurity.upsert({
-      where: { discordId },
-      update: data as Prisma.UserSecurityUpdateInput,
-      create: { discordId, ...data } as Prisma.UserSecurityCreateInput,
-    })
+    const upsert = (client: Pick<typeof db, "userSecurity">) =>
+      client.userSecurity.upsert({
+        where: { discordId },
+        update: data as Prisma.UserSecurityUpdateInput,
+        create: { discordId, ...data } as Prisma.UserSecurityCreateInput,
+      })
+    if ("twoFactorEnabled" in data) {
+      // R7-2: turning 2FA on or off (and a new setup) invalidates every
+      // backup code; codes minted before, e.g. from a stolen earlier
+      // session, must never pass the challenge of the new 2FA.
+      await db.$transaction(async (tx) => {
+        await tx.userBackupCode.deleteMany({ where: { discordId } })
+        await upsert(tx)
+      })
+    } else {
+      await upsert(db)
+    }
   } catch (error) {
     logDbError("[VectoBeat] Failed to update security settings:", error)
     throw new Error("Security settings could not be saved")
