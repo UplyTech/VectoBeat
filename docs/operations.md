@@ -33,3 +33,16 @@ Day-2 guidance for keeping the bot and control panel healthy.
 - Traefik appends the address it saw to `X-Forwarded-For`; `TRUSTED_PROXY_HOPS` (default 1) is the number of own proxies that do so.
 - When Cloudflare proxies the domain, set `TRUST_CLOUDFLARE=true`. The app then takes `CF-Connecting-IP` only if the address Traefik saw lies in the Cloudflare ranges (`CLOUDFLARE_RANGES`, from cloudflare.com/ips-v4 and /ips-v6, read 19.11.2026). Requests that reach Traefik directly keep the address Traefik saw, so a forged header has no effect. Check the ranges on every release.
 - Without `TRUST_CLOUDFLARE` every Cloudflare edge counts as one client. The cancellation button still works for everyone, because its limits only stop mails, never the declaration.
+
+## Kündigungen über den Kündigungsbutton (§ 312k BGB)
+Jede Erklärung von `/vertraege-kuendigen` landet in `contract_cancellations` und als Mail mit Referenz `K-…` beim Support. Der Support prüft so:
+
+1. **Zuordnen.** Das Stripe-Abo suchen: über die angegebene Discord-ID, die E-Mail-Adresse und den Vertrag (Plan, Server).
+2. **Abgleichen.** `cancel_at` (bzw. „zum Periodenende kündigen“) nur setzen, wenn die Angaben zu den Kontodaten passen. Es muss mindestens eins zutreffen:
+   - Die angegebene E-Mail-Adresse ist die Kontaktadresse des Kontos (`user_contacts.email`) oder die E-Mail des Stripe-Kunden.
+   - Die Discord-ID ist die des Abo-Inhabers, und der Inhaber hat die Kündigung über seine Konto-Adresse bestätigt.
+3. **Rückfragen.** Passt nichts eindeutig, nichts am Abo ändern. Stattdessen an die Konto-Adresse des Inhabers schreiben (nie an die eingegebene Adresse) und um Bestätigung bitten. Die Frist läuft ab Eingang der Erklärung. Bestätigt der Inhaber, gilt der Eingangszeitpunkt der Erklärung.
+4. **Bestätigen.** Den Endtermin nach AGB § 7 immer an die Konto-Adresse des Inhabers schicken, mit der Referenz.
+5. **Widerspruch.** Meldet sich der Inhaber auf den automatischen Hinweis („nicht du?“), die Erklärung als nicht vom Inhaber stammend vermerken und nichts ändern.
+
+Ein erkanntes Konto (Discord-ID oder E-Mail-Adresse in `user_contacts`) bekommt automatisch einen neutralen Hinweis an seine Konto-Adresse, wenn sie von der eingegebenen Adresse abweicht. Die Support-Mail nennt, wie das Konto erkannt wurde.

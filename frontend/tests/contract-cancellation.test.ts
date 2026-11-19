@@ -254,3 +254,50 @@ test("no account enumeration: the answer is the same for known and unknown addre
   assert.match(CANCELLATION_COPY.de.save, /Gehört die Adresse zu einem Konto bei uns, bestätigen wir zusätzlich per E-Mail/)
   assert.match(CANCELLATION_COPY.en.save, /If the address belongs to an account with us, we also confirm by email/)
 })
+
+test("security review F3: the holder of a recognised account gets a neutral notice at the account address", async () => {
+  const tables: Record<string, Row[]> = {
+    contractCancellation: [],
+    userContact: [{ id: "c1", discordId: "123456789012345678", email: "holder@example.test" }],
+  }
+  const mails: Array<{ to: string; subject: string; html: string }> = []
+  const send = async (mail: { to: string; subject: string; html: string }) => {
+    mails.push(mail)
+    return { delivered: true }
+  }
+  const parsed = parseCancellation({
+    ...VALID,
+    email: "attacker@example.test",
+    discordId: "123456789012345678",
+    contract: "Pro https://evil.example",
+  })
+  assert.ok(parsed.ok)
+  const { record, delivery } = await submitCancellation(parsed.data, { db: createFakePrisma(tables), send })
+  await delivery
+  assert.equal(record.holder, "discord_id")
+  assert.equal(record.channel, "page_unknown_address", "the entered address gets nothing")
+  const notice = mails.find((mail) => mail.to === "holder@example.test")
+  assert.ok(notice, "the account address is told")
+  assert.match(notice.subject, /Kündigung für dein VectoBeat-Konto eingegangen/)
+  assert.match(notice.html, new RegExp(cancellationReference(record.id)))
+  assert.match(notice.html, /Warst du das nicht\?/)
+  assert.match(notice.html, /support\\?@uplytech/)
+  assert.doesNotMatch(notice.html, /evil|attacker|Erika/)
+  assert.ok(!mails.some((mail) => mail.to === "attacker@example.test"))
+  const support = mails.find((mail) => mail.to === "support@uplytech.de")
+  assert.match(support?.html ?? "", /Konto erkannt: discord_id/)
+
+  // Same address as the account: no second mail, the confirmation is enough.
+  mails.length = 0
+  const own = parseCancellation({ ...VALID, email: "holder@example.test", discordId: "" })
+  assert.ok(own.ok)
+  const second = await submitCancellation(own.data, { db: createFakePrisma(tables), send })
+  await second.delivery
+  assert.equal(second.record.holder, "email")
+  assert.equal(mails.filter((mail) => mail.to === "holder@example.test").length, 1)
+
+  const ops = fs.readFileSync(path.join(root, "..", "docs", "operations.md"), "utf8")
+  assert.match(ops, /Kündigungen über den Kündigungsbutton/)
+  assert.match(ops, /nur setzen, wenn die Angaben zu den Kontodaten passen/)
+  assert.match(ops, /an die Konto-Adresse des Inhabers schreiben \(nie an die eingegebene Adresse\)/)
+})

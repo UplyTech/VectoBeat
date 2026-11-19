@@ -46,6 +46,8 @@ export type CancellationRecord = CancellationInput & {
   receivedAt: Date
   confirmationSent: boolean
   channel?: ConfirmationChannel
+  /** How the contract holder was recognised (server-side only). */
+  holder?: "discord_id" | "email"
 }
 
 /** Reference printed on the page and in the mail, from the stored id. */
@@ -140,6 +142,29 @@ export const customerConfirmationMail = (record: CancellationRecord) => {
   }
 }
 
+/**
+ * F3: neutral notice to the account address of the contract holder when the
+ * declaration names a known account (Discord ID) or a known address, and that
+ * account address differs from the one entered. Fixed text only, so a third
+ * party who knows a public Discord ID cannot cancel unnoticed.
+ */
+export const holderNoticeMail = (record: CancellationRecord) => {
+  const de = record.language === "de"
+  const when = `${formatReceived(record.receivedAt, record.language)} (${de ? "Uhrzeit Berlin" : "Berlin time"})`
+  const reference = cancellationReference(record.id)
+  const markdown = de
+    ? `Hallo,\n\nfür dein VectoBeat-Konto ist über „Verträge hier kündigen“ eine Kündigung eingegangen.\n\n- **Referenz:** ${md(reference)}\n- **Eingegangen am:** ${md(when)}\n\nWarst du das nicht? Dann antworte bitte an ${md(SUPPORT_EMAIL)}. Wir ändern an deinem Vertrag nichts, bevor wir die Kündigung mit deinen Kontodaten abgeglichen haben.\n\n${md(PROVIDER.tradeName)}`
+    : `Hello,\n\na cancellation for your VectoBeat account was received via "Cancel contracts here".\n\n- **Reference:** ${md(reference)}\n- **Received on:** ${md(when)}\n\nWas this not you? Then please reply to ${md(SUPPORT_EMAIL)}. We change nothing in your contract before we have matched the cancellation with your account details.\n\n${md(PROVIDER.tradeName)}`
+  return {
+    subject: de ? "Kündigung für dein VectoBeat-Konto eingegangen" : "Cancellation received for your VectoBeat account",
+    html: renderMarkdownEmail({
+      title: de ? "Kündigung für dein Konto" : "Cancellation for your account",
+      intro: de ? "Hinweis an die Adresse deines Kontos" : "Notice to the address of your account",
+      markdown,
+    }),
+  }
+}
+
 /** Mail to our own support address with the full declaration, escaped. */
 const supportMail = (record: CancellationRecord) => {
   const lines = cancellationSummary({ ...record, language: "de" })
@@ -147,8 +172,8 @@ const supportMail = (record: CancellationRecord) => {
     .join("\n")
   return renderMarkdownEmail({
     title: "Kündigung eingegangen",
-    intro: `Referenz ${cancellationReference(record.id)}, Bestätigung: ${record.channel ?? "page_failed"}`,
-    markdown: `${lines}\n\nBitte dem Stripe-Abo zuordnen und den Endtermin bestätigen.`,
+    intro: `Referenz ${cancellationReference(record.id)}, Bestätigung: ${record.channel ?? "page_failed"}, Konto erkannt: ${record.holder ?? "nein"}`,
+    markdown: `${lines}\n\nPrüfablauf: docs/operations.md, Abschnitt „Kündigungen über den Kündigungsbutton“. cancel_at nur setzen, wenn die Angaben zu den Kontodaten passen; sonst an die Konto-Adresse rückfragen.`,
   })
 }
 
@@ -164,6 +189,17 @@ type Deps = {
   clientAllowed?: boolean
   /** Limit for the support copy (global only). */
   allowSupport?: () => Promise<boolean>
+  /** Account address of the contract holder, if the declaration names a known account; default: user_contacts. */
+  holderAddress?: (record: CancellationRecord) => Promise<{ email: string; via: "discord_id" | "email" } | null>
+}
+
+const holderAddressIn = (db: Record<string, any>) => async (record: CancellationRecord) => {
+  if (record.discordId && /^\d{17,20}$/.test(record.discordId)) {
+    const byId = await db.userContact.findFirst({ where: { discordId: record.discordId }, select: { email: true } })
+    if (byId?.email) return { email: String(byId.email).toLowerCase(), via: "discord_id" as const }
+  }
+  const byEmail = await db.userContact.findFirst({ where: { email: record.email }, select: { email: true } })
+  return byEmail?.email ? { email: String(byEmail.email).toLowerCase(), via: "email" as const } : null
 }
 
 const knownAddressIn = (db: Record<string, any>) => async (email: string) => {
@@ -195,6 +231,19 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
     const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, preview: mail.subject })
     record.confirmationSent = Boolean(delivered?.delivered)
     record.channel = record.confirmationSent ? "email" : "page_failed"
+  }
+  // F3: tell the holder of a recognised account, at the account address.
+  try {
+    const holder = await (deps.holderAddress ?? holderAddressIn(db))(record)
+    if (holder) {
+      record.holder = holder.via
+      if (holder.email !== record.email && (await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(holder.email))) {
+        const notice = holderNoticeMail(record)
+        await send({ to: holder.email, subject: notice.subject, html: notice.html, preview: notice.subject })
+      }
+    }
+  } catch (error) {
+    logError("[VectoBeat] Could not notify the contract holder:", error)
   }
   try {
     await db.contractCancellation.update({
