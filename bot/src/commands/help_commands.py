@@ -7,6 +7,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.legal_links import LEGAL_FOOTER, add_legal_buttons
+
 
 def _module_to_category(module: Optional[str]) -> str:
     if not module:
@@ -41,6 +43,9 @@ class HelpPaginationView(discord.ui.View):
 
             select.callback = _on_select  # type: ignore[assignment]
             self.add_item(select)
+
+        # Privacy policy, imprint and terms for users without a panel account (review M10).
+        add_legal_buttons(self)
 
     async def _update(self, interaction: discord.Interaction) -> None:
         embed = self.pages[self.index]
@@ -121,7 +126,7 @@ class HelpCommands(commands.Cog):
             )
             for name, description in commands_list:
                 embed.add_field(name=name, value=description, inline=False)
-            embed.set_footer(text=f"{len(commands_list)} command(s)")
+            embed.set_footer(text=f"{len(commands_list)} command(s) · {LEGAL_FOOTER}")
             pages.append(embed)
         return pages
 

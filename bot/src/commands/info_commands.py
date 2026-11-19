@@ -17,6 +17,7 @@ from discord.ext import commands
 from src.services.health_service import HealthState
 from src.utils.embeds import EmbedFactory
 from src.configs.settings import VERSION
+from src.utils.legal_links import WEBSITE_URL, add_legal_buttons
 
 try:  # Optional dependency for richer process metrics
     import psutil  # type: ignore
@@ -513,13 +514,14 @@ class InfoCommands(commands.Cog):
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
         view = discord.ui.View()
-        website_url = "https://vectobeat.uplytech.de"
+        website_url = WEBSITE_URL
         invite_url = (
             f"https://discord.com/api/oauth2/authorize?client_id={app_info.id}"
             "&permissions=36768832&scope=bot%20applications.commands%20identify"
         )
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label="Website"))
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label="Invite Bot"))
+        add_legal_buttons(view)
         await inter.response.send_message(embed=embed, view=view)
 
     @app_commands.command(name="guildinfo", description="Detailed information about this guild.")
