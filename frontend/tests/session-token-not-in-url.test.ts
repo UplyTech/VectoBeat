@@ -115,3 +115,14 @@ test("a migration removes query strings already stored in site_page_views", () =
   assert.match(sql, /UPDATE `site_page_views` SET `path` = SUBSTRING_INDEX\(`path`, '\?', 1\) WHERE `path` LIKE '%\?%'/)
   assert.match(sql, /SET `referrer` = SUBSTRING_INDEX\(`referrer`, '\?', 1\) WHERE `referrer` LIKE '%\?%'/)
 })
+
+test("R7-7: a migration ends every session that existed while tokens were in URLs", () => {
+  // The tokens also sit in browser histories, proxy logs and database
+  // backups, which cannot be mapped to sessions: every session from before
+  // the deploy ends, and every user signs in once more.
+  const dir = path.join("prisma", "migrations")
+  const name = fs.readdirSync(dir).find((entry) => entry.endsWith("_revoke-sessions-from-token-urls"))
+  assert.ok(name, "no migration revokes the sessions")
+  const sql = fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8").replace(/\s+/g, " ")
+  assert.match(sql, /UPDATE `user_sessions` SET `revoked_at` = CURRENT_TIMESTAMP\(3\) WHERE `revoked_at` IS NULL;/)
+})
