@@ -6,6 +6,10 @@
  *   read,
  * - a value that cannot be decrypted (wrong key) keeps 2FA on and rejects
  *   every code: fail-closed, never "2FA off".
+ *
+ * R7-6: the key comes from HKDF-SHA256 with a fixed context (`enc:v2:`);
+ * values sealed with the earlier SHA-256 key (`enc:v1:`) are still read and
+ * sealed again with the HKDF key. GCM tags must be the full 16 bytes.
  */
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -20,6 +24,8 @@ process.env.SKIP_BOT_STATUS = "1"
 process.env.TWO_FACTOR_ENCRYPTION_KEY = "two-factor-test-key-not-a-real-secret"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const encryption = require("@/lib/encryption") as typeof import("@/lib/encryption")
+const { openTwoFactorSecret, sealTwoFactorSecret } = require("@/lib/two-factor-secret") as typeof import("@/lib/two-factor-secret")
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
@@ -78,7 +84,7 @@ test("setup stores the secret only in sealed form and the code still works", asy
   const { secret } = (await res.json()) as { secret: string }
   assert.ok(secret)
   assert.ok(!stored().includes(secret), "the plaintext secret is in the database")
-  assert.match(stored(), /^enc:v1:/)
+  assert.match(stored(), /^enc:v2:/)
   const verify = await route("account/security/verify").POST(req("POST", "/api/account/security/verify", token, { discordId: OWNER, token: code(secret) }))
   assert.equal(verify.status, 200)
   assert.equal(tables.userSecurity[0].twoFactorEnabled, true)
@@ -90,7 +96,7 @@ test("a plaintext secret from before is accepted and sealed on the next read", a
   const token = session("pending-token", true)
   const res = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code(secret) }))
   assert.equal(res.status, 200)
-  assert.match(stored(), /^enc:v1:/)
+  assert.match(stored(), /^enc:v2:/)
   assert.ok(!stored().includes(secret))
 })
 
@@ -103,4 +109,37 @@ test("a secret that cannot be decrypted keeps 2FA on and rejects codes", async (
   const res = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code(secret) }))
   assert.notEqual(res.status, 200)
   assert.equal(tables.userSession.find((row) => row.id === "s-pending-token-2")?.twoFactorPending, true)
+})
+
+const sealV1 = (secret: string) => {
+  const sealed = encryption.encryptTextWithKey(secret, encryption.deriveEncryptionKey(String(process.env.TWO_FACTOR_ENCRYPTION_KEY)))!
+  return `enc:v1:${sealed.iv}:${sealed.tag}:${sealed.payload}`
+}
+
+test("R7-6: new secrets use the HKDF key, not the plain SHA-256 key", () => {
+  const sealed = sealTwoFactorSecret("JBSWY3DPEHPK3PXP")
+  assert.match(sealed, /^enc:v2:/)
+  const [iv, tag, payload] = sealed.slice("enc:v2:".length).split(":")
+  const shaKey = encryption.deriveEncryptionKey(String(process.env.TWO_FACTOR_ENCRYPTION_KEY))
+  assert.equal(encryption.decryptTextWithKey({ iv, tag, payload }, shaKey), null, "sealed with the SHA-256 key")
+  assert.deepEqual(openTwoFactorSecret(sealed), { secret: "JBSWY3DPEHPK3PXP", needsReseal: false })
+})
+
+test("R7-6: a secret sealed with the earlier SHA-256 key is read and sealed again", async () => {
+  const secret = authenticator.generateSecret()
+  assert.deepEqual(openTwoFactorSecret(sealV1(secret)), { secret, needsReseal: true })
+  tables.userSecurity.push({ discordId: OWNER, twoFactorEnabled: true, twoFactorSecret: sealV1(secret), loginAlerts: true, twoFactorFailedAttempts: 0 })
+  const token = session("pending-token-v1", true)
+  const res = await route("account/security/challenge").POST(req("POST", "/api/account/security/challenge", token, { discordId: OWNER, token: code(secret) }))
+  assert.equal(res.status, 200)
+  assert.match(stored(), /^enc:v2:/)
+})
+
+test("R7-6: a shortened GCM tag is rejected", () => {
+  const sealed = sealTwoFactorSecret("JBSWY3DPEHPK3PXP")
+  const [iv, tag, payload] = sealed.slice("enc:v2:".length).split(":")
+  const short = Buffer.from(tag, "base64").subarray(0, 4).toString("base64")
+  assert.equal(openTwoFactorSecret(`enc:v2:${iv}:${short}:${payload}`).secret, null)
+  const data = encryption.encryptText("payload")!
+  assert.equal(encryption.decryptText({ ...data, tag: Buffer.from(data.tag, "base64").subarray(0, 8).toString("base64") }), null)
 })

@@ -3,6 +3,16 @@ import crypto from "crypto"
 /** AES-256 key from a secret string (SHA-256, as for DATA_ENCRYPTION_KEY). */
 export const deriveEncryptionKey = (secret: string) => crypto.createHash("sha256").update(secret).digest()
 
+/**
+ * AES-256 key from a secret string with HKDF-SHA256 and a fixed context
+ * (R7-6). Different contexts give independent keys from the same secret.
+ */
+export const deriveContextKey = (secret: string, context: string) =>
+  Buffer.from(crypto.hkdfSync("sha256", Buffer.from(secret, "utf8"), Buffer.alloc(0), Buffer.from(context, "utf8"), 32))
+
+/** GCM tag length in bytes; shorter tags are refused (R7-6). */
+const AUTH_TAG_LENGTH = 16
+
 const keyMaterial = process.env.DATA_ENCRYPTION_KEY ? deriveEncryptionKey(process.env.DATA_ENCRYPTION_KEY) : null
 
 export const isEncryptionAvailable = Boolean(keyMaterial)
@@ -13,7 +23,7 @@ const encryptBuffer = (value: Buffer, key: Buffer | null = keyMaterial) => {
   }
 
   const iv = crypto.randomBytes(12)
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv)
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: AUTH_TAG_LENGTH })
 
   const encrypted = Buffer.concat([cipher.update(value), cipher.final()]).toString("base64")
   const authTag = cipher.getAuthTag().toString("base64")
@@ -31,8 +41,10 @@ const decryptBuffer = (payload: string, iv: string, tag: string, key: Buffer | n
   }
 
   try {
-    const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"))
-    decipher.setAuthTag(Buffer.from(tag, "base64"))
+    const authTag = Buffer.from(tag, "base64")
+    if (authTag.length !== AUTH_TAG_LENGTH) return null
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"), { authTagLength: AUTH_TAG_LENGTH })
+    decipher.setAuthTag(authTag)
     const decrypted = Buffer.concat([decipher.update(Buffer.from(payload, "base64")), decipher.final()])
     return decrypted
   } catch {
