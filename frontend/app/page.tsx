@@ -307,7 +307,7 @@ export default async function Home() {
             </h2>
             <p className="text-foreground/70 text-lg">
               VectoBeat fuses a hi-fi Discord music bot with a self-service control panel, automation playbooks, and proactive
-              analytics. The stack uses Lavalink v4, GDPR-safe telemetry, role-based DJ permissions, and 24/7 incident monitoring so
+              analytics. The stack uses Lavalink v4, GDPR-safe telemetry and role-based DJ permissions so
               your community broadcasts premium audio with confidence. Whether you run a gaming guild, esports league, or creator
               network, the bot stays compliant, monetization-ready, and lightning fast.
             </p>
