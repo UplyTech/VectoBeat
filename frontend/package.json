@@ -108,7 +108,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "baseline-browser-mapping": "^2.11.35",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^15.5.29",
     "postcss": "^8.5",
     "prisma": "6.19.3",
