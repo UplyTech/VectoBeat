@@ -27,6 +27,13 @@ c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:ge
 c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2317
 c55a85f552057e0c4771ec033360832185f35512:docs/archiv/vectode/pull-requests.md:generic-api-key:2361
 #
+# Discord client/server IDs are public identifiers, not credentials: the
+# fallback server ID in lib/discord-widget.ts and the IDs in the old
+# contract-cancellation test (file no longer in the tree, only in history).
+f1de308d007fe44e1ec748f4de2dfdfa0ae4e624:frontend/tests/contract-cancellation.test.ts:discord-client-id:261
+f1de308d007fe44e1ec748f4de2dfdfa0ae4e624:frontend/tests/contract-cancellation.test.ts:discord-client-id:271
+d4b8897c9360b5eec8ec3f6b2109678b5772cb27:frontend/lib/discord-widget.ts:discord-client-id:21
+#
 # Test fixtures: a made-up user key ("vbk_<id>_signature") and the made-up
 # Discord ID 123456789012345678 in tests/api-auth-user-key.test.ts.
 c0c9198c1839144a185b295d272af7f9d063db85:frontend/tests/api-auth-user-key.test.ts:generic-api-key:9
