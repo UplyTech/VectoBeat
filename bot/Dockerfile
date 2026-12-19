@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM python:3.12-alpine3.22 AS builder
+FROM python:3.14-alpine3.22 AS builder
 WORKDIR /app
 
 # Install build dependencies
@@ -10,7 +10,7 @@ COPY bot/requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip pip install --prefix=/install --no-cache-dir --no-warn-script-location -r requirements.txt
 
 # Stage 2: Runner
-FROM python:3.12-alpine3.22 AS runner
+FROM python:3.14-alpine3.22 AS runner
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1 \
