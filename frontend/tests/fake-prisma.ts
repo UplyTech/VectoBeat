@@ -14,10 +14,11 @@ export const matches = (row: Row, where: Row = {}): boolean =>
     if (key === "NOT") return !matches(row, condition as Row)
     if (condition !== null && typeof condition === "object" && !(condition instanceof Date)) {
       const value = row[key]
-      if (!("lt" in condition || "lte" in condition || "gt" in condition || "gte" in condition || "not" in condition || "in" in condition)) {
+      if (!("lt" in condition || "lte" in condition || "gt" in condition || "gte" in condition || "not" in condition || "in" in condition || "startsWith" in condition)) {
         // Compound unique key (e.g. user_sessions_discord_id_session_hash_key).
         return matches(row, condition)
       }
+      if ("startsWith" in condition && !(typeof value === "string" && value.startsWith(condition.startsWith))) return false
       if ("in" in condition && !(condition.in as unknown[]).includes(value)) return false
       if ("lt" in condition && !(value !== null && value !== undefined && value < condition.lt)) return false
       if ("lte" in condition && !(value !== null && value !== undefined && value <= condition.lte)) return false

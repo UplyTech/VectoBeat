@@ -103,9 +103,9 @@ const planGates = [
     notes: "Includes JSONL export + snapshot downloads via portal.",
   },
   {
-    capability: "Concierge + success pod APIs",
+    capability: "Concierge + Scale request APIs",
     tiers: ["scale", "enterprise"],
-    notes: "Workflows for dedicated success pods.",
+    notes: "Request workflow for Scale plans.",
   },
 ]
 

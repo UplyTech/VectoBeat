@@ -37,7 +37,9 @@ import {
 import { FaMicrosoft } from "react-icons/fa"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { RoleBadge } from "@/components/role-badge"
+import { AccountLoginEvents } from "@/components/account-login-events"
 import { logError } from "@/lib/utils/error-handling"
+import { PRIVACY_EMAIL } from "@/lib/legal/company"
 
 const PREFERENCE_DEFAULTS = {
   preferredLanguage: "en",
@@ -64,7 +66,6 @@ const PRIVACY_DEFAULTS = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
-  dataSharing: false,
 }
 
 const PROFILE_FORM_DEFAULTS = {
@@ -320,6 +321,10 @@ export default function AccountPage() {
   const [backupCodesFetched, setBackupCodesFetched] = useState(false)
   const [backupCodesError, setBackupCodesError] = useState<string | null>(null)
   const [downloadingData, setDownloadingData] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState("")
+  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [linkedAccounts, setLinkedAccounts] = useState<
     Array<{ id: string; provider: string; handle: string; createdAt: string }>
   >([])
@@ -1028,7 +1033,7 @@ const profileShareUrl = profileShareSlug
     [appRouter, formData.discordId, formData.username],
   )
 
-  const handleDownloadData = useCallback(async () => {
+  const handleDownloadData = useCallback(async (format: "pdf" | "json" = "pdf") => {
     if (!formData.discordId) {
       setPrivacyError("You must be signed in to download your data.")
       return
@@ -1040,7 +1045,8 @@ const profileShareUrl = profileShareSlug
       if (authToken) {
         headers.Authorization = `Bearer ${authToken}`
       }
-      const response = await fetch(`/api/account/export?discordId=${formData.discordId}`, {
+      const formatQuery = format === "json" ? "&format=json" : ""
+      const response = await fetch(`/api/account/export?discordId=${formData.discordId}${formatQuery}`, {
         headers: Object.keys(headers).length ? headers : undefined,
         credentials: "include",
       })
@@ -1051,7 +1057,7 @@ const profileShareUrl = profileShareSlug
       const url = window.URL.createObjectURL(blob)
       const anchor = document.createElement("a")
       anchor.href = url
-      anchor.download = `vectobeat-data-${formData.discordId}.pdf`
+      anchor.download = `vectobeat-data-${formData.discordId}.${format}`
       anchor.click()
       window.URL.revokeObjectURL(url)
     } catch (error) {
@@ -1061,6 +1067,43 @@ const profileShareUrl = profileShareSlug
       setDownloadingData(false)
     }
   }, [formData.discordId, authToken])
+
+  // Account deletion (review M4): typed confirmation, server refuses while a paid plan runs.
+  const handleDeleteAccount = useCallback(async () => {
+    if (!formData.discordId || deleteConfirmText !== "DELETE") return
+    setDeletingAccount(true)
+    setDeleteError(null)
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" }
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`
+      }
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers,
+        credentials: "include",
+        body: JSON.stringify({ discordId: formData.discordId, confirmation: deleteConfirmText }),
+      })
+      if (response.status === 409) {
+        setDeleteError("You still have a running paid plan. Cancel it first (Billing tab), then delete your account.")
+        return
+      }
+      if (!response.ok) {
+        throw new Error("delete_failed")
+      }
+      try {
+        ;["discord_token", "discord_user_id"].forEach((key) => window.localStorage.removeItem(key))
+      } catch {
+        // storage blocked: the cookies are already cleared by the server
+      }
+      window.location.href = "/"
+    } catch (error) {
+      logError("Failed to delete account", error)
+      setDeleteError(`Your account could not be deleted. Please try again or write to ${PRIVACY_EMAIL}.`)
+    } finally {
+      setDeletingAccount(false)
+    }
+  }, [formData.discordId, deleteConfirmText, authToken])
 
   const handleRevealBackupCodes = useCallback(() => {
     if (!formData.discordId) {
@@ -2158,6 +2201,7 @@ const profileShareUrl = profileShareSlug
                             <p className="text-sm text-foreground/60">No other devices are currently signed in.</p>
                           )}
                         </div>
+                        <AccountLoginEvents discordId={formData.discordId} authToken={authToken} />
                       </div>
                     )}
                   </div>
@@ -2282,36 +2326,75 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("analyticsOptIn", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Analytics Opt-In</p>
-                            <p className="text-sm text-foreground/70">Help improve the bot with anonymous data</p>
-                          </div>
-                        </label>
-
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={privacy.dataSharing}
-                            onChange={(e) => handlePrivacyToggle("dataSharing", e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold">Data Sharing</p>
-                            <p className="text-sm text-foreground/70">Share anonymized stats with partners</p>
+                            <p className="font-semibold">Audience measurement</p>
+                            <p className="text-sm text-foreground/70">
+                              Count page views on our own server, pseudonymous (a keyed hash instead of your IP address), no third parties
+                            </p>
                           </div>
                         </label>
 
                         <div className="pt-4 border-t border-border/30 space-y-2">
                           <p className="text-sm text-foreground/60">Data & Privacy</p>
                           <button
-                            onClick={handleDownloadData}
+                            onClick={() => void handleDownloadData("pdf")}
                             disabled={downloadingData}
                             className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
                           >
-                            {downloadingData ? "Preparing PDF export..." : "Download My Data (PDF)"}
+                            {downloadingData ? "Preparing export..." : "Download My Data (PDF)"}
                           </button>
-                          <button className="w-full px-4 py-3 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors text-left">
+                          <button
+                            onClick={() => void handleDownloadData("json")}
+                            disabled={downloadingData}
+                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
+                          >
+                            Download My Data (JSON, machine-readable)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteOpen((open) => !open)
+                              setDeleteError(null)
+                            }}
+                            aria-expanded={deleteOpen}
+                            aria-controls="account-delete-panel"
+                            className="w-full px-4 py-3 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors text-left"
+                          >
                             Delete My Account
                           </button>
+                          {deleteOpen && (
+                            <div id="account-delete-panel" className="rounded-lg border border-red-500/30 bg-red-500/5 p-4 space-y-3 text-sm">
+                              <p className="text-foreground/80">
+                                This deletes your profile, settings, sessions, linked accounts, blog comments, forum posts and
+                                newsletter sign-ups under your contact or Discord email. Forum threads that others replied to stay without your name. Contract data and
+                                invoices are kept for the legal retention periods; support tickets and moderation records until their
+                                deletion periods (see the privacy policy). A running paid plan must be cancelled first.
+                              </p>
+                              <label htmlFor="account-delete-confirm" className="block text-foreground/70">
+                                Type DELETE to confirm
+                              </label>
+                              <input
+                                id="account-delete-confirm"
+                                type="text"
+                                autoComplete="off"
+                                value={deleteConfirmText}
+                                onChange={(event) => setDeleteConfirmText(event.target.value)}
+                                className="w-full rounded-lg border border-border/50 bg-background px-3 py-2"
+                              />
+                              {deleteError && (
+                                <p className="text-xs text-destructive" role="alert">
+                                  {deleteError}
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteAccount()}
+                                disabled={deleteConfirmText !== "DELETE" || deletingAccount}
+                                className="w-full px-4 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors disabled:opacity-50"
+                              >
+                                {deletingAccount ? "Deleting..." : "Delete my account permanently"}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}

@@ -104,7 +104,7 @@ export default async function AboutPage() {
     },
     {
       name: "Prisma ORM + MySQL 8",
-      desc: "Normalized storage for account data, plan entitlements, audit logs, and regional residency controls.",
+      desc: "Normalized storage for account data, plan entitlements, and audit logs.",
     },
     {
       name: "Redis Durable Queue Store",

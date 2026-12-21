@@ -18,7 +18,7 @@ const telemetryComplianceInitiatives: Initiative[] = [
   },
   {
     title: "Compliance Mode",
-    description: "Export-ready safety logs, GDPR tooling, and data residency controls.",
+    description: "Export-ready safety logs and data export tools.",
     status: "live",
   },
   {

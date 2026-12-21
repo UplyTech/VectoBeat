@@ -41,11 +41,11 @@ flowchart LR
 1. **User Interaction**
    - Guild admins authenticate in the control panel via Discord OAuth.
    - Settings edits (queue limits, routing preferences, API tokens) are persisted in MySQL and propagated to the bot via the `/api/bot/server-settings` bridge.
-   - Enterprise widgets (success pod, account manager, routing panel) call dedicated APIs that coordinate between the control panel database and bot services.
+   - Scale/Enterprise widgets (requests, contact person, playback node panel) call their own APIs that coordinate between the control panel database and bot services.
 
 2. **Bot Runtime**
    - The bot connects to Discord’s Gateway using AutoShardedBot for automatic scaling.
-   - Playback requests are proxied to the Lavalink cluster. Regional preferences are enforced via the Regional Routing Service which consults persisted settings and falls back gracefully when nodes fail.
+   - Playback requests are proxied to the Lavalink cluster. The routing service (`RegionalRoutingService`) reads the persisted region setting; today there is one node location (Germany, EU).
    - Automation/audit signals are written to MySQL through the `/api/bot/*` endpoints and mirrored in the control panel UI. Queue snapshots are pushed to `/api/bot/queue-sync` for dashboards and durable state.
 
 3. **Observability**
@@ -67,7 +67,7 @@ flowchart LR
 - **Regional pinning**: Growth+ customers can select US/EU/APAC nodes in the control panel. The bot clamps selections to the tier’s allowed regions, and automation logs disclose the effective region so support can verify routing.
 - **Lavalink failover**:
   - Each region runs at least two Lavalink nodes behind Route 53 health checks. When a node fails, Route 53 drains DNS and the bot migrates players using the Redis-backed queue snapshot.
-  - A scheduled worker (`scripts/lavalink-failover-check.mjs`) hits `/metrics` on every node, emits alarms, and updates the routing table used by the control panel’s Regional Routing panel.
+  - A scheduled worker (`scripts/lavalink-failover-check.mjs`) hits `/metrics` on every node, and updates the node health shown in the control panel (concept; see `docs/backend/regional-failover.md`).
 - **Shard redundancy**:
   - AutoShardedBot runs with hot spares per region. Heartbeats are monitored; if a shard stalls, a spare assumes the shard ID and automation audit logs record the promotion.
   - Health dashboards in `docs/grafana` show shard/lavalink state for SREs.

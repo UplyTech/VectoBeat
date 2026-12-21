@@ -2,18 +2,8 @@
 
 import { useState } from "react"
 import { apiClient } from "@/lib/api-client"
-
-type NewsletterCopy = {
-  label: string
-  title: string
-  description: string
-  namePlaceholder: string
-  emailPlaceholder: string
-  submitIdle: string
-  submitLoading: string
-  success: string
-  error: string
-}
+import { NEWSLETTER_COPY, type NewsletterCopy } from "@/lib/newsletter-copy"
+import { legalHref, useUiLanguage } from "@/lib/ui-language"
 
 interface NewsletterSignupProps {
   copy?: NewsletterCopy
@@ -24,19 +14,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   const [name, setName] = useState("")
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [message, setMessage] = useState<string | null>(null)
-
-  const resolvedCopy: NewsletterCopy =
-    copy ?? {
-      label: "Newsletter",
-      title: "Stay in Sync with VectoBeat",
-      description: "Be the first to hear about new features, incidents, and roadmap drops. We send no more than one update per week.",
-      namePlaceholder: "Name (optional)",
-      emailPlaceholder: "you@server.com",
-      submitIdle: "Subscribe",
-      submitLoading: "Sending...",
-      success: "Almost done: we sent you a mail. Confirm with the link in it, otherwise nothing happens.",
-      error: "Unable to subscribe right now.",
-    }
+  const uiLanguage = useUiLanguage()
+  const resolvedCopy: NewsletterCopy = copy ?? NEWSLETTER_COPY[uiLanguage]
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -55,18 +34,20 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
     } catch (error) {
       console.error("Newsletter subscribe failed:", error)
       setStatus("error")
-      setMessage(error instanceof Error ? error.message : resolvedCopy.error)
+      setMessage(resolvedCopy.error)
     }
   }
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/40 p-8">
+    <div className="rounded-xl border border-border/50 bg-card/40 p-8" lang={uiLanguage}>
       <p className="text-xs uppercase tracking-[0.4em] text-foreground/60 mb-2">{resolvedCopy.label}</p>
       <h2 className="text-3xl font-bold mb-2">{resolvedCopy.title}</h2>
       <p className="text-foreground/70 mb-6">{resolvedCopy.description}</p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
         <input
           type="text"
+          aria-label={resolvedCopy.nameLabel}
+          autoComplete="name"
           placeholder={resolvedCopy.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -74,6 +55,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         />
         <input
           type="email"
+          aria-label={resolvedCopy.emailLabel}
+          autoComplete="email"
           placeholder={resolvedCopy.emailPlaceholder}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -89,14 +72,16 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         </button>
       </form>
       <p className="text-xs text-foreground/60 mt-3">
-        We send a confirmation mail first, and every issue has an unsubscribe link. Details are in the{" "}
-        <a href="/privacy#emails" className="underline hover:text-foreground">
-          privacy policy
+        {resolvedCopy.noteBefore}
+        <a href={`${legalHref("/privacy", uiLanguage)}#emails`} className="underline hover:text-foreground">
+          {resolvedCopy.privacyLink}
         </a>
-        .
+        {resolvedCopy.noteAfter}
       </p>
       {message && (
-        <p className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>{message}</p>
+        <p role="status" className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>
+          {message}
+        </p>
       )}
     </div>
   )

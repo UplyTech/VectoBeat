@@ -5,6 +5,18 @@ import { getFullUserData, getStoredUserProfile, getPool } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { PdfGenerator } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
+import { buildJsonExport } from "@/lib/account-export-json"
+
+// Every export is logged (privacy policy: entry deleted after 30 days, lib/retention.ts).
+const logExportRequest = async (discordId: string) => {
+  const db = getPool()
+  if (!db) return
+  try {
+    await db.dataExportRequest.create({ data: { discordId, status: "completed" } })
+  } catch (err) {
+    logError("Failed to log compliance data export request", err)
+  }
+}
 
 // Helper to format dates for the report
 const formatDate = (date: Date | string | null | undefined) => {
@@ -40,6 +52,19 @@ export async function GET(request: NextRequest) {
 
   if (!userData) {
     return NextResponse.json({ error: "Failed to fetch user data" }, { status: 500 })
+  }
+
+  // Machine-readable copy for data portability (Art. 20 GDPR, review M3).
+  if (request.nextUrl.searchParams.get("format") === "json") {
+    await logExportRequest(discordId)
+    const body = JSON.stringify(buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), null, 2)
+    return new NextResponse(body, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="vectobeat-data-${discordId}.json"`,
+        "Cache-Control": "no-store",
+      },
+    })
   }
 
   // --- Generate PDF ---
@@ -150,7 +175,6 @@ export async function GET(request: NextRequest) {
   gen.drawKeyValue("Last Password Change", formatDate(userData.security?.lastPasswordChange))
   gen.drawKeyValue("Public Profile", userData.privacy?.profilePublic ? "Yes" : "No")
   gen.drawKeyValue("Search Visibility", userData.privacy?.searchVisibility ? "Yes" : "No")
-  gen.drawKeyValue("Data Sharing", userData.privacy?.dataSharing ? "Yes" : "No")
   gen.drawKeyValue("Analytics Opt-In", userData.privacy?.analyticsOptIn ? "Yes" : "No")
 
   if (userData.userBackupCodes && userData.userBackupCodes.length > 0) {
@@ -290,19 +314,7 @@ export async function GET(request: NextRequest) {
 
   const pdfBytes = await doc.save()
 
-  const db = getPool()
-  if (db) {
-    try {
-      await db.dataExportRequest.create({
-        data: {
-          discordId,
-          status: "completed",
-        }
-      })
-    } catch (err) {
-      logError("Failed to log compliance data export request", err)
-    }
-  }
+  await logExportRequest(discordId)
 
   return new NextResponse(Buffer.from(pdfBytes), {
     headers: {

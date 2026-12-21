@@ -117,25 +117,13 @@ Body: {
 - **Access Controls**: Restricted access to analytics data
 - **Third-party Compliance**: Ensures third-party analytics compliance
 
-## Privacy Compliance
+## Privacy
 
-### GDPR Compliance
-- **Lawful Basis**: Legitimate interest with consent fallback
-- **Data Minimization**: Only essential data collection
-- **Right to Access**: User access to their analytics data
-- **Right to Deletion**: User data deletion capabilities
-
-### CCPA Compliance
-- **Do Not Sell**: No sale of personal information
-- **Consumer Rights**: California consumer privacy rights
-- **Opt-out Mechanisms**: Clear opt-out options
-- **Transparency**: Clear privacy policy disclosure
-
-### Other Regulations
-- **ePrivacy Directive**: Cookie consent requirements
-- **PIPEDA**: Canadian privacy compliance
-- **LGPD**: Brazilian privacy law compliance
-- **Regional Adaptations**: Support for regional privacy laws
+- **Legal basis**: consent (§ 25 TDDDG, Art. 6(1)(a) GDPR). Page views are counted only after the visitor allowed analytics in the cookie banner; the decision can be withdrawn at any time.
+- **Pseudonymous**: the IP address is replaced by a keyed hash (HMAC) on our own server; no third-party analytics service.
+- **Data minimisation and deletion**: retention periods are set in `lib/retention.ts` and described in the privacy policy (`/privacy`).
+- **Rights**: access, export and deletion through the account page or by email; see the privacy policy.
+- No sale or sharing of personal data with partners. No claim of compliance with other jurisdictions' laws has been reviewed.
 
 ## Error Handling
 

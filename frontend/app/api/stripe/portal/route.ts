@@ -3,6 +3,7 @@ import { stripe } from "@/lib/stripe"
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserContact } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { paymentsDisabledResponse, portalAllowed, portalConfigurationFor } from "@/lib/payments"
 
 const appUrl =
     process.env.NEXT_PUBLIC_URL ||
@@ -20,6 +21,10 @@ export async function POST(request: NextRequest) {
         const auth = await verifyRequestForUser(request, discordId)
         if (!auth.valid) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+        }
+        // Sales off (#80): only owners of an existing subscription keep the portal.
+        if (!(await portalAllowed(discordId))) {
+            return paymentsDisabledResponse()
         }
 
         const contact = await getUserContact(discordId)
@@ -39,6 +44,8 @@ export async function POST(request: NextRequest) {
         const session = await stripe.billingPortal.sessions.create({
             customer: (contact as any).stripeCustomerId,
             return_url: returnUrl,
+            // Sales off: no plan changes in the portal (security review F6).
+            ...(await portalConfigurationFor(stripe)),
         })
 
         return NextResponse.json({ url: session.url })

@@ -4,6 +4,13 @@ import type Stripe from "stripe"
 import { getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 
+/**
+ * "Unterstützen": a voluntary one-off payment, outside the payment gate on
+ * purpose (owner decision, security review F7: no donation receipt, nothing
+ * in return). It is a mode "payment" checkout without plan, account or guild
+ * metadata, so the Stripe webhook never turns it into a subscription: a
+ * donation unlocks nothing. Test: tests/donation-unlocks-nothing.test.ts.
+ */
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")

@@ -9,6 +9,7 @@ import { logError as logDbError, logError, logSecurityError } from "./utils/erro
 import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./server-settings"
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
+import { truncateIp } from "./ip-truncate"
 import { getBotGuildPresence } from "./bot-status"
 import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
@@ -211,7 +212,6 @@ export type AdminUserSummary = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -238,9 +238,7 @@ export type AdminUserSummary = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -668,7 +666,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: true,
           searchVisibility: true,
           analyticsOptIn: true,
-          dataSharing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -716,23 +713,22 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
       db.userSession.findMany({
         where: { discordId: { in: ids } },
         orderBy: { lastActive: "desc" },
+        // Data minimisation: the staff overview gets no IP and no location
+        // of sessions; those are only in the audited login-events route.
         select: {
           discordId: true,
           userAgent: true,
-          ipAddress: true,
-          location: true,
           createdAt: true,
           lastActive: true,
         },
       }),
+      // M9: the staff overview shows only when someone last signed in. IP,
+      // place and browser come from the audited admin login-events route.
       db.userLoginEvent.findMany({
         where: { discordId: { in: ids } },
         orderBy: { createdAt: "desc" },
         select: {
           discordId: true,
-          ipAddress: true,
-          userAgent: true,
-          location: true,
           notified: true,
           createdAt: true,
         },
@@ -833,7 +829,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: priv.profilePublic,
           searchVisibility: priv.searchVisibility,
           analyticsOptIn: priv.analyticsOptIn,
-          dataSharing: priv.dataSharing,
           createdAt: priv.createdAt?.toISOString() ?? null,
           updatedAt: priv.updatedAt?.toISOString() ?? null,
         }
@@ -870,9 +865,7 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         return {
           count: session.count,
           lastActive: session.last?.lastActive?.toISOString() ?? null,
-          lastLocation: session.last?.location ?? null,
           lastUserAgent: session.last?.userAgent ?? null,
-          lastIp: session.last?.ipAddress ?? null,
         }
       })(),
       lastLogin: (() => {
@@ -880,9 +873,9 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         if (!event) return null
         return {
           createdAt: event.createdAt.toISOString(),
-          ipAddress: event.ipAddress ?? null,
-          userAgent: event.userAgent ?? null,
-          location: event.location ?? null,
+          ipAddress: null,
+          userAgent: null,
+          location: null,
           notified: event.notified,
         }
       })(),
@@ -1349,7 +1342,9 @@ interface RecordSessionResult {
   sessionId: string | null
 }
 
-export const recordLoginSession = async (params: RecordSessionParams): Promise<RecordSessionResult> => {
+export const recordLoginSession = async (rawParams: RecordSessionParams): Promise<RecordSessionResult> => {
+  // Data minimisation: sessions keep only the shortened IP, like sign-in events.
+  const params = { ...rawParams, ipAddress: truncateIp(rawParams.ipAddress) }
   try {
     const db = getPool()
     if (!db) {
@@ -1387,31 +1382,11 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
       return { allowed: true, isNew: false, sessionId: existing.id }
     }
 
-    // Reuse existing session if device/IP matches (avoids duplicate sessions for same device)
-    if (params.userAgent && params.ipAddress) {
-      const reusableSession = await db.userSession.findFirst({
-        where: {
-          discordId: params.discordId,
-          userAgent: params.userAgent,
-          ipAddress: params.ipAddress,
-          revokedAt: null,
-        },
-        orderBy: { lastActive: "desc" },
-      })
-
-      if (reusableSession) {
-        await db.userSession.update({
-          where: { id: reusableSession.id },
-          data: {
-            sessionHash: params.sessionHash,
-            lastActive: new Date(),
-            location: params.location || null,
-            twoFactorPending: Boolean(params.twoFactorPending),
-          },
-        })
-        return { allowed: true, isNew: false, sessionId: reusableSession.id }
-      }
-    }
+    // Security review F10: every sign-in gets its own session. Sessions are no
+    // longer merged by shortened IP plus browser string: both are shared by many
+    // people (same /24 network, same browser build), so a merge could hand one
+    // person's session row to another. Consequence: the session list shows one
+    // entry per sign-in until old ones expire or are revoked.
 
     const inserted = await db.userSession.create({
       data: {
@@ -1536,7 +1511,7 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
         revokedAt: null,
       },
       data: {
-        ipAddress: details.ipAddress || undefined,
+        ipAddress: truncateIp(details.ipAddress) || undefined,
         userAgent: details.userAgent || undefined,
         location: details.location || undefined,
         lastActive: new Date(),
@@ -1582,7 +1557,7 @@ export const resolveSessionState = async (discordId: string, sessionHash: string
     const shouldUpdate =
       !session.lastActive ||
       session.lastActive.getTime() < fiveMinutesAgo ||
-      (metadata?.ipAddress && metadata.ipAddress !== session.ipAddress) ||
+      (metadata?.ipAddress && truncateIp(metadata.ipAddress) !== session.ipAddress) ||
       (metadata?.userAgent && metadata.userAgent !== session.userAgent)
 
     if (shouldUpdate && metadata) {
@@ -1645,7 +1620,9 @@ interface LoginEventParams {
   notified?: boolean
 }
 
-export const hasSeenLoginIp = async (discordId: string, ipAddress?: string | null) => {
+export const hasSeenLoginIp = async (discordId: string, rawIpAddress?: string | null) => {
+  // Sign-in events store the shortened IP, so compare the shortened form.
+  const ipAddress = truncateIp(rawIpAddress)
   if (!ipAddress) return true
   try {
     const db = getPool()
@@ -1682,6 +1659,18 @@ export const recordLoginEvent = async (params: LoginEventParams) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to record login event:", error)
   }
+}
+
+/** Sign-in rows of exactly one account, newest first (M9: callers check who may read them). */
+export const listLoginEventsFor = async (discordId: string, limit = 50) => {
+  const db = getPool()
+  if (!db) return []
+  return db.userLoginEvent.findMany({
+    where: { discordId },
+    orderBy: { createdAt: "desc" },
+    take: Math.max(1, Math.min(200, limit)),
+    select: { id: true, createdAt: true, ipAddress: true, location: true, userAgent: true },
+  })
 }
 
 export interface UserPreferences {
@@ -2176,7 +2165,6 @@ interface UserPrivacySettings {
   profilePublic: boolean
   searchVisibility: boolean
   analyticsOptIn: boolean
-  dataSharing: boolean
   // When the stored row was last written (ISO string), null without a row. The
   // cookie banner compares it with its local decision so the newer one wins.
   updatedAt: string | null
@@ -2188,7 +2176,6 @@ const privacyDefaults: UserPrivacySettings = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
-  dataSharing: false,
   updatedAt: null,
 }
 
@@ -2211,7 +2198,6 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
       profilePublic: row.profilePublic ?? privacyDefaults.profilePublic,
       searchVisibility: row.searchVisibility ?? privacyDefaults.searchVisibility,
       analyticsOptIn: row.analyticsOptIn ?? privacyDefaults.analyticsOptIn,
-      dataSharing: row.dataSharing ?? privacyDefaults.dataSharing,
       updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     }
   } catch (error) {
@@ -2240,14 +2226,12 @@ export const updateUserPrivacy = async (
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
       create: {
         discordId,
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
     })
     merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
@@ -4640,7 +4624,8 @@ type SecurityAccessOptions = {
   from?: Date | null
   to?: Date | null
   actor?: string | null
-  includeDiscordId?: string | null
+  /** The verified caller. Only their own sign-ins appear (M9). */
+  viewerDiscordId?: string | null
 }
 
 export const listSecurityAccessLogs = async (
@@ -4654,17 +4639,11 @@ export const listSecurityAccessLogs = async (
     const fetchSpan = Math.min(400, limit * 2)
     const actorFilter = options.actor?.toLowerCase().trim() || null
 
-    const ownerRows = await db.subscription.findMany({
-      where: { guildId, status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } },
-      select: { discordId: true },
-      distinct: ["discordId"],
-    })
-    const ownerIds = new Set<string>()
-    ownerRows.forEach((row) => ownerIds.add(row.discordId))
-    if (options.includeDiscordId) {
-      ownerIds.add(options.includeDiscordId)
-    }
-    const ownerIdArray = Array.from(ownerIds)
+    // M9 (owner decision 19.11.2026): server admins see no sign-ins of other
+    // people, not even of the guild's plan owners. The log lists the
+    // caller's own sign-ins next to the guild's API token use; staff read
+    // other accounts only through the audited admin route.
+    const ownerIdArray = options.viewerDiscordId ? [options.viewerDiscordId] : []
 
     const loginWhere: Prisma.UserLoginEventWhereInput | null = ownerIdArray.length
       ? {
@@ -4744,26 +4723,18 @@ export const listSecurityAccessLogs = async (
         (typeof metadata?.tokenLabel === "string" && metadata.tokenLabel) ||
         (typeof metadata?.label === "string" && metadata.label) ||
         null
-      const source = typeof metadata?.endpoint === "string" ? metadata.endpoint : row.action
-      const description =
-        typeof metadata?.description === "string"
-          ? metadata.description
-          : tokenLabel
-            ? `Token ${tokenLabel} used`
-            : "API token used"
-      const ipAddress = typeof metadata?.ipAddress === "string" ? metadata.ipAddress : null
-      const location = typeof metadata?.location === "string" ? metadata.location : null
-      const userAgent = typeof metadata?.userAgent === "string" ? metadata.userAgent : null
+      // Data minimisation: an API token use shows only the time and the
+      // token name; no IP address, place, browser or endpoint.
       return {
         id: `api-${row.id}`,
         type: "api_token",
-        actorId: row.tokenId,
+        actorId: null,
         actorName: tokenLabel,
-        source,
-        description,
-        ipAddress,
-        location,
-        userAgent,
+        source: "api",
+        description: tokenLabel ? `Token ${tokenLabel} used` : "API token used",
+        ipAddress: null,
+        location: null,
+        userAgent: null,
         createdAt: row.createdAt.toISOString(),
       }
     })

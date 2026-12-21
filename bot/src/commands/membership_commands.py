@@ -10,6 +10,7 @@ from discord.ext import commands
 from src.configs.settings import CONFIG
 from src.services.server_settings_service import ServerSettingsService
 from src.utils.embeds import EmbedFactory
+from src.utils.payments import PAYMENTS_SOON_MESSAGE, payments_enabled
 from src.utils.plan_capabilities import get_plan_capabilities
 
 
@@ -109,13 +110,16 @@ class MembershipCommands(commands.Cog):
             embed.add_field(name="Queue limit", value=f"{queue_cap} tracks", inline=True)
         embed.add_field(name="Source access", value=str(sources).capitalize(), inline=True)
         embed.add_field(name="Automation", value=str(automation).capitalize(), inline=True)
-        embed.description = (
-            "Memberships are now visible directly in Discord. Use `/membership checkout` to open Stripe and purchase a plan for this server."
-        )
-
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label="Open dashboard", url=f"{self._api_base}/account"))
-        view.add_item(discord.ui.Button(label="View pricing", url=f"{self._api_base}/pricing"))
+        if payments_enabled():
+            embed.description = (
+                "Memberships are now visible directly in Discord. Use `/membership checkout` to open Stripe and purchase a plan for this server."
+            )
+            view.add_item(discord.ui.Button(label="View pricing", url=f"{self._api_base}/pricing"))
+        else:
+            # Sales are off (#80): no purchase link, only the note.
+            embed.description = PAYMENTS_SOON_MESSAGE
 
         await inter.followup.send(embed=embed, view=view, ephemeral=True)
 
@@ -145,6 +149,10 @@ class MembershipCommands(commands.Cog):
         billing_cycle: app_commands.Choice[str],
         email: str,
     ) -> None:
+        if not payments_enabled():
+            # Sales are off (#80): no Stripe link is created or shown.
+            await inter.response.send_message(PAYMENTS_SOON_MESSAGE, ephemeral=True)
+            return
         if not inter.guild:
             await inter.response.send_message("Checkout only works inside a Discord server.", ephemeral=True)
             return
@@ -168,12 +176,14 @@ class MembershipCommands(commands.Cog):
             await inter.followup.send(
                 f"Stripe checkout could not start: {exc}", ephemeral=True
             )
+            return
 
         if not checkout_url:
             await inter.followup.send(
                 "Stripe did not return a link. Please try again or use the dashboard.",
                 ephemeral=True,
             )
+            return
 
         embed = EmbedFactory(inter.guild.id).primary("Stripe checkout ready")
         embed.description = (

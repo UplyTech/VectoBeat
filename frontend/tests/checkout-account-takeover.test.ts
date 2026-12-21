@@ -20,6 +20,9 @@ const blocked = () => {
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_placeholder"
 process.env.STRIPE_PRICE_PRO_MONTHLY = "4.99"
+process.env.STRIPE_PRICE_PRO_YEARLY = "49.99"
+// The checkout flow with sales on; the switch itself: payments-gate.test.ts.
+process.env.PAYMENTS_ENABLED = "true"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const db = require("@/lib/db") as Record<string, unknown>
@@ -115,7 +118,7 @@ const checkout = (body: Record<string, unknown>, session = true) =>
       new Request("https://vectobeat.example/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json", ...(session ? { authorization: "Bearer attacker-session" } : {}) },
-        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ageConfirmed: true, ...body }),
+        body: JSON.stringify({ tierId: "pro", billingCycle: "monthly", ageConfirmed: true, earlyStartConfirmed: true, ...body }),
       }),
     ),
   )
@@ -180,6 +183,120 @@ test("issue #55: the Stripe order page states the age limit and the session reco
   assert.match(sent.custom_text.submit.message, /ab 18 Jahren/)
   assert.match(sent.metadata.ageConfirmedAt, /^\d{4}-\d{2}-\d{2}T/)
   assert.equal(sent.subscription_data.metadata.ageConfirmedAt, sent.metadata.ageConfirmedAt)
+})
+
+test("review H2: checkout without the early-start request creates no Stripe session", async () => {
+  let created = 0
+  patch(stripe.checkout.sessions, "create", async () => {
+    created += 1
+    return { url: "https://checkout.example.test/session" }
+  })
+  for (const earlyStartConfirmed of [undefined, false, "true", 1]) {
+    const res = await checkout({
+      discordId: ATTACKER,
+      customerEmail: ATTACKER_EMAIL,
+      guildId: ATTACKER_GUILD,
+      earlyStartConfirmed,
+    })
+    assert.equal(res.status, 400)
+    assert.equal((await res.json()).error, "early_start_confirmation_required")
+  }
+  assert.equal(created, 0)
+  assert.equal(calls.created.length, 0, "no Stripe customer either")
+})
+
+test("review H2: the session records when the early start was requested", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD })
+  assert.equal(res.status, 200)
+  const sent = params as unknown as Record<string, any>
+  assert.match(sent.metadata.earlyStartConfirmedAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(sent.subscription_data.metadata.earlyStartConfirmedAt, sent.metadata.earlyStartConfirmedAt)
+})
+
+test("review H2: the plan page asks for the early start with the compensation notice (DE/EN)", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { EARLY_START_COPY } = require("@/lib/legal/checkout")
+  const fs = require("node:fs") as typeof import("node:fs")
+  const path = require("node:path") as typeof import("node:path")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  assert.match(EARLY_START_COPY.de.label, /vor Ablauf der Widerrufsfrist mit der Leistung beginnt/)
+  assert.match(EARLY_START_COPY.de.label, /Wertersatz/)
+  assert.match(EARLY_START_COPY.de.required, /\bdu\b/)
+  assert.match(EARLY_START_COPY.en.label, /before the withdrawal period ends/)
+  assert.match(EARLY_START_COPY.en.label, /compensation/)
+  const carousel = fs.readFileSync(path.join(__dirname, "..", "components", "home-plan-carousel.tsx"), "utf8")
+  assert.match(carousel, /earlyStartConfirmed: true/)
+  assert.match(carousel, /if \(!earlyStartConfirmed\)/)
+})
+
+test("review H3: term, renewal and cancellation stand right above the Stripe order button", async () => {
+  const sentFor = async (billingCycle: string, locale: string) => {
+    let params: Record<string, any> | null = null
+    patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+      params = value
+      return { url: "https://checkout.example.test/session" }
+    })
+    const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, billingCycle, locale })
+    assert.equal(res.status, 200)
+    return params as unknown as Record<string, any>
+  }
+  const monthly = await sentFor("monthly", "de")
+  const monthlyText = monthly.custom_text.submit.message as string
+  assert.equal(monthly.line_items[0].price_data.recurring.interval, "month")
+  assert.match(monthlyText, /^Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig\. Laufzeit 1 Monat\./)
+  assert.match(monthlyText, /verlängert sich automatisch um jeweils 1 Monat/)
+  assert.match(monthlyText, /Kündigen kannst du/)
+  assert.match(monthlyText, /ab 18 Jahren/)
+  assert.ok(monthlyText.length <= 1200, "Stripe allows 1200 characters")
+
+  const yearly = await sentFor("yearly", "en")
+  const yearlyText = yearly.custom_text.submit.message as string
+  assert.equal(yearly.line_items[0].price_data.recurring.interval, "year")
+  assert.match(yearlyText, /^Clicking “Subscribe” places an order with obligation to pay\. Term 12 months/)
+  assert.match(yearlyText, /continues indefinitely/)
+  assert.match(yearlyText, /1 month's notice/)
+  assert.ok(yearlyText.length <= 1200)
+})
+
+test("§ 312j Abs. 3 BGB: own order button and Stripe's subscribe button with the binding notice", async () => {
+  let params: Record<string, any> | null = null
+  patch(stripe.checkout.sessions, "create", async (value: Record<string, any>) => {
+    params = value
+    return { url: "https://checkout.example.test/session" }
+  })
+  const res = await checkout({ discordId: ATTACKER, customerEmail: ATTACKER_EMAIL, guildId: ATTACKER_GUILD, locale: "de" })
+  assert.equal(res.status, 200)
+  const sent = params as unknown as Record<string, any>
+  assert.equal(sent.submit_type, "subscribe")
+  assert.match(sent.custom_text.submit.message, /^Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig\./)
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { HomePlanCarousel } = require("@/components/home-plan-carousel")
+  const { createElement } = require("react") as typeof import("react")
+  const { renderToStaticMarkup } = require("react-dom/server") as typeof import("react-dom/server")
+  const { terms } = require("@/lib/legal/terms")
+  const { documentText, listOpenPlaceholders } = require("@/lib/legal/types")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const html = renderToStaticMarkup(createElement(HomePlanCarousel, { paymentsEnabled: true }))
+  assert.match(html, /Zahlungspflichtig abonnieren|Subscribe with obligation to pay/)
+  assert.doesNotMatch(html, />Upgrade</)
+  assert.match(documentText(terms.de), /auf „Zahlungspflichtig abonnieren“ klicken/)
+  assert.match(documentText(terms.en), /click "Subscribe with obligation to pay"/)
+  assert.doesNotMatch(listOpenPlaceholders(terms.de).join(" "), /312j/)
+  assert.doesNotMatch(listOpenPlaceholders(terms.en).join(" "), /312j/)
+})
+
+test("review H3: the plan page shows the same term notice for the chosen cycle", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const fs = require("node:fs") as typeof import("node:fs")
+  const path = require("node:path") as typeof import("node:path")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const carousel = fs.readFileSync(path.join(__dirname, "..", "components", "home-plan-carousel.tsx"), "utf8")
+  assert.match(carousel, /checkoutTermsNotice\(uiLanguage, billingCycle\)/)
 })
 
 test("issue #55: checkout neither asks for nor passes on a phone number", async () => {

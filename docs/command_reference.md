@@ -50,12 +50,12 @@
 | `/status` | Show detailed diagnostics for VectoBeat. | `bot/src/commands/info_commands.py::InfoCommands.status` |
 | `/stop` | Stop playback and clear the queue. | `bot/src/commands/music_controls.py::MusicControls.stop` |
 | `/success acknowledge` | (Staff) acknowledge a success pod request. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.acknowledge` |
-| `/success contact` | Show your account manager and escalation path. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.contact` |
-| `/success request` | Submit a request to your success pod. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.request` |
+| `/success contact` | Show your contact person and escalation notes. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.contact` |
+| `/success request` | Send a request to the developer. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.request` |
 | `/success resolve` | (Staff) resolve a success pod request. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.resolve` |
 | `/success schedule` | (Staff) schedule a success pod session. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.schedule` |
-| `/success set-contact` | (Staff) update the account manager contact info. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.set_contact` |
-| `/success status` | Review recent success pod lifecycle updates. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.status` |
+| `/success set-contact` | (Staff) update the contact person info. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.set_contact` |
+| `/success status` | Review the status of your recent requests. | `bot/src/commands/success_pod_commands.py::SuccessPodCommands.status` |
 | `/uptime` | Show bot uptime with start timestamp. | `bot/src/commands/info_commands.py::InfoCommands.uptime` |
 | `/voiceinfo` | Show VectoBeat's current voice connection status. | `bot/src/commands/connection_commands.py::ConnectionCommands.voiceinfo` |
 | `/volume` | Set playback volume (0-200%). | `bot/src/commands/music_controls.py::MusicControls.volume` |

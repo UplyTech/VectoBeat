@@ -47,7 +47,7 @@ const COPY = {
       home: "Startseite", pricing: "Preise", features: "Funktionen", blog: "Blog", security: "Sicherheit",
       about: "Über VectoBeat", contact: "Kontakt", technology: "Technik, die wir nutzen", roadmap: "Roadmap",
       stats: "Statistik", supportDesk: "Support-Desk", developer: "Entwickler",
-      imprint: "Impressum", privacyPolicy: "Datenschutzerklärung", terms: "AGB", withdrawal: "Widerrufsbelehrung",
+      imprint: "Impressum", privacyPolicy: "Datenschutzerklärung", terms: "AGB", withdrawal: "Widerrufsbelehrung", cancelContracts: "Verträge hier kündigen",
       forum: "Forum", changelog: "Changelog", docs: "Dokumentation", invite: "Zu Discord hinzufügen",
       controlPanel: "Control Panel", accountLink: "Konto",
     },
@@ -94,7 +94,7 @@ const COPY = {
       home: "Home", pricing: "Pricing", features: "Features", blog: "Blog", security: "Security",
       about: "About", contact: "Contact", technology: "Technology we use", roadmap: "Roadmap",
       stats: "Statistics", supportDesk: "Support desk", developer: "Developer",
-      imprint: "Legal notice", privacyPolicy: "Privacy policy", terms: "Terms", withdrawal: "Withdrawal notice",
+      imprint: "Legal notice", privacyPolicy: "Privacy policy", terms: "Terms", withdrawal: "Withdrawal notice", cancelContracts: "Cancel contracts here",
       forum: "Forum", changelog: "Changelog", docs: "Documentation", invite: "Add to Discord",
       controlPanel: "Control panel", accountLink: "Account",
     },
@@ -159,6 +159,8 @@ const buildLinkGroups = (language: UiLanguage) => {
         { label: t.privacyPolicy, href: "/privacy", legal: true },
         { label: t.terms, href: "/terms", legal: true },
         { label: t.withdrawal, href: "/widerrufsbelehrung", legal: true },
+        // § 312k BGB: permanently reachable, usable without sign-in.
+        { label: t.cancelContracts, href: "/vertraege-kuendigen", legal: true },
       ],
     },
     {

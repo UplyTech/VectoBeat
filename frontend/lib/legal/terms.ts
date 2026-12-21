@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, SUPPORT_EMAIL, mailLink, providerLine } from "./company"
+import { CONSUMER_CONTRACT_PHONE, LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, SUPPORT_EMAIL, mailLink, providerLine } from "./company"
 import { p, type LegalDocumentSet } from "./types"
 
 const supportMail = mailLink(SUPPORT_EMAIL)
@@ -20,7 +20,7 @@ export const terms: LegalDocumentSet = {
         title: "§ 1 Geltungsbereich und Anbieter",
         blocks: [
           p(`(1) Diese AGB gelten für den Discord-Bot VectoBeat, das Panel unter ${PANEL_HOST}, die Programmierschnittstellen, das Forum und den Blog (zusammen „Dienst“).`),
-          p(`(2) Anbieter ist ${providerLine("de")}, E-Mail ${supportMail} („wir“). Weitere Angaben stehen im [Impressum](/imprint).`),
+          p(`(2) Anbieter ist ${providerLine("de")}, Telefon ${CONSUMER_CONTRACT_PHONE}, E-Mail ${supportMail} („wir“). Weitere Angaben stehen im [Impressum](/imprint).`),
           p("(3) Der Dienst richtet sich an Verbraucher und Unternehmer. Verbraucher ist jede natürliche Person, die den Vertrag überwiegend weder für gewerbliche noch für selbständige berufliche Zwecke schließt (§ 13 BGB). Regeln nur für Unternehmer sind als solche gekennzeichnet."),
           p("(4) Abweichende Bedingungen des Kunden gelten nicht. Daneben gelten die Bedingungen von Discord, auf dessen Plattform der Bot läuft."),
         ],
@@ -48,12 +48,13 @@ export const terms: LegalDocumentSet = {
         blocks: [
           p("(1) Für die kostenlose Nutzung kommt der Vertrag zustande, wenn Sie den Bot in einen Server einladen oder sich im Panel anmelden."),
           p(
-            "(2) Bezahlte Pläne bestellen Sie so: Plan und Abrechnungsrhythmus auf der Preisseite wählen, bestätigen, dass Sie mindestens 18 Jahre alt sind, mit Discord anmelden, Server auswählen und auf der Bestellseite unseres Zahlungsdienstleisters Stripe Zahlungsart und Rechnungsdaten angeben. Bis zum letzten Schritt können Sie alle Eingaben prüfen und ändern oder den Vorgang abbrechen. Mit dem Klick auf die Bestellschaltfläche geben Sie ein verbindliches Angebot ab. [[OFFEN: Beschriftung der Bestellschaltfläche nach § 312j Abs. 3 BGB, z. B. „Zahlungspflichtig abonnieren“; Stripe Checkout zeigt derzeit „Abonnieren“]]",
+            "(2) Bezahlte Pläne bestellen Sie so: Plan und Abrechnungsrhythmus auf der Preisseite wählen, bestätigen, dass Sie mindestens 18 Jahre alt sind, verlangen, dass wir vor Ablauf der Widerrufsfrist beginnen, mit Discord anmelden, Server auswählen, auf „Zahlungspflichtig abonnieren“ klicken und auf der Bestellseite unseres Zahlungsdienstleisters Stripe Zahlungsart und Rechnungsdaten angeben. Direkt über der Schaltfläche „Abonnieren“ der Stripe-Bestellseite steht, dass Sie damit zahlungspflichtig bestellen. Bis zum letzten Schritt können Sie alle Eingaben prüfen und ändern oder den Vorgang abbrechen. Mit dem Klick auf „Abonnieren“ auf der Bestellseite von Stripe geben Sie ein verbindliches Angebot ab.",
           ),
           p(
-            "(3) Der Vertrag kommt zustande, wenn die Bestätigungsseite erscheint. Die Bestelldaten, diese AGB und die Widerrufsbelehrung erhalten Sie per E-Mail. [[OFFEN: eigene Bestätigungs-E-Mail mit AGB und Widerrufsbelehrung ist technisch noch nicht umgesetzt]]",
+            "(3) Der Vertrag kommt zustande, wenn die Bestätigungsseite erscheint. Direkt danach erhalten Sie eine Vertragsbestätigung per E-Mail mit den Bestelldaten; diese AGB und die Widerrufsbelehrung mit Muster-Widerrufsformular liegen ihr als Textdateien in der Fassung bei, die bei Ihrer Bestellung galt.",
           ),
           p("(4) Vertragssprachen sind Deutsch und Englisch. Bei Abweichungen gilt die deutsche Fassung."),
+          p("(5) Wir speichern den Vertragstext: Ihre Bestelldaten liegen bei uns und bei Stripe. Plan, Preis und Laufzeit sehen Sie im Konto und im Kundenportal von Stripe, Rechnungen ebenfalls dort. Die AGB in der Fassung bei Vertragsschluss stellen wir im Konto nicht zum Abruf bereit; Sie erhalten sie mit der Bestätigung per E-Mail (Abs. 3). Speichern oder drucken Sie diese AGB bitte bei der Bestellung."),
         ],
       },
       {
@@ -82,10 +83,10 @@ export const terms: LegalDocumentSet = {
           p("(1) Die kostenlose Nutzung können beide Seiten jederzeit beenden, Sie zum Beispiel, indem Sie den Bot aus dem Server entfernen und die Löschung Ihres Kontos verlangen."),
           p("(2) Monatliche Pläne laufen einen Monat und verlängern sich jeweils um einen Monat, wenn Sie nicht bis zum Ende des laufenden Monats kündigen."),
           p(
-            "(3) Jährliche Pläne laufen zunächst zwölf Monate. Kündigen Sie nicht bis zum Ende dieser Laufzeit, läuft der Vertrag auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von einem Monat kündbar. Im Voraus gezahltes Entgelt für die Zeit nach dem Vertragsende erstatten wir anteilig. [[OFFEN: Stripe verlängert Jahrespläne derzeit um ein weiteres Jahr; Umstellung nach § 309 Nr. 9 BGB technisch umsetzen]]",
+            "(3) Jährliche Pläne laufen zunächst zwölf Monate. Kündigen Sie nicht bis zum Ende dieser Laufzeit, läuft der Vertrag auf unbestimmte Zeit weiter und ist dann jederzeit mit einer Frist von einem Monat kündbar. Ab dann rechnen wir monatlich zum monatlichen Preis des Plans ab, der Plan läuft also monatlich weiter. Im Voraus gezahltes Entgelt für die Zeit nach dem Vertragsende erstatten wir anteilig.",
           ),
           p(
-            `(4) Sie können im Konto über das Kundenportal von Stripe kündigen oder per E-Mail an ${supportMail}. Wir bestätigen die Kündigung mit dem Zeitpunkt, zu dem der Vertrag endet. [[OFFEN: Kündigungsschaltfläche nach § 312k BGB („Verträge hier kündigen“) fehlt noch]]`,
+            `(4) Sie können über die Schaltfläche „Verträge hier kündigen“ unten auf jeder Seite kündigen ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen)), auch ohne Anmeldung, außerdem im Konto über das Kundenportal von Stripe oder per E-Mail an ${supportMail}. Nach dem Absenden über die Schaltfläche zeigen wir Ihnen die Kündigung mit Inhalt, Datum und Uhrzeit des Eingangs zum Speichern oder Drucken an. Nötig ist nur die E-Mail-Adresse. Wir bestätigen den Eingang sofort per E-Mail an diese Adresse. Gehört die Adresse zu einem Kundenkonto oder Abo bei uns, enthält die E-Mail einen Link, der 7 Tage gilt: Bestätigen Sie damit die Kündigung, beenden wir laufende Abos, die zu dieser E-Mail-Adresse gehören, automatisch zum Ende der Laufzeit und teilen Ihnen das Enddatum mit. Die Kündigung ist auch ohne diesen Klick mit dem Absenden eingegangen; dann ordnen wir sie selbst Ihrem Vertrag zu und bestätigen Ihnen den Zeitpunkt, zu dem der Vertrag endet.`,
           ),
           p("(5) Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt unberührt."),
         ],
@@ -207,7 +208,7 @@ export const terms: LegalDocumentSet = {
         title: "§ 1 Scope and provider",
         blocks: [
           p(`(1) These terms apply to the VectoBeat Discord bot, the panel at ${PANEL_HOST}, the APIs, the forum and the blog (together the "service").`),
-          p(`(2) The provider is ${providerLine("en")}, email ${supportMail} ("we"). Further details are in the [legal notice](/imprint?lang=en).`),
+          p(`(2) The provider is ${providerLine("en")}, phone ${CONSUMER_CONTRACT_PHONE}, email ${supportMail} ("we"). Further details are in the [legal notice](/imprint?lang=en).`),
           p("(3) The service is aimed at consumers and businesses. A consumer is any natural person who concludes the contract for purposes that are predominantly neither commercial nor self-employed professional (Section 13 BGB). Rules that apply only to businesses are marked as such."),
           p("(4) Deviating terms of the customer do not apply. Discord's terms also apply, as the bot runs on its platform."),
         ],
@@ -235,12 +236,13 @@ export const terms: LegalDocumentSet = {
         blocks: [
           p("(1) For free use, the contract is concluded when you invite the bot to a server or sign in to the panel."),
           p(
-            "(2) You order paid plans as follows: choose plan and billing cycle on the pricing page, confirm that you are at least 18 years old, sign in with Discord, select a server and enter payment method and billing details on the order page of our payment provider Stripe. Up to the last step you can review and change all entries or cancel. By clicking the order button you make a binding offer. [[OFFEN: label of the order button under Section 312j(3) BGB, e.g. \"Zahlungspflichtig abonnieren\"; Stripe Checkout currently shows \"Abonnieren\"]]",
+            "(2) You order paid plans as follows: choose plan and billing cycle on the pricing page, confirm that you are at least 18 years old, request that we start before the withdrawal period ends, sign in with Discord, select a server, click \"Subscribe with obligation to pay\" and enter payment method and billing details on the order page of our payment provider Stripe. Right above the \"Subscribe\" button of the Stripe order page it says that clicking it places an order with obligation to pay. Up to the last step you can review and change all entries or cancel. By clicking \"Subscribe\" on Stripe's order page you make a binding offer.",
           ),
           p(
-            "(3) The contract is concluded when the confirmation page appears. You receive the order details, these terms and the withdrawal notice by email. [[OFFEN: own confirmation email with terms and withdrawal notice is not implemented yet]]",
+            "(3) The contract is concluded when the confirmation page appears. Right after that you receive a contract confirmation by email with the order details; these terms and the withdrawal notice with the model withdrawal form are attached as text files in the version valid at the time of your order.",
           ),
           p("(4) The contract languages are German and English. In case of differences the German version prevails."),
+          p("(5) We store the contract text: your order details are kept by us and by Stripe. You can see plan, price and term in your account and in the Stripe customer portal, invoices there as well. We do not provide the terms in the version valid at conclusion of the contract for retrieval in the account; you receive them with the confirmation by email (para. 3). Please save or print these terms when you order."),
         ],
       },
       {
@@ -269,10 +271,10 @@ export const terms: LegalDocumentSet = {
           p("(1) Either side can end free use at any time, you for example by removing the bot from the server and asking us to delete your account."),
           p("(2) Monthly plans run for one month and renew for one month at a time unless you cancel by the end of the current month."),
           p(
-            "(3) Yearly plans initially run for twelve months. If you do not cancel by the end of that term, the contract continues for an indefinite period and can then be cancelled at any time with one month's notice. We refund fees paid in advance for the time after the contract ends on a pro-rata basis. [[OFFEN: Stripe currently renews yearly plans for another year; implement the change required by Section 309 no. 9 BGB]]",
+            "(3) Yearly plans initially run for twelve months. If you do not cancel by the end of that term, the contract continues for an indefinite period and can then be cancelled at any time with one month's notice. From then on the plan is billed monthly at its monthly price. We refund fees paid in advance for the time after the contract ends on a pro-rata basis.",
           ),
           p(
-            `(4) You can cancel in your account via Stripe's customer portal or by email to ${supportMail}. We confirm the cancellation with the date on which the contract ends. [[OFFEN: cancellation button under Section 312k BGB ("cancel contracts here") is still missing]]`,
+            `(4) You can cancel with the button "Cancel contracts here" at the bottom of every page ([vectobeat.uplytech.de/vertraege-kuendigen](/vertraege-kuendigen?lang=en)), also without signing in, and in your account via Stripe's customer portal or by email to ${supportMail}. After you send a cancellation with the button, we show it with its content and the date and time of receipt so you can save or print it. Only the email address is required. We confirm receipt by email to that address right away. If the address belongs to a customer account or subscription with us, the email contains a link valid for 7 days: if you confirm the cancellation with it, we end running subscriptions that belong to this email address automatically at the end of the term and tell you the end date. The cancellation has been received when you sent it, also without this click; we then match it to your contract ourselves and confirm the date on which the contract ends.`,
           ),
           p("(5) The right to terminate for good cause remains unaffected."),
         ],

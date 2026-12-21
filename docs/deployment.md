@@ -19,10 +19,17 @@ docker compose logs -f frontend bot
 ## Production
 - Build/push images from CI with the same Dockerfiles referenced by `docker-compose.yml`; avoid per-env Dockerfiles to reduce drift.
 - Provide a production `.env` through your orchestrator/secret store; it must expose the same keys as `.env.example`.
-- For multi-region or HA deployments, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
+- For high-availability setups, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
 - Enable `METRICS_ENABLED=true` for the bot and scrape `:3052/metrics`; pipe frontend metrics/logs into your APM of choice.
 
 ## Health & smoke checks
 - Frontend: `/` (healthcheck baked into Compose) and `/api/dashboard/overview` (auth required) once sessions are seeded.
 - Bot: `GET /status` (mapped to port `3051`) plus Grafana dashboards in `docs/grafana/`.
 - After upgrades, run the smoke flow in `docs/troubleshooting.md#smoke-checklist` against a fresh compose stack to confirm parity with the marketing site.
+
+## Stripe webhook
+- Register exactly one endpoint in Stripe (test and live mode): `https://vectobeat.uplytech.de/api/webhooks/stripe`.
+- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`.
+- The signing secret of that endpoint goes into `STRIPE_WEBHOOK_SECRET`.
+- `/api/stripe/webhook` is only an alias that runs the same handler, so an older registration keeps working. Do not register both, or every event is handled twice.
+- After `checkout.session.completed` the handler also schedules the monthly follow-up of yearly plans (Section 309 no. 9 BGB) and sends the contract confirmation (Section 312f BGB). If the schedule cannot be completed, it is released again and the handler answers 500, so Stripe delivers the event again. The same holds for the contract confirmation: it is claimed once per subscription in `contract_confirmations` (primary key), a failed send frees the claim and answers 500.

@@ -6,7 +6,7 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
-import { AGE_CONFIRMATION_COPY } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, ORDER_BUTTON_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
@@ -64,7 +64,12 @@ function isEmailValid(email: string): boolean {
   return true
 }
 
-export function HomePlanCarousel() {
+/**
+ * `paymentsEnabled` comes from the server (PAYMENTS_ENABLED, lib/payments.ts).
+ * Off (default): the plans are shown, paid ones with a "coming soon" note
+ * instead of an order button, and no order form.
+ */
+export function HomePlanCarousel({ paymentsEnabled = false }: { paymentsEnabled?: boolean } = {}) {
   const totalSlides = tierEntries.length
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
   const [activeSlide, setActiveSlide] = useState(0)
@@ -82,6 +87,8 @@ export function HomePlanCarousel() {
   const [ageConfirmed, setAgeConfirmed] = useState(false)
   const uiLanguage = useUiLanguage()
   const ageCopy = AGE_CONFIRMATION_COPY[uiLanguage]
+  const [earlyStartConfirmed, setEarlyStartConfirmed] = useState(false)
+  const earlyStartCopy = EARLY_START_COPY[uiLanguage]
   const [prefersTouch, setPrefersTouch] = useState(false)
   const [supportsPointerEvents, setSupportsPointerEvents] = useState<boolean>(
     typeof window === "undefined" ? true : "PointerEvent" in window,
@@ -343,6 +350,11 @@ export function HomePlanCarousel() {
       setError(ageCopy.required)
       return
     }
+    // Start before the withdrawal period ends (§ 356 Abs. 4 BGB). The server refuses without it, too.
+    if (!earlyStartConfirmed) {
+      setError(earlyStartCopy.required)
+      return
+    }
 
     let resolvedSession = session
     if (!resolvedSession?.id) {
@@ -395,6 +407,7 @@ export function HomePlanCarousel() {
           customerName: session?.displayName || session?.username || null,
           locale: navigatorLocale,
           ageConfirmed: true,
+          earlyStartConfirmed: true,
         }),
       })
 
@@ -434,6 +447,12 @@ export function HomePlanCarousel() {
         </button>
       </div>
 
+      {!paymentsEnabled && (
+        <p role="note" data-payments-soon className="max-w-2xl mx-auto text-center text-sm font-semibold text-foreground/80">
+          {PAYMENTS_SOON_COPY[uiLanguage]}
+        </p>
+      )}
+      {paymentsEnabled && (<>
       <p className="text-xs text-foreground/50 text-center">{PLAN_COPY.instructions}</p>
       <div className="max-w-2xl mx-auto rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-left">
         <label htmlFor="plan-age-confirmation" className="flex items-start gap-3 text-sm text-foreground/80 cursor-pointer">
@@ -459,6 +478,25 @@ export function HomePlanCarousel() {
           <a href={legalHref("/widerrufsbelehrung", uiLanguage)} className="text-primary underline underline-offset-2">
             {ageCopy.withdrawal}
           </a>
+        </p>
+        <label
+          htmlFor="plan-early-start-confirmation"
+          className="mt-3 flex items-start gap-3 text-sm text-foreground/80 cursor-pointer"
+        >
+          <input
+            id="plan-early-start-confirmation"
+            type="checkbox"
+            checked={earlyStartConfirmed}
+            onChange={(event) => {
+              setEarlyStartConfirmed(event.target.checked)
+              if (event.target.checked && error === earlyStartCopy.required) setError(null)
+            }}
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span>{earlyStartCopy.label}</span>
+        </label>
+        <p id="plan-term-notice" className="mt-3 text-xs text-foreground/70">
+          {checkoutTermsNotice(uiLanguage, billingCycle)}
         </p>
       </div>
       {(error || !session?.email || Array.isArray(session?.guilds)) && (
@@ -497,6 +535,7 @@ export function HomePlanCarousel() {
           )}
         </div>
       )}
+      </>)}
 
       <div
         className={`relative rounded-3xl border border-border/40 bg-card/30 py-8 px-4 ${prefersTouch ? "overflow-x-auto" : "md:overflow-hidden"
@@ -547,7 +586,9 @@ export function HomePlanCarousel() {
             const tierFeatures = tier.features
             const tierIndex = tierOrder[tierKey]
             const isUpgrade = highestUserTierIndex >= 0 && typeof tierIndex === "number" && tierIndex > highestUserTierIndex
-            const buttonLabel = isUpgrade ? "Upgrade" : tierCta
+            // § 312j Abs. 3 BGB: paid plans are ordered with an unambiguous label.
+            const isPaidOrder = tierKey !== "free" && tierKey !== "enterprise"
+            const buttonLabel = isPaidOrder ? ORDER_BUTTON_COPY[uiLanguage] : isUpgrade ? "Upgrade" : tierCta
             const yearlyDiscountLabel =
               yearlySavings > 0
                 ? PLAN_COPY.discountLabel.replace("{{amount}}", formatPrice(yearlySavings))
@@ -583,6 +624,14 @@ export function HomePlanCarousel() {
                     )}
                   </div>
 
+                  {!paymentsEnabled && tierKey !== "free" ? (
+                    <p
+                      data-payments-soon
+                      className="w-full text-center py-3 rounded-lg border border-border/50 text-sm font-semibold text-foreground/70 mb-8"
+                    >
+                      {PAYMENTS_SOON_COPY[uiLanguage]}
+                    </p>
+                  ) : (
                   <button
                     onClick={() => handleSubscribe(tierKey)}
                     className={`w-full inline-flex justify-center py-3 rounded-lg font-semibold transition-all mb-8 ${tier.highlighted
@@ -593,6 +642,7 @@ export function HomePlanCarousel() {
                   >
                     {checkoutLoading === tierKey ? PLAN_COPY.redirecting : buttonLabel}
                   </button>
+                  )}
 
                   <div className="space-y-4">
                     <p className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">{PLAN_COPY.featuresLabel}</p>

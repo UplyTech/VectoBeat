@@ -20,7 +20,6 @@ import {
   RefreshCw,
   Globe,
   FileDown,
-  FileText,
 } from "lucide-react"
 import Link from "next/link"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl, BRANDING_CNAME_TARGET } from "@/lib/config"
@@ -180,18 +179,6 @@ type SecurityAccessLog = {
   location: string | null
   userAgent: string | null
   createdAt: string
-}
-
-type ResidencyProofSummary = {
-  id: string
-  region: string
-  dataCenters: string[]
-  provider: string
-  replication: string
-  controls: string[]
-  lastAudit: string
-  statement: string
-  downloadPath: string
 }
 
 type SecurityAuditFilters = {
@@ -394,10 +381,6 @@ export default function ControlPanelPage() {
   const [securityAccessFilterDraft, setSecurityAccessFilterDraft] = useState<SecurityAccessFilters>(ACCESS_FILTER_DEFAULTS)
   const [securityAccessLoading, setSecurityAccessLoading] = useState(false)
   const [securityAccessError, setSecurityAccessError] = useState<string | null>(null)
-  const [residencyProofs, setResidencyProofs] = useState<ResidencyProofSummary[]>([])
-  const [residencyLoading, setResidencyLoading] = useState(false)
-  const [residencyError, setResidencyError] = useState<string | null>(null)
-  const [residencyDownloading, setResidencyDownloading] = useState<string | null>(null)
   const [customDomainInput, setCustomDomainInput] = useState("")
   const [assetPackInput, setAssetPackInput] = useState("")
   const [mailFromInput, setMailFromInput] = useState("")
@@ -594,7 +577,7 @@ export default function ControlPanelPage() {
     } catch (error) {
       console.error("Failed to load success pod requests:", error)
       setSuccessPodRequests([])
-      setSuccessPodError(error instanceof Error ? error.message : "Unable to load success pod workflow.")
+      setSuccessPodError(error instanceof Error ? error.message : "Unable to load your requests.")
     } finally {
       setSuccessPodLoading(false)
     }
@@ -702,29 +685,6 @@ export default function ControlPanelPage() {
     selectedGuildId,
     user?.id,
   ])
-
-  const fetchResidencyProofs = useCallback(async () => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) {
-      setResidencyProofs([])
-      setResidencyError(null)
-      setResidencyLoading(false)
-      return
-    }
-    setResidencyLoading(true)
-    setResidencyError(null)
-    try {
-      const payload = await apiClient<any>(
-        `/api/control-panel/security/residency?guildId=${selectedGuildId}&discordId=${user.id}`,
-        { cache: "no-store" },
-      )
-      setResidencyProofs(Array.isArray(payload?.proofs) ? payload.proofs : [])
-    } catch (error) {
-      setResidencyProofs([])
-      setResidencyError(error instanceof Error ? error.message : "Failed to load residency proofs")
-    } finally {
-      setResidencyLoading(false)
-    }
-  }, [planAllowsSecurityDesk, selectedGuildId, user?.id])
 
   const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active")
   const activeMonthlyRecurring = activeSubscriptions.reduce((sum, sub) => sum + sub.pricePerMonth, 0)
@@ -1025,10 +985,6 @@ export default function ControlPanelPage() {
   useEffect(() => {
     void fetchSecurityAccessLogs()
   }, [fetchSecurityAccessLogs])
-
-  useEffect(() => {
-    void fetchResidencyProofs()
-  }, [fetchResidencyProofs])
 
   const persistServerSettings = useCallback(
     async (updates: Partial<ServerFeatureSettings>) => {
@@ -1358,7 +1314,7 @@ export default function ControlPanelPage() {
       typeof conciergeUsage.remaining === "number" &&
       conciergeUsage.remaining <= 0
     ) {
-      setConciergeError("All concierge hours have been used. Upgrade to Scale for dedicated coverage.")
+      setConciergeError("All concierge hours have been used. Upgrade to Scale for concierge help without an hourly limit.")
       return
     }
     setConciergeStatus("submitting")
@@ -1678,34 +1634,6 @@ export default function ControlPanelPage() {
       setSecurityError(error instanceof Error ? error.message : "Failed to export audit log")
     } finally {
       setSecurityExporting(null)
-    }
-  }
-
-  const handleDownloadResidencyAttestation = async (proofId: string) => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) return
-    setResidencyError(null)
-    setResidencyDownloading(proofId)
-    try {
-      const query = new URLSearchParams({
-        guildId: selectedGuildId,
-        discordId: user.id,
-      })
-      const response = await apiClient<Blob>(`/api/control-panel/security/residency/${proofId}/attestation?${query.toString()}`, {
-        method: "GET",
-      })
-      if (typeof window === "undefined") return
-      const url = window.URL.createObjectURL(response)
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `attestation-${proofId}.json`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (error) {
-      setResidencyError(error instanceof Error ? error.message : "Failed to download attestation")
-    } finally {
-      setResidencyDownloading(null)
     }
   }
 
@@ -2452,7 +2380,7 @@ export default function ControlPanelPage() {
     const monthlyHours = selectedPlan.limits.conciergeHours
     const unlimitedConcierge = monthlyHours === null
     const quotaDepleted = !unlimitedConcierge && conciergeUsage?.remaining === 0
-    const conciergeLabel = planAllowsSuccessPod ? "Dedicated success pod bridge" : "Concierge hours"
+    const conciergeLabel = planAllowsSuccessPod ? "Scale requests" : "Concierge hours"
     const conciergeDetail = unlimitedConcierge
       ? "Scale plans can request concierge help without an hourly limit."
       : "Growth plans include two concierge hours per month for migrations, health reviews, and analytics audits."
@@ -2553,17 +2481,17 @@ export default function ControlPanelPage() {
       return null
     }
     const hasContact = Boolean(scaleContact)
-    const managerName = scaleContact?.managerName || "Dedicated account manager"
+    const managerName = scaleContact?.managerName || "VectoBeat (the developer)"
     const escalationNotes =
-      scaleContact?.escalationNotes || "Escalation bridge will be configured by your success pod."
+      scaleContact?.escalationNotes || "Escalation notes have not been added yet."
     return (
       <div className="rounded-lg border border-primary/40 bg-card/20 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Account manager</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Contact</p>
             <h3 className="text-lg font-bold">Escalation & coverage</h3>
             <p className="text-sm text-foreground/60">
-              Reach your account team anytime and follow the documented escalation path for urgent incidents.
+              Your contact person and the escalation notes for urgent incidents. We usually reply within 2 working days; paid plans are answered first.
             </p>
           </div>
           <button
@@ -2585,7 +2513,7 @@ export default function ControlPanelPage() {
         )}
         {!hasContact && !scaleContactLoading && (
           <p className="text-sm text-foreground/65">
-            Your account manager details are being provisioned. Ops will share direct contacts shortly.
+            Contact details have not been added yet.
           </p>
         )}
         {hasContact && (
@@ -2642,14 +2570,16 @@ export default function ControlPanelPage() {
         </div>
       )
     }
-    const desiredRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    // Only regions that exist: one server in Germany (EU).
     const regionLabels: Record<string, string> = {
-      auto: "Auto (closest node)",
-      us: "United States",
-      eu: "Europe",
-      apac: "APAC",
+      auto: "Auto",
+      eu: "Europe (Germany)",
     }
-    const desiredLabel = regionLabels[desiredRegion] || desiredRegion.toUpperCase()
+    // Old saved values such as "us" or "apac" behave like "auto" in the bot,
+    // so the panel shows them as "auto" too (review N3).
+    const storedRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    const desiredRegion = storedRegion in regionLabels ? storedRegion : "auto"
+    const desiredLabel = regionLabels[desiredRegion]
     const currentNodeRegion = (routingPlayerState?.nodeRegion || "").toLowerCase()
     const currentNodeName = routingPlayerState?.nodeName || null
     const usingFallback =
@@ -2664,10 +2594,10 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/40 bg-card/20 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Regional routing</p>
-            <h3 className="text-lg font-bold">Pin playback to your preferred region</h3>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Playback node</p>
+            <h3 className="text-lg font-bold">Where your music plays</h3>
             <p className="text-sm text-foreground/60">
-              When you change the region or a node fails, we seamlessly move players without interrupting tracks.
+              All playback runs on our server in Germany (EU). Here you see which node your server is using.
             </p>
           </div>
           <button
@@ -2713,7 +2643,7 @@ export default function ControlPanelPage() {
             {usingFallback && (
               <p className="text-xs text-amber-400">
                 Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
-                {desiredRegion.toUpperCase()} capacity.
+                {desiredLabel} capacity.
               </p>
             )}
           </div>
@@ -2756,7 +2686,7 @@ export default function ControlPanelPage() {
             </label>
             <select
               id={REGION_SELECT_ID}
-              value={serverSettings.lavalinkRegion}
+              value={desiredRegion}
               onChange={(event) =>
                 handleServerFeatureChange(
                   "lavalinkRegion",
@@ -2818,14 +2748,14 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Scale success pod</p>
+              <p className="font-semibold text-foreground">Scale requests</p>
               <p className="text-xs text-foreground/60">
-                Concierge marketing promises escalation teams. Upgrade to Scale to coordinate through this pod workspace directly inside the panel.
+                With Scale you can send requests such as migrations or setup questions straight from the panel. The developer answers them, usually within 2 working days.
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Meet the success pod
+            See the Scale plan
           </Link>
         </div>
       )
@@ -2833,10 +2763,10 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/60 bg-card/30 p-6 space-y-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Scale success pod</p>
-          <h3 className="text-lg font-bold">Coordinate with your success pod</h3>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Scale requests</p>
+          <h3 className="text-lg font-bold">Send a request</h3>
           <p className="text-sm text-foreground/70">
-            Submit a request and the dedicated Scale pod will reach out with a migration plan or escalation bridge.
+            Describe what you need, for example a migration or a setup question. The developer replies, usually within 2 working days.
           </p>
         </div>
         <form className="space-y-3" onSubmit={handleSuccessPodRequest}>
@@ -2867,7 +2797,7 @@ export default function ControlPanelPage() {
           )}
           {successStatus === "success" && (
             <p className="text-xs text-emerald-400" role="status">
-              Request received. Your success pod will reach out shortly.
+              Request received. We usually reply within 2 working days.
             </p>
           )}
           <button
@@ -2883,7 +2813,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="text-sm font-semibold text-foreground/80">Lifecycle</p>
               <p className="text-xs text-foreground/60">
-                Track acknowledgement, scheduling, and resolution updates for your pod requests.
+                Track acknowledgement, scheduling, and resolution updates for your requests.
               </p>
             </div>
             <button
@@ -2903,10 +2833,10 @@ export default function ControlPanelPage() {
             </p>
           )}
           {successPodLoading ? (
-            <p className="text-sm text-foreground/60">Syncing success pod workflow…</p>
+            <p className="text-sm text-foreground/60">Loading your requests…</p>
           ) : successPodRequests.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              No active success pod requests yet. Submit the form above to get started.
+              No requests yet. Use the form above to send one.
             </p>
           ) : (
             <div className="space-y-3">
@@ -3307,7 +3237,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Security &amp; Compliance Desk</p>
               <p className="text-xs text-foreground/60">
-                Growth plans unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
+                Growth plans unlock exportable audit logs for commands, API calls, and administrative changes with filtering.
               </p>
             </div>
           </div>
@@ -3490,7 +3420,7 @@ export default function ControlPanelPage() {
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground">Access logs</p>
             <p className="text-xs text-foreground/60">
-              Panel logins and API token usage including IP + geolocation data.
+              Your own panel sign-ins and this server&apos;s API token usage. Sign-ins of other people are not shown.
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
@@ -3606,77 +3536,9 @@ export default function ControlPanelPage() {
           </div>
         )}
       </div>
-      <div className="space-y-3 border-t border-border/30 pt-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-foreground">Data residency proofs</p>
-          <p className="text-xs text-foreground/60">
-            Export signed attestations for auditors with per-region residency statements.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="rounded-lg border border-border/50 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-background/50 disabled:opacity-50"
-            disabled={residencyLoading}
-            onClick={() => void fetchResidencyProofs()}
-          >
-            {residencyLoading ? "Syncing…" : "Refresh"}
-          </button>
-        </div>
-        {residencyError && (
-          <p className="text-xs text-destructive" role="alert">
-            {residencyError}
-          </p>
-        )}
-        {residencyLoading ? (
-          <p className="text-sm text-foreground/60">Syncing residency proofs…</p>
-        ) : residencyProofs.length === 0 ? (
-          <p className="text-sm text-foreground/60">No residency attestations available for this plan.</p>
-        ) : (
-          <div className="grid gap-4">
-            {residencyProofs.map((proof) => (
-              <div key={proof.id} className="rounded-lg border border-border/40 bg-background/20 p-4 space-y-3">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{proof.region}</p>
-                    <p className="text-xs text-foreground/60">{proof.provider}</p>
-                    <p className="text-xs text-foreground/60">
-                      Last audit {formatSecurityTimestamp(proof.lastAudit)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadResidencyAttestation(proof.id)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border/50 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-background/40 disabled:opacity-50"
-                    disabled={residencyDownloading === proof.id}
-                  >
-                    <FileText size={14} />
-                    {residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}
-                  </button>
-                </div>
-                <div className="text-xs text-foreground/70 space-y-2">
-                  <div>
-                    <p className="font-semibold text-foreground">Data centers</p>
-                    <ul className="list-disc pl-4 space-y-0.5">
-                      {proof.dataCenters.map((dc) => (
-                        <li key={`${proof.id}-${dc}`}>{dc}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">Replication</p>
-                    <p>{proof.replication}</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">Controls</p>
-                    <p>{proof.controls.join(", ")}</p>
-                  </div>
-                  <p className="italic text-foreground/70">“{proof.statement}”</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="space-y-1 border-t border-border/30 pt-4">
+        <p className="text-sm font-semibold text-foreground">Hosting</p>
+        <p className="text-xs text-foreground/60">VectoBeat runs on a rented server in Germany (EU).</p>
       </div>
     </div>
   )

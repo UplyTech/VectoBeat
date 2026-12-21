@@ -1,4 +1,4 @@
-import { LEGAL_UPDATED, OPEN, PANEL_HOST, PRIVACY_EMAIL, mailLink, providerLine } from "./company"
+import { HOSTER, LEGAL_UPDATED, PANEL_HOST, PRIVACY_EMAIL, mailLink, providerLine } from "./company"
 import { p, table, ul, type LegalDocumentSet } from "./types"
 
 const privacyMail = mailLink(PRIVACY_EMAIL)
@@ -32,7 +32,7 @@ export const privacy: LegalDocumentSet = {
         title: "3. Hosting und Server-Protokolle",
         blocks: [
           p(
-            `Website, Panel, Datenbank, Bot und Audioserver laufen auf einem gemieteten Server von 24fire in Deutschland bzw. der EU (${OPEN.hosterDe}). 24fire verarbeitet die Daten für uns als Auftragsverarbeiter (Art. 28 DSGVO).`,
+            `Website, Panel, Datenbank, Bot und Audioserver laufen auf einem gemieteten Server von ${HOSTER.name}, ${HOSTER.address}, Deutschland, in Deutschland bzw. der EU. 24fire verarbeitet die Daten für uns als Auftragsverarbeiter (Art. 28 DSGVO).`,
           ),
           p(
             "Beim Aufruf jeder Seite verarbeitet der Server technisch notwendige Daten: IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse, Statuscode, übertragene Datenmenge, Referrer und Browserkennung.",
@@ -40,13 +40,13 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Zweck: Auslieferung der Seiten, Sicherheit, Abwehr von Angriffen, Fehlersuche.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb).",
-            "Speicherdauer: [[OFFEN: Speicherdauer der Webserver-Protokolle festlegen und technisch umsetzen]]. Betriebsprotokolle des Bots: 14 Tage. Die Konsolenausgaben der Container von Panel und Bot rotiert Docker nach Größe, höchstens drei Dateien zu je 10 MB pro Dienst. [[OFFEN: Docker begrenzt diese Ausgaben nur nach Größe, nicht nach Zeit. Für feste 14 Tage auf dem Server den Log-Treiber journald mit MaxRetentionSec=14day einrichten oder die Größe am tatsächlichen Aufkommen ausrichten und prüfen]]",
+            "Speicherdauer: Zugriffsprotokolle des Webservers (Traefik) mit IP-Adresse 7 Tage. Systemprotokolle des Servers (journald) 30 Tage. Betriebsprotokolle des Bots 14 Tage. Die Konsolenausgaben der Container von Panel und Bot begrenzt Docker nach Größe, nicht nach Zeit: höchstens drei Dateien zu je 10 MB pro Dienst, danach wird die älteste überschrieben.",
           ),
           p(
-            "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. [[OFFEN: prüfen und angeben, ob dabei Signale an CrowdSec SAS, Frankreich, gemeldet werden]]",
+            "Zum Schutz vor Angriffen prüft CrowdSec auffällige Anfragen anhand der IP-Adresse und blockiert bekannte Angreifer. Erkennt CrowdSec einen Angriff, meldet es ein Signal mit IP-Adresse, Zeitpunkt und Art des Angriffs an CrowdSec SAS, Frankreich, und bezieht von dort die gemeinsame Blockliste der CrowdSec-Gemeinschaft. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz des Servers und seiner Nutzer).",
           ),
           p(
-            "Unsere Domains verwaltet Cloudflare, Inc., USA. [[OFFEN: angeben, ob Cloudflare nur DNS bereitstellt oder den Datenverkehr als Proxy durchleitet; im zweiten Fall verarbeitet Cloudflare IP-Adressen und Anfragen, dann AVV nötig]]",
+            "Unsere Domains verwaltet Cloudflare, Inc., USA. Für vectobeat.uplytech.de und www.uplytech.de leitet Cloudflare den Datenverkehr als Proxy durch (Schutz vor Überlastungsangriffen, schnellere Auslieferung). Dabei verarbeitet Cloudflare Ihre IP-Adresse und die Daten der Anfrage für uns als Auftragsverarbeiter nach dem Data Processing Addendum von Cloudflare (Art. 28 DSGVO). Zur Übermittlung in die USA siehe Abschnitt 16.",
           ),
           p("TLS-Zertifikate beziehen wir von Let's Encrypt (Internet Security Research Group, USA). Dabei werden keine Daten von Ihnen übermittelt."),
         ],
@@ -68,7 +68,8 @@ export const privacy: LegalDocumentSet = {
             "Speicherdauer: bis zur Löschung des Kontos.",
             "Ohne Discord-Anmeldung können Sie das Panel nicht nutzen. Der Bot funktioniert auch ohne Panel-Konto.",
           ),
-          p("Nach der Anmeldung lädt Ihr Browser Ihr Profilbild direkt von Discord (cdn.discordapp.com). Dabei erhält Discord Ihre IP-Adresse."),
+          p("Nach der Anmeldung lädt Ihr Browser Ihr eigenes Profilbild direkt von Discord (cdn.discordapp.com). Dabei erhält Discord Ihre IP-Adresse."),
+          p("Auf öffentlichen Profilseiten lädt Ihr Browser das Profilbild von unserem Server. Unser Server holt es bei Discord ab und hält es bis zu 6 Stunden im Arbeitsspeicher vor. Besucher öffentlicher Profile haben dabei keine Verbindung zu Discord; Discord sieht nur die IP-Adresse unseres Servers."),
         ],
       },
       {
@@ -76,15 +77,16 @@ export const privacy: LegalDocumentSet = {
         title: "5. Sicherheit des Kontos",
         blocks: [
           ul(
-            "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, IP-Adresse, Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
-            "Anmeldeereignisse: Die Datenbank hat eine Tabelle für Anmeldeereignisse (Discord-ID, Sitzung, Zeitpunkt, IP-Adresse, Browserkennung, ungefährer Ort und ob wir Sie per E-Mail gewarnt haben). Die aktuelle Version des Panels legt dort keine neuen Einträge an. Vorhandene Einträge stehen in Ihrem Datenexport und im Sicherheitsprotokoll der Server, deren bezahlten Plan Sie halten; dieses Protokoll sehen alle, die im Panel Zugriff auf den Server haben.",
+            "Anmeldungen und Sitzungen: Zu jeder Anmeldung speichern wir einen Prüfwert des Sitzungsschlüssels, Zeitpunkt, gekürzte IP-Adresse (bei IPv4 ist die letzte Zahl 0, bei IPv6 bleiben nur die ersten 48 Bit), Browserkennung, ungefähren Ort und den Zeitpunkt der letzten Nutzung. Im Konto sehen Sie Ihre Sitzungen und können einzelne oder alle widerrufen.",
+            "Anmeldeverlauf: Nach jeder abgeschlossenen Anmeldung (mit Zwei-Faktor-Anmeldung erst nach dem richtigen Code) speichern wir Discord-ID, Zeitpunkt, eine gekürzte IP-Adresse (bei IPv4 ist die letzte Zahl 0, bei IPv6 bleiben nur die ersten 48 Bit), Land und Stadt, die Cloudflare aus der IP-Adresse ableitet und mitliefert (siehe Abschnitt 3), sowie Browser und Betriebssystem ohne genaue Versionsnummern. Ihren eigenen Verlauf sehen Sie im Konto unter „Sicherheit“ und in Ihrem Datenexport. Daneben sehen ihn nur Mitarbeitende von UplyTech, etwa wenn Sie uns einen fremden Zugriff melden; jeden dieser Zugriffe protokollieren wir (wer, wann, welches Konto). Server-Admins sehen im Sicherheitsprotokoll eines Servers nur ihre eigenen Anmeldungen, nie die anderer Personen.",
             "Warn-E-Mails: Sind Anmelde-Warnungen eingeschaltet (Standard), schreiben wir Ihnen, wenn mehrfach falsche Zwei-Faktor-Codes eingegeben wurden, wenn die Zwei-Faktor-Anmeldung deshalb gesperrt wurde und wenn unser Team sie wieder freigegeben hat.",
             "Zwei-Faktor-Anmeldung: Den geheimen Schlüssel speichern wir verschlüsselt, Ersatzcodes nur als nicht umkehrbaren Prüfwert. Den QR-Code zur Einrichtung erzeugt Ihr Browser selbst, er geht an keinen Dritten.",
-            "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben, speichern wir, wer das wann für welches Konto getan hat.",
+            "Protokoll von Verwaltungsaktionen: Greift unser Team auf Ihr Konto ein, etwa um eine gesperrte Zwei-Faktor-Anmeldung freizugeben oder Ihren Anmeldeverlauf einzusehen, speichern wir, wer das wann für welches Konto getan hat.",
+            "Protokoll der API-Schlüssel: Wird ein API-Schlüssel eines Servers erstellt, geändert oder widerrufen, speichern wir das mit Discord-ID und Namen der handelnden Person. Wird ein API-Schlüssel benutzt, speichern wir nur Zeitpunkt und Namen des Schlüssels, keine IP-Adresse. Alle mit Panel-Zugriff auf den Server sehen dieses Protokoll. Speicherdauer: 12 Monate.",
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
-            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeereignisse 90 Tage. Protokoll von Verwaltungsaktionen: [[OFFEN: Speicherdauer festlegen]].",
+            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen 90 Tage.",
           ),
         ],
       },
@@ -121,9 +123,10 @@ export const privacy: LegalDocumentSet = {
             "Zweck: Vertragsschluss, Zahlung, Rechnung, steuerliche Pflichten.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 147 AO und § 14b UStG.",
             "Stripe verarbeitet Daten teils als unser Auftragsverarbeiter, teils als eigener Verantwortlicher, etwa zur Betrugsprävention. Stripe kann Daten an Stripe, Inc. in den USA übermitteln. Hinweise von Stripe: [stripe.com/de/privacy](https://stripe.com/de/privacy)",
-            "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten bis zum Ende der Verjährung, in der Regel 3 Jahre nach Vertragsende.",
+            "Speicherdauer: Rechnungen und Buchungsbelege 8 Jahre; übrige Vertragsdaten (Plan, Server, Laufzeit, Status) 3 Jahre ab dem Ende des Jahres, in dem der Vertrag endete (Verjährung, §§ 195, 199 BGB).",
           ),
-          p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein."),
+          p("Bei der Bestellung speichern wir außerdem, dass und wann Sie bestätigt haben, mindestens 18 Jahre alt zu sein, und wann Sie verlangt haben, dass wir vor Ablauf der Widerrufsfrist beginnen."),
+          p("Kündigen Sie über die Schaltfläche „Verträge hier kündigen“, speichern wir Ihre Angaben (E-Mail-Adresse, außerdem falls angegeben Name, Discord-ID, Vertrag, Art und Grund der Kündigung, gewünschtes Vertragsende) mit dem Zeitpunkt des Eingangs und leiten sie an unseren Support weiter. An die angegebene E-Mail-Adresse schicken wir eine Eingangsbestätigung ohne Ihre frei eingegebenen Angaben. Gehört die Adresse zu einem Konto bei uns oder zu einem Kunden bei Stripe (dafür gleichen wir sie mit unseren Konten und bei Stripe ab), enthält sie einen Bestätigungslink (7 Tage gültig, von uns nur als Prüfwert gespeichert). Klicken Sie ihn, suchen wir bei uns und bei Stripe laufende Abos zu dieser E-Mail-Adresse, beenden sie zum Ende der Laufzeit und schicken das Enddatum an diese Adresse und an eine abweichende Konto-Adresse. Nennt die Kündigung ein Konto bei uns (Discord-ID oder E-Mail-Adresse), schicken wir der hinterlegten Konto-Adresse einen kurzen Hinweis mit Referenz und Eingangszeit, damit niemand unbemerkt für ein fremdes Konto kündigen kann (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB). Speicherdauer: 3 Jahre ab Ende des Jahres, in dem die Kündigung eingegangen ist."),
         ],
       },
       {
@@ -133,8 +136,10 @@ export const privacy: LegalDocumentSet = {
           p("Schreiben Sie uns über das Kontaktformular, den Support-Desk oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten."),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen Vertrag geht; sonst Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).",
-            "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
+            "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre ab dem Ende des Jahres der letzten Nachricht. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
           ),
+          p("Concierge- und Success-Pod-Anfragen (Pläne Growth und höher): Wir speichern Server, Plan, Ihre Kontaktangabe, Ihre Beschreibung, Status, Bearbeiter und Notizen. Speicherdauer: 12 Monate nach der letzten Bearbeitung."),
+          p("Ansprechpartner für Scale- und Enterprise-Server: Unser Team trägt Name, E-Mail-Adresse und Discord-Namen der Ansprechperson sowie Eskalationshinweise ein; alle mit Panel-Zugriff auf den Server sehen sie. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Wir löschen den Eintrag, wenn der Server keinen bezahlten Plan mehr hat und der Eintrag seit 12 Monaten nicht geändert wurde."),
         ],
       },
       {
@@ -146,6 +151,7 @@ export const privacy: LegalDocumentSet = {
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             "Moderation: Meldungen, Verwarnungen, Sperren und Einsprüche speichern wir mit Grund, Zeitpunkt und beteiligten Moderatoren (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 bis 18 DSA und Art. 6 Abs. 1 lit. f DSGVO).",
             "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach der Maßnahme; ein Einspruch wird mit seiner Maßnahme gelöscht.",
+            "Forum-Protokoll: Aktionen im Forum (Beitrag erstellt, geändert, gelöscht oder moderiert) speichern wir mit Discord-ID, Namen und Rolle der handelnden Person, um Missbrauch nachvollziehen zu können (Art. 6 Abs. 1 lit. f DSGVO). Speicherdauer: 12 Monate.",
           ),
         ],
       },
@@ -214,10 +220,10 @@ export const privacy: LegalDocumentSet = {
         title: "15. Empfänger",
         blocks: [
           ul(
-            "24fire (Hosting, Auftragsverarbeiter), Deutschland bzw. EU;",
+            `${HOSTER.name}, ${HOSTER.address}, Deutschland (Hosting, Auftragsverarbeiter);`,
             "Discord Inc., USA: Anmeldung, Bot-Betrieb, Profilbilder;",
-            "Stripe Payments Europe, Ltd., Irland, und Stripe, Inc., USA: Zahlungen;",
-            "Cloudflare, Inc., USA: Domains (siehe Abschnitt 3);",
+            "Stripe Payments Europe, Ltd., Irland, sowie Stripe, Inc. und Stripe, LLC, USA: Zahlungen;",
+            "Cloudflare, Inc., USA: Domains und Proxy für das Panel und www.uplytech.de, Auftragsverarbeiter (siehe Abschnitt 3);",
             "CrowdSec SAS, Frankreich: Schutz vor Angriffen (siehe Abschnitt 3);",
             "Let's Encrypt (Internet Security Research Group, USA): Zertifikate, ohne Daten von Ihnen;",
             "GitHub, Inc., USA: nur wenn Sie dort selbst schreiben;",
@@ -231,7 +237,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Übermittlung in Drittländer",
         blocks: [
           p(
-            "Discord, Stripe, Inc., Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO); darauf stützen wir die Übermittlung, soweit der Empfänger zertifiziert ist. [[OFFEN: Zertifizierung jedes US-Empfängers auf dataprivacyframework.gov prüfen; ohne Zertifizierung Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO nennen]]",
+            "Discord, Stripe, Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO). Darauf stützen wir die Übermittlung: Discord, Inc., Stripe, LLC, Cloudflare, Inc. und GitHub, Inc. sind dort zertifiziert (Liste auf dataprivacyframework.gov, geprüft am 19.11.2026). Entfällt eine Zertifizierung, gelten die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die diese Anbieter in ihre Verträge zur Auftragsverarbeitung bzw. Datenübermittlung aufgenommen haben.",
           ),
         ],
       },
@@ -243,7 +249,7 @@ export const privacy: LegalDocumentSet = {
             "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3).",
           ),
           p(
-            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF herunterladen. Die Löschung Ihres Kontos und alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
+            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF und in maschinenlesbarer Form als JSON herunterladen (Art. 20 DSGVO). Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Ihr Konto können Sie dort auch selbst löschen. Dabei löschen wir Profil, Einstellungen, Sitzungen, Anmeldeereignisse, verknüpfte Konten, Blog-Kommentare, Forenbeiträge und Newsletter-Anmeldungen unter Ihrer Kontakt- oder Discord-E-Mail-Adresse. Eine Anmeldung mit einer anderen Adresse beenden Sie über den Abmeldelink in jeder Ausgabe. Forenthemen, die Sie eröffnet haben und auf die andere geantwortet haben, bleiben ohne Ihren Namen stehen. Aufbewahrt bleiben nur Vertragsdaten und Rechnungen (Abschnitt 7, gesetzliche Aufbewahrungspflichten und Verjährung), Support-Anfragen (Abschnitt 8) und Moderationsdaten (Abschnitt 9) bis zum Ende ihrer Fristen. Läuft noch ein bezahlter Plan, kündigen Sie ihn bitte zuerst. Alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
           ),
           p(
             "**Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir weisen zwingende schutzwürdige Gründe nach oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.**",
@@ -304,7 +310,7 @@ export const privacy: LegalDocumentSet = {
         title: "3. Hosting and server logs",
         blocks: [
           p(
-            `Website, panel, database, bot and audio server run on a rented server from 24fire in Germany or the EU (${OPEN.hosterEn}). 24fire processes the data on our behalf as a processor (Art. 28 GDPR).`,
+            `Website, panel, database, bot and audio server run on a rented server from ${HOSTER.name}, ${HOSTER.address}, Germany, in Germany or the EU. 24fire processes the data on our behalf as a processor (Art. 28 GDPR).`,
           ),
           p(
             "When you open any page, the server processes technically necessary data: IP address, date and time, requested address, status code, amount of data transferred, referrer and browser identifier.",
@@ -312,13 +318,13 @@ export const privacy: LegalDocumentSet = {
           ul(
             "Purpose: delivering the pages, security, fending off attacks, troubleshooting.",
             "Legal basis: Art. 6(1)(f) GDPR (legitimate interest in secure operation).",
-            "Retention: [[OFFEN: set the retention period of the web server logs and enforce it technically]]. Bot operating logs: 14 days. Docker rotates the console output of the panel and bot containers by size, at most three files of 10 MB per service. [[OFFEN: Docker limits this output by size only, not by time. For a fixed 14 days set up the journald log driver with MaxRetentionSec=14day on the server, or size the limit to the actual log volume and check it]]",
+            "Retention: access logs of the web server (Traefik) with IP address 7 days. System logs of the server (journald) 30 days. Bot operating logs 14 days. Docker limits the console output of the panel and bot containers by size, not by time: at most three files of 10 MB per service, after which the oldest is overwritten.",
           ),
           p(
-            "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. [[OFFEN: check and state whether signals are reported to CrowdSec SAS, France]]",
+            "To protect against attacks, CrowdSec checks suspicious requests by IP address and blocks known attackers. When CrowdSec detects an attack, it reports a signal with the IP address, time and type of attack to CrowdSec SAS, France, and receives the shared block list of the CrowdSec community from there. Legal basis: Art. 6(1)(f) GDPR (protecting the server and its users).",
           ),
           p(
-            "Our domains are managed by Cloudflare, Inc., USA. [[OFFEN: state whether Cloudflare only provides DNS or proxies the traffic; in the second case Cloudflare processes IP addresses and requests and a processing agreement is needed]]",
+            "Our domains are managed by Cloudflare, Inc., USA. For vectobeat.uplytech.de and www.uplytech.de Cloudflare proxies the traffic (protection against overload attacks, faster delivery). In doing so Cloudflare processes your IP address and the request data on our behalf as a processor under Cloudflare's Data Processing Addendum (Art. 28 GDPR). For the transfer to the USA see section 16.",
           ),
           p("We obtain TLS certificates from Let's Encrypt (Internet Security Research Group, USA). No data about you is transferred for this."),
         ],
@@ -340,7 +346,8 @@ export const privacy: LegalDocumentSet = {
             "Retention: until the account is deleted.",
             "Without a Discord sign-in you cannot use the panel. The bot also works without a panel account.",
           ),
-          p("After sign-in your browser loads your avatar directly from Discord (cdn.discordapp.com). Discord receives your IP address in the process."),
+          p("After sign-in your browser loads your own avatar directly from Discord (cdn.discordapp.com). Discord receives your IP address in the process."),
+          p("On public profile pages your browser loads the avatar from our server. Our server fetches it from Discord and keeps it in memory for up to 6 hours. Visitors of public profiles have no connection to Discord; Discord only sees our server's IP address."),
         ],
       },
       {
@@ -348,15 +355,16 @@ export const privacy: LegalDocumentSet = {
         title: "5. Account security",
         blocks: [
           ul(
-            "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, IP address, browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
-            "Sign-in events: the database has a table for sign-in events (Discord ID, session, time, IP address, browser identifier, approximate location and whether we sent you a warning email). The current version of the panel creates no new entries there. Existing entries appear in your data export and in the security log of the servers whose paid plan you hold; everyone with panel access to that server can see this log.",
+            "Sign-ins and sessions: for every sign-in we store a hash of the session key, the time, a shortened IP address (for IPv4 the last number is 0, for IPv6 only the first 48 bits remain), browser identifier, approximate location and the time of last use. In your account you can see your sessions and revoke one or all of them.",
+            "Sign-in history: after every completed sign-in (with two-factor sign-in only after the correct code) we store your Discord ID, the time, a shortened IP address (for IPv4 the last number is 0, for IPv6 only the first 48 bits remain), the country and city that Cloudflare derives from the IP address and passes on (see section 3), and browser and operating system without exact version numbers. You can see your own history in your account under \"Security\" and in your data export. Apart from you, only UplyTech staff can see it, for example when you report access by someone else; we log each such access (who, when, which account). Server admins see only their own sign-ins in a server's security log, never those of other people.",
             "Warning emails: if sign-in alerts are on (default), we write to you when wrong two-factor codes were entered several times, when two-factor sign-in was locked for that reason and when our team unlocked it again.",
             "Two-factor sign-in: we store the secret key encrypted and backup codes only as a non-reversible hash. Your browser generates the setup QR code itself; it is not sent to any third party.",
-            "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in, we store who did it, when and for which account.",
+            "Log of staff actions: if our team acts on your account, for example to unlock a locked two-factor sign-in or to view your sign-in history, we store who did it, when and for which account.",
+            "API key log: when an API key of a server is created, changed or revoked, we store this with the Discord ID and name of the person acting. When an API key is used, we store only the time and the name of the key, no IP address. Everyone with panel access to the server can see this log. Retention: 12 months.",
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
-            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in events 90 days. Log of staff actions: [[OFFEN: set the retention period]].",
+            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in history 90 days after the sign-in. Log of staff actions 90 days.",
           ),
         ],
       },
@@ -393,9 +401,10 @@ export const privacy: LegalDocumentSet = {
             "Purpose: concluding the contract, payment, invoice, tax obligations.",
             "Legal basis: Art. 6(1)(b) GDPR; for retention Art. 6(1)(c) GDPR in conjunction with Section 147 AO and Section 14b UStG.",
             "Stripe processes data partly as our processor and partly as an independent controller, for example for fraud prevention. Stripe may transfer data to Stripe, Inc. in the USA. Stripe's notice: [stripe.com/privacy](https://stripe.com/privacy)",
-            "Retention: invoices and accounting records 8 years; other contract data until the limitation period ends, usually 3 years after the contract ends.",
+            "Retention: invoices and accounting records 8 years; other contract data (plan, server, term, status) 3 years from the end of the year in which the contract ended (limitation period, §§ 195, 199 BGB).",
           ),
-          p("When you order, we also store that and when you confirmed that you are at least 18 years old."),
+          p("When you order, we also store that and when you confirmed that you are at least 18 years old, and when you requested that we start before the withdrawal period ends."),
+          p("If you cancel with the button \"Cancel contracts here\", we store your details (email address and, if given, name, Discord ID, contract, kind of and reason for the cancellation, requested end date) with the time of receipt and forward them to our support. We send a confirmation of receipt without the details you typed in to the email address you entered. If the address belongs to an account with us or to a customer at Stripe (for this we compare it with our accounts and at Stripe), it contains a confirmation link (valid for 7 days, stored by us only as a check value). If you click it, we look for running subscriptions with this email address in our records and at Stripe, end them at the end of the term and send the end date to this address and to a different account address. If the cancellation names an account with us (Discord ID or email address), we send the stored account address a short notice with reference and time of receipt, so nobody can cancel for someone else's account unnoticed (Art. 6(1)(c) GDPR in conjunction with Section 312k BGB). Retention: 3 years from the end of the year in which the cancellation was received."),
         ],
       },
       {
@@ -405,8 +414,10 @@ export const privacy: LegalDocumentSet = {
           p("If you write to us via the contact form, the support desk or email, we process your details (name, email address, message, company if given) and our replies."),
           ul(
             "Legal basis: Art. 6(1)(b) GDPR if it concerns a contract; otherwise Art. 6(1)(f) GDPR (answering your request).",
-            "Retention: 12 months after the last message; 3 years if it concerns a contract. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
+            "Retention: 12 months after the last message; if it concerns a contract, 3 years from the end of the year of the last message. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
           ),
+          p("Concierge and success pod requests (Growth plans and above): we store server, plan, your contact details, your description, status, assignee and notes. Retention: 12 months after the last activity."),
+          p("Contact person for Scale and Enterprise servers: our team enters the name, email address and Discord name of the contact person and escalation notes; everyone with panel access to the server can see them. Legal basis: Art. 6(1)(b) GDPR. We delete the entry once the server no longer has a paid plan and the entry has not been changed for 12 months."),
         ],
       },
       {
@@ -418,6 +429,7 @@ export const privacy: LegalDocumentSet = {
             "Legal basis: Art. 6(1)(b) GDPR.",
             "Moderation: we store reports, warnings, bans and appeals with reason, time and the moderators involved (Art. 6(1)(c) GDPR in conjunction with Art. 16 to 18 DSA, and Art. 6(1)(f) GDPR).",
             "Retention: posts until you delete them or your account; moderation data 12 months after the measure; an appeal is deleted together with its measure.",
+            "Forum log: we store actions in the forum (post created, edited, deleted or moderated) with the Discord ID, name and role of the person acting, so that abuse can be traced (Art. 6(1)(f) GDPR). Retention: 12 months.",
           ),
         ],
       },
@@ -486,10 +498,10 @@ export const privacy: LegalDocumentSet = {
         title: "15. Recipients",
         blocks: [
           ul(
-            "24fire (hosting, processor), Germany or EU;",
+            `${HOSTER.name}, ${HOSTER.address}, Germany (hosting, processor);`,
             "Discord Inc., USA: sign-in, bot operation, avatars;",
-            "Stripe Payments Europe, Ltd., Ireland, and Stripe, Inc., USA: payments;",
-            "Cloudflare, Inc., USA: domains (see section 3);",
+            "Stripe Payments Europe, Ltd., Ireland, and Stripe, Inc. and Stripe, LLC, USA: payments;",
+            "Cloudflare, Inc., USA: domains and proxy for the panel and www.uplytech.de, processor (see section 3);",
             "CrowdSec SAS, France: protection against attacks (see section 3);",
             "Let's Encrypt (Internet Security Research Group, USA): certificates, without data about you;",
             "GitHub, Inc., USA: only if you post there yourself;",
@@ -503,7 +515,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Transfers to third countries",
         blocks: [
           p(
-            "Discord, Stripe, Inc., Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR); we base transfers on it where the recipient is certified. [[OFFEN: check every US recipient's certification on dataprivacyframework.gov; without certification name the standard contractual clauses under Art. 46(2)(c) GDPR]]",
+            "Discord, Stripe, Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR). We base transfers on it: Discord, Inc., Stripe, LLC, Cloudflare, Inc. and GitHub, Inc. are certified there (list at dataprivacyframework.gov, checked on 19 November 2026). Should a certification lapse, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR), which these providers have included in their data processing or data transfer terms.",
           ),
         ],
       },
@@ -515,7 +527,7 @@ export const privacy: LegalDocumentSet = {
             "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to withdraw consent with effect for the future (Art. 7(3)).",
           ),
           p(
-            `In your account under "Privacy" you can download your data as a PDF. Send account deletion and all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
+            `In your account under "Privacy" you can download your data as a PDF and in machine-readable form as JSON (Art. 20 GDPR). We log every export with your Discord ID and the time and delete that entry after 30 days. You can also delete your account there yourself. This deletes your profile, settings, sessions, sign-in events, linked accounts, blog comments, forum posts and newsletter sign-ups under your contact or Discord email address. A sign-up with another address ends through the unsubscribe link in every issue. Forum threads you started that others replied to stay without your name. Only contract data and invoices (section 7, statutory retention and limitation periods), support requests (section 8) and moderation data (section 9) are kept until their periods end. If a paid plan is still running, please cancel it first. Send all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
           ),
           p(
             "**Right to object (Art. 21 GDPR): where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you may object at any time on grounds relating to your particular situation. We will then stop processing the data unless we demonstrate compelling legitimate grounds or the processing serves the establishment, exercise or defence of legal claims. You may object to processing for direct marketing at any time without giving reasons.**",

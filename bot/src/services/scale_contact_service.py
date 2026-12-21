@@ -1,4 +1,4 @@
-"""Client for retrieving/updating Scale account manager contacts."""
+"""Client for retrieving/updating Scale contact persons."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from src.configs.schema import ControlPanelAPIConfig
 
 
 class ScaleContactService:
-    """Expose account manager contact + escalation details."""
+    """Expose contact person + escalation details."""
 
     def __init__(self, config: ControlPanelAPIConfig) -> None:
         self.config = config

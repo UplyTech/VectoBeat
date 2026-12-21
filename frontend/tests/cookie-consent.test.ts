@@ -85,7 +85,6 @@ test("privacy GET returns the server timestamp for the banner", async () => {
       profilePublic: false,
       searchVisibility: true,
       analyticsOptIn: false,
-      dataSharing: false,
       updatedAt: iso(T0),
     }),
   })
@@ -109,7 +108,6 @@ test("privacy PUT does not let the client set the timestamp", async () => {
         profilePublic: false,
         searchVisibility: true,
         analyticsOptIn: true,
-        dataSharing: false,
         updatedAt: iso(T0),
       }
     },
@@ -153,4 +151,71 @@ test("updateUserPrivacy throws instead of pretending to have saved", async () =>
   } finally {
     if (previous !== undefined) process.env.DATABASE_URL = previous
   }
+})
+
+test("review M2: banner texts exist in German and English and the button names match the privacy policy", async () => {
+  const { COOKIE_BANNER_COPY } = await import("@/lib/cookie-banner-copy")
+  const { privacy } = await import("@/lib/legal/privacy")
+  const { documentText } = await import("@/lib/legal/types")
+  assert.deepEqual(Object.keys(COOKIE_BANNER_COPY.de).sort(), Object.keys(COOKIE_BANNER_COPY.en).sort())
+  assert.equal(COOKIE_BANNER_COPY.de.accept, "Akzeptieren")
+  assert.equal(COOKIE_BANNER_COPY.de.decline, "Ablehnen")
+  assert.equal(COOKIE_BANNER_COPY.en.accept, "Accept")
+  assert.match(documentText(privacy.de), new RegExp(`im Banner „${COOKIE_BANNER_COPY.de.accept}“`))
+  assert.match(documentText(privacy.en), new RegExp(`"${COOKIE_BANNER_COPY.en.accept}" in the banner`))
+  for (const text of Object.values(COOKIE_BANNER_COPY.de)) {
+    assert.doesNotMatch(text, /\bSie\b|\bIhre?\b/, "panel copy uses du")
+  }
+  for (const lang of ["de", "en"] as const) {
+    const all = Object.values(COOKIE_BANNER_COPY[lang]).join(" ")
+    assert.doesNotMatch(all, /anonymi[sz]ed|anonym\b|load balancing|Trust Center/i, `${lang}: no overstated claims`)
+  }
+})
+
+test("review M2: decline and accept look the same", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const source = fs.readFileSync(path.join(__dirname, "..", "components", "cookie-banner.tsx"), "utf8")
+  const buttons = source.match(/<button[^>]*onClick=\{handle(DeclineAll|Save|AcceptAll)\}[^>]*>/g) ?? []
+  assert.equal(buttons.length, 3)
+  const classes = buttons.map((tag) => tag.match(/className=\{?"?([^}"]+)/)?.[1])
+  assert.equal(new Set(classes).size, 1, "same class for all three buttons")
+  assert.match(source, /COOKIE_BANNER_COPY\[uiLanguage\]/)
+})
+
+test("review M5: no partner data sharing switch, the opt-in is not called anonymous, the flag cannot be set", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const page = fs.readFileSync(path.join(__dirname, "..", "app", "account", "page.tsx"), "utf8")
+  assert.doesNotMatch(page, /Share anonymized stats with partners|handlePrivacyToggle\("dataSharing"/)
+  assert.doesNotMatch(page, /anonymous data/)
+  let saved: Record<string, unknown> | null = null
+  const { PUT } = createPrivacyHandlers({
+    verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
+    savePrivacy: async (_id: string, updates: Record<string, unknown>) => {
+      saved = updates
+      return { profilePublic: false, searchVisibility: true, analyticsOptIn: false, updatedAt: iso(T0) }
+    },
+  } as never)
+  const res = await PUT(
+    new NextRequest(new Request("https://vectobeat.test/api/account/privacy", {
+      method: "PUT",
+      headers: { authorization: "Bearer t", "content-type": "application/json" },
+      body: JSON.stringify({ discordId: "u1", dataSharing: true, analyticsOptIn: true }),
+    })),
+  )
+  assert.equal(res.status, 200)
+  assert.deepEqual(saved, { analyticsOptIn: true })
+})
+
+test("security S10: dataSharing is neither written, read nor shown any more; old values are reset", async () => {
+  const fs = await import("node:fs")
+  const path = await import("node:path")
+  const root = path.join(__dirname, "..")
+  for (const file of ["lib/db.ts", "app/api/account/export/route.ts", "app/control-panel/admin/page.tsx", "app/account/page.tsx", "app/api/account/privacy/route.ts"]) {
+    const source = fs.readFileSync(path.join(root, file), "utf8").replace(/\/\/.*$/gm, "")
+    assert.doesNotMatch(source, /dataSharing/, file)
+  }
+  const migration = fs.readFileSync(path.join(root, "prisma", "migrations", "20261119180000_reset-data-sharing", "migration.sql"), "utf8")
+  assert.match(migration, /UPDATE `user_privacy` SET `data_sharing` = false/)
 })

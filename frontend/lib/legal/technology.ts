@@ -16,7 +16,7 @@ export const technology: LegalDocumentSet = {
       {
         id: "betrieb",
         title: "Betrieb",
-        blocks: [ul("24fire: gemieteter Server", "Docker und Traefik", "mailcow: eigener Mailserver", "CrowdSec: Schutz vor Angriffen", "Let's Encrypt: TLS-Zertifikate", "Cloudflare: Domains")],
+        blocks: [ul("24fire: gemieteter Server", "Docker und Traefik", "mailcow: eigener Mailserver", "CrowdSec: Schutz vor Angriffen", "Let's Encrypt: TLS-Zertifikate", "Cloudflare: Domains und Proxy")],
       },
       {
         id: "plattform",
@@ -54,7 +54,7 @@ export const technology: LegalDocumentSet = {
       {
         id: "betrieb",
         title: "Operations",
-        blocks: [ul("24fire: rented server", "Docker and Traefik", "mailcow: own mail server", "CrowdSec: protection against attacks", "Let's Encrypt: TLS certificates", "Cloudflare: domains")],
+        blocks: [ul("24fire: rented server", "Docker and Traefik", "mailcow: own mail server", "CrowdSec: protection against attacks", "Let's Encrypt: TLS certificates", "Cloudflare: domains and proxy")],
       },
       {
         id: "plattform",

@@ -51,8 +51,7 @@ Set `COMPLIANCE_EXPORT_TYPES=queue,moderation,billing` for nightly exports, or s
 ## 3. On-Demand Secure Delivery
 
 1. Control panel UI still allows administrators to download JSONL/CSV files directly with IP/logging metadata.
-2. Residency attestations maintain integrity via HMAC signatures (`/api/control-panel/security/residency/:id/attestation`).
-3. Customers who prefer direct SFTP uploads can point the script at their hardened bastion or ingest account.
+2. Customers who prefer direct SFTP uploads can point the script at their hardened bastion or ingest account.
 
 ## 4. Encryption & Integrity
 

@@ -7,7 +7,8 @@ import { upsertUserContact, getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
-import { checkoutAgeNotice } from "@/lib/legal/checkout"
+import { checkoutSubmitNotice } from "@/lib/legal/checkout"
+import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -24,11 +25,13 @@ const normalizeCountry = (value?: string | null): string | undefined => {
 type CheckoutDeps = {
   verifyUser?: typeof verifyRequestForUser
   ensureCustomer?: typeof ensureStripeCustomerForUser
+  paymentsOn?: () => boolean
 }
 
 export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
   const ensureCustomer = deps.ensureCustomer ?? ensureStripeCustomerForUser
+  const paymentsOn = deps.paymentsOn ?? (() => paymentsEnabled())
 
   const POST = async (request: NextRequest) => {
   try {
@@ -46,6 +49,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       successPath,
       cancelPath,
       ageConfirmed,
+      earlyStartConfirmed,
     } = body
 
     if (!tierId || typeof tierId !== "string") {
@@ -71,6 +75,10 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }
     const discordId = claimedDiscordId.trim()
+    // Paid plans are switched off on the server until #80 is done; no Stripe session is created.
+    if (!paymentsOn()) {
+      return paymentsDisabledResponse()
+    }
     if (typeof guildId === "string" && guildId.length > 0) {
       const ownGuild = (auth.user?.guilds ?? []).find((guild) => guild.id === guildId)
       if (!ownGuild?.isAdmin) {
@@ -84,6 +92,13 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "age_confirmation_required" }, { status: 400 })
     }
     const ageConfirmedAt = new Date().toISOString()
+
+    // Start before the withdrawal period ends, knowing that compensation is
+    // owed on withdrawal (§ 356 Abs. 4, § 357a Abs. 2 BGB; review H2).
+    if (earlyStartConfirmed !== true) {
+      return NextResponse.json({ error: "early_start_confirmation_required" }, { status: 400 })
+    }
+    const earlyStartConfirmedAt = ageConfirmedAt
 
     const priceResolution = resolveStripePrice(tierId, billingCycle)
     const priceId: string | null = priceResolution.type === "id" ? priceResolution.value : null
@@ -246,11 +261,16 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       customerName: customerName || "",
       locale,
       ageConfirmedAt,
+      earlyStartConfirmedAt,
       ...(normalizedAddress?.country ? { billingCountry: normalizedAddress.country } : {}),
     }
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
+      // § 312j Abs. 3 BGB: Stripe's button reads "Abonnieren"/"Subscribe";
+      // the free text cannot be set, so custom_text.submit states right above
+      // it that the click places an order with obligation to pay.
+      submit_type: "subscribe",
       customer: customerId,
       customer_update: {
         // Always allow Stripe to attach/overwrite the address so tax ID collection works for fresh customers.
@@ -278,7 +298,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
         enabled: true,
       },
       custom_text: {
-        submit: { message: checkoutAgeNotice(locale) },
+        submit: { message: checkoutSubmitNotice(locale, billingCycle) },
       },
       consent_collection: {
         terms_of_service: "required",

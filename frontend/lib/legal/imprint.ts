@@ -12,7 +12,6 @@ export const imprint: LegalDocumentSet = {
         title: "Anbieter",
         blocks: [
           p(`${PROVIDER.name}\n${PROVIDER.tradeName}\n${PROVIDER.street}\n${PROVIDER.postalCity}\n${PROVIDER.countryDe}`),
-          p(`Rechtsform: ${OPEN.legalFormDe}`),
           p(`VectoBeat ist ein Projekt von UplyTech: [${COMPANY_WEBSITE_LABEL}](${COMPANY_WEBSITE})`),
         ],
       },
@@ -69,7 +68,6 @@ export const imprint: LegalDocumentSet = {
         title: "Provider",
         blocks: [
           p(`${PROVIDER.name}\n${PROVIDER.tradeName}\n${PROVIDER.street}\n${PROVIDER.postalCity}\n${PROVIDER.countryEn}`),
-          p(`Legal form: ${OPEN.legalFormEn}`),
           p(`VectoBeat is a project of UplyTech: [${COMPANY_WEBSITE_LABEL}](${COMPANY_WEBSITE})`),
         ],
       },

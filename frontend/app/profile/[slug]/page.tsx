@@ -20,9 +20,16 @@ import {
 import { FaMicrosoft } from "react-icons/fa"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { buildProfilePageUrl, buildProfileSeoDescription, fetchPublicProfile, type LinkedAccount } from "./profile-utils"
+import {
+  buildProfileAvatarUrl,
+  buildProfilePageUrl,
+  buildProfileSeoDescription,
+  fetchPublicProfile,
+  type LinkedAccount,
+} from "./profile-utils"
 import { RoleBadge } from "@/components/role-badge"
 import DOMPurify from "isomorphic-dompurify"
+import { profileAvatarPath } from "@/lib/avatar-proxy"
 
 type InteractionCounter = {
   "@type": "InteractionCounter"
@@ -193,7 +200,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     alternateName: `@${profile.handle}`,
     url: profileUrl,
     description: seoDescription,
-    image: profile.avatarUrl || undefined,
+    image: profile.avatarUrl ? buildProfileAvatarUrl(profile.handle) : undefined,
     jobTitle: profile.headline || undefined,
     homeLocation: profile.location ? { "@type": "Place", name: profile.location } : undefined,
     sameAs: linkedWithUrls.map(({ href }) => href),
@@ -222,7 +229,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <div className="w-24 h-24 rounded-full border border-border/40 bg-primary/10 overflow-hidden flex items-center justify-center text-3xl font-semibold text-primary">
                 {profile.avatarUrl ? (
                   <Image
-                    src={profile.avatarUrl}
+                    src={profileAvatarPath(profile.handle)}
                     alt={profile.displayName}
                     width={96}
                     height={96}

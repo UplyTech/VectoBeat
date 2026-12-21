@@ -40,9 +40,6 @@ export type PlanCapabilities = {
     queue: number | null
     conciergeHours: number | null
   }
-  concierge: {
-    slaMinutes: number | null
-  }
   serverSettings: PlanServerSettings
   features: PlanFeatures
 }

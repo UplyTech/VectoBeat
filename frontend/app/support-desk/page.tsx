@@ -29,7 +29,7 @@ export default function SupportDeskPage() {
             {[
               {
                 title: "Status & uptime",
-                body: "Review live telemetry and regional uptime guarantees.",
+                body: "Review live telemetry and uptime.",
                 href: "/stats",
               },
               {

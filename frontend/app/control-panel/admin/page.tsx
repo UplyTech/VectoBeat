@@ -103,7 +103,6 @@ type AdminUserRow = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -130,9 +129,7 @@ type AdminUserRow = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -210,7 +207,7 @@ const ADMIN_TABS: Array<{ key: AdminTabKey; label: string; description: string }
   { key: "blog", label: "Blogs", description: "Publish news and manage posts" },
   { key: "newsletter", label: "Newsletters", description: "Send announcements to subscribers" },
   { key: "ticket", label: "Tickets", description: "Respond to support tickets and attachments" },
-  { key: "compliance", label: "Compliance", description: "Trust & Safety export logs, GDPR, and data residency" },
+  { key: "compliance", label: "Compliance", description: "Trust & Safety export logs and data requests" },
   { key: "contacts", label: "Contacts", description: "Inbound contact form submissions and replies" },
   { key: "forum", label: "Forum", description: "Manage forum categories, threads, and telemetry" },
   { key: "subscriptions", label: "Subscriptions", description: "Oversee guild plans and entitlements" },
@@ -5746,7 +5743,6 @@ export default function AdminControlPanelPage() {
               <p>Profile public: {userPreview.privacy?.profilePublic ? "Yes" : "No"}</p>
               <p>Search visibility: {userPreview.privacy?.searchVisibility ? "Enabled" : "Hidden"}</p>
               <p>Analytics opt-in: {userPreview.privacy?.analyticsOptIn ? "Yes" : "No"}</p>
-              <p>Data sharing: {userPreview.privacy?.dataSharing ? "Yes" : "No"}</p>
             </div>
             <div className="rounded-lg border border-border/50 bg-card/40 p-3 space-y-2">
               <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Security</p>
@@ -5780,13 +5776,11 @@ export default function AdminControlPanelPage() {
                   ? new Date(userPreview.sessionInfo.lastActive).toLocaleString()
                   : "—"}
               </p>
-              <p>Last IP: {userPreview.sessionInfo?.lastIp || "—"}</p>
-              <p>Last location: {userPreview.sessionInfo?.lastLocation || "—"}</p>
               <p>Last user agent: {userPreview.sessionInfo?.lastUserAgent || "—"}</p>
               <p>
                 Last login event:{" "}
                 {userPreview.lastLogin
-                  ? `${new Date(userPreview.lastLogin.createdAt).toLocaleString()} • ${userPreview.lastLogin.ipAddress || "ip unknown"}`
+                  ? new Date(userPreview.lastLogin.createdAt).toLocaleString()
                   : "—"}
               </p>
             </div>
