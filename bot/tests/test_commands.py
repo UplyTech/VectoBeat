@@ -15,11 +15,13 @@ from src.commands.membership_commands import MembershipCommands
 from src.commands.music_controls import MusicControls
 from src.commands.profile_commands import ProfileCommands
 from src.commands.queue_commands import QueueCommands
+from src.services.dj_permission_service import DJPermissionManager
 from src.services.profile_service import GuildProfileManager
 from src.utils import i18n
 from src.utils.exceptions import UserFacingError
+from src.utils.permissions import PERMISSION_LABELS, permission_label
 
-REPLIES = {"send_message", "send", "_send_ephemeral", "fail", "finish"}
+REPLIES = {"send_message", "send", "send_private", "fail", "finish"}
 
 
 def _interaction(bot, locale="en-US"):
@@ -96,6 +98,57 @@ async def test_timeshift_refuses_a_wrong_position(position):
     inter.response.send_message.assert_awaited_once()
 
 
+# ------------------------------------------------------------------ /replay
+@pytest.mark.asyncio
+async def test_replay_appears_in_the_dj_log(tmp_path):
+    player = _player()
+    bot = _bot(player, dj_permissions=DJPermissionManager(tmp_path / "dj.json"))
+    cog = MusicControls(bot)
+    await cog.replay.callback(cog, _interaction(bot))
+    entry = bot.dj_permissions.recent_actions(1)[-1]
+    assert (entry["user_id"], entry["action"], entry["details"]) == (7, "replay", "Song")
+
+
+# ------------------------------------------------------------------ /play says why it cannot start
+@pytest.mark.asyncio
+@pytest.mark.parametrize("locale", ["en-US", "de"])
+@pytest.mark.parametrize("problem, message", [
+    ("no voice channel", "Join a voice channel first, then I'll come along."),
+    ("bot unknown", "I couldn't check my permissions on this server. Please try again."),
+    ("no permission", "I'm missing permissions in your voice channel"),
+    ("no music server", "I can't reach the music server right now. Please try again in a few minutes."),
+    ("connection fails", "I couldn't join your voice channel. Please try again in a moment."),
+    ("no player", "I can't reach the music server right now. Please try again in a few minutes."),
+])
+async def test_play_shows_its_own_message(locale, problem, message):
+    bot = _bot(user=SimpleNamespace(id=99))
+    bot.lavalink.node_manager = SimpleNamespace(available_nodes=[] if problem == "no music server" else ["node"])
+    inter = _interaction(bot, locale=locale)
+    permissions = discord.Permissions(0 if problem == "no permission" else discord.Permissions.all().value)
+    connect = AsyncMock(side_effect=RuntimeError if problem == "connection fails" else None)
+    channel = SimpleNamespace(permissions_for=lambda _me: permissions, connect=connect)
+    inter.user.voice = None if problem == "no voice channel" else SimpleNamespace(channel=channel)
+    inter.guild.me = None if problem == "bot unknown" else object()
+    inter.guild.get_member = lambda _user: None
+    inter.guild.voice_client = None
+
+    async def defer():
+        inter.response.type = discord.InteractionResponseType.deferred_channel_message
+        inter.response.is_done = lambda: True
+        inter.response.send_message.side_effect = AssertionError("answered twice")
+
+    inter.response.defer.side_effect = defer
+    inter.original_response.return_value = SimpleNamespace(flags=SimpleNamespace(loading=True, ephemeral=False))
+    cog = MusicControls(bot)
+
+    await cog.play.callback(cog, inter, "song")
+
+    answer = inter.followup.send.await_args.kwargs
+    assert i18n.t(message, locale) in (answer["embed"].title, answer["embed"].description)
+    assert answer["ephemeral"] is True
+    inter.delete_original_response.assert_awaited_once()  # otherwise everyone could read it
+
+
 # ------------------------------------------------------------------ an error ends the command
 @pytest.mark.asyncio
 @pytest.mark.parametrize("result", [RuntimeError("offline"), None])
@@ -129,7 +182,7 @@ async def test_playlist_sync_stops_at_a_wrong_entry(monkeypatch, name, url):
 def _is_reply(node):
     return (
         isinstance(node, ast.Expr) and isinstance(node.value, ast.Await) and isinstance(node.value.value, ast.Call)
-        and getattr(node.value.value.func, "attr", None) in REPLIES
+        and ast.unparse(node.value.value.func).rpartition(".")[2] in REPLIES
     )
 
 
@@ -208,6 +261,17 @@ async def test_expected_errors_say_what_is_wrong(tree_bot):
     await tree_bot.tree.on_error(inter, app_commands.MissingPermissions(["manage_guild"]))
     assert "`Server verwalten`" in inter.response.send_message.await_args.kwargs["embed"].description
     tree_bot.logger.error.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("locale", ["en-US", "de"])
+@pytest.mark.parametrize("permission", PERMISSION_LABELS)
+async def test_failed_permission_check_names_the_permission(tree_bot, permission, locale):
+    inter = _interaction(tree_bot, locale=locale)
+    await tree_bot.tree.on_error(inter, app_commands.MissingPermissions([permission]))
+    description = inter.response.send_message.await_args.kwargs["embed"].description
+    assert f"`{permission_label(permission, locale)}`" in description
+    assert description.startswith("Dafür brauchst du" if locale == "de" else "You need this permission")
 
 
 @pytest.mark.asyncio

@@ -8,8 +8,8 @@ import { LINKS } from "@/lib/site-links"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { BotChart } from "./bot-chart"
-import { useMounted } from "./chart"
-import { readBot, readPages, readVisits } from "./data"
+import { GROUND, useMounted, VIOLET } from "./chart"
+import { hasVisitChart, readBot, readPages, readVisits } from "./data"
 import { Visits } from "./visits"
 
 const H2 = "text-[1.75rem] font-extrabold sm:text-4xl"
@@ -24,6 +24,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
   const bot = readBot(data)
   const pages = readPages(data.topPages).slice(0, 6)
   const visited = readVisits(data.userGrowthData, "month", data.updatedAt).length > 0
+  const wide = visited && (hasVisitChart(data) || pages.length > 1)
   const { threads = 0, posts = 0, posts24h = 0, topCategories = [] } = data.forumStats ?? {}
   const topics = topCategories.filter((topic) => topic.threads > 0).slice(0, 4)
   const measured = mounted && bot.measuredAt ? new Date(bot.measuredAt).toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : null
@@ -46,20 +47,22 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
               <Link href={LINKS.status.href} className="text-primary underline underline-offset-4">{text({ en: "Look at the status", de: "Status ansehen" })}</Link>
             </p>
           )}
-          <dl className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
-            {now.map((entry, i) => (
-              <div key={entry.id} className={cn("flex flex-col-reverse justify-end bg-[#120e19] px-4 py-6 sm:px-8 sm:py-9", now.length % 2 === 1 && i === now.length - 1 && "col-span-2 lg:col-span-1")}>
-                <dt className="mt-2 text-foreground/70 sm:text-lg">{entry.label}</dt>
-                <dd className="font-display whitespace-nowrap text-[2.1rem] font-extrabold leading-none sm:text-[3.4rem]">{entry.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <BotChart history={data.botHistory} />
+          <div className={cn("mt-7 overflow-hidden rounded-2xl", GROUND)}>
+            <dl className="grid grid-cols-2 gap-px border-b border-border bg-border lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+              {now.map((entry, i) => (
+                <div key={entry.id} className={cn("flex flex-col-reverse justify-end bg-[#120e19] px-4 py-6 sm:px-8 sm:py-9", now.length % 2 === 1 && i === now.length - 1 && "col-span-2 lg:col-span-1")}>
+                  <dt className="mt-2 text-foreground/70 sm:text-lg">{entry.label}</dt>
+                  <dd className="font-display whitespace-nowrap text-[2.1rem] font-extrabold leading-none sm:text-[3.4rem]">{entry.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <BotChart history={data.botHistory} />
+          </div>
         </section>
       )}
 
-      {visited && (
-        <section className={cn("grid gap-x-16 gap-y-14", pages.length > 1 && "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]")}>
+      {wide && (
+        <section className={cn("grid gap-x-8 gap-y-14", pages.length > 1 && "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]")}>
           <div className="min-w-0">
             <h2 className={H2}>{text({ en: "Visits to this website", de: "Besuche auf dieser Website" })}</h2>
             <Visits data={data} />
@@ -67,7 +70,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
           {pages.length > 1 && (
             <div className="min-w-0">
               <h2 className={H2}>{text({ en: "Read most", de: "Am meisten gelesen" })}</h2>
-              <ol className="mt-6 space-y-1">
+              <ol className={cn("mt-7 space-y-1 rounded-2xl px-4 py-5 sm:px-8 sm:py-6", GROUND)}>
                 {pages.map((page) => (
                   <li key={page.href}>
                     <Link href={page.href} className="group block py-2.5">
@@ -75,7 +78,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
                         <span className="font-semibold group-hover:text-primary">{text(page.label)}</span>
                         <span className="tabular-nums text-foreground/70">{number(page.views)}</span>
                       </span>
-                      <span className="mt-2 block h-1.5 rounded-r-full" style={{ width: `${Math.max(1, (page.views / pages[0].views) * 100)}%`, background: "#a874ff" }} />
+                      <span className="mt-2 block h-1.5 rounded-r-full" style={{ width: `${Math.max(1, (page.views / pages[0].views) * 100)}%`, background: VIOLET }} />
                     </Link>
                   </li>
                 ))}
@@ -85,7 +88,13 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
         </section>
       )}
 
-      <div className={cn("grid gap-x-16 gap-y-20", threads > 0 && "lg:grid-cols-2")}>
+      <div className={cn("grid gap-x-16 gap-y-20", [null, null, "lg:grid-cols-2", "lg:grid-cols-3"][1 + Number(threads > 0) + Number(visited && !wide)])}>
+        {visited && !wide && (
+          <section>
+            <h2 className={H2}>{text({ en: "Visits to this website", de: "Besuche auf dieser Website" })}</h2>
+            <Visits data={data} />
+          </section>
+        )}
         {threads > 0 && (
           <section>
             <h2 className={H2}>{text({ en: "What is going on in the forum", de: "Was im Forum los ist" })}</h2>

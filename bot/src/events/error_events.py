@@ -10,6 +10,7 @@ from src.utils.embeds import EmbedFactory
 from src.utils.exceptions import UserFacingError
 from src.utils.i18n import language_for, t
 from src.utils.permissions import PERMISSION_LABELS, permission_label
+from src.utils.replies import send_private
 
 
 class ErrorEvents(commands.Cog):
@@ -42,7 +43,9 @@ class ErrorEvents(commands.Cog):
                 "".join(traceback.format_exception(type(error), error, error.__traceback__)),
             )
         try:
-            await self._reply(interaction, self._message(cause, language_for(interaction)))
+            lang = language_for(interaction)
+            factory = EmbedFactory(getattr(interaction.guild, "id", None), lang)
+            await send_private(interaction, factory.error(self._message(cause, lang)))
         except Exception as exc:
             if bot_logger:
                 bot_logger.debug("Suppressed error sending the error message: %s", exc)
@@ -56,20 +59,6 @@ class ErrorEvents(commands.Cog):
             names = [permission_label(name, lang) for name in cause.missing_permissions if name in PERMISSION_LABELS]
             return t("You need this permission: {permissions}.", lang, permissions=", ".join(f"`{name}`" for name in names))
         return t("Something went wrong on my side. Please try again later.", lang)
-
-    @staticmethod
-    async def _reply(interaction: discord.Interaction, message: str) -> None:
-        """Answer privately, whatever the command has sent before."""
-        embed = EmbedFactory(getattr(interaction.guild, "id", None), language_for(interaction)).error(message)
-        if not interaction.response.is_done():
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-        if interaction.response.type is discord.InteractionResponseType.deferred_channel_message:
-            # The first follow-up takes over the "thinking" message and is as public as that one.
-            waiting = await interaction.original_response()
-            if waiting.flags.loading and not waiting.flags.ephemeral:
-                await interaction.delete_original_response()
-        await interaction.followup.send(embed=embed, ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

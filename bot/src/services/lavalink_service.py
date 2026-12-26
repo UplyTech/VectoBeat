@@ -25,6 +25,18 @@ class VectoPlayer(lavalink.DefaultPlayer):
         super().__init__(guild_id, node)
         self.text_channel_id: int | None = None
 
+    async def skip(self) -> None:
+        """Play the next song. With a song on repeat, ``play`` alone would start the same one again."""
+        if self.loop != self.LOOP_SINGLE:
+            await super().skip()
+            return
+        self.loop = self.LOOP_NONE
+        try:
+            await super().skip()
+        finally:
+            if self.loop == self.LOOP_NONE:  # unless somebody chose another mode meanwhile
+                self.loop = self.LOOP_SINGLE
+
 
 class LavalinkVoiceClient(discord.VoiceProtocol):
     """Voice protocol bridging discord.py voice state with Lavalink."""

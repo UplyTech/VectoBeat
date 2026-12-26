@@ -17,6 +17,7 @@ from src.services.server_settings_service import QueueCapacity, ServerSettingsSe
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import permission_lines
+from src.utils.replies import send_private
 from src.utils.time import ms_to_clock
 from src.utils.tracks import LOOP_NAMES
 from lavalink.errors import ClientError
@@ -86,13 +87,6 @@ class MusicControls(commands.Cog):
     def _queue_copilot_service(self) -> Optional[QueueCopilotService]:
         return getattr(self.bot, "queue_copilot", None)
 
-    async def _send_ephemeral(self, inter: discord.Interaction, embed: discord.Embed) -> None:
-        """Reply ephemerally regardless of the interaction's current response state."""
-        if inter.response.is_done():
-            await inter.followup.send(embed=embed, ephemeral=True)
-        else:
-            await inter.response.send_message(embed=embed, ephemeral=True)
-
     async def _ensure_lavalink_available(
         self, inter: discord.Interaction, factory: EmbedFactory
     ) -> bool:
@@ -114,7 +108,7 @@ class MusicControls(commands.Cog):
         if available_nodes:
             return True
 
-        await self._send_ephemeral(inter, factory.error(t(MSG_NO_MUSIC_SERVER, factory.lang)))
+        await send_private(inter, factory.error(t(MSG_NO_MUSIC_SERVER, factory.lang)))
         return False
 
     async def _publish_queue_state(
@@ -689,9 +683,7 @@ class MusicControls(commands.Cog):
 
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not member or not member.voice or not member.voice.channel:
-            await inter.response.send_message(
-                embed=factory.error(t("Join a voice channel first, then I'll come along.", lang)), ephemeral=True
-            )
+            await send_private(inter, factory.error(t("Join a voice channel first, then I'll come along.", lang)))
             return None
 
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
@@ -700,17 +692,11 @@ class MusicControls(commands.Cog):
         if inter.guild.voice_client is None:
             channel: discord.VoiceChannel = member.voice.channel  # type: ignore
             if not me:
-                await inter.response.send_message(
-                    embed=factory.error(t("I couldn't check my permissions on this server. Please try again.", lang)),
-                    ephemeral=True,
-                )
+                await send_private(inter, factory.error(t("I couldn't check my permissions on this server. Please try again.", lang)))
                 return None
             ok, summary = self._permissions_summary(me, channel, lang)
             if not ok:
-                await inter.response.send_message(
-                    embed=factory.error(summary, t("I'm missing permissions in your voice channel", lang)),
-                    ephemeral=True,
-                )
+                await send_private(inter, factory.error(summary, t("I'm missing permissions in your voice channel", lang)))
                 return None
             if not await self._ensure_lavalink_available(inter, factory):
                 return None
@@ -720,7 +706,7 @@ class MusicControls(commands.Cog):
                 bot_logger = getattr(self.bot, "logger", None)
                 if bot_logger:
                     bot_logger.warning("Lavalink not available for guild %s: %s", inter.guild.id, exc)
-                await self._send_ephemeral(
+                await send_private(
                     inter,
                     factory.error(t(MSG_NO_MUSIC_SERVER, lang)),
                 )
@@ -729,7 +715,7 @@ class MusicControls(commands.Cog):
                 bot_logger = getattr(self.bot, "logger", None)
                 if bot_logger:
                     bot_logger.error("Voice connection failed for guild %s: %s", inter.guild.id, exc)
-                await self._send_ephemeral(
+                await send_private(
                     inter,
                     factory.error(t("I couldn't join your voice channel. Please try again in a moment.", lang)),
                 )
@@ -738,7 +724,7 @@ class MusicControls(commands.Cog):
 
         if not player:
             error_embed = factory.error(t(MSG_NO_MUSIC_SERVER, lang))
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            await send_private(inter, error_embed)
             return None
 
         if not player.is_connected:
@@ -793,7 +779,7 @@ class MusicControls(commands.Cog):
         if inter.guild:
             collab_error = await self._collaboration_guard(inter)
             if collab_error:
-                await inter.followup.send(embed=factory.error(collab_error), ephemeral=True)
+                await send_private(inter, factory.error(collab_error))
                 return
 
         player = await self._player(inter)
@@ -802,10 +788,10 @@ class MusicControls(commands.Cog):
 
         results = await self._resolve(query)
         if results.load_type == "LOAD_FAILED":
-            await inter.followup.send(embed=factory.error(t("I couldn't load this song.", lang)), ephemeral=True)
+            await send_private(inter, factory.error(t("I couldn't load this song.", lang)))
             return
         if not results.tracks:
-            await inter.followup.send(embed=factory.warning(t("I found nothing for this search.", lang)), ephemeral=True)
+            await send_private(inter, factory.warning(t("I found nothing for this search.", lang)))
             return
 
         requester = inter.user if isinstance(inter.user, discord.abc.User) else None
@@ -829,7 +815,7 @@ class MusicControls(commands.Cog):
                 warning = factory.warning(
                     t("I can't play this source here", lang), self._source_policy_blocked(allowed_sources, lang)
                 )
-                await inter.followup.send(embed=warning, ephemeral=True)
+                await send_private(inter, warning)
                 return
             if allowed_sources and len(tracks) < original_track_count:
                 removed = original_track_count - len(tracks)
@@ -845,7 +831,7 @@ class MusicControls(commands.Cog):
             selected = tracks[:1]
 
         if not selected:
-            await inter.followup.send(embed=factory.warning(t("I found nothing that I can play.", lang)), ephemeral=True)
+            await send_private(inter, factory.warning(t("I found nothing that I can play.", lang)))
             return
 
         if inter.guild:
@@ -855,7 +841,7 @@ class MusicControls(commands.Cog):
             if not allowed and capacity:
                 warning = factory.warning(t("Not enough room in the queue", lang), self._queue_limit_message(capacity, lang))
                 await self._notify_capacity_block(inter.guild.id, capacity)
-                await inter.followup.send(embed=warning, ephemeral=True)
+                await send_private(inter, warning)
                 return
 
         first = selected[0]
@@ -1296,7 +1282,7 @@ class MusicControls(commands.Cog):
         embed = factory.primary(t("From the beginning", factory.lang), f"**{player.current.title}**")  # type: ignore
         await inter.response.send_message(embed=embed, ephemeral=True)
         if player.current:
-            self._log_dj_action(inter, "replay", details=player.current.title)  # type: ignore
+            await self._log_dj_action(inter, "replay", details=player.current.title)
 
 
 async def setup(bot: commands.Bot):

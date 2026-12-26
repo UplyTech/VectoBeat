@@ -77,6 +77,13 @@ export const timeTicks = (from: number, to: number, offset = new Date(to).getTim
   return ticks
 }
 
+/** Round values from 0 to just above the highest one: 0, 5,000, 10,000, 15,000. Whole numbers only. */
+export const valueTicks = (highest: number) => {
+  const size = 10 ** Math.floor(Math.log10(Math.max(1, highest)))
+  const step = Math.max(1, [0.2, 0.5, 1, 2, 5].map((factor) => factor * size).find((candidate) => highest / candidate <= 4) ?? size)
+  return Array.from({ length: Math.max(1, Math.ceil(highest / step)) + 1 }, (_, i) => Math.round(i * step))
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const iso = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10)
 
@@ -105,6 +112,9 @@ export const readVisits = (rows: AnalyticsOverview["streamsData"] = [], per: "mo
   }
   return filled.some((point) => point.views > 0) ? filled : []
 }
+
+/** Two months or two days make a chart, less is only a number. */
+export const hasVisitChart = (data: AnalyticsOverview) => readVisits(data.userGrowthData, "month", data.updatedAt).length > 1 || readVisits(data.streamsData, "day", data.updatedAt).length > 1
 
 /** False if neither bot, website nor forum has a single number, for example without a database. */
 export const hasNumbers = (data: AnalyticsOverview) =>

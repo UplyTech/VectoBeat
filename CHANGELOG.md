@@ -27,6 +27,9 @@ All notable changes to this project are documented here. The format follows
 - `/profile set-volume` works again. Before, it always failed.
 - `/timeshift` jumps to the given position instead of the beginning.
 - `/membership checkout`, `/playlist sync` and `/timeshift` stop after an error message instead of carrying on.
+- `/skip`, `/voteskip` and the skip button of the Control Panel go to the next song when the current one is on repeat. Repeat stays on for the new song.
+- `/play` says why it can't start, for example "Join a voice channel first", instead of failing.
+- `/replay` appears in the DJ log.
 - Unexpected errors in slash commands are logged, and the user gets a short private message. Before, there was no answer at all.
 - `/success` commands work for Enterprise servers. Before, only the exact plan id `scale` was accepted.
 - The bot image now contains `plan-capabilities.json`, and the bot finds it there. Before, every server fell back to the free plan inside the container.

@@ -5,7 +5,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import type { AnalyticsOverview } from "@/lib/metrics"
 import { useLocale, useText } from "@/lib/ui-language"
 import { AXIS, ChartFigure, ChartTip, Choice, GRID, ORANGE, useMounted } from "./chart"
-import { readSamples, timeTicks, type BotMeasure } from "./data"
+import { readSamples, timeTicks, valueTicks, type BotMeasure } from "./data"
 
 /** The latest samples of the bot, one measure at a time. */
 export function BotChart({ history }: { history: AnalyticsOverview["botHistory"] }) {
@@ -36,6 +36,7 @@ export function BotChart({ history }: { history: AnalyticsOverview["botHistory"]
   const values = points.map((point) => point.value)
   const low = number(Math.min(...values))
   const high = number(Math.max(...values))
+  const ticks = valueTicks(Math.max(...values))
   const last = number(values[values.length - 1])
   const average = number(values.reduce((sum, value) => sum + value, 0) / values.length)
   const summaries = {
@@ -45,7 +46,7 @@ export function BotChart({ history }: { history: AnalyticsOverview["botHistory"]
   }
 
   return (
-    <div className="mt-12">
+    <div className="px-4 py-7 sm:px-8 sm:py-9">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h3 className="text-xl font-semibold">{text({ en: "The latest measurements", de: "Die letzten Messungen" })}</h3>
@@ -59,7 +60,7 @@ export function BotChart({ history }: { history: AnalyticsOverview["botHistory"]
             <AreaChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 0 }} title={`${active.name}. ${summaries[id]}`}>
               <CartesianGrid vertical={false} stroke={GRID} />
               <XAxis dataKey="at" type="number" scale="time" domain={[from, to]} ticks={timeTicks(from, to)} tickFormatter={long ? day : clock} tick={AXIS} tickLine={false} tickMargin={10} axisLine={{ stroke: GRID }} height={34} />
-              <YAxis domain={[0, "auto"]} allowDecimals={false} tickCount={4} tickFormatter={number} tick={AXIS} tickLine={false} axisLine={false} width={id === "response" ? 48 : 40} />
+              <YAxis domain={[0, ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={number} tick={AXIS} tickLine={false} axisLine={false} width={id === "response" ? 48 : 40} />
               <Tooltip
                 isAnimationActive={false}
                 cursor={{ stroke: "rgb(255 255 255 / 0.35)" }}

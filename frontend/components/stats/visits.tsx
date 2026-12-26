@@ -4,8 +4,9 @@ import { useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import type { AnalyticsOverview } from "@/lib/metrics"
 import { useLocale, useText } from "@/lib/ui-language"
-import { AXIS, ChartFigure, ChartTip, Choice, GRID, useMounted, VIOLET } from "./chart"
-import { readVisits, type VisitPoint } from "./data"
+import { cn } from "@/lib/utils"
+import { AXIS, ChartFigure, ChartTip, Choice, GRID, GROUND, useMounted, VIOLET } from "./chart"
+import { readVisits, valueTicks, type VisitPoint } from "./data"
 
 /** Pages opened on the website, per month or per day. A single bar is no chart, so one period alone becomes a number. */
 export function Visits({ data }: { data: AnalyticsOverview }) {
@@ -46,6 +47,7 @@ export function Visits({ data }: { data: AnalyticsOverview }) {
   const short = (date: string) => show(date, id === "month" ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" })
   const total = number(points.reduce((sum, point) => sum + point.views, 0))
   const best = points.reduce((top, point) => (point.views > top.views ? point : top))
+  const ticks = valueTicks(best.views)
   const withVisitors = points.some((point) => point.visitors > 0)
   const opened = text({ en: "pages opened", de: "Seiten geöffnet" })
   const visitors = text({ en: "different visitors", de: "verschiedene Besucher" })
@@ -55,10 +57,8 @@ export function Visits({ data }: { data: AnalyticsOverview }) {
       : text({ en: `${total} pages opened since ${long(points[0].date)}. The strongest day was ${long(best.date)} with ${number(best.views)}.`, de: `Seit dem ${long(points[0].date)} wurden ${total} Seiten geöffnet. Der stärkste Tag war der ${long(best.date)} mit ${number(best.views)}.` })
 
   return (
-    <>
-      <div className="mt-6">
-        <Choice label={text({ en: "Period", de: "Zeitraum" })} options={views} value={id} onChange={setChosen} />
-      </div>
+    <div className={cn("mt-7 rounded-2xl px-4 py-6 sm:px-8 sm:py-8", GROUND)}>
+      <Choice label={text({ en: "Period", de: "Zeitraum" })} options={views} value={id} onChange={setChosen} />
       <ChartFigure
         summary={summary}
         head={[id === "month" ? text({ en: "Month", de: "Monat" }) : text({ en: "Day", de: "Tag" }), opened, ...(withVisitors ? [visitors] : [])]}
@@ -69,7 +69,7 @@ export function Visits({ data }: { data: AnalyticsOverview }) {
             <BarChart data={points} margin={{ top: 12, right: 4, bottom: 0, left: 0 }} barCategoryGap={2} title={summary}>
               <CartesianGrid vertical={false} stroke={GRID} />
               <XAxis dataKey="date" tickFormatter={short} tick={AXIS} tickLine={false} tickMargin={10} axisLine={{ stroke: GRID }} height={34} minTickGap={22} />
-              <YAxis allowDecimals={false} tickCount={4} tickFormatter={(value: number) => value.toLocaleString(locale, { notation: value >= 10_000 ? "compact" : "standard" })} tick={AXIS} tickLine={false} axisLine={false} width={56} />
+              <YAxis domain={[0, ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={number} tick={AXIS} tickLine={false} axisLine={false} width={56} />
               <Tooltip
                 isAnimationActive={false}
                 cursor={{ fill: "rgb(255 255 255 / 0.06)" }}
@@ -83,6 +83,6 @@ export function Visits({ data }: { data: AnalyticsOverview }) {
           </ResponsiveContainer>
         )}
       </ChartFigure>
-    </>
+    </div>
   )
 }

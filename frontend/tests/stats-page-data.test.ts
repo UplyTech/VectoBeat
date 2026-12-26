@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { forVisitors, readPages, readSamples, readVisits, timeTicks } from "@/components/stats/data"
+import { forVisitors, readPages, readSamples, readVisits, timeTicks, valueTicks } from "@/components/stats/data"
 import type { AnalyticsOverview } from "@/lib/metrics"
 
 test("pages get their menu name, private and legal ones are left out", () => {
@@ -34,6 +34,13 @@ test("a measure that was never above zero is not offered", () => {
 test("time ticks are round and few", () => {
   const at = (time: string) => Date.parse(`2026-12-26T${time}Z`)
   assert.deepEqual(timeTicks(at("12:32:48"), at("14:43:00"), 0), ["13:00", "13:30", "14:00", "14:30"].map((time) => at(`${time}:00`)))
+})
+
+test("value ticks are round, whole and reach the highest value", () => {
+  assert.deepEqual(valueTicks(1), [0, 1])
+  assert.deepEqual(valueTicks(3), [0, 1, 2, 3])
+  assert.deepEqual(valueTicks(765), [0, 200, 400, 600, 800])
+  assert.deepEqual(valueTicks(12_430), [0, 5000, 10_000, 15_000])
 })
 
 test("names, servers and referrers never reach the browser", () => {
