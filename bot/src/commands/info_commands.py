@@ -798,21 +798,14 @@ class InfoCommands(commands.Cog):
             "send_messages",
             "embed_links",
             "attach_files",
-            "add_reactions",
-            "use_external_emojis",
             "read_message_history",
-            "use_slash_commands",
+            "send_messages_in_threads",
         )
-        voice = ("connect", "speak", "use_voice_activation", "stream", "priority_speaker")
-        moderation = ("manage_messages", "move_members", "mute_members", "deafen_members")
-        elevated = ("administrator", "manage_guild", "manage_roles")
+        voice = ("connect", "speak", "use_voice_activation")
         missing = [permission_label(name, lang) for name in recommended if not getattr(perms, name, False)]
-        guild_perms = guild.me.guild_permissions  # type: ignore
 
         embed.add_field(name=t("Channel", lang), value=permission_lines(perms, recommended, lang), inline=False)
         embed.add_field(name=t("Voice", lang), value=permission_lines(perms, voice, lang), inline=True)
-        embed.add_field(name=t("Moderation", lang), value=permission_lines(perms, moderation, lang), inline=True)
-        embed.add_field(name=t("Whole server", lang), value=permission_lines(guild_perms, elevated, lang), inline=False)
 
         if missing:
             embed.add_field(name=t("Missing", lang), value=", ".join(missing), inline=False)

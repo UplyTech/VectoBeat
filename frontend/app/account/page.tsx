@@ -1,7 +1,7 @@
 "use client"
 
 import { ModalBox } from "@/components/ui/modal-box"
-import { useLocale, useSetUiLanguage, useTr, useUiLanguage } from "@/lib/ui-language"
+import { useLocale, useSetUiLanguage, useText, useTr, useUiLanguage } from "@/lib/ui-language"
 import { LANGUAGES, LANGUAGE_CODES, isUiLanguage } from "@/lib/i18n/languages"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
@@ -312,6 +312,7 @@ const ACCOUNT_INTRO: Record<string, string> = {
 
 export default function AccountPage() {
   const tr = useTr()
+  const text = useText()
   const uiLanguage = useUiLanguage()
   const setUiLanguage = useSetUiLanguage()
   const appRouter = useRouter()

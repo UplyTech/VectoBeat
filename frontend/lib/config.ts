@@ -1,6 +1,7 @@
+import { BOT_PERMISSION_VALUE } from "./bot-permissions"
+
 const FALLBACK_DISCORD_CLIENT_ID = "1435859299028172901"
 const FALLBACK_DISCORD_INVITE = "https://discord.com/developers/applications"
-const DISCORD_BOT_PERMISSIONS = "8"
 const DISCORD_LOGIN_SCOPES = "identify%20guilds%20email"
 export const DISCORD_LOGIN_SCOPE_STRING = "identify guilds email"
 const DISCORD_BOT_SCOPE = `${DISCORD_LOGIN_SCOPES}%20bot%20applications.commands`
@@ -22,7 +23,7 @@ const baseAuthUrl = DISCORD_CLIENT_ID
   : FALLBACK_DISCORD_INVITE
 
 export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID
-  ? `${baseAuthUrl}&permissions=${DISCORD_BOT_PERMISSIONS}&scope=${DISCORD_BOT_SCOPE}`
+  ? `${baseAuthUrl}&permissions=${BOT_PERMISSION_VALUE}&scope=${DISCORD_BOT_SCOPE}`
   : FALLBACK_DISCORD_INVITE
 
 const loginEntryPath = "/api/auth/discord/login"

@@ -9,24 +9,13 @@ from src.utils.i18n import mark, t
 PERMISSION_LABELS: Dict[str, str] = {
     "view_channel": mark("View Channel"),
     "send_messages": mark("Send Messages"),
+    "send_messages_in_threads": mark("Send Messages in Threads"),
     "embed_links": mark("Embed Links"),
     "attach_files": mark("Attach Files"),
-    "add_reactions": mark("Add Reactions"),
-    "use_external_emojis": mark("Use External Emojis"),
     "read_message_history": mark("Read Message History"),
-    "use_slash_commands": mark("Use Application Commands"),
     "connect": mark("Connect"),
     "speak": mark("Speak"),
     "use_voice_activation": mark("Use Voice Activity"),
-    "stream": mark("Video"),
-    "priority_speaker": mark("Priority Speaker"),
-    "manage_messages": mark("Manage Messages"),
-    "move_members": mark("Move Members"),
-    "mute_members": mark("Mute Members"),
-    "deafen_members": mark("Deafen Members"),
-    "administrator": mark("Administrator"),
-    "manage_guild": mark("Manage Server"),
-    "manage_roles": mark("Manage Roles"),
 }
 
 
