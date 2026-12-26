@@ -48,11 +48,11 @@ export function CancellationConfirmButton({ language }: { language: Cancellation
   return (
     <>
       <PageHeader title={t.title} intro={state === "loading" || state === "idle" || state === "sending" ? t.lead : undefined} />
-      <section className="wrap max-w-3xl text-lg">
+      <section className="wrap text-lg">
         {state === "done" || state === "donePending" ? (
-          <p role="status" className="panel bg-card p-6">{state === "done" ? t.done : t.donePending}</p>
+          <p role="status" className="panel max-w-3xl bg-card p-6">{state === "done" ? t.done : t.donePending}</p>
         ) : state === "invalid" || state === "gone" || state === "error" ? (
-          <p role="alert" className="panel bg-card p-6">
+          <p role="alert" className="panel max-w-3xl bg-card p-6">
             {t[state]} {SUPPORT_EMAIL}.
           </p>
         ) : (

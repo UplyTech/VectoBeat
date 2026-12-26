@@ -23,7 +23,7 @@ const Avatar = ({ url, name }: { url?: string | null; name?: string | null }) =>
 
 export default function Navigation() {
   const text = useText()
-  const pathname = usePathname()
+  const pathname = usePathname() ?? "/"
   const { isLoggedIn, user, handleLogout } = useAuth()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)

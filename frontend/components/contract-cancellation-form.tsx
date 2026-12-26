@@ -64,26 +64,28 @@ export function ContractCancellationForm({ language }: { language: CancellationL
 
   if (receipt) {
     return (
-      <section ref={receiptBox} tabIndex={-1} aria-labelledby="cancellation-received" className="wrap max-w-3xl space-y-6 pt-28 outline-none md:pt-36" data-cancellation-receipt>
-        <h1 id="cancellation-received" className="text-4xl font-extrabold sm:text-5xl">
-          {t.receivedTitle}
-        </h1>
-        <p role="status" className="text-lg text-foreground/75">{t.save}</p>
-        <dl className="panel divide-y divide-border bg-card">
-          <div className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
-            <dt className="text-foreground/65">{t.reference}</dt>
-            <dd className="font-mono">{receipt.reference}</dd>
-          </div>
-          {receipt.summary.map(([label, value]) => (
-            <div key={label} className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
-              <dt className="text-foreground/65">{label}</dt>
-              <dd className="break-words">{value}</dd>
+      <section ref={receiptBox} tabIndex={-1} aria-labelledby="cancellation-received" className="wrap pt-28 outline-none md:pt-36" data-cancellation-receipt>
+        <div className="max-w-3xl space-y-6">
+          <h1 id="cancellation-received" className="text-4xl font-extrabold sm:text-5xl">
+            {t.receivedTitle}
+          </h1>
+          <p role="status" className="text-lg text-foreground/75">{t.save}</p>
+          <dl className="panel divide-y divide-border bg-card">
+            <div className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
+              <dt className="text-foreground/65">{t.reference}</dt>
+              <dd className="font-mono">{receipt.reference}</dd>
             </div>
-          ))}
-        </dl>
-        <button type="button" onClick={() => window.print()} className="btn btn-line">
-          {t.print}
-        </button>
+            {receipt.summary.map(([label, value]) => (
+              <div key={label} className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
+                <dt className="text-foreground/65">{label}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" onClick={() => window.print()} className="btn btn-line">
+            {t.print}
+          </button>
+        </div>
       </section>
     )
   }
@@ -93,8 +95,8 @@ export function ContractCancellationForm({ language }: { language: CancellationL
   return (
     <>
       <PageHeader title={t.title} intro={t.lead} />
-      <form onSubmit={submit} className="wrap max-w-3xl" noValidate>
-        <div className="grid gap-6 rounded-xl border border-border bg-card p-6 sm:p-8">
+      <form onSubmit={submit} className="wrap" noValidate>
+        <div className="grid max-w-3xl gap-6 rounded-xl border border-border bg-card p-6 sm:p-8">
           <fieldset className="grid gap-2">
             <legend className="mb-1.5 font-medium">{t.kind}</legend>
             {(["ordinary", "extraordinary"] as const).map((value) => (
