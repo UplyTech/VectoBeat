@@ -93,7 +93,7 @@ test("POST enforces plan requirements", async () => {
 
 test("POST saves valid branding settings", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"), // Growth usually has apiTokens
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings(),
     saveSettings: mockSave,
   })
@@ -119,7 +119,7 @@ test("POST saves valid branding settings", async () => {
 
 test("POST handles mark_active action", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"),
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings({ customDomain: "status.living-bots.net" }),
     saveSettings: mockSave,
   })
@@ -142,7 +142,7 @@ test("POST handles mark_active action", async () => {
 
 test("POST handles reset action", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"),
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings({
       customDomain: "status.living-bots.net",
       customDomainStatus: "verified"

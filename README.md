@@ -261,10 +261,10 @@ python3 scripts/validate_env.py</code></pre>
     <tr><td><code>/botinfo</code></td><td>Application metadata and runtime.</td></tr>
     <tr><td><code>/uptime</code></td><td>Formatted uptime with timestamps.</td></tr>
     <tr><td><code>/help</code></td><td>Grouped list of available commands.</td></tr>
-    <tr><td rowspan="17"><strong>Automation &amp; Ops</strong></td><td><code>/concierge request</code></td><td>File a concierge ticket for migrations/incidents (Growth+).</td></tr>
+    <tr><td rowspan="17"><strong>Automation &amp; Ops</strong></td><td><code>/concierge request</code></td><td>File a concierge ticket for migrations/incidents (Enterprise).</td></tr>
     <tr><td><code>/concierge usage</code></td><td>Show remaining concierge hours this cycle.</td></tr>
     <tr><td><code>/concierge resolve</code></td><td>Staff: resolve a concierge ticket.</td></tr>
-    <tr><td><code>/success request</code></td><td>Submit a request to your success pod (Scale).</td></tr>
+    <tr><td><code>/success request</code></td><td>Submit a request to your success pod (Enterprise).</td></tr>
     <tr><td><code>/success status</code></td><td>View recent success pod lifecycle updates.</td></tr>
     <tr><td><code>/success contact</code></td><td>Show your account manager and escalation path.</td></tr>
     <tr><td><code>/success acknowledge</code></td><td>Staff: acknowledge and assign a success pod request.</td></tr>

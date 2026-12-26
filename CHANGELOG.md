@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Four plans instead of six: Free (€0), Starter (€6.99), Pro (€14.99) and Enterprise on request. Pro now includes full automation, predictive analytics and audit exports from the former Growth plan; Enterprise includes everything from the former Scale plan. Stored `growth` subscriptions count as Pro, `scale` as Enterprise; Stripe subscriptions and stored rows are not changed.
+- Enterprise has no Stripe price and no checkout any more. `STRIPE_PRICE_GROWTH_*`, `STRIPE_PRICE_SCALE_*` and `STRIPE_PRICE_ENTERPRISE_*` are gone.
 - CI, security, quality and Scorecard workflows run in pinned container images on the organisation's own runner; there are no pull-request builds.
 - Releases are built from a `v*` tag, the images are pushed to GHCR and their digests are signed together with `SHA256SUMS` and an in-toto SLSA provenance statement (`release-signing.pub`).
 - Deployment is a manual `docker compose` run on the own runner behind the host Traefik; the runtime configuration comes from the environment secret `VECTOBEAT_ENV`. The SSH and root-password deploy and `deploy.sh` are gone.
@@ -18,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `/success` commands work for Enterprise servers. Before, only the exact plan id `scale` was accepted.
 - The bot image now contains `plan-capabilities.json`, and the bot finds it there. Before, every server fell back to the free plan inside the container.
 - Copyright notice: `NOTICE` and the footer read "UplyTech", the footer year range is computed at runtime.
 

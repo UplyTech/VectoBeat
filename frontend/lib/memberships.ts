@@ -4,6 +4,12 @@ type TierFeature = {
   included: boolean
 }
 
+/**
+ * The four plans, in display order. A plan without `monthlyPrice` and
+ * `yearlyPrice` (Enterprise) is sold on request and never goes through checkout.
+ */
+export const PRICE_ON_REQUEST_LABEL = "On request"
+
 export const MEMBERSHIP_TIERS = {
   free: {
     name: "Free",
@@ -73,88 +79,34 @@ export const MEMBERSHIP_TIERS = {
       "Unlimited everything",
       "Real-time queue synchronization",
       "AI-powered recommendations",
+      "Full automation and audit exports",
       "Support requests answered first",
     ],
     features: [
       { name: "Streaming sources", value: "Unlimited", included: true },
       { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
+      { name: "AI recommendations & full automation", included: true },
       { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
       { name: "Custom prefix & branding", included: true },
       { name: "Playlist storage", value: "Unlimited Redis lists", included: true },
-      { name: "API access & integrations", included: true },
+      { name: "API access, webhooks & audit exports", included: true },
       { name: "Dedicated account manager", included: false },
     ] satisfies TierFeature[],
     highlighted: true,
     cta: "Choose Pro",
   },
-  growth: {
-    name: "Growth",
-    price: "€21.99",
-    period: "/month",
-    monthlyPrice: 21.99,
-    yearlyPrice: 219.99,
-    description: "For communities running multiple shards with automation needs",
-    tagline: "Best for cross-server orchestration",
-    value: [
-      "All Pro features",
-      "Shard-aware automation",
-      "Advanced command throttling",
-      "Enhanced analytics exports",
-      "Limited concierge access",
-    ],
-    features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "Automation engine", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom prefix & branding", included: true },
-      { name: "Playlist storage", value: "Global Redis clusters", included: true },
-      { name: "API access & webhook triggers", included: true },
-      { name: "Concierge hours per month", value: "2", included: true },
-    ] satisfies TierFeature[],
-    highlighted: false,
-    cta: "Upgrade to Growth",
-  },
-  scale: {
-    name: "Scale",
-    price: "€29.99",
-    period: "/month",
-    monthlyPrice: 29.99,
-    yearlyPrice: 299.99,
-    description: "For fast-growing communities with multiple shards",
-    tagline: "Best for scaling operations",
-    value: [
-      "All Pro features",
-      "Dedicated success pod",
-      "Regional Lavalink routing",
-      "Advanced automation hooks",
-      "Limited white-label options",
-    ],
-    features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom prefix & white-label branding", included: true },
-      { name: "Playlist storage", value: "Global Redis clusters", included: true },
-      { name: "API access & custom integrations", included: true },
-      { name: "Dedicated account manager", included: true },
-    ] satisfies TierFeature[],
-    highlighted: false,
-    cta: "Upgrade to Scale",
-  },
   enterprise: {
     name: "Enterprise",
-    price: "€64.99",
-    period: "/month",
-    monthlyPrice: 64.99,
-    yearlyPrice: 649.99,
+    price: PRICE_ON_REQUEST_LABEL,
+    period: "",
+    monthlyPrice: null,
+    yearlyPrice: null,
     description: "For regulated industries and large networks",
     tagline: "Mission-critical reliability",
     value: [
-      "All Scale features",
-      "Telemetry exports",
+      "All Pro features",
+      "Concierge desk and success pod",
+      "Regional Lavalink routing",
       "Dedicated incident bridge",
       "Full white-label experience",
       "Security & compliance desk",
@@ -162,7 +114,7 @@ export const MEMBERSHIP_TIERS = {
     features: [
       { name: "Streaming sources", value: "Unlimited", included: true },
       { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
+      { name: "Concierge desk & success pod", included: true },
       { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
       { name: "Custom API & white-label", included: true },
       { name: "Global clusters", value: "EU/US/APAC", included: true },
@@ -170,11 +122,20 @@ export const MEMBERSHIP_TIERS = {
       { name: "Named TAM & quarterly reviews", included: true },
     ] satisfies TierFeature[],
     highlighted: false,
-    cta: "Contact Sales",
+    cta: "Contact us",
   },
 }
 
 export type MembershipTier = keyof typeof MEMBERSHIP_TIERS
+
+/** Plans sold before the switch to four plans. Stored rows and Stripe metadata may still carry these ids. */
+export const LEGACY_TIER_MAP: Record<string, MembershipTier> = {
+  growth: "pro",
+  scale: "enterprise",
+}
+
+/** Plans a customer can buy without talking to us. */
+export const isSelfServiceTier = (tier: MembershipTier) => (MEMBERSHIP_TIERS[tier].monthlyPrice ?? 0) > 0
 
 const MEMBERSHIP_TIER_KEYS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 const MEMBERSHIP_TIER_SET = new Set<MembershipTier>(MEMBERSHIP_TIER_KEYS)
@@ -192,5 +153,6 @@ export const normalizeTierId = (value?: string | null): MembershipTier => {
     return "free"
   }
   const normalized = value.trim().toLowerCase()
-  return isMembershipTier(normalized) ? (normalized as MembershipTier) : "free"
+  if (isMembershipTier(normalized)) return normalized as MembershipTier
+  return Object.hasOwn(LEGACY_TIER_MAP, normalized) ? LEGACY_TIER_MAP[normalized] : "free"
 }

@@ -19,7 +19,7 @@ const ownSubscription = {
   discordId: USER,
   discordServerId: OWN_GUILD,
   name: "Own guild",
-  tier: "scale",
+  tier: "enterprise",
   status: "active",
 } as unknown as SubscriptionSummary
 
@@ -37,7 +37,7 @@ const handlers = () => {
   return createSuccessPodHandlers({
     verifyAccess: access,
     // The victim guild has the right plan; only membership must stop the caller.
-    fetchTier: async () => "scale",
+    fetchTier: async () => "enterprise",
     fetchRequests: async () => {
       calls.fetch += 1
       return []

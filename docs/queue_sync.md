@@ -40,7 +40,7 @@ Environment variables (`QUEUE_SYNC_ENABLED`, `QUEUE_SYNC_ENDPOINT`, `QUEUE_SYNC_
 ```
 
 ## Triggers & plan gating
-- Snapshot publishing is allowed for tiers: `starter`, `pro`, `growth`, `scale`, `enterprise`.
+- Snapshot publishing is allowed for tiers: `starter`, `pro`, `enterprise`.
 - Realtime mode is enabled for `pro`+ plans; others receive periodic snapshots only.
 - Reasons emitted today: `track_start`, `tracks_added`, `skip`, `stop`, `queue_remove`, `queue_clear`, `queue_shuffle`, `queue_move`, `playlist_load`, `queue_end`.
 

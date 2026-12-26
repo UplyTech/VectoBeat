@@ -46,8 +46,6 @@ PLAYLIST_STORAGE_LIMITS = {
     "free": 0,
     "starter": 50,
     "pro": math.inf,
-    "growth": math.inf,
-    "scale": math.inf,
     "enterprise": math.inf,
 }
 
@@ -55,8 +53,6 @@ PLAN_LABELS = {
     "free": "Free",
     "starter": "Starter",
     "pro": "Pro",
-    "growth": "Growth",
-    "scale": "Scale",
     "enterprise": "Enterprise",
 }
 
@@ -202,7 +198,7 @@ class QueueCommands(commands.Cog):
                 self.bot.logger.debug("Failed to fetch server settings for playlist sync (%s): %s", guild_id, exc)
             return False
         tier = (state.tier or "free").lower()
-        if tier not in {"starter", "pro", "growth", "scale", "enterprise"}:
+        if tier not in {"starter", "pro", "enterprise"}:
             return False
         return bool(state.settings.get("playlistSync"))
 

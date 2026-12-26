@@ -3418,7 +3418,7 @@ export const getScaleAccountContact = async (guildId: string): Promise<ScaleAcco
     const record = await db.scaleAccountContact.findUnique({ where: { guildId } })
     return record ? mapScaleContact(record) : null
   } catch (error) {
-    logDbError("[VectoBeat] Failed to load Scale account contact:", error)
+    logDbError("[VectoBeat] Failed to load account contact:", error)
     return null
   }
 }
@@ -3459,7 +3459,7 @@ export const upsertScaleAccountContact = async (
     })
     return mapScaleContact(record)
   } catch (error) {
-    logDbError("[VectoBeat] Failed to upsert Scale account contact:", error)
+    logDbError("[VectoBeat] Failed to upsert account contact:", error)
     return null
   }
 }

@@ -73,7 +73,7 @@ export async function GET(
     try {
       const subs = await getUserSubscriptions(requesterId)
       const activeStatuses = new Set(["active", "trialing", "pending"])
-      const tierOrder = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+      const tierOrder = ["free", "starter", "pro", "enterprise"]
       let best = "free"
       let bestServer: string | null = null
       for (const sub of subs as SubscriptionSummary[]) {

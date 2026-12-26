@@ -35,7 +35,7 @@ test("dashboard analytics pulls queue snapshot from durable store", async () => 
         guilds: [],
       },
     }),
-    fetchSubscriptions: async () => [{ discordServerId: "g1", status: "active", tier: "growth" } as any],
+    fetchSubscriptions: async () => [{ discordServerId: "g1", status: "active", tier: "pro" } as any],
     fetchQueueSnapshot: async () => fakeSnapshot,
   })
 

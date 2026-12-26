@@ -12,7 +12,7 @@ from src.services.concierge_service import ConciergeService
 from src.utils.embeds import EmbedFactory
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
 
-GROWTH_PLUS = {"growth", "scale", "enterprise"}
+CONCIERGE_TIERS = {"enterprise"}
 
 
 def _service(bot: commands.Bot) -> ConciergeService:
@@ -30,7 +30,7 @@ class ConciergeCommands(commands.Cog):
 
     concierge = app_commands.Group(name="concierge", description="Concierge desk controls", guild_only=True)
 
-    async def _ensure_growth_plan(self, inter: discord.Interaction) -> bool:
+    async def _ensure_concierge_plan(self, inter: discord.Interaction) -> bool:
         settings = getattr(self.bot, "server_settings", None)
         if not settings or not inter.guild:
             return True
@@ -38,9 +38,9 @@ class ConciergeCommands(commands.Cog):
             tier = await settings.tier(inter.guild.id)
         except Exception:
             tier = "free"
-        if tier.lower() not in GROWTH_PLUS:
+        if tier.lower() not in CONCIERGE_TIERS:
             await inter.response.send_message(
-                "Concierge access requires an active **Growth** or **Scale** plan.",
+                "Concierge access requires an active **Enterprise** plan.",
                 ephemeral=True,
             )
             return False
@@ -72,7 +72,7 @@ class ConciergeCommands(commands.Cog):
         hours="Number of hours you expect to need (integer).",
     )
     async def request(self, inter: discord.Interaction, contact: str, summary: str, hours: app_commands.Range[int, 1, 24]) -> None:
-        if not await self._ensure_growth_plan(inter):
+        if not await self._ensure_concierge_plan(inter):
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
@@ -111,7 +111,7 @@ class ConciergeCommands(commands.Cog):
 
     @concierge.command(name="usage", description="Show remaining concierge hours this cycle.")
     async def usage(self, inter: discord.Interaction) -> None:
-        if not await self._ensure_growth_plan(inter):
+        if not await self._ensure_concierge_plan(inter):
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):

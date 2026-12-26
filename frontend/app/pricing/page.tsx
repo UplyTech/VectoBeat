@@ -9,7 +9,7 @@ import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { formatCountWithPlus } from "@/lib/format-number"
 import { HomePlanCarousel } from "@/components/home-plan-carousel"
-import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { MEMBERSHIP_TIERS, PRICE_ON_REQUEST_LABEL, type MembershipTier } from "@/lib/memberships"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 
 const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
@@ -51,43 +51,43 @@ const COMPARISON_COLUMNS = (Object.entries(MEMBERSHIP_TIERS) as Array<[Membershi
 const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, string | boolean> }> = [
   {
     feature: "Music sources",
-    tiers: { free: "5 sources", starter: "15 sources", pro: "Unlimited", growth: "Unlimited", scale: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: "5 sources", starter: "15 sources", pro: "Unlimited", enterprise: "Unlimited" },
   },
   {
     feature: "Queue length",
-    tiers: { free: "100 tracks", starter: "Unlimited", pro: "Unlimited", growth: "Unlimited", scale: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: "100 tracks", starter: "Unlimited", pro: "Unlimited", enterprise: "Unlimited" },
   },
   {
     feature: "Lossless Discord playback",
-    tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", growth: "Lossless", scale: "Lossless", enterprise: "Lossless, regional routing" },
+    tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", enterprise: "Lossless, regional routing" },
   },
   {
     feature: "Saved playlists",
-    tiers: { free: false, starter: "50+", pro: "Unlimited", growth: "Unlimited", scale: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: false, starter: "50+", pro: "Unlimited", enterprise: "Unlimited" },
   },
   {
     feature: "Automation and queue AI",
-    tiers: { free: "Manual", starter: "Preset flows", pro: "Full toolkit", growth: "Full toolkit", scale: "Advanced", enterprise: "Custom playbooks" },
+    tiers: { free: "Manual", starter: "Manual", pro: "Full toolkit", enterprise: "Custom playbooks" },
   },
   {
     feature: "Analytics and exports",
-    tiers: { free: "Community stats", starter: "Server insights", pro: "CSV and JSON export", growth: "API and exports", scale: "BI-ready", enterprise: "Custom data feeds" },
+    tiers: { free: "Community stats", starter: "Server insights", pro: "API, CSV and JSON export", enterprise: "Custom data feeds" },
   },
   {
     feature: "Custom prefix and branding",
-    tiers: { free: false, starter: true, pro: true, growth: true, scale: true, enterprise: true },
+    tiers: { free: false, starter: true, pro: true, enterprise: true },
   },
   {
     feature: "API access",
-    tiers: { free: false, starter: false, pro: true, growth: true, scale: true, enterprise: true },
+    tiers: { free: false, starter: false, pro: true, enterprise: true },
   },
   {
     feature: "White-label options",
-    tiers: { free: false, starter: false, pro: false, growth: false, scale: true, enterprise: true },
+    tiers: { free: false, starter: false, pro: false, enterprise: true },
   },
   {
     feature: "Support requests answered first",
-    tiers: { free: false, starter: false, pro: true, growth: true, scale: true, enterprise: true },
+    tiers: { free: false, starter: false, pro: true, enterprise: true },
   },
 ]
 
@@ -116,9 +116,10 @@ export default async function PricingPage() {
     formatTemplate(template, { ...templateVars, ...extraVars })
 
   const pricingCurrency = (process.env.NEXT_PUBLIC_PRICING_CURRENCY || "EUR").toUpperCase()
-  const formatPrice = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: pricingCurrency }).format(amount)
-  const tierEntries = Object.entries(MEMBERSHIP_TIERS)
+  const formatPrice = (amount: number | null) =>
+    amount === null ? PRICE_ON_REQUEST_LABEL.toLowerCase() : new Intl.NumberFormat("en-US", { style: "currency", currency: pricingCurrency }).format(amount)
+  // Only plans with a fixed price are offers; Enterprise is priced on request.
+  const tierEntries = Object.entries(MEMBERSHIP_TIERS).filter(([, tier]) => tier.monthlyPrice !== null)
   const planOffers = tierEntries.map(([tierKey, tier]) => ({
     "@type": "Offer",
     name: `${tier.name} Plan`,
@@ -163,7 +164,7 @@ export default async function PricingPage() {
           <div>
             <h2 className="text-4xl font-bold mb-4">Choose the plan built for your community</h2>
             <p className="text-sm text-foreground/60">
-              Drag, swipe, or use the arrows to see every plan.
+              Three plans with a fixed price. Enterprise is made to measure.
             </p>
           </div>
           <HomePlanCarousel />
@@ -246,7 +247,7 @@ export default async function PricingPage() {
               {
                 title: "Large organization",
                 benefit: "Support requests answered first, plus enterprise telemetry for branded experiences.",
-                value: render("Enterprise ({{price}}) adds concierge support. Contact us for details.", {
+                value: render("Enterprise ({{price}}) adds the concierge desk and regional routing.", {
                   price: formatPrice(MEMBERSHIP_TIERS.enterprise.monthlyPrice),
                 }),
               },

@@ -13,8 +13,8 @@ import lavalink
 from src.configs.schema import QueueSyncConfig
 from src.services.server_settings_service import ServerSettingsService
 
-SNAPSHOT_TIERS = {"starter", "pro", "growth", "scale", "enterprise"}
-REALTIME_TIERS = {"pro", "growth", "scale", "enterprise"}
+SNAPSHOT_TIERS = {"starter", "pro", "enterprise"}
+REALTIME_TIERS = {"pro", "enterprise"}
 
 
 class TrackSnapshot(TypedDict):

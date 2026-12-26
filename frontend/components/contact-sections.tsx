@@ -116,7 +116,7 @@ export function ContactSections() {
                 sla: "Best effort, no guaranteed availability.",
               },
               {
-                plan: "Priority Care (Pro, Growth, Scale & Enterprise)",
+                plan: "Priority Care (Pro & Enterprise)",
                 responseTime: "Usually within 2 working days, paid plans first",
                 channel: "Email & Support Desk",
                 sla: "Answered before free-plan requests. No guaranteed availability.",

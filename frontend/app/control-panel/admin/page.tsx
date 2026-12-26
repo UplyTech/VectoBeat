@@ -3381,7 +3381,7 @@ export default function AdminControlPanelPage() {
                           disabled={subscriptionUpdating === sub.id}
                           className="px-4 py-2 rounded-lg bg-background border border-border/50 text-sm focus:border-primary/50 outline-none"
                         >
-                          {["free", "starter", "pro", "growth", "scale", "enterprise"].map((tier) => (
+                          {["free", "starter", "pro", "enterprise"].map((tier) => (
                             <option key={tier} value={tier}>
                               {tier.charAt(0).toUpperCase() + tier.slice(1)}
                             </option>
@@ -5278,7 +5278,7 @@ export default function AdminControlPanelPage() {
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, tier: e.target.value }))}
                   className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 outline-none"
                 >
-                  {["free", "starter", "pro", "growth", "scale", "enterprise"].map((tier) => (
+                  {["free", "starter", "pro", "enterprise"].map((tier) => (
                     <option key={tier} value={tier}>
                       {tier.charAt(0).toUpperCase() + tier.slice(1)}
                     </option>

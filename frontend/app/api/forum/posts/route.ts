@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
   const subs = await getUserSubscriptions(discordId)
   const tiers = subs.map((sub: SubscriptionSummary) => normalizeTierId(sub.tier))
-  const isPro = tiers.some((tier: string) => ["pro", "growth", "scale", "enterprise"].includes(tier))
+  const isPro = tiers.some((tier: string) => ["pro", "enterprise"].includes(tier))
   const roleName = await getUserRole(discordId)
   const isTeam = ["admin", "operator"].includes(roleName)
   const hasPostingRights = isTeam || isPro

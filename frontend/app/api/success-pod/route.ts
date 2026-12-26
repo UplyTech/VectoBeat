@@ -127,14 +127,14 @@ export const notifySuccessPodEmail = async (
   try {
     const html = `
       <p><strong>Guild:</strong> ${escapeHtml(metadata.guildName)} (${escapeHtml(request.guildId)})</p>
-      <p><strong>Plan:</strong> ${escapeHtml(String(request.tier ?? "scale"))}</p>
+      <p><strong>Plan:</strong> ${escapeHtml(String(request.tier ?? "enterprise"))}</p>
       <p><strong>Contact:</strong> ${escapeHtml(metadata.contact || request.contact || "Not provided")}</p>
       <p><strong>Summary:</strong></p>
       <p>${escapeHtml(request.summary).replace(/\n/g, "<br/>")}</p>
     `
     await mailer({
       to: SUCCESS_POD_EMAIL,
-      subject: `[Success Pod] ${metadata.guildName} (${request.tier ?? "scale"})`,
+      subject: `[Success Pod] ${metadata.guildName} (${request.tier ?? "enterprise"})`,
       preview: request.summary.slice(0, 120),
       html,
     })

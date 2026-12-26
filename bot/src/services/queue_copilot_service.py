@@ -14,15 +14,13 @@ from src.services.server_settings_service import ServerSettingsService
 class QueueCopilotService:
     """Maintains healthy queues and smoother playback across guilds."""
 
-    PREMIUM_TIERS = {"pro", "growth", "scale", "enterprise"}
+    PREMIUM_TIERS = {"pro", "enterprise"}
     DEFAULT_TARGET_VOLUME = 100
     PREMIUM_SLOTS = 2
     TRACK_LIMITS_MS = {
         "free": 10 * 60 * 1000,
         "starter": 12 * 60 * 1000,
-        "pro": 20 * 60 * 1000,
-        "growth": None,
-        "scale": None,
+        "pro": None,
         "enterprise": None,
     }
 

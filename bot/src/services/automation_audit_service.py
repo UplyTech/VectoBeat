@@ -10,7 +10,7 @@ import aiohttp
 from src.configs.schema import ControlPanelAPIConfig
 from src.services.server_settings_service import ServerSettingsService
 
-GROWTH_ENABLED_TIERS = {"growth", "scale", "enterprise"}
+AUDIT_TIERS = {"pro", "enterprise"}
 
 
 class AutomationAuditService:
@@ -55,7 +55,7 @@ class AutomationAuditService:
             tier = await self.settings.tier(guild_id)
         except Exception:  # pragma: no cover - network guard
             tier = "free"
-        if tier not in GROWTH_ENABLED_TIERS:
+        if tier not in AUDIT_TIERS:
             return
 
         body: Dict[str, Any] = {

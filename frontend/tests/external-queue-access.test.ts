@@ -6,7 +6,5 @@ test("queue snapshot API follows plan capabilities", () => {
   assert.equal(hasPlanAccess("free"), false)
   assert.equal(hasPlanAccess("starter"), true)
   assert.equal(hasPlanAccess("pro"), true)
-  assert.equal(hasPlanAccess("growth"), true)
-  assert.equal(hasPlanAccess("scale"), true)
   assert.equal(hasPlanAccess("enterprise"), true)
 })

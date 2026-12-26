@@ -18,7 +18,7 @@ test("concurrent writers do not clobber newer queue snapshots", async () => {
   let stored: any = null
 
   const sharedStore = createQueueStore({
-    fetchTier: async () => "growth",
+    fetchTier: async () => "pro",
     load: async () => stored,
     persist: async (snapshot, tier, expiresAt) => {
       stored = { snapshot: { ...snapshot, tier } as any, expiresAt }

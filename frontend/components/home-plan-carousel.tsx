@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
+import { MEMBERSHIP_TIERS, PRICE_ON_REQUEST_LABEL, isSelfServiceTier } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { apiClient } from "@/lib/api-client"
@@ -317,8 +317,8 @@ export function HomePlanCarousel() {
       return
     }
 
-    if (tierId === "enterprise") {
-      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${tierId.charAt(0).toUpperCase() + tierId.slice(1)}%20Plan%20Inquiry`
+    if (!isSelfServiceTier(tierId)) {
+      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${MEMBERSHIP_TIERS[tierId].name} plan inquiry`)}`
       return
     }
 
@@ -418,7 +418,7 @@ export function HomePlanCarousel() {
         </button>
       </div>
 
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-center gap-3 lg:hidden">
         <button
           type="button"
           onClick={goToPrev}
@@ -505,7 +505,7 @@ export function HomePlanCarousel() {
       >
         <div
           ref={sliderRef}
-          className={`flex gap-6 items-stretch ${!prefersTouch && dragStartX === null ? "transition-transform duration-500" : ""
+          className={`flex gap-6 lg:gap-4 items-stretch ${!prefersTouch && dragStartX === null ? "transition-transform duration-500" : ""
             } ${prefersTouch ? "overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-4" : ""}`}
           style={
             enablePointerDrag || prefersTouch
@@ -535,16 +535,17 @@ export function HomePlanCarousel() {
         >
           {tierEntries.map(([tierKey, tier]) => {
             const displayedPrice = billingCycle === "monthly" ? tier.monthlyPrice : tier.yearlyPrice
-            const formattedPrice = formatPrice(displayedPrice)
+            const priceOnRequest = displayedPrice === null
+            const formattedPrice = priceOnRequest ? PRICE_ON_REQUEST_LABEL : formatPrice(displayedPrice)
             const yearlySavings =
-              tier.monthlyPrice > 0 && tier.yearlyPrice > 0 ? tier.monthlyPrice * 12 - tier.yearlyPrice : 0
+              tier.monthlyPrice && tier.yearlyPrice ? tier.monthlyPrice * 12 - tier.yearlyPrice : 0
             const tierName = tier.name
             const tierDescription = tier.description
             const tierCta = tier.cta
             const tierFeatures = tier.features
             const tierIndex = tierOrder[tierKey]
             const isUpgrade = highestUserTierIndex >= 0 && typeof tierIndex === "number" && tierIndex > highestUserTierIndex
-            const buttonLabel = isUpgrade ? "Upgrade" : tierCta
+            const buttonLabel = isUpgrade && !priceOnRequest ? "Upgrade" : tierCta
             const yearlyDiscountLabel =
               yearlySavings > 0
                 ? PLAN_COPY.discountLabel.replace("{{amount}}", formatPrice(yearlySavings))
@@ -553,7 +554,7 @@ export function HomePlanCarousel() {
               <div
                 key={tierKey}
                 data-plan-card
-                className={`relative min-w-[260px] sm:min-w-[320px] lg:min-w-[360px] rounded-lg border transition-all group ${tier.highlighted
+                className={`relative min-w-[260px] sm:min-w-[320px] lg:min-w-0 lg:flex-1 rounded-lg border transition-all group ${tier.highlighted
                     ? "bg-linear-to-b from-primary/20 to-secondary/10 border-primary/50 shadow-lg hover:scale-[1.02]"
                     : "bg-card/50 border-border/50 hover:border-primary/30"
                   } ${prefersTouch ? "snap-center" : ""}`}
@@ -564,16 +565,18 @@ export function HomePlanCarousel() {
                   </div>
                 )}
 
-                <div className="p-8">
+                <div className="p-8 lg:p-6">
                   <h3 className="text-2xl font-bold mb-2">{tierName}</h3>
                   <p className="text-foreground/60 text-sm mb-6">{tierDescription}</p>
 
                   <div className="mb-8">
                     <div className="flex items-baseline gap-1 mb-2">
-                      <span className="text-5xl font-bold">{formattedPrice}</span>
-                      <span className="text-foreground/60">
-                        /{billingCycle === "monthly" ? PLAN_COPY.billingPeriod.month : PLAN_COPY.billingPeriod.year}
-                      </span>
+                      <span className={`${priceOnRequest ? "text-4xl leading-12" : "text-5xl"} font-bold`}>{formattedPrice}</span>
+                      {!priceOnRequest && (
+                        <span className="text-foreground/60">
+                          /{billingCycle === "monthly" ? PLAN_COPY.billingPeriod.month : PLAN_COPY.billingPeriod.year}
+                        </span>
+                      )}
                     </div>
                     {billingCycle === "yearly" && yearlyDiscountLabel && (
                       <p className="text-xs text-green-400 font-semibold">{yearlyDiscountLabel}</p>

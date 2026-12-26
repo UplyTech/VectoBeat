@@ -1,5 +1,5 @@
 type TierInterval = "monthly" | "yearly"
-type TierId = "starter" | "pro" | "growth" | "scale" | "enterprise"
+type TierId = "starter" | "pro"
 
 type PriceResolution =
   | { type: "id"; value: string }
@@ -13,18 +13,6 @@ const priceMap: Record<TierId, Record<TierInterval, string | undefined>> = {
   pro: {
     monthly: process.env.STRIPE_PRICE_PRO_MONTHLY,
     yearly: process.env.STRIPE_PRICE_PRO_YEARLY,
-  },
-  growth: {
-    monthly: process.env.STRIPE_PRICE_GROWTH_MONTHLY,
-    yearly: process.env.STRIPE_PRICE_GROWTH_YEARLY,
-  },
-  scale: {
-    monthly: process.env.STRIPE_PRICE_SCALE_MONTHLY,
-    yearly: process.env.STRIPE_PRICE_SCALE_YEARLY,
-  },
-  enterprise: {
-    monthly: process.env.STRIPE_PRICE_ENTERPRISE_MONTHLY,
-    yearly: process.env.STRIPE_PRICE_ENTERPRISE_YEARLY,
   },
 }
 

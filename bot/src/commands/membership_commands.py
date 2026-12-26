@@ -129,9 +129,6 @@ class MembershipCommands(commands.Cog):
         tier=[
             app_commands.Choice(name="Starter", value="starter"),
             app_commands.Choice(name="Pro", value="pro"),
-            app_commands.Choice(name="Growth", value="growth"),
-            app_commands.Choice(name="Scale", value="scale"),
-            app_commands.Choice(name="Enterprise", value="enterprise"),
         ],
         billing_cycle=[
             app_commands.Choice(name="Monthly", value="monthly"),

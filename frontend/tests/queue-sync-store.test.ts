@@ -17,7 +17,7 @@ const baseSnapshot: QueueSnapshot = {
 test("queue store persists with tier-based TTL", async () => {
   let persisted: any = null
   const store = createQueueStore({
-    fetchTier: async () => "growth",
+    fetchTier: async () => "pro",
     persist: async (snapshot, tier, expiresAt) => {
       persisted = { snapshot, expiresAt, tier }
     },
@@ -28,14 +28,14 @@ test("queue store persists with tier-based TTL", async () => {
 
   await store.setQueueSnapshot(baseSnapshot)
   assert(persisted)
-  assert.equal(persisted!.tier, "growth")
+  assert.equal(persisted!.tier, "pro")
   assert.equal(persisted!.expiresAt?.getTime(), 60 * 60 * 1000) // 60 minutes
 })
 
 test("queue store evicts expired snapshots", async () => {
   let purged = false
   const store = createQueueStore({
-    fetchTier: async () => "growth",
+    fetchTier: async () => "pro",
     persist: async () => {},
     load: async (): Promise<{ snapshot: QueueSnapshot; expiresAt: Date | null } | null> => ({
       snapshot: baseSnapshot,

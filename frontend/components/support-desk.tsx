@@ -71,7 +71,7 @@ const formatFileSize = (size?: number) => {
 }
 
 const getAuthToken = () => (typeof window === "undefined" ? "" : localStorage.getItem("discord_token") ?? "")
-const TIER_ORDER = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+const TIER_ORDER = ["free", "starter", "pro", "enterprise"]
 const highestTier = (tiers: string[]) => {
   let best = "free"
   tiers.forEach((tier) => {
@@ -247,7 +247,7 @@ export function SupportDeskPanel() {
           const tiers = Array.isArray(data.tiers) ? data.tiers : []
           const bestTier = tiers.length ? highestTier(tiers) : "free"
           setHighestSubscription(bestTier)
-          if (["pro", "growth", "scale", "enterprise"].includes(bestTier) && data.discordId) {
+          if (["pro", "enterprise"].includes(bestTier) && data.discordId) {
             void fetchToolkit(data.discordId)
           }
           setSessionInfo({ name: resolvedName, email: data.email ?? null, discordId: data.discordId || data.id })
@@ -359,7 +359,7 @@ export function SupportDeskPanel() {
   useEffect(() => {
     if (!sessionInfo) return
     let cancelled = false
-    const tierOrder = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+    const tierOrder = ["free", "starter", "pro", "enterprise"]
     const activeStatuses = new Set(["active", "trialing", "pending"])
     const resolveHighestTier = (subscriptions: SubscriptionSummary[]) => {
       let best = "free"

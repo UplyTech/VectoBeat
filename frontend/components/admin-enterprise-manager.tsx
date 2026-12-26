@@ -123,7 +123,7 @@ export function AdminEnterpriseManager() {
           <div>
             <h3 className="text-lg font-semibold text-foreground">Enterprise configurations</h3>
             <p className="text-xs text-foreground/60">
-              Manage SSO/SAML integrations and white-label branding for Scale & Enterprise servers.
+              Manage SSO/SAML integrations and white-label branding for Enterprise servers.
             </p>
           </div>
           <div className="flex gap-2">

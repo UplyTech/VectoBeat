@@ -3,7 +3,7 @@ import { verifyRequestForUser } from "@/lib/auth"
 import { getUserSubscriptions, listSupportKnowledgeBase, getUserRole, type SubscriptionSummary } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
 
-const hasProPlus = (tiers: string[]) => tiers.some((tier) => ["pro", "growth", "scale", "enterprise"].includes(tier))
+const hasProPlus = (tiers: string[]) => tiers.some((tier) => ["pro", "enterprise"].includes(tier))
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")

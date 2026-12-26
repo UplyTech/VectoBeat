@@ -71,7 +71,7 @@ class ComplianceCommands(commands.Cog):
         payload = await service.export_snapshot(inter.guild.id, include_historic=include_historic)
         if payload is None:
             await inter.followup.send(
-                "Compliance exports are limited to Growth plans and above.",
+                "Compliance exports are limited to Pro plans and above.",
                 ephemeral=True,
             )
             return
@@ -121,12 +121,12 @@ class ComplianceCommands(commands.Cog):
         # Check Tier
         settings = getattr(self.bot, "server_settings", None)
         tier = await settings.tier(inter.guild.id) if settings else "free"
-        can_export = tier in {"growth", "scale", "enterprise"}
+        can_export = tier in {"pro", "enterprise"}
 
         factory = EmbedFactory(inter.guild.id)
         embed = factory.primary("Compliance Status")
         embed.add_field(name="Compliance Mode", value="✅ Enabled" if compliance_mode else "❌ Disabled", inline=True)
-        embed.add_field(name="Export Capability", value="✅ Active" if can_export else "❌ Requires Growth Plan", inline=True)
+        embed.add_field(name="Export Capability", value="✅ Active" if can_export else "❌ Requires Pro Plan", inline=True)
         embed.add_field(name="Plan Tier", value=tier.title(), inline=True)
 
         await inter.response.send_message(embed=embed, ephemeral=True)

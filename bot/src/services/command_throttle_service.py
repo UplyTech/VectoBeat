@@ -1,4 +1,4 @@
-"""Rate limiter that protects Growth+ guilds from overloading shards with commands."""
+"""Rate limiter that protects Pro and Enterprise guilds from overloading shards with commands."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Deque, Dict, Hashable, Tuple
 
 from src.services.server_settings_service import ServerSettingsService
 
-GROWTH_TIERS = {"growth", "scale", "enterprise"}
+PROTECTED_TIERS = {"pro", "enterprise"}
 
 
 class CommandThrottleService:
@@ -25,7 +25,7 @@ class CommandThrottleService:
     async def allow(self, guild_id: int, bucket: Hashable) -> Tuple[bool, float]:
         """Return whether ``bucket`` may proceed for ``guild_id`` and retry delay if not."""
         tier = await self.settings.tier(guild_id)
-        if tier not in GROWTH_TIERS:
+        if tier not in PROTECTED_TIERS:
             return True, 0.0
 
         now = time.monotonic()

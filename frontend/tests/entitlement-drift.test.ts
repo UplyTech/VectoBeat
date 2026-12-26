@@ -5,10 +5,10 @@ import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import { evaluateEntitlementDrift } from "@/lib/entitlement-drift"
 
 test("detects queue sync underutilization and automation exceedance", () => {
-  const plan = getPlanCapabilities("growth")
+  const plan = getPlanCapabilities("pro")
   const findings = evaluateEntitlementDrift({
     guildId: "123",
-    tier: "growth",
+    tier: "pro",
     plan,
     settings: {
       ...defaultServerFeatureSettings,

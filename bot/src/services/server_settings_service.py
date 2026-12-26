@@ -14,7 +14,7 @@ import aiofiles
 import aiohttp
 
 from src.configs.schema import ControlPanelAPIConfig
-from src.utils.plan_capabilities import get_plan_capabilities
+from src.utils.plan_capabilities import get_plan_capabilities, normalize_tier
 from src.utils.tracks import source_name
 
 if TYPE_CHECKING:
@@ -191,7 +191,7 @@ class ServerSettingsService:
                 if not mirror:
                     return None
                 settings = mirror.get("settings") or DEFAULT_SERVER_SETTINGS
-                tier = str(mirror.get("tier") or "free").lower()
+                tier = normalize_tier(mirror.get("tier"))
                 signature = mirror.get("id")
                 return GuildSettingsState(tier=tier, settings=settings, signature=signature)
         except Exception as exc:  # pragma: no cover - defensive
@@ -227,8 +227,7 @@ class ServerSettingsService:
     async def tier(self, guild_id: int) -> str:
         """Return the cached membership tier for ``guild_id``."""
         state = await self.get_settings(guild_id)
-        tier = state.tier or "free"
-        return tier.lower()
+        return normalize_tier(state.tier)
 
     async def refresh_global_defaults(self, discord_id: Optional[str], settings: Dict[str, SettingValue]) -> None:
         """Update in-memory defaults pushed from the control panel."""
@@ -547,7 +546,7 @@ class ServerSettingsService:
             return self._default_state()
 
         raw_settings = payload.get("settings")
-        tier = str(payload.get("tier") or "free").lower()
+        tier = normalize_tier(payload.get("tier"))
         if not isinstance(raw_settings, dict):
             return self._default_state()
         state = self._state_from_payload(payload)
@@ -603,7 +602,7 @@ class ServerSettingsService:
 
     def _state_from_payload(self, payload: Dict[str, Any]) -> GuildSettingsState:
         settings_obj = payload.get("settings") or {}
-        tier = str(payload.get("tier") or "free").lower()
+        tier = normalize_tier(payload.get("tier"))
         merged = {**DEFAULT_SERVER_SETTINGS, **settings_obj}
         signature = payload.get("signature")
         if isinstance(signature, str):

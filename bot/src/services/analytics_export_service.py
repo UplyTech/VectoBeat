@@ -1,4 +1,4 @@
-"""Periodic analytics export jobs for Growth+ guilds."""
+"""Periodic analytics export jobs for Pro and Enterprise guilds."""
 
 from __future__ import annotations
 
@@ -19,12 +19,12 @@ from src.services.server_settings_service import ServerSettingsService
 if TYPE_CHECKING:
     from src.services.profile_service import GuildProfileManager
 
-GROWTH_TIERS = {"growth", "scale", "enterprise"}
+EXPORT_TIERS = {"pro", "enterprise"}
 logger = logging.getLogger("VectoBeat.AnalyticsExport")
 
 
 class AnalyticsExportService:
-    """Buffer queue/command events and flush JSON exports for Growth guilds."""
+    """Buffer queue/command events and flush JSON exports for Pro and Enterprise guilds."""
 
     def __init__(
         self, 
@@ -65,7 +65,7 @@ class AnalyticsExportService:
             profile = self.profile_manager.get(guild_id)
             compliance_enabled = getattr(profile, "compliance_mode", False)
 
-        if tier not in GROWTH_TIERS and not compliance_enabled:
+        if tier not in EXPORT_TIERS and not compliance_enabled:
             return
         entry = {
             "event": event,
@@ -115,7 +115,7 @@ class AnalyticsExportService:
     async def export_snapshot(self, guild_id: int, *, include_historic: bool = True) -> Optional[str]:
         """Return newline-delimited JSON entries for ``guild_id``."""
         tier = await self.settings.tier(guild_id)
-        if tier not in GROWTH_TIERS:
+        if tier not in EXPORT_TIERS:
             return None
         if not include_historic:
             pending = self._buffer.pop(guild_id, [])

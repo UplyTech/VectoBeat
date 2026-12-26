@@ -38,7 +38,7 @@ export const FAQ_GROUPS: Array<{ title: string; items: FaqEntry[] }> = [
       {
         question: "What can I automate?",
         answer:
-          "Playbooks, queue AI and telemetry budgets start commands from roles, schedules or webhooks, without code of your own. API access comes with Pro, webhook triggers with Growth and higher.",
+          "Playbooks, queue AI and telemetry budgets start commands from roles, schedules or webhooks, without code of your own. API access and webhook triggers come with Pro and higher.",
       },
       {
         question: "Is there an API?",

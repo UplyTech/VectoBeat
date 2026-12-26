@@ -64,7 +64,7 @@ flowchart LR
 
 ## Regional Failover & Health Checks
 
-- **Regional pinning**: Growth+ customers can select US/EU/APAC nodes in the control panel. The bot clamps selections to the tier’s allowed regions, and automation logs disclose the effective region so support can verify routing.
+- **Regional pinning**: Enterprise customers can select US/EU/APAC nodes in the control panel. The bot clamps selections to the tier’s allowed regions, and automation logs disclose the effective region so support can verify routing.
 - **Lavalink failover**:
   - Each region runs at least two Lavalink nodes behind Route 53 health checks. When a node fails, Route 53 drains DNS and the bot migrates players using the Redis-backed queue snapshot.
   - A scheduled worker (`scripts/lavalink-failover-check.mjs`) hits `/metrics` on every node, emits alarms, and updates the routing table used by the control panel’s Regional Routing panel.

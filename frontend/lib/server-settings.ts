@@ -15,7 +15,7 @@ export type ServerApiToken = {
   leakDetected?: boolean
 }
 
-export const TIER_SEQUENCE: MembershipTier[] = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+export const TIER_SEQUENCE: MembershipTier[] = ["free", "starter", "pro", "enterprise"]
 
 export type ServerFeatureSettings = {
   multiSourceStreaming: boolean
@@ -169,9 +169,9 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "lavalinkRegion",
         label: "Preferred Lavalink region",
-        description: "Scale plans can pin playback to a dedicated regional cluster.",
+        description: "Enterprise plans can pin playback to a dedicated regional cluster.",
         type: "select",
-        minTier: "scale",
+        minTier: "enterprise",
         choices: [
           { value: "auto", label: "Auto (closest node)" },
           { value: "us", label: "United States" },
@@ -237,7 +237,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         label: "White-label branding",
         description: "Remove VectoBeat references from embeds and slash responses.",
         type: "boolean",
-        minTier: "scale",
+        minTier: "enterprise",
       },
     ],
   },
@@ -254,7 +254,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         choices: [
           { value: "basic", label: "Basic insights" },
           { value: "advanced", label: "Advanced dashboards", minTier: "starter" },
-          { value: "predictive", label: "Predictive & cohort trends", minTier: "growth" },
+          { value: "predictive", label: "Predictive & cohort trends", minTier: "pro" },
         ],
       },
       {
@@ -304,7 +304,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         choices: [
           { value: "off", label: "Manual control" },
           { value: "smart", label: "Smart triggers", minTier: "pro" },
-          { value: "full", label: "Full orchestration", minTier: "growth" },
+          { value: "full", label: "Full orchestration", minTier: "pro" },
         ],
       },
       {
@@ -312,7 +312,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         label: "Automation window (UTC)",
         description: "Restrict when automation plays queue guardian roles. Format HH:MM-HH:MM.",
         type: "text",
-        minTier: "scale",
+        minTier: "pro",
         placeholder: "00:00-06:00",
         maxLength: 11,
       },
@@ -322,7 +322,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         description: "Select which bot events should emit webhook payloads.",
         type: "multiselect",
         options: ["track_start", "queue_idle", "dj_override", "incident_created", "billing_usage"],
-        minTier: "growth",
+        minTier: "pro",
       },
     ],
   },
@@ -342,7 +342,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         label: "Incident escalation",
         description: "Automatically open an incident with on-call staff when regional uptime drops.",
         type: "boolean",
-        minTier: "scale",
+        minTier: "enterprise",
       },
       {
         key: "priorityCare",

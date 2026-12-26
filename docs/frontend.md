@@ -12,7 +12,7 @@ The control panel is a Next.js App Router project that shares the root `.env` wi
 ## Key Features
 - **Dashboard**: Real-time control of the bot (volume, skip, pause).
 - **Concierge**: Request support or custom features.
-- **Domain Branding**: (Growth Tier) Configure CNAME and custom embed branding.
+- **Domain Branding**: (Pro and Enterprise) Configure CNAME and custom embed branding.
 - **Billing**: Stripe integration for subscription management.
 
 ## Running locally

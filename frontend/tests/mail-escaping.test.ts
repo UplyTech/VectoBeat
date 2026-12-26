@@ -28,7 +28,7 @@ test("the success pod mail escapes guild name, id, tier, contact and summary", a
   await notifySuccessPodEmail(
     {
       guildId: `g${PAYLOAD}`,
-      tier: `scale${PAYLOAD}` as never,
+      tier: `enterprise${PAYLOAD}` as never,
       contact: null,
       summary: `line one\n${PAYLOAD}`,
     } as never,

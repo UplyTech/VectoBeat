@@ -68,10 +68,10 @@
       "maxSourceAccessLevel": "unlimited",
       "maxPlaybackQuality": "hires",
       "playlistSync": true,
-      "maxAnalyticsMode": "advanced",
+      "maxAnalyticsMode": "predictive",
       "aiRecommendations": true,
-      "maxAutomationLevel": "smart",
-      "allowAutomationWindow": false,
+      "maxAutomationLevel": "full",
+      "allowAutomationWindow": true,
       "allowedLavalinkRegions": ["auto"],
       "exportWebhooks": true
     },
@@ -81,62 +81,6 @@
       "successPod": false,
       "regionalRouting": false,
       "concierge": false
-    }
-  },
-  "growth": {
-    "limits": {
-      "queue": null,
-      "conciergeHours": 2
-    },
-    "concierge": {
-      "slaMinutes": 240
-    },
-    "serverSettings": {
-      "multiSourceStreaming": true,
-      "maxSourceAccessLevel": "unlimited",
-      "maxPlaybackQuality": "hires",
-      "playlistSync": true,
-      "maxAnalyticsMode": "predictive",
-      "aiRecommendations": true,
-      "maxAutomationLevel": "full",
-      "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto"],
-      "exportWebhooks": true
-    },
-    "features": {
-      "apiTokens": true,
-      "webhookExports": true,
-      "successPod": false,
-      "regionalRouting": false,
-      "concierge": true
-    }
-  },
-  "scale": {
-    "limits": {
-      "queue": null,
-      "conciergeHours": null
-    },
-    "concierge": {
-      "slaMinutes": 60
-    },
-    "serverSettings": {
-      "multiSourceStreaming": true,
-      "maxSourceAccessLevel": "unlimited",
-      "maxPlaybackQuality": "hires",
-      "playlistSync": true,
-      "maxAnalyticsMode": "predictive",
-      "aiRecommendations": true,
-      "maxAutomationLevel": "full",
-      "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto", "us", "eu", "apac"],
-      "exportWebhooks": true
-    },
-    "features": {
-      "apiTokens": true,
-      "webhookExports": true,
-      "successPod": true,
-      "regionalRouting": true,
-      "concierge": true
     }
   },
   "enterprise": {

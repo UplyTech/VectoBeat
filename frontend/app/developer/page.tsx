@@ -54,7 +54,7 @@ const webhookEvents = [
   {
     name: "concierge.escalated",
     payload: ["guildId", "summary", "contact", "hours", "priority"],
-    note: "Growth/Scale concierge desk requests.",
+    note: "Enterprise concierge desk requests.",
   },
 ]
 
@@ -89,22 +89,22 @@ client.webhooks.send_test(target="https://example.com/hooks")`,
 const planGates = [
   {
     capability: "REST API (queue.read/write)",
-    tiers: ["starter", "pro", "growth", "scale", "enterprise"],
+    tiers: ["starter", "pro", "enterprise"],
     notes: "Starter inherits read-only scopes. Write access unlocks from Pro upward.",
   },
   {
     capability: "Webhook subscriptions",
-    tiers: ["pro", "growth", "scale", "enterprise"],
+    tiers: ["pro", "enterprise"],
     notes: "Includes signed events + replay protection.",
   },
   {
     capability: "Automation audit + compliance exports",
-    tiers: ["growth", "scale", "enterprise"],
+    tiers: ["pro", "enterprise"],
     notes: "Includes JSONL export + snapshot downloads via portal.",
   },
   {
     capability: "Concierge + success pod APIs",
-    tiers: ["scale", "enterprise"],
+    tiers: ["enterprise"],
     notes: "Workflows for dedicated success pods.",
   },
 ]
@@ -451,7 +451,7 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
                       <td className="px-4 py-3 font-semibold text-foreground">{gate.capability}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          {["starter", "pro", "growth", "scale", "enterprise"].map((tier) => (
+                          {["starter", "pro", "enterprise"].map((tier) => (
                             <span
                               key={tier}
                               className={`px-2 py-1 rounded-full text-[11px] uppercase tracking-wide border ${

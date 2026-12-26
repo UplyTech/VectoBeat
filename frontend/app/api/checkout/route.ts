@@ -2,7 +2,7 @@ import Stripe from "stripe"
 import { stripe } from "@/lib/stripe"
 import { resolveStripePrice } from "@/lib/stripe-prices"
 import { type NextRequest, NextResponse } from "next/server"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
+import { MEMBERSHIP_TIERS, isMembershipTier, isSelfServiceTier } from "@/lib/memberships"
 import { upsertUserContact, getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
@@ -52,6 +52,14 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "Missing or invalid tierId" }, { status: 400 })
     }
 
+    if (!isMembershipTier(tierId)) {
+      return NextResponse.json({ error: "Unknown tier selected" }, { status: 400 })
+    }
+    const selectedTier = tierId.trim().toLowerCase() as keyof typeof MEMBERSHIP_TIERS
+    if (!isSelfServiceTier(selectedTier)) {
+      return NextResponse.json({ error: "tier_not_self_service" }, { status: 400 })
+    }
+
     if (!["monthly", "yearly"].includes(billingCycle)) {
       return NextResponse.json({ error: "Invalid billing cycle" }, { status: 400 })
     }
@@ -85,20 +93,17 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     }
     const ageConfirmedAt = new Date().toISOString()
 
-    const priceResolution = resolveStripePrice(tierId, billingCycle)
+    const priceResolution = resolveStripePrice(selectedTier, billingCycle)
     const priceId: string | null = priceResolution.type === "id" ? priceResolution.value : null
 
-    const tierConfig = MEMBERSHIP_TIERS[tierId as keyof typeof MEMBERSHIP_TIERS]
-    if (!tierConfig) {
-      return NextResponse.json({ error: "Unknown tier selected" }, { status: 400 })
-    }
+    const tierConfig = MEMBERSHIP_TIERS[selectedTier]
 
     const amount =
       billingCycle === "monthly"
         ? tierConfig.monthlyPrice
         : tierConfig.yearlyPrice && tierConfig.yearlyPrice > 0
           ? tierConfig.yearlyPrice
-          : tierConfig.monthlyPrice * 12
+          : (tierConfig.monthlyPrice ?? 0) * 12
     if (!amount || Number.isNaN(amount)) {
       return NextResponse.json({ error: "Unable to determine plan price" }, { status: 400 })
     }
@@ -236,7 +241,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     const successUrl = `${normalizedAppUrl}${successUrlPath}?session_id={CHECKOUT_SESSION_ID}`
     const cancelUrl = `${normalizedAppUrl}${cancelUrlPath}?session_id={CHECKOUT_SESSION_ID}`
     const checkoutMetadata = {
-      tierId,
+      tierId: selectedTier,
       tierName: tierConfig.name,
       billingCycle,
       discordId: discordId || "",

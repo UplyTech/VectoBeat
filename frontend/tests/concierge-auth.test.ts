@@ -84,7 +84,7 @@ test("concierge POST uses subscription tier for limits", async () => {
       {
         discordServerId: "g1",
         status: "active",
-        tier: "growth",
+        tier: "enterprise",
       } as any,
     ],
     fetchUsage: async () => ({ remaining: 2, total: 2, used: 0 }),

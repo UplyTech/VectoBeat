@@ -1,4 +1,4 @@
-"""Client for retrieving/updating Scale account manager contacts."""
+"""Client for retrieving/updating account manager contacts."""
 
 from __future__ import annotations
 
@@ -49,12 +49,12 @@ class ScaleContactService:
             async with self._session.get(url, params=params, headers=self._headers()) as resp:
                 if resp.status >= 400:
                     text = (await resp.text())[:200]
-                    self.logger.warning("Scale contact fetch failed (%s): %s", resp.status, text)
+                    self.logger.warning("Account contact fetch failed (%s): %s", resp.status, text)
                     return None
                 payload = await resp.json()
                 return payload.get("contact")
         except aiohttp.ClientError as exc:  # pragma: no cover - network guard
-            self.logger.error("Scale contact transport error: %s", exc)
+            self.logger.error("Account contact transport error: %s", exc)
             return None
 
     async def update_contact(
@@ -83,10 +83,10 @@ class ScaleContactService:
             async with self._session.post(url, json=payload, headers=self._headers()) as resp:
                 if resp.status >= 400:
                     text = (await resp.text())[:200]
-                    self.logger.warning("Scale contact update failed (%s): %s", resp.status, text)
+                    self.logger.warning("Account contact update failed (%s): %s", resp.status, text)
                     return None
                 data: Dict[str, Any] = await resp.json()
                 return data.get("contact")
         except aiohttp.ClientError as exc:  # pragma: no cover - network guard
-            self.logger.error("Scale contact transport error: %s", exc)
+            self.logger.error("Account contact transport error: %s", exc)
             return None

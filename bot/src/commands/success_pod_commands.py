@@ -1,4 +1,4 @@
-"""Slash commands for coordinating the Scale success pod lifecycle."""
+"""Slash commands for coordinating the Enterprise success pod lifecycle."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _service(bot: commands.Bot) -> SuccessPodService:
 def _contact_service(bot: commands.Bot) -> ScaleContactService:
     svc = getattr(bot, "scale_contacts", None)
     if not svc:
-        raise RuntimeError("Scale contact service not configured.")
+        raise RuntimeError("Account contact service not configured.")
     return svc
 
 
@@ -52,7 +52,7 @@ def _format_timestamp(value: Optional[str]) -> str:
 
 
 class SuccessPodCommands(commands.Cog):
-    """Expose commands for Scale customers + staff to track success pod work."""
+    """Expose commands for Enterprise customers + staff to track success pod work."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -63,7 +63,7 @@ class SuccessPodCommands(commands.Cog):
         guild_only=True,
     )
 
-    async def _ensure_scale(self, inter: discord.Interaction) -> bool:
+    async def _ensure_success_pod_plan(self, inter: discord.Interaction) -> bool:
         if not inter.guild:
             await inter.response.send_message("This command must be used in a server.", ephemeral=True)
             return False
@@ -74,9 +74,9 @@ class SuccessPodCommands(commands.Cog):
             tier = await settings.tier(inter.guild.id)
         except Exception:
             tier = "free"
-        if tier.lower() != "scale":
+        if tier.lower() != "enterprise":
             await inter.response.send_message(
-                "Success pod access requires an active **Scale** plan.",
+                "Success pod access requires an active **Enterprise** plan.",
                 ephemeral=True,
             )
             return False
@@ -101,7 +101,7 @@ class SuccessPodCommands(commands.Cog):
         summary="Context, goals, and any deadlines.",
     )
     async def request(self, inter: discord.Interaction, contact: str, summary: str) -> None:
-        if not await self._ensure_scale(inter):
+        if not await self._ensure_success_pod_plan(inter):
             return
         service = _service(self.bot)
         factory = EmbedFactory(inter.guild.id if inter.guild else None)
@@ -139,7 +139,7 @@ class SuccessPodCommands(commands.Cog):
 
     @success.command(name="status", description="Review recent success pod lifecycle updates.")
     async def status(self, inter: discord.Interaction) -> None:
-        if not await self._ensure_scale(inter):
+        if not await self._ensure_success_pod_plan(inter):
             return
         service = _service(self.bot)
         factory = EmbedFactory(inter.guild.id if inter.guild else None)
@@ -191,12 +191,12 @@ class SuccessPodCommands(commands.Cog):
 
     @success.command(name="contact", description="Show your account manager and escalation path.")
     async def contact(self, inter: discord.Interaction) -> None:
-        if not await self._ensure_scale(inter):
+        if not await self._ensure_success_pod_plan(inter):
             return
         service = _contact_service(self.bot)
         factory = EmbedFactory(inter.guild.id if inter.guild else None)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message("Scale contact integration unavailable.", ephemeral=True)
+            await inter.response.send_message("Account contact integration unavailable.", ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         contact = await service.fetch_contact(inter.guild.id if inter.guild else 0)
@@ -380,7 +380,7 @@ class SuccessPodCommands(commands.Cog):
             return
         service = _contact_service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message("Scale contact integration disabled.", ephemeral=True)
+            await inter.response.send_message("Account contact integration disabled.", ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         contact = await service.update_contact(

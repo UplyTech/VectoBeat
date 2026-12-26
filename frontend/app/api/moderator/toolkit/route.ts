@@ -27,9 +27,9 @@ const badges = [
   { id: "moderator_lead", label: "Moderator Lead", description: "Active moderator with Pro+ guild access" },
 ]
 
-const hasProPlus = (tiers: string[]) => tiers.some((tier) => ["pro", "growth", "scale", "enterprise"].includes(tier))
+const hasProPlus = (tiers: string[]) => tiers.some((tier) => ["pro", "enterprise"].includes(tier))
 const highestTier = (tiers: string[]) => {
-  const order = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+  const order = ["free", "starter", "pro", "enterprise"]
   let best = "free"
   tiers.forEach((tier) => {
     const idx = order.indexOf(tier)

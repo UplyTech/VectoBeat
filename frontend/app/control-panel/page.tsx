@@ -42,7 +42,7 @@ import { bindGuildRoom, socketAuthCallback } from "@/lib/socket-client-auth"
 interface Subscription {
   id: string
   name: string
-  tier: "free" | "starter" | "pro" | "growth" | "scale" | "enterprise"
+  tier: "free" | "starter" | "pro" | "enterprise"
   status: "active" | "canceled" | "pending"
   currentPeriodStart: string
   currentPeriodEnd: string
@@ -1362,7 +1362,7 @@ export default function ControlPanelPage() {
       typeof conciergeUsage.remaining === "number" &&
       conciergeUsage.remaining <= 0
     ) {
-      setConciergeError("All concierge hours have been used. Upgrade to Scale for dedicated coverage.")
+      setConciergeError("All concierge hours have been used. Contact us to extend your Enterprise plan.")
       return
     }
     setConciergeStatus("submitting")
@@ -2443,7 +2443,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Concierge desk</p>
               <p className="text-xs text-foreground/60">
-                With Growth or Scale you can request concierge hours here, for example for migrations or health reviews.
+                With Enterprise you can request concierge hours here, for example for migrations or health reviews.
               </p>
             </div>
           </div>
@@ -2458,8 +2458,8 @@ export default function ControlPanelPage() {
     const quotaDepleted = !unlimitedConcierge && conciergeUsage?.remaining === 0
     const conciergeLabel = planAllowsSuccessPod ? "Dedicated success pod bridge" : "Concierge hours"
     const conciergeDetail = unlimitedConcierge
-      ? "Scale plans can request concierge help without an hourly limit."
-      : "Growth plans include two concierge hours per month for migrations, health reviews, and analytics audits."
+      ? "Enterprise plans can request concierge help without an hourly limit."
+      : `Your plan includes ${monthlyHours} concierge hours per month for migrations, health reviews, and analytics audits.`
     const requestMax =
       typeof conciergeUsage?.remaining === "number"
         ? Math.max(1, conciergeUsage.remaining)
@@ -2511,7 +2511,7 @@ export default function ControlPanelPage() {
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
               />
               <span className="text-xs text-foreground/60">
-                Requests reset every 30 days. Upgrade to Scale for unlimited concierge access.
+                Requests reset every 30 days.
               </span>
             </label>
           )}
@@ -2544,7 +2544,7 @@ export default function ControlPanelPage() {
           </button>
           {quotaDepleted && (
             <p className="text-xs text-foreground/70">
-              Concierge quota reached. Scale plans include unlimited concierge coverage.
+              Concierge quota reached. It resets with the next cycle.
             </p>
           )}
         </form>
@@ -2636,7 +2636,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Regional routing</p>
               <p className="text-xs text-foreground/60">
-                Marketing promises regional failover and routing. Upgrade to Growth to pin Lavalink nodes from this control panel.
+                With Enterprise you can pin Lavalink nodes to a region from this control panel.
               </p>
             </div>
           </div>
@@ -2822,9 +2822,9 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Scale success pod</p>
+              <p className="font-semibold text-foreground">Success pod</p>
               <p className="text-xs text-foreground/60">
-                Concierge marketing promises escalation teams. Upgrade to Scale to coordinate through this pod workspace directly inside the panel.
+                With Enterprise you coordinate migrations and escalations with your success pod right here in the panel.
               </p>
             </div>
           </div>
@@ -2837,10 +2837,10 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Scale success pod</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Success pod</p>
           <h3 className="text-lg font-semibold">Coordinate with your success pod</h3>
           <p className="text-sm text-foreground/70">
-            Submit a request and the dedicated Scale pod will reach out with a migration plan or escalation bridge.
+            Submit a request and your success pod will reach out with a migration plan or escalation bridge.
           </p>
         </div>
         <form className="space-y-3" onSubmit={handleSuccessPodRequest}>
@@ -3311,7 +3311,7 @@ export default function ControlPanelPage() {
             <div>
               <p className="font-semibold text-foreground">Security &amp; compliance desk</p>
               <p className="text-xs text-foreground/60">
-                Growth plans unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
+                Pro and Enterprise unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
               </p>
             </div>
           </div>
@@ -4297,7 +4297,7 @@ Target: ${dnsRecord}`}
                         <p className="text-xs text-foreground/60">Download raw event streams for offline analysis. Each line is a JSON object.</p>
                       </div>
                       <span className="px-3 py-1 rounded-full text-xs font-semibold border border-primary/30 text-primary">
-                        Growth
+                        Pro
                       </span>
                     </div>
                     <pre className="rounded bg-card/40 border border-border/40 px-3 py-2 text-[11px] text-foreground/80 overflow-x-auto">
