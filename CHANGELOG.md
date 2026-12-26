@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - `/voteskip`: listeners vote to skip the current song, by command or with the button "Skip too". More than half of the listeners are needed, DJs and admins skip at once. Free on every plan.
 - `/welcome`: after adding the bot, five short questions set up the server: usual voice channel, who may skip, volume, first music and what happens after the last song.
+- Commands as a chat message: `!play`, `!skip`, `!np` and 21 more, or `@VectoBeat play`. They follow the same DJ roles and plan limits as the slash commands. `!search` lists songs to pick from, `!lyrics` shows the lyrics. An own prefix comes with the Starter plan, `prefixEnabled` switches them off for a server.
+- `BOT_MESSAGE_CONTENT`: without the Message Content Intent the bot starts anyway and only slash commands work.
 - Setting "Who may skip": everyone, by vote or only the DJ roles. Without a choice nothing changes.
 
 ### Changed

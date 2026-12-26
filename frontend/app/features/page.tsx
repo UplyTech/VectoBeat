@@ -115,6 +115,7 @@ export default async function FeaturesPage() {
       <Navigation />
       <main>
         <PageHeader
+          ground="orange"
           object="cassette"
           title={text({ en: "More than play and stop.", de: "Mehr als Play und Stopp." })}
           intro={text({ en: "From the first song to the server with ten thousand members. Here is everything VectoBeat takes off your hands.", de: "Vom ersten Song bis zum Server mit zehntausend Mitgliedern. Das alles nimmt VectoBeat dir ab." })}
@@ -167,7 +168,7 @@ export default async function FeaturesPage() {
           </Link>
         </section>
 
-        <ClosingCta object="badge" />
+        <ClosingCta title={text({ en: "All of that with one invite.", de: "All das mit einer Einladung." })} object="headphones" second={LINKS.pricing} />
       </main>
       <Footer />
     </div>

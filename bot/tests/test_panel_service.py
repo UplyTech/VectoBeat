@@ -28,6 +28,9 @@ class FakeRedis:
     async def hvals(self, key):
         return list(self.hashes.get(key, {}).values())
 
+    async def hget(self, key, field):
+        return self.hashes.get(key, {}).get(field)
+
     async def hexists(self, key, field):
         return field in self.hashes.get(key, {})
 

@@ -65,6 +65,7 @@ export default async function AboutPage() {
       <Navigation />
       <main>
         <PageHeader
+          ground="violet"
           object="headphones"
           title={text({ en: "Built because other bots kept stopping.", de: "Entstanden, weil andere Bots ständig ausfielen." })}
           intro={text({ en: "VectoBeat started in a voice channel where the music broke off once again. Today it is a bot, a control panel and an open project.", de: "VectoBeat begann in einem Sprachkanal, in dem die Musik wieder einmal abbrach. Heute ist es ein Bot, ein Control Panel und ein offenes Projekt." })}
@@ -122,7 +123,7 @@ export default async function AboutPage() {
           </dl>
         </section>
 
-        <ClosingCta second={LINKS.discord} />
+        <ClosingCta title={text({ en: "Come over and say hello.", de: "Komm vorbei und sag Hallo." })} object="bubble" second={LINKS.discord} ground="orange" />
       </main>
       <Footer />
     </div>

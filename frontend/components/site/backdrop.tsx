@@ -1,13 +1,15 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { usePathname } from "next/navigation"
 
 const GROOVES = [150, 178, 206, 240, 268, 300, 334, 372, 404, 440, 478, 512, 552, 588]
 const BARS = Array.from({ length: 48 }, (_, i) => 26 + Math.round(70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6))))
 
-/** Moving background on every page: the grooves of a turning record and a quiet level meter. */
+/** Moving background on every page: the grooves of a turning record. Pages without forms and long texts also get a quiet level meter. */
 export function Backdrop() {
   const layer = useRef<HTMLDivElement>(null)
+  const bars = ["/", "/login", "/maintenance", "/stats"].includes(usePathname() ?? "")
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -66,15 +68,17 @@ export function Backdrop() {
           ))}
         </svg>
       </div>
-      <div className="absolute inset-x-0 bottom-0 flex h-28 items-end justify-between gap-1 px-2 opacity-[0.12] sm:gap-2">
-        {BARS.map((height, i) => (
-          <span
-            key={i}
-            className={`level-bar flex-1 rounded-t-sm ${i % 2 ? "" : "max-sm:hidden"}`}
-            style={{ height: `${height}%`, background: i % 5 === 2 ? "#8f5bff" : "#ff8a1e", animationDelay: `${(i * 137) % 1600}ms` }}
-          />
-        ))}
-      </div>
+      {bars && (
+        <div className="absolute inset-x-0 bottom-0 flex h-28 items-end justify-between gap-1 px-2 opacity-[0.12] sm:gap-2">
+          {BARS.map((height, i) => (
+            <span
+              key={i}
+              className={`level-bar flex-1 rounded-t-sm ${i % 2 ? "" : "max-sm:hidden"}`}
+              style={{ height: `${height}%`, background: i % 5 === 2 ? "#8f5bff" : "#ff8a1e", animationDelay: `${(i * 137) % 1600}ms` }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -128,7 +128,7 @@ export function LegalDocumentPage({
       <main lang={lang} className="w-full px-4 pt-32 pb-20">
         <article className="mx-auto max-w-3xl space-y-10">
           <header className="space-y-3 border-b border-border pb-8">
-            <h1 className="text-4xl font-extrabold sm:text-5xl md:text-5xl">{doc.title}</h1>
+            <h1 className="hyphens-auto wrap-break-word text-4xl font-extrabold sm:text-5xl md:text-5xl">{doc.title}</h1>
             {doc.lead ? <p className="text-foreground/70">{doc.lead}</p> : null}
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground/60">
               <span>

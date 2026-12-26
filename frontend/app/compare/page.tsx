@@ -38,7 +38,7 @@ export default async function ComparePage() {
       <Navigation />
       <main>
         <PageHeader
-          object="headphones"
+          form="article"
           title={text({ en: "Nine questions for any music bot", de: "Neun Fragen an jeden Musikbot" })}
           intro={text({ en: "Every bot says it is the best. Ask these questions instead. Two of our own answers are no.", de: "Jeder Bot nennt sich der beste. Stell lieber diese Fragen. Zwei unserer eigenen Antworten sind Nein." })}
         />
@@ -59,7 +59,7 @@ export default async function ComparePage() {
             ))}
           </ol>
         </section>
-        <ClosingCta object="headphones" />
+        <ClosingCta title={text({ en: "The best test takes two minutes.", de: "Der beste Test dauert zwei Minuten." })} object="cassette" ground="orange" />
       </main>
       <Footer />
     </div>

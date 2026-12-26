@@ -164,7 +164,7 @@ export function PanelShell({
         {foot(collapsed)}
       </aside>
 
-      <div className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur-lg lg:hidden">
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur-lg lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={text({ en: "Open menu", de: "Menü öffnen" })} className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6">
           <Menu size={24} />
         </button>
@@ -172,7 +172,7 @@ export function PanelShell({
           <T>{current?.label ?? "Control Panel"}</T>
         </span>
         {brand(true)}
-      </div>
+      </header>
       {open && (
         <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={text({ en: "Menu", de: "Menü" })} className="fixed outline-none inset-0 z-50 flex flex-col bg-[#0b0a0d] lg:hidden">
           <div className="flex h-16 shrink-0 items-center justify-between px-4">

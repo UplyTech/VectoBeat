@@ -224,7 +224,7 @@ export function DiscordDemo({ className }: { className?: string }) {
         </div>
 
         <div className="flex min-w-0 flex-col">
-          <div ref={chat} aria-live="polite" className="h-[340px] space-y-4 overflow-y-auto p-4">
+          <div ref={chat} role="log" tabIndex={0} aria-label={text({ en: "Messages", de: "Nachrichten" })} className="flex h-[300px] flex-col gap-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:h-[340px] [&>:first-child]:mt-auto">
             {CHAT.slice(0, lines).map((line) => (
               <div key={line.member.name} className="msg-in flex gap-3">
                 <Face member={line.member} />
@@ -286,13 +286,13 @@ export function DiscordDemo({ className }: { className?: string }) {
                             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/12">
                               <div className="h-full rounded-full" style={{ width: `${(elapsed / entry.song.seconds) * 100}%`, background: entry.song.tint }} />
                             </div>
-                            <p className="mt-1.5 flex justify-between text-xs tabular-nums text-white/55">
+                            <p aria-hidden className="mt-1.5 flex justify-between text-sm tabular-nums text-white/65">
                               <span>{clock(elapsed)}</span>
                               <span>{clock(entry.song.seconds)}</span>
                             </p>
                             <div className="mt-2.5 flex flex-wrap gap-2">
                               {controls.map(({ command, label, Icon }) => (
-                                <button key={command} type="button" onClick={() => run(command)} className="flex min-h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/18">
+                                <button key={command === "/resume" || command === "/pause" ? "toggle" : command} type="button" onClick={() => run(command)} className="flex min-h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/18">
                                   <Icon size={15} /> {label}
                                 </button>
                               ))}
@@ -326,7 +326,7 @@ export function DiscordDemo({ className }: { className?: string }) {
                 placeholder="/play"
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
               <button type="submit" className="btn bg-white text-black hover:bg-primary">
                 <Play size={17} /> {text({ en: "Play", de: "Abspielen" })}

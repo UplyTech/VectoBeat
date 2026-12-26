@@ -31,14 +31,14 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   const resolvedCopy: NewsletterCopy =
     copy ?? {
       label: "Newsletter",
-      title: "News by mail",
-      description: "New features, outages and what comes next. At most one mail a week.",
-      namePlaceholder: "Name (optional)",
-      emailPlaceholder: "you@server.com",
-      submitIdle: "Subscribe",
-      submitLoading: "Sending...",
-      success: "Almost done: we sent you a mail. Confirm with the link in it, otherwise nothing happens.",
-      error: "Unable to subscribe right now.",
+      title: text({ en: "News by mail", de: "Neues per Mail" }),
+      description: text({ en: "New features, outages and what comes next. At most one mail a week.", de: "Neue Funktionen, Störungen und was als Nächstes kommt. Höchstens eine Mail pro Woche." }),
+      namePlaceholder: text({ en: "Name (optional)", de: "Name (freiwillig)" }),
+      emailPlaceholder: text({ en: "you@server.com", de: "du@server.de" }),
+      submitIdle: text({ en: "Subscribe", de: "Abonnieren" }),
+      submitLoading: text({ en: "Sending …", de: "Wird gesendet …" }),
+      success: text({ en: "Almost done: we sent you a mail. Confirm with the link in it, otherwise nothing happens.", de: "Fast fertig: Wir haben dir eine Mail geschickt. Bestätige mit dem Link darin, sonst passiert nichts." }),
+      error: text({ en: "That did not work. Please try again in a moment.", de: "Das hat nicht geklappt. Versuch es gleich noch einmal." }),
     }
 
   const handleSubmit = async (event: React.FormEvent) => {

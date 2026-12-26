@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
           </aside>
         )}
       </main>
-      <ClosingCta />
+      <ClosingCta title={text({ en: "Read enough? Listen.", de: "Genug gelesen. Hör rein." })} object="headphones" />
       <Footer />
     </div>
   )

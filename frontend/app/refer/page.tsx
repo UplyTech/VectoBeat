@@ -35,7 +35,8 @@ export default async function ReferPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="gamepad"
+          ground="orange"
+          object="headphones"
           title={text({ en: "Bring a server, get Pro.", de: "Bring einen Server, bekomm Pro." })}
           intro={text({ en: "Whoever recommends VectoBeat should get something out of it. The programme is about to start, and you can already sign up.", de: "Wer VectoBeat empfiehlt, soll auch etwas davon haben. Das Programm startet bald, anmelden kannst du dich schon jetzt." })}
           actions={<a href="#join" className="btn btn-lg btn-flow">{text({ en: "Sign up", de: "Anmelden" })}</a>}

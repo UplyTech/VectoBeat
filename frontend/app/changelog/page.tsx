@@ -98,7 +98,7 @@ export default async function ChangelogPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="cassette"
+          form="article"
           title={text({ en: "What has changed", de: "Was sich geändert hat" })}
           intro={text({ en: "Every version, taken straight from GitHub.", de: "Jede Version, direkt von GitHub." })}
           actions={

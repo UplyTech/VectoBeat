@@ -28,6 +28,20 @@ Every text a user sees is written in English in the code, as `t("Nothing is play
 - After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.i18n check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
 - Texts kept in a constant are wrapped in `mark("…")` and passed to `t` later. For numbers use `tn("{count} song", "{count} songs", number, lang)`.
 
+## Commands as a chat message
+The music commands also work as a normal message: `!play Queen`, `!skip`, `!np`, or with a mention, `@VectoBeat play Queen`. All names and short forms are in [command_reference.md](command_reference.md) and on the last page of `/help`. `!search` and `!lyrics` have no slash command.
+
+- The slash commands do the work (`bot/src/utils/message_interaction.py` gives them the message in the shape of an interaction). DJ roles, plan limits and texts are therefore the same.
+- The answer is a reply in the language of the server. What only the user would see after a slash command deletes itself after 15 seconds, or once its buttons stop working. The bot needs `Send Messages` and `Embed Links` in the channel.
+- Every server has `!`. An own prefix (`customPrefix`) comes with the Starter plan; without the plan it is `!` again. `prefixEnabled` switches the commands off for a server, mentions included.
+- Unknown words get no answer, because other bots use `!` too. Only while the bot is in a voice channel does one typo in a known command (`!skpi`) get a short hint.
+- Rules for single slash commands under Server Settings > Integrations are kept by Discord and do not apply to chat messages. Whoever needs them switches `prefixEnabled` off.
+
+### Reading messages
+This needs the privileged Message Content Intent (Discord Developer Portal, Bot). The bot asks Discord for it at startup. If it is missing, the bot starts anyway, writes `Only slash commands work` to the log and reads no messages. `BOT_MESSAGE_CONTENT=false` does the same on purpose; empty means the value in `bot/config.yml` (`true`).
+
+Messages from bots and webhooks, and all that do not look like a command, are dropped at once. No message is logged or kept, discord.py's message cache is off. As with a slash command, the search text of `!play` stays in the search cache for a while and the name of a saved playlist is stored with it.
+
 ## Skip by vote
 `/voteskip` is free for every server. The song is skipped once more than half of the listeners in the bot's voice channel have voted, bots excluded; others join in with the button "Skip too".
 

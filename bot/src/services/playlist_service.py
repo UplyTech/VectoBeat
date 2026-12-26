@@ -80,7 +80,7 @@ class PlaylistService:
             return len(serialised)
         except RedisError as exc:  # pragma: no cover - network call
             if self.logger:
-                self.logger.error("Failed saving playlist '%s' for %s: %s", name, guild_id, exc)
+                self.logger.error("Failed saving a playlist for %s: %s", guild_id, exc)
             raise PlaylistStorageError(str(exc)) from exc
 
     async def load_playlist(
@@ -96,7 +96,7 @@ class PlaylistService:
             data = await self._redis.get(key)
         except RedisError as exc:  # pragma: no cover - network call
             if self.logger:
-                self.logger.error("Failed loading playlist '%s' for %s: %s", name, guild_id, exc)
+                self.logger.error("Failed loading a playlist for %s: %s", guild_id, exc)
             raise PlaylistStorageError(str(exc)) from exc
         if not data:
             return [], None

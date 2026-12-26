@@ -80,7 +80,7 @@ export default async function PermissionsPage() {
             </p>
           </div>
         </section>
-        <ClosingCta />
+        <ClosingCta title={text({ en: "Now you know what you are agreeing to.", de: "Jetzt weißt du, wozu du Ja sagst." })} object="lock" />
       </main>
       <Footer />
     </div>

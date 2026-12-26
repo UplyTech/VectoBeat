@@ -68,3 +68,19 @@ test("broken team entries are dropped", () => {
   assert.deepEqual(parseTeam({ panelTeam: [{ discordId: MEMBER, name: "Kaya", addedAt: "t" }, { discordId: "x" }, null] }), [{ discordId: MEMBER, name: "Kaya", addedAt: "t" }])
   assert.deepEqual(parseTeam(null), [])
 })
+
+test("a mood becomes search words on the server, never words from the browser", async () => {
+  const { handler, calls } = setup({ manager: true })
+  assert.equal((await handler(request, { ...base, action: "mood", data: { mood: "focus", queries: ["something else"], channelId: "11" } })).status, 200)
+  const [, action, data] = calls[0] as [string, string, { queries: string[]; channelId: string }]
+  assert.equal(action, "mood")
+  assert.ok(data.queries.length > 2 && !data.queries.includes("something else"))
+  assert.equal(data.channelId, "11")
+  assert.equal((await handler(request, { ...base, action: "mood", data: { mood: "rage" } })).status, 400)
+  assert.equal(calls.length, 1)
+})
+
+test("the look of the record belongs to people who manage the server", async () => {
+  assert.equal((await setup({ team: true }).handler(request, { ...base, action: "label", data: { value: "logo" } })).status, 403)
+  assert.equal((await setup({ team: true }).handler(request, { ...base, action: "search", data: { query: "a" } })).status, 200)
+})

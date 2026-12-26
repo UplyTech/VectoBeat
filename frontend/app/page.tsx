@@ -161,8 +161,9 @@ export default async function Home() {
             <Shot name="panel-player-phone" phone alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
           </div>
           <Link href="/control-panel" className="btn btn-line mt-16 sm:mt-10">
-            {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })} <ArrowRight size={18} />
+            {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })}
           </Link>
+          <LiveNumbers metrics={metrics} className="mt-14" />
         </section>
 
         <section className="wrap grid items-center gap-10 pt-32 lg:grid-cols-2 lg:gap-16">
@@ -202,23 +203,18 @@ export default async function Home() {
 
         <section className="wrap pt-28">
           <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "What is your server about?", de: "Worum geht es auf deinem Server?" })}</h2>
-          <ul className="mt-10 border-t border-border">
-            {places.map((place) => (
-              <li key={place.href} className="border-b border-border">
-                <Link href={place.href} className="group grid grid-cols-[88px_minmax(0,1fr)] items-center gap-5 py-4 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:gap-10">
-                  <Prop3D name={place.object} className="w-full" />
-                  <span>
-                    <span className="font-display block text-2xl font-extrabold transition-colors group-hover:text-primary sm:text-4xl">{text(place.label)}</span>
-                    <span className="mt-1 block text-foreground/70 sm:text-lg">{place.line}</span>
-                  </span>
-                  <ArrowRight className="hidden text-foreground/60 transition-transform group-hover:translate-x-1.5 group-hover:text-primary sm:block" size={30} />
+          <ul className="mt-10 grid gap-4 md:grid-cols-6">
+            {places.map((place, i) => (
+              <li key={place.href} className={["md:col-span-4", "md:col-span-2", "md:col-span-6"][i]}>
+                <Link href={place.href} className={`group relative flex h-full min-h-72 flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-8 ${["bg-[#6d3bd1] text-white", "bg-[#ff8a1e] text-[#1a0b02]", "bg-[#171022] text-white md:min-h-64"][i]}`}>
+                  <Prop3D name={place.object} className={`absolute transition-transform duration-500 group-hover:-translate-y-2 ${["-right-6 -top-8 w-72 sm:w-96", "-right-10 -top-10 w-64", "-right-4 -top-10 w-64 sm:w-80"][i]}`} />
+                  <span className="font-display relative block text-3xl font-extrabold sm:text-4xl">{text(place.label)}</span>
+                  <span className="relative mt-1.5 block max-w-[34ch] text-lg opacity-90">{place.line}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-
-        <LiveNumbers metrics={metrics} className="wrap pt-28" />
 
         <section className="wrap pt-28">
           <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Free. Or a bit more.", de: "Kostenlos. Oder etwas mehr." })}</h2>
@@ -228,7 +224,7 @@ export default async function Home() {
           <Plans compact />
         </section>
 
-        <ReviewWall className="wrap pt-28" />
+        <ReviewWall className="wrap pt-28" atLeast={3} />
 
         <section className="wrap grid items-center gap-10 pt-28 md:grid-cols-[minmax(0,1fr)_380px]">
           <div>

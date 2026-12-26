@@ -10,10 +10,12 @@ import asyncio
 import json
 import logging
 import random
+import time
 import uuid
+from collections import deque
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Deque, Dict, Iterable, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import discord
@@ -35,6 +37,27 @@ STARTER_SONGS_PER_SEARCH = 6
 STARTER_SONG_MS = (60_000, 12 * 60_000)
 STARTER_SECONDS = 8
 STARTER_MARK = {"createdBy": "welcome"}
+
+# Suggestions while typing: so many searches per person within so many seconds.
+SUGGESTIONS = 6
+SEARCHES = 20
+SEARCH_SECONDS = 10
+# These actions change the queue and can be taken back. The page offers it for 8 seconds.
+UNDOABLE = {"clear", "stop", "remove", "move", "shuffle", "play", "mood", "playlist-load"}
+ADDING = {"play", "mood", "playlist-load"}
+UNDO_SECONDS = 60
+# Names and pictures from Discord. The bot itself keeps no members in memory.
+PEOPLE_SECONDS = 3
+KNOWN_FOR = 3600
+UNKNOWN_FOR = 300
+PEOPLE_PER_SERVER = 1000
+LABELS = ("cover", "logo", "server")
+# Gain for the 15 bands from 25 Hz to 16 kHz.
+SOUNDS: Dict[str, List[float]] = {
+    "bass": [0.25, 0.22, 0.16, 0.08, 0.03, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "voice": [-0.2, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.15, 0.15, 0.1, 0, 0, -0.05],
+    "night": [-0.25, -0.25, -0.2, -0.12, -0.06, 0, 0, 0, 0, 0, 0, -0.03, -0.06, -0.1, -0.15],
+}
 
 
 class PanelError(Exception):
@@ -68,6 +91,9 @@ class PanelService:
         self.bot = bot
         self.logger = logging.getLogger("VectoBeat.Panel")
         self._task: Optional[asyncio.Task[None]] = None
+        self._people: Dict[int, Dict[int, Dict[str, Any]]] = {}
+        self._searches: Dict[str, Deque[float]] = {}
+        self._undo: Dict[int, Dict[str, Any]] = {}
         self._actions: Dict[str, Callable[[discord.Guild, Dict[str, Any]], Awaitable[Any]]] = {
             "state": self._state,
             "play": self._play,
@@ -82,6 +108,13 @@ class PanelService:
             "remove": self._remove,
             "move": self._move,
             "clear": self._clear,
+            "restore": self._restore,
+            "search": self._search,
+            "mood": self._mood,
+            "lyrics": self._lyrics,
+            "sound": self._sound,
+            "channel": self._channel,
+            "label": self._label,
             "playlists": self._playlists,
             "playlist-save": self._playlist_save,
             "playlist-load": self._playlist_load,
@@ -122,6 +155,8 @@ class PanelService:
         guild = self.bot.get_guild(guild_id)
         if guild is None:
             raise PanelError("bot_not_on_server", 404)
+        player = self._find(guild) if action in UNDOABLE else None
+        before = self._moment(player) if player is not None else None
         try:
             result = await handler(guild, data)
         except (RedisError, PlaylistStorageError) as exc:
@@ -131,7 +166,8 @@ class PanelService:
             await self.bot.dj_permissions.record_action(
                 guild_id, SimpleNamespace(id=int(data["actorId"])), action, details="Control Panel"
             )
-        return result
+        token = self._remember(guild_id, action, player, before) if before else None
+        return {**(result or {}), "undo": token} if token else result
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -149,6 +185,35 @@ class PanelService:
         if playing and not player.current:
             raise PanelError("nothing_playing")
         return player
+
+    async def _look_up(self, guild: discord.Guild, user_ids: Iterable[int]) -> Dict[int, Dict[str, Any]]:
+        """Name and picture of accounts. Discord is asked once an hour for each of them."""
+        now = time.monotonic()
+        known = self._people.setdefault(guild.id, {})
+        wanted = set(user_ids)
+        missing = [user_id for user_id in wanted if user_id not in known or known[user_id]["until"] < now][:100]
+        if missing:
+            if len(known) > PEOPLE_PER_SERVER:
+                known.clear()
+            found: Dict[int, Any] = {}
+            try:
+                query = guild.query_members(user_ids=missing, limit=100, cache=False)
+                found = {member.id: member for member in await asyncio.wait_for(query, PEOPLE_SECONDS)}
+            except Exception as exc:
+                self.logger.debug("Could not look up people in guild %s: %r", guild.id, exc)
+            for user_id in missing:
+                member = found.get(user_id)
+                known[user_id] = {
+                    "name": member.display_name if member else None,
+                    "avatar": str(member.display_avatar.url) if member else None,
+                    "bot": bool(member and member.bot),
+                    "until": now + (KNOWN_FOR if member else UNKNOWN_FOR),
+                }
+        return {user_id: known[user_id] for user_id in wanted if user_id in known}
+
+    @staticmethod
+    def _user_id(value: Any) -> int:
+        return int(value) if str(value or "").isdigit() else 0
 
     def _listeners(self, channel: Any) -> int:
         """Count the people in a voice channel.
@@ -193,6 +258,43 @@ class PanelService:
         await player.set_volume(start_volume(self.bot, guild.id))
         return player
 
+    # ------------------------------------------------------------------ undo
+    @staticmethod
+    def _moment(player: Any) -> Dict[str, Any]:
+        return {"queue": list(player.queue), "current": player.current, "position": int(player.position or 0)}
+
+    def _remember(self, guild_id: int, action: str, player: Any, before: Dict[str, Any]) -> Optional[str]:
+        """Keep what the queue looked like. Returns the token for taking the last action back."""
+        after = list(player.queue)
+        # The first song starts at once, there is nothing to take back.
+        if action in ADDING and not before["current"]:
+            return None
+        if action != "stop" and [id(track) for track in after] == [id(track) for track in before["queue"]]:
+            return None
+        token = uuid.uuid4().hex
+        self._undo[guild_id] = {**before, "token": token, "action": action, "after": after, "until": time.monotonic() + UNDO_SECONDS}
+        return token
+
+    async def _restore(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        """Take the last change of the queue back, without touching what happened to it since."""
+        entry = self._undo.get(guild.id)
+        if entry is None or entry["token"] != data.get("undo") or entry["until"] < time.monotonic():
+            raise PanelError("undo_gone")
+        player = self._player(guild)
+        del self._undo[guild.id]
+        now = list(player.queue)
+        old_ids, after_ids, now_ids = ({id(track) for track in tracks} for tracks in (entry["queue"], entry["after"], now))
+        played = after_ids - now_ids
+        queue = [track for track in entry["queue"] if id(track) not in played]
+        queue += [track for track in now if id(track) not in old_ids and id(track) not in after_ids]
+        stopped = entry["current"] if entry["action"] == "stop" else None
+        if stopped is not None and player.current:
+            queue.insert(0, stopped)
+        player.queue[:] = queue
+        if stopped is not None and not player.current:
+            await player.play(stopped, start_time=0 if getattr(stopped, "is_stream", False) else entry["position"])
+        await self._publish(player, "restored")
+
     async def _publish(self, player: Any, reason: str) -> None:
         sync = getattr(self.bot, "queue_sync", None)
         if sync:
@@ -222,16 +324,39 @@ class PanelService:
         connected = player is not None and getattr(player, "is_connected", False)
         channel_id = str(player.channel_id) if connected and player.channel_id else None
         modes = {value: key for key, value in LOOP_MODES.items()}
+        now_playing = _track(player.current) if connected else None
+        queue = [entry for entry in (_track(track) for track in list(player.queue)[:200]) if entry] if connected else []
+        channels = self._channels(guild)
+
+        # Who listens, and who wished for which song.
+        songs = ([now_playing] if now_playing else []) + queue
+        here = next((channel for channel in guild.voice_channels if str(channel.id) == channel_id), None)
+        voices = [user_id for user_id in getattr(here, "voice_states", {}) if user_id != self.bot.user.id]
+        people = await self._look_up(guild, [*voices, *filter(None, (self._user_id(song["requester"]) for song in songs))])
+        for song in songs:
+            song["requesterName"] = people.get(self._user_id(song["requester"]), {}).get("name")
+        listeners = [
+            {"id": str(user_id), "name": person["name"], "avatar": person["avatar"]}
+            for user_id, person in ((user_id, people.get(user_id, {"name": None, "avatar": None, "bot": False})) for user_id in voices)
+            if not person["bot"]
+        ]
+        for channel in channels:
+            if voices and channel["id"] == channel_id:
+                channel["listeners"] = len(listeners)
         return {
             "connected": connected,
             "channelId": channel_id,
-            "channels": self._channels(guild),
+            "channels": channels,
+            "listeners": listeners,
+            "label": await self._stored_label(guild),
+            "sound": (player.fetch("panel_sound") or "off") if connected else "off",
+            "volumeChosen": bool(self.bot.profile_manager.get(guild.id).volume_chosen),
             "paused": bool(player.paused) if connected else False,
             "volume": int(player.volume) if connected else None,
             "loop": modes.get(int(getattr(player, "loop", 0) or 0), "off") if connected else "off",
             "position": int(player.position or 0) if connected and player.current else 0,
-            "nowPlaying": _track(player.current) if connected else None,
-            "queue": [_track(track) for track in list(player.queue)[:200]] if connected else [],
+            "nowPlaying": now_playing,
+            "queue": queue,
             "queueLength": len(player.queue) if connected else 0,
         }
 
@@ -252,6 +377,114 @@ class PanelService:
             track.requester = requester
         added = await self._add(guild, player, chosen, "tracks_added")
         return {"added": added, "title": chosen[0].title}
+
+    def _check_pace(self, actor: Any) -> None:
+        """Searching while typing is fine, a script is not."""
+        now = time.monotonic()
+        if len(self._searches) > 5000:
+            self._searches.clear()
+        recent = self._searches.setdefault(str(actor or ""), deque())
+        while recent and recent[0] <= now - SEARCH_SECONDS:
+            recent.popleft()
+        if len(recent) >= SEARCHES:
+            raise PanelError("too_fast", 429)
+        recent.append(now)
+
+    async def _search(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Suggestions while typing, or what is behind a link. Nothing is played."""
+        query = str(data.get("query") or "").strip()[:500]
+        if not query:
+            raise PanelError("query_missing", 400)
+        self._check_pace(data.get("actorId"))
+        is_link = query.startswith(("http://", "https://"))
+        cache = None if is_link else getattr(self.bot, "search_cache", None)
+        cached = cache.get(f"ytsearch:{query}") if cache else None
+        name = None
+        is_playlist = False
+        if cached:
+            tracks = cached[1]
+        else:
+            result = await self.bot.lavalink.get_tracks(query if is_link else f"ytsearch:{query}")
+            tracks = list(result.tracks)
+            is_playlist = is_link and str(getattr(result.load_type, "name", result.load_type)).upper().startswith("PLAYLIST")
+            name = getattr(getattr(result, "playlist_info", None), "name", None)
+            if cache:
+                cache.set(f"ytsearch:{query}", result)
+        tracks, _sources, _level = await self.bot.server_settings.filter_tracks_for_guild(guild.id, tracks)
+        songs = [_track(track) for track in tracks[:SUGGESTIONS]]
+        if not (is_playlist and tracks):
+            return {"kind": "songs", "songs": songs}
+        return {
+            "kind": "playlist",
+            "name": name or "",
+            "count": len(tracks),
+            "duration": sum(int(getattr(track, "duration", 0) or 0) for track in tracks),
+            "songs": songs,
+        }
+
+    async def _mood(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
+        """One tap on a mood: join and play a mix of songs. The website picks the search words."""
+        queries = [str(query)[:100] for query in data.get("queries", [])]
+        player = await self._connect(guild, data.get("channelId"))
+        songs = await self._starter_songs(guild, queries)
+        if not songs:
+            raise PanelError("nothing_found", 404)
+        random.shuffle(songs)  # NOSONAR: order of songs, not a secret
+        for song in songs:
+            song.requester = self._user_id(data.get("actorId"))
+        added = await self._add(guild, player, songs, "tracks_added")
+        return {"added": added, "title": songs[0].title}
+
+    async def _lyrics(self, guild: discord.Guild, _data: Dict[str, Any]) -> Dict[str, Any]:
+        """Lines with their time in the song. No lines means that nobody has written them down yet."""
+        track = self._player(guild, playing=True).current
+        found = await self.bot.lyrics_service.fetch(
+            title=track.title, artist=track.author, duration_ms=int(track.duration or 0) or None
+        )
+        return {
+            "title": track.title,
+            "source": found["source"] if found else None,
+            "url": found["provider_url"] if found else None,
+            "lines": [{"at": line["timestamp"], "text": line["text"]} for line in found["lines"]] if found else [],
+        }
+
+    async def _sound(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        mode = str(data.get("mode"))
+        if mode != "off" and mode not in SOUNDS:
+            raise PanelError("invalid_mode", 400)
+        player = self._player(guild)
+        if mode == "off":
+            await player.remove_filter(lavalink.Equalizer)
+        else:
+            await player.set_filter(lavalink.Equalizer(list(SOUNDS[mode])))
+        # The mastering of the server uses the same filter. The next song sets it again.
+        player.store("adaptive_mastering_enabled", None if mode == "off" else self.bot.profile_manager.get(guild.id).adaptive_mastering)
+        player.store("panel_sound", mode)
+        await self._publish(player, "sound")
+
+    async def _channel(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        player = self._player(guild)
+        channel = next((entry for entry in guild.voice_channels if str(entry.id) == str(data.get("channelId"))), None)
+        if channel is None:
+            raise PanelError("channel_missing")
+        rights = channel.permissions_for(guild.me)
+        if not (rights.connect and rights.speak):
+            raise PanelError("missing_permission")
+        await guild.change_voice_state(channel=channel, self_deaf=True)
+        await self._publish(player, "channel")
+
+    async def _stored_label(self, guild: discord.Guild) -> str:
+        """Picture in the middle of the record. The player also works while Redis is away."""
+        try:
+            label = await self._redis.hget(f"panel:look:{guild.id}", "label")
+        except RedisError:
+            label = None
+        return label if label in LABELS else LABELS[0]
+
+    async def _label(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        if data.get("value") not in LABELS:
+            raise PanelError("invalid_mode", 400)
+        await self._redis.hset(f"panel:look:{guild.id}", "label", data["value"])
 
     async def _pause(self, guild: discord.Guild, _data: Dict[str, Any]) -> None:
         player = self._player(guild, playing=True)
@@ -328,6 +561,8 @@ class PanelService:
     async def _move(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
         player = self._player(guild)
         source = self._index(player, data.get("from", -1))
+        if data.get("title") and player.queue[source].title != data["title"]:
+            raise PanelError("queue_changed")
         target = self._index(player, data.get("to", -1))
         player.queue.insert(target, player.queue.pop(source))
         await self._publish(player, "moved")
@@ -396,19 +631,17 @@ class PanelService:
     async def _history(self, guild: discord.Guild, _data: Dict[str, Any]) -> List[Dict[str, Any]]:
         rows = await self._redis.lrange(f"panel:history:{guild.id}", 0, HISTORY_LENGTH - 1)
         entries = [json.loads(row) for row in rows]
+        people = await self._look_up(guild, filter(None, (self._user_id(entry.get("requester")) for entry in entries)))
         for entry in entries:
-            entry["requesterName"] = self._member_name(guild, entry.get("requester"))
+            entry["requesterName"] = people.get(self._user_id(entry.get("requester")), {}).get("name")
         return entries
-
-    @staticmethod
-    def _member_name(guild: discord.Guild, user_id: Any) -> Optional[str]:
-        member = guild.get_member(int(user_id)) if str(user_id or "").isdigit() else None
-        return member.display_name if member else None
 
     # ------------------------------------------------------------------ DJ roles
     async def _dj(self, guild: discord.Guild, _data: Dict[str, Any]) -> Dict[str, Any]:
         manager = self.bot.dj_permissions
         config = manager.config(guild.id)
+        log = list(reversed(config.audit))[:30]
+        people = await self._look_up(guild, filter(None, (self._user_id(entry.get("user_id")) for entry in log)))
         return {
             "selected": [str(role_id) for role_id in config.roles],
             "roles": [
@@ -416,8 +649,8 @@ class PanelService:
                 for role in self._roles(guild)
             ],
             "log": [
-                {**entry, "user": self._member_name(guild, entry.get("user_id"))}
-                for entry in list(reversed(config.audit))[:30]
+                {**entry, "user": people.get(self._user_id(entry.get("user_id")), {}).get("name")}
+                for entry in log
             ],
         }
 

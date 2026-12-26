@@ -15,6 +15,7 @@ from discord.ext import commands
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.profile_service import start_volume
 from src.services.server_settings_service import QueueCapacity, ServerSettingsService
+from src.services.song_rules import ask_listeners, listeners_of, mode_of, verdict
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import permission_lines
@@ -45,7 +46,6 @@ if TYPE_CHECKING:
 URL_REGEX = re.compile(r"https?://", re.IGNORECASE)
 VOICE_PERMISSIONS = ("connect", "speak", "view_channel")
 # Discord wants an answer within three seconds.
-MEMBER_LOOKUP_SECONDS = 1.5
 SETTINGS_LOOKUP_SECONDS = 1.0
 # Discord accepts changes to an answer for 15 minutes.
 VOTE_BUTTON_SECONDS = 600
@@ -318,12 +318,12 @@ class MusicControls(commands.Cog):
             for track in cleaned:
                 player.queue.append(track)
         return removed
-    async def _collaboration_guard(self, inter: discord.Interaction) -> Optional[str]:
-        """Return an error if collaborative queueing is disabled."""
+    async def _collaboration_guard(self, inter: discord.Interaction, mode: str = "auto") -> Optional[str]:
+        """Return an error if this person may not add songs."""
         service = self._settings_service()
-        if not service or not inter.guild:
+        if not service or not inter.guild or mode in ("everyone", "vote"):
             return None
-        if await service.is_collaborative(inter.guild.id):
+        if mode == "auto" and await service.is_collaborative(inter.guild.id):
             return None
 
         lang = language_for(inter)
@@ -333,7 +333,7 @@ class MusicControls(commands.Cog):
         if member.guild_permissions.manage_guild or member.guild_permissions.administrator:
             return None
         manager = getattr(self.bot, "dj_permissions", None)
-        if manager and manager.has_access(inter.guild.id, member):
+        if manager and (manager.is_dj if mode == "dj" else manager.has_access)(inter.guild.id, member):
             return None
 
         if manager:
@@ -767,6 +767,42 @@ class MusicControls(commands.Cog):
         await self._apply_player_region(inter.guild.id, player)
         return player
 
+    async def _apply_song_rules(
+        self, inter: discord.Interaction, player: lavalink.DefaultPlayer, tracks: List[lavalink.AudioTrack]
+    ) -> Tuple[List[lavalink.AudioTrack], Optional[str]]:
+        """Leave out songs that are too long or over the limit per person, and say why."""
+        service = self._settings_service()
+        if not service or not hasattr(service, "song_rules"):
+            return tracks, None
+        rules = await service.song_rules(inter.guild.id)
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        manager = self._dj_manager()
+        is_dj = bool(manager and isinstance(member, discord.Member) and manager.is_dj(inter.guild.id, member))
+        accepted, too_long, over = rules.pick(tracks, player.queue, inter.user.id, unlimited=is_dj)
+        lang = language_for(inter, public=bool(accepted))
+        lines = []
+        if too_long and rules.max_ms:
+            lines.append(tn("Songs here may be up to {count} minute long.", "Songs here may be up to {count} minutes long.", rules.max_ms // 60_000, lang))
+        if over and rules.per_person:
+            lines.append(tn("One person may have {count} song in the queue here.", "One person may have {count} songs in the queue here.", rules.per_person, lang))
+        return accepted, "\n".join(lines) or None
+
+    async def _ask_to_add(
+        self, inter: discord.Interaction, player: lavalink.DefaultPlayer, tracks: List[lavalink.AudioTrack]
+    ) -> None:
+        """Let the listeners decide whether these songs go into the queue."""
+        async def run() -> None:
+            for track in tracks:
+                player.add(track)
+            if not player.current:
+                await player.play()
+            await self._publish_queue_state(player, "tracks_added", {"count": len(tracks)})
+
+        label = f"**{tracks[0].title}** — `{tracks[0].author}`"
+        if len(tracks) > 1:
+            label += "\n" + t("… and {count} more", language_for(inter, public=True), count=len(tracks) - 1)
+        await ask_listeners(self.bot, inter, player, "add", label, run)
+
     @staticmethod
     def _tidied_up(actions: List[str], lang: str) -> str:
         """Describe what the queue copilot did, one line per action such as ``deduped:3``."""
@@ -795,8 +831,9 @@ class MusicControls(commands.Cog):
             return
         await inter.response.defer()
 
+        add_mode = await mode_of(self.bot, inter.guild.id, "add")
         if inter.guild:
-            collab_error = await self._collaboration_guard(inter)
+            collab_error = await self._collaboration_guard(inter, add_mode)
             if collab_error:
                 await send_private(inter, factory.error(collab_error))
                 return
@@ -853,6 +890,11 @@ class MusicControls(commands.Cog):
             await send_private(inter, factory.warning(t("I found nothing that I can play.", lang)))
             return
 
+        selected, limit_hint = await self._apply_song_rules(inter, player, selected)
+        if not selected:
+            await send_private(inter, factory.warning(t("I can't add this song", lang), limit_hint))
+            return
+
         if inter.guild:
             allowed, capacity = await self._guard_queue_capacity(
                 inter.guild.id, len(player.queue), len(selected)
@@ -864,6 +906,13 @@ class MusicControls(commands.Cog):
                 return
 
         first = selected[0]
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        # Without music there is nobody to ask, the song starts at once.
+        if add_mode == "vote" and player.current and isinstance(member, discord.Member):
+            if verdict(self.bot, inter.guild.id, member, add_mode) == "vote":
+                await self._ask_to_add(inter, player, selected)
+                return
+
         should_start = not player.is_playing and not player.paused and not player.current
 
         for track in selected:
@@ -907,8 +956,8 @@ class MusicControls(commands.Cog):
         if is_playlist and playlist_name:
             embed.add_field(name=t("Playlist", public_lang), value=playlist_name, inline=True)
         embed.add_field(name=t("Up next", public_lang), value=self._up_next_block(player, public_lang), inline=False)
-        if policy_hint:
-            embed.add_field(name=t("Not everything was added", public_lang), value=policy_hint, inline=False)
+        if hints := "\n".join(hint for hint in (policy_hint, limit_hint) if hint):
+            embed.add_field(name=t("Not everything was added", public_lang), value=hints, inline=False)
 
         meta: Dict[str, Any] = {"count": len(selected)}
         if copilot_meta.get("actions"):
@@ -1091,26 +1140,8 @@ class MusicControls(commands.Cog):
         channel: discord.VoiceChannel | discord.StageChannel,
         player: lavalink.DefaultPlayer,
     ) -> Set[int]:
-        """Return the IDs of the people in the voice channel.
-
-        The bot keeps no members in memory, so ``channel.members`` is empty. Discord is asked
-        once per account whether it is a bot. Without an answer it counts as a person.
-        """
-        is_bot: Dict[int, bool] = player.fetch("bot_accounts") or {}
-        if self.bot.user:
-            is_bot[self.bot.user.id] = True
-        unknown = [user_id for user_id in channel.voice_states if user_id not in is_bot][:100]
-        if unknown:
-            try:
-                query = guild.query_members(user_ids=unknown, limit=100, cache=False)
-                for member in await asyncio.wait_for(query, MEMBER_LOOKUP_SECONDS):
-                    is_bot[member.id] = member.bot
-            except Exception as exc:
-                bot_logger = getattr(self.bot, "logger", None)
-                if bot_logger:
-                    bot_logger.warning("Could not look up the listeners in guild %s: %r", guild.id, exc)
-        player.store("bot_accounts", is_bot)
-        return {user_id for user_id in channel.voice_states if not is_bot.get(user_id)}
+        """Return the IDs of the people in the voice channel."""
+        return await listeners_of(self.bot, guild, channel, player)
 
     @app_commands.command(name="stop", description="Stop the music and empty the queue.")
     async def stop(self, inter: discord.Interaction) -> None:

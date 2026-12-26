@@ -1,7 +1,7 @@
 bot:
   intents:
     members: true
-    message_content: true
+    message_content: true # for commands like !play, see docs/bot.md; BOT_MESSAGE_CONTENT overrides it
   presence:
     status: "online"
     activity_type: "listening"

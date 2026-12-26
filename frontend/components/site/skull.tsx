@@ -126,7 +126,10 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
       if (next !== mode) {
         // Straight ahead with the eyes still shut is how it wakes up.
         if (next === "look") {
-          if (mode) Object.assign(eyes, { x: 2, y: 1 }), Object.assign(cell, { x: 2, y: 1 })
+          if (mode) {
+            Object.assign(eyes, { x: 2, y: 1 })
+            Object.assign(cell, { x: 2, y: 1 })
+          }
           blinkAt = mode === "sleep" ? now : now + 1800
         }
         mode = next
@@ -146,8 +149,10 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
       moved = true
     }
     const music = (event: Event) => {
-      playing = Boolean((event as CustomEvent<boolean>).detail)
-      touchedAt = performance.now()
+      const plays = Boolean((event as CustomEvent<boolean>).detail)
+      // The demo also reports silence when it appears; that is no reason to wake up.
+      if (plays !== playing) touchedAt = performance.now()
+      playing = plays
     }
     const observer = new IntersectionObserver(
       ([entry]) => {

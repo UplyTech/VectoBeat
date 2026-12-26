@@ -44,7 +44,7 @@ const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, st
   },
   {
     feature: "Saved playlists",
-    tiers: { free: false, starter: "50+", pro: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: false, starter: "50", pro: "Unlimited", enterprise: "Unlimited" },
   },
   {
     feature: "Automatic actions and suggestions",
@@ -123,18 +123,6 @@ export default async function PricingPage() {
           <p className="mt-5 text-[15px] text-foreground/60">{text({ en: "All prices include VAT where it applies. Payment runs through Stripe.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe." })}</p>
         </section>
 
-        <section className="wrap pt-28">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Which one is yours?", de: "Welcher passt zu dir?" })}</h2>
-          <dl className="mt-8 border-t border-border">
-            {picks.map((pick) => (
-              <div key={pick.tier} className="grid gap-x-8 gap-y-1 border-b border-border py-5 md:grid-cols-[170px_300px_minmax(0,1fr)] md:items-baseline">
-                <dt className="font-display text-2xl font-extrabold text-primary">{MEMBERSHIP_TIERS[pick.tier].name}</dt>
-                <dd className="text-lg font-semibold">{pick.who}</dd>
-                <dd className="text-lg text-foreground/70">{pick.why}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
 
         <section id="compare" className="wrap scroll-mt-16 pt-28">
           <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Side by side", de: "Im Vergleich" })}</h2>
@@ -201,7 +189,7 @@ export default async function PricingPage() {
           <Faq items={FAQ_GROUPS[0].items} />
         </section>
 
-        <ClosingCta />
+        <ClosingCta title={text({ en: "Start free. Decide later.", de: "Fang gratis an. Entscheide später." })} object="record" ground="orange" />
       </main>
       <Footer />
     </div>

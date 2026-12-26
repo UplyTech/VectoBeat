@@ -42,6 +42,7 @@ export default async function EnterprisePage() {
       <Navigation />
       <main>
         <PageHeader
+          ground="violet"
           object="server"
           title={text({ en: "For networks, not just servers.", de: "Für Netzwerke, nicht nur Server." })}
           intro={text({ en: "Several servers, large events or your own brand? Tell us what you need, and we name you a price for exactly that.", de: "Mehrere Server, große Events oder eine eigene Marke? Sag uns, was du brauchst, und wir nennen dir einen Preis genau dafür." })}

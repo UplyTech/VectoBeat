@@ -25,29 +25,32 @@ export default async function RoadmapPage() {
   const now: Item[] = text({
     en: [
       { title: "One look for website, panel and bot", body: "The same colours, buttons and wording on every page and in every message.", issue: 49 },
-      { title: "More languages", body: "Website and panel already speak German and English. The bot is next.", issue: 52 },
+      { title: "More languages", body: "Everything is prepared. What is missing are people who translate.", issue: 52 },
       { title: "Playback commands", body: "Fixes for /timeshift and /replay, and for servers with their own branding.", issue: 54 },
     ],
     de: [
       { title: "Ein Aussehen für Website, Panel und Bot", body: "Dieselben Farben, Knöpfe und Wörter auf jeder Seite und in jeder Nachricht.", issue: 49 },
-      { title: "Mehr Sprachen", body: "Website und Panel sprechen schon Deutsch und Englisch. Als Nächstes folgt der Bot.", issue: 52 },
+      { title: "Mehr Sprachen", body: "Alles ist vorbereitet. Es fehlen nur Leute, die übersetzen.", issue: 52 },
       { title: "Befehle zur Wiedergabe", body: "Korrekturen für /timeshift und /replay und für Server mit eigenem Branding.", issue: 54 },
     ],
   })
   const next: Item[] = text({
     en: [
-      { title: "Control the player from the browser", body: "Play, pause, sort and delete straight from the Control Panel." },
-      { title: "Scheduled music", body: "Pick a playlist, a day and a time. The bot joins by itself." },
+      { title: "Year in review", body: "Every December a picture story of what your server listened to." },
+      { title: "Song requests by link", body: "Guests add one song without needing access to the panel." },
       { title: "Invite programme", body: "Pro days for everyone who brings a new server." },
     ],
     de: [
-      { title: "Den Player vom Browser aus steuern", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
-      { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
+      { title: "Jahresrückblick", body: "Jeden Dezember eine Bildgeschichte darüber, was dein Server gehört hat." },
+      { title: "Songwünsche per Link", body: "Gäste fügen einen Song hinzu, ohne Zugang zum Panel zu brauchen." },
       { title: "Einladungsprogramm", body: "Pro-Tage für alle, die einen neuen Server bringen." },
     ],
   })
   const live: Item[] = text({
     en: [
+      { title: "Player in the browser", body: "Play, pause, sort and delete straight from the Control Panel." },
+      { title: "Music on a schedule", body: "Pick a playlist, a day and a time. The bot joins by itself." },
+      { title: "German and English", body: "Website, panel, mails and every message of the bot." },
       { title: "Even volume", body: "Loud and quiet songs are levelled." },
       { title: "Safety logs and exports", body: "Records for your team, with retention you set yourself." },
       { title: "Plugin list", body: "Extensions for automation, statistics and moderation." },
@@ -58,6 +61,9 @@ export default async function RoadmapPage() {
       { title: "Data export in one click", body: "Consents, rights and retention in one bundle." },
     ],
     de: [
+      { title: "Player im Browser", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
+      { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
+      { title: "Deutsch und Englisch", body: "Website, Panel, Mails und jede Nachricht des Bots." },
       { title: "Gleiche Lautstärke", body: "Laute und leise Songs werden angeglichen." },
       { title: "Sicherheitsprotokolle und Exporte", body: "Nachweise für dein Team, mit einer Aufbewahrung, die du festlegst." },
       { title: "Plugin-Liste", body: "Erweiterungen für Automatik, Statistik und Moderation." },
@@ -80,7 +86,7 @@ export default async function RoadmapPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="cassette"
+          form="article"
           title={text({ en: "What comes next", de: "Was als Nächstes kommt" })}
           intro={text({ en: "Here is what we are working on. Missing something? Say so, most ideas come from server owners.", de: "Daran arbeiten wir. Fehlt dir etwas? Sag es uns, die meisten Ideen kommen von Serverbesitzern." })}
           actions={
@@ -117,7 +123,7 @@ export default async function RoadmapPage() {
             </ul>
           </section>
         ))}
-        <ClosingCta second={LINKS.discord} />
+        <ClosingCta title={text({ en: "What is there already is worth it.", de: "Was schon da ist, lohnt sich." })} object="cassette" second={LINKS.discord} />
       </main>
       <Footer />
     </div>

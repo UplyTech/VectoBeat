@@ -9,7 +9,7 @@ import { useText } from "@/lib/ui-language"
 export function Finale() {
   const text = useText()
   return (
-    <section id="finale" className="relative mt-[38vh] overflow-hidden bg-[#ff8a1e] text-[#1a0b02]">
+    <section id="finale" className="relative mt-[24vh] overflow-hidden bg-[#ff8a1e] text-[#1a0b02]">
       <Turning className="absolute -bottom-[34vw] -right-[18vw] w-[78vw] max-w-[1050px] md:-bottom-[26vw] md:w-[56vw]" />
       <div className="wrap relative flex min-h-[86dvh] flex-col justify-center py-24">
         <h2 className="max-w-[11ch] text-[3.4rem] font-extrabold leading-[0.94] sm:text-8xl lg:text-[8.5rem]">{text({ en: "Now it is your turn.", de: "Jetzt bist du dran." })}</h2>

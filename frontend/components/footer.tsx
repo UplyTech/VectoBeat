@@ -203,7 +203,7 @@ export default function Footer() {
           </p>
           <BotStatus />
           <div className="flex flex-wrap gap-3">
-            <SmartLink link={LINKS.invite} className="btn btn-flow" />
+            <SmartLink link={LINKS.invite} className="btn btn-line" />
           </div>
           <ul className="-ml-2.5 flex flex-wrap">
             {SOCIALS.map(({ Icon, href, label }) => (

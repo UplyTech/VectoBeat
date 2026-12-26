@@ -75,3 +75,18 @@ test("POST /api/queue-sync – accepts valid payload with auth (200 or 500 if no
         assert.equal(body.ok, true)
     }
 })
+
+test("POST /api/queue-sync tells open panels about every snapshot it stored", async () => {
+    const { createQueueWriteHandler } = require("@/app/api/queue-sync/route")
+    const told: unknown[] = []
+    const announce = async (snapshot: { guildId: string }) => {
+        told.push(snapshot.guildId)
+        return true
+    }
+    const works = createQueueWriteHandler({ store: async (snapshot: unknown) => snapshot, announce })
+    assert.equal((await works(buildReq({ guildId: "g1", queue: [] }, authHeader))).status, 200)
+    assert.deepEqual(told, ["g1"])
+    const fails = createQueueWriteHandler({ store: async () => Promise.reject(new Error("no database")), announce })
+    assert.equal((await fails(buildReq({ guildId: "g2", queue: [] }, authHeader))).status, 500)
+    assert.deepEqual(told, ["g1"])
+})

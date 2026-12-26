@@ -70,3 +70,34 @@
 | `/volume` | Set the volume from 0 to 200 percent. | `src/commands/music_controls.py::MusicControls.volume` |
 | `/volume-info` | Show the current volume and the volume I start with. | `src/commands/music_controls.py::MusicControls.volume_info` |
 | `/voteskip` | Vote to skip the current song. | `src/commands/music_controls.py::MusicControls.voteskip` |
+
+## As a chat message
+
+With the default prefix `!`, see `docs/bot.md`.
+
+| Command | Also | Description | Slash command |
+| --- | --- | --- | --- |
+| `!play` | `!p` | Play a song or a playlist. | `/play` |
+| `!search` | – | Search for a song and pick one from the list. | – |
+| `!skip` | `!s`, `!next` | Skip the current song. | `/skip` |
+| `!voteskip` | `!vs` | Vote to skip the current song. | `/voteskip` |
+| `!pause` | – | Pause the music. | `/pause` |
+| `!resume` | – | Continue the paused music. | `/resume` |
+| `!stop` | – | Stop the music and empty the queue. | `/stop` |
+| `!queue` | `!q` | Show the songs in the queue. | `/queue` |
+| `!nowplaying` | `!np` | Show the current song. The message updates itself. | `/nowplaying` |
+| `!volume` | `!vol`, `!v` | Set the volume from 0 to 200 percent. | `/volume` |
+| `!loop` | – | Repeat the current song or the whole queue. | `/loop` |
+| `!shuffle` | – | Shuffle the songs in the queue. | `/shuffle` |
+| `!replay` | – | Play the current song from the beginning. | `/replay` |
+| `!seek` | `!timeshift` | Jump to a point in the current song. | `/timeshift` |
+| `!remove` | – | Remove a song from the queue. | `/remove` |
+| `!move` | – | Move a song to another place in the queue. | `/move` |
+| `!clear` | – | Empty the queue. The current song keeps playing. | `/clear` |
+| `!lyrics` | – | Show the lyrics of the current song. | – |
+| `!playlist save` | – | Save the current queue as a playlist. | `/playlist save` |
+| `!playlist load` | – | Add a saved playlist to the queue. | `/playlist load` |
+| `!playlist list` | – | Show all saved playlists of this server. | `/playlist list` |
+| `!join` | `!connect` | Bring me into your voice channel. | `/connect` |
+| `!leave` | `!disconnect` | Send me out of the voice channel. | `/disconnect` |
+| `!help` | – | Show all commands. | `/help` |
