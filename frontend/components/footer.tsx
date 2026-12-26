@@ -209,7 +209,7 @@ export default function Footer() {
             {SOCIALS.map(({ Icon, href, label }) => (
               <li key={href}>
                 <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex size-10 items-center justify-center rounded-lg text-foreground/70 transition-colors hover:text-primary">
-                  <Icon size={20} />
+                  <Icon size={20} aria-hidden />
                 </a>
               </li>
             ))}
@@ -259,7 +259,7 @@ export default function Footer() {
             </button>
             <LanguageSwitch />
           </div>
-          {donationError && !donationDialogOpen && <span className="text-destructive">{donationError}</span>}
+          {donationError && !donationDialogOpen && <span role="alert" className="text-destructive">{donationError}</span>}
         </div>
       </div>
 
@@ -274,6 +274,7 @@ export default function Footer() {
               <Label htmlFor="donation-amount">{t.amount}</Label>
               <Input
                 id="donation-amount"
+                aria-describedby={donationError ? "donation-error" : undefined}
                 type="number"
                 min="0.5"
                 step="0.01"
@@ -288,6 +289,8 @@ export default function Footer() {
               </Label>
               <Input
                 id="donation-email"
+                autoComplete="email"
+                aria-describedby={donationError ? "donation-error" : undefined}
                 type="email"
                 value={donationEmail || userProfile.email || ""}
                 onChange={(e) => setDonationEmail(e.target.value)}
@@ -298,12 +301,13 @@ export default function Footer() {
               <Label htmlFor="donation-name">{t.name}</Label>
               <Input
                 id="donation-name"
+                autoComplete="name"
                 value={donationName || userProfile.name || ""}
                 onChange={(e) => setDonationName(e.target.value)}
                 placeholder={t.namePlaceholder}
               />
             </div>
-            {donationError && <p className="text-sm text-destructive">{donationError}</p>}
+            {donationError && <p id="donation-error" role="alert" className="text-sm text-destructive">{donationError}</p>}
           </div>
           <DialogFooter className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDonationDialogOpen(false)} disabled={donationLoading}>

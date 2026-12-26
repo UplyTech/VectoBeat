@@ -34,7 +34,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (vi
           <span className="block text-foreground/60">{song ? (state?.paused ? text({ en: "Paused", de: "Pausiert" }) : text({ en: "Playing now", de: "Läuft gerade" })) : text({ en: "Player", de: "Player" })}</span>
           <span className="font-display block truncate text-2xl font-extrabold sm:text-4xl">{song?.title ?? text({ en: "Start a song", de: "Song starten" })}</span>
           {song && (
-            <span className="mt-3 flex items-center gap-3 text-sm tabular-nums text-foreground/60">
+            <span aria-hidden className="mt-3 flex items-center gap-3 text-sm tabular-nums text-foreground/60">
               {clock(position)}
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
                 <span className="block h-full rounded-full bg-linear-to-r from-[#ff8a1e] to-[#a874ff]" style={{ width: `${(position / song.duration) * 100}%` }} />
@@ -46,18 +46,18 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (vi
         <ArrowRight className="hidden shrink-0 text-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-primary sm:block" size={28} />
       </button>
 
-      <dl className="mt-5 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card">
+      <div className="mt-5 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card">
         {[
           { label: text({ en: "In the queue", de: "In der Warteschlange" }), value: String(state?.queueLength ?? 0), view: "player" },
           { label: text({ en: "Songs in the history", de: "Songs im Verlauf" }), value: String(history?.length ?? 0), view: "history" },
           { label: text({ en: "Plan", de: "Plan" }), value: server.plan, view: "plan" },
         ].map((entry) => (
           <button key={entry.label} type="button" onClick={() => onOpen(entry.view)} className="flex flex-col-reverse px-3 py-4 text-left transition-colors hover:bg-foreground/4 sm:px-6">
-            <dt className="text-sm text-foreground/60 sm:text-base">{entry.label}</dt>
-            <dd className="font-display text-xl font-extrabold sm:text-3xl">{entry.value}</dd>
+            <span className="text-sm text-foreground/60 sm:text-base">{entry.label}</span>
+            <span className="font-display text-xl font-extrabold sm:text-3xl">{entry.value}</span>
           </button>
         ))}
-      </dl>
+      </div>
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
         <Block title={open.length === steps.length ? text({ en: "Three steps to start", de: "Drei Schritte zum Start" }) : text({ en: "First steps", de: "Erste Schritte" })}>
@@ -67,7 +67,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (vi
                 <button type="button" onClick={() => onOpen(step.view)} className="group flex w-full items-center gap-4 rounded-lg py-3 text-left">
                   <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full border-2", step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-border")}>{step.done && <Check size={18} strokeWidth={3} />}</span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block font-semibold group-hover:text-primary", step.done && "text-foreground/55 line-through decoration-foreground/40")}>{step.title}</span>
+                    <span className={cn("block font-semibold group-hover:text-primary", step.done && "text-foreground/55 line-through decoration-foreground/40")}>{step.title}{step.done && <span className="sr-only"> ({text({ en: "done", de: "erledigt" })})</span>}</span>
                     <span className="block text-[15px] text-foreground/60">{step.body}</span>
                   </span>
                 </button>
@@ -79,7 +79,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (vi
           title={text({ en: "Played lately", de: "Zuletzt gelaufen" })}
           actions={
             <button type="button" onClick={() => onOpen("history")} className="font-medium text-primary hover:underline">
-              {text({ en: "All", de: "Alle" })}
+              {text({ en: "All", de: "Alle" })} <span className="sr-only">{text({ en: "songs in the history", de: "Songs im Verlauf" })}</span>
             </button>
           }
         >

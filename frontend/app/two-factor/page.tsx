@@ -101,7 +101,7 @@ function TwoFactorSetupContent() {
               : "Open your authenticator app and enter the 6-digit code."}</T>
           </p>
 
-          {error && <p className="mb-4 text-sm text-destructive"><T>{error}</T></p>}
+          {error && <p id="two-factor-error" role="alert" className="mb-4 text-sm text-destructive"><T>{error}</T></p>}
 
           {isSetupMode ? (
             !secret ? (
@@ -136,7 +136,8 @@ function TwoFactorSetupContent() {
             <div className="space-y-4 mb-8">
               <div>
                 <p className="text-sm font-semibold mb-2"><T>Enter verification code</T></p>
-                <input
+                <input aria-label={tr("Enter verification code")}
+                  aria-describedby={error ? "two-factor-error" : undefined}
                   type="text"
                   value={code}
                   onChange={(e) =>

@@ -47,7 +47,7 @@ const Inline = ({ text }: { text: string }) => {
           <a
             key={key}
             href={token.href}
-            className="text-primary underline underline-offset-2 hover:no-underline"
+            className="inline-flex min-h-6 items-center text-primary underline underline-offset-2 hover:no-underline"
             {...(token.href.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
             {token.label}
@@ -138,7 +138,7 @@ export function LegalDocumentPage({
                 href={otherHref}
                 hrefLang={lang === "de" ? "en" : "de"}
                 lang={lang === "de" ? "en" : "de"}
-                className="text-primary underline underline-offset-2 hover:no-underline"
+                className="inline-flex min-h-6 items-center text-primary underline underline-offset-2 hover:no-underline"
               >
                 {labels.other}
               </Link>

@@ -6,6 +6,7 @@ import Link from "next/link"
 import { ChevronsLeft, ChevronsRight, LogOut, Menu, Settings, X, type LucideIcon } from "lucide-react"
 import { LanguageSwitch } from "@/components/site/language-switch"
 import { T } from "@/components/site/t"
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
 import { useText, useTr } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
@@ -42,6 +43,7 @@ export function PanelShell({
   const tr = useTr()
   const [collapsed, setCollapsed] = useState(false)
   const [open, setOpen] = useState(false)
+  const dialog = useDialogFocus<HTMLDivElement>(open, () => setOpen(false), { closeWhen: "(min-width: 1024px)" })
   const current = groups.flatMap((group) => group.items).find((item) => item.id === active)
 
   useEffect(() => {
@@ -53,11 +55,8 @@ export function PanelShell({
   }, [])
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : ""
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false)
-    window.addEventListener("keydown", close)
     return () => {
       document.documentElement.style.overflow = ""
-      window.removeEventListener("keydown", close)
     }
   }, [open])
 
@@ -71,15 +70,19 @@ export function PanelShell({
   }
   const select = (id: string) => {
     onSelect(id)
-    setOpen(false)
+    if (open) {
+      // The phone menu closes, so the focus goes on to the page that was picked.
+      setOpen(false)
+      window.setTimeout(() => document.getElementById(contentId)?.focus({ preventScroll: true }))
+    }
     window.scrollTo({ top: 0 })
   }
 
   const menu = (small: boolean) => (
     <nav aria-label={text({ en: "Panel", de: "Panel" })} className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
       {groups.map((group) => (
-        <div key={group.label}>
-          {small ? <span className="mx-3 mb-2 block border-t border-border" /> : <p className="mb-1 px-3 text-sm text-foreground/50"><T>{group.label}</T></p>}
+        <div key={group.label} role="group" aria-label={tr(group.label)}>
+          {small ? <span className="mx-3 mb-2 block border-t border-border" /> : <p className="mb-1 px-3 text-sm text-foreground/55"><T>{group.label}</T></p>}
           <ul className="space-y-0.5">
             {group.items.map(({ id, label, Icon, badge }) => (
               <li key={id}>
@@ -162,7 +165,7 @@ export function PanelShell({
       </aside>
 
       <div className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur-lg lg:hidden">
-        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={text({ en: "Open menu", de: "Menü öffnen" })} className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6">
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={text({ en: "Open menu", de: "Menü öffnen" })} className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6">
           <Menu size={24} />
         </button>
         <span className="min-w-0 flex-1 truncate text-lg font-semibold">
@@ -171,7 +174,7 @@ export function PanelShell({
         {brand(true)}
       </div>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={text({ en: "Menu", de: "Menü" })} className="fixed inset-0 z-50 flex flex-col bg-[#0b0a0d] lg:hidden">
+        <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={text({ en: "Menu", de: "Menü" })} className="fixed outline-none inset-0 z-50 flex flex-col bg-[#0b0a0d] lg:hidden">
           <div className="flex h-16 shrink-0 items-center justify-between px-4">
             {brand(false)}
             <button type="button" onClick={() => setOpen(false)} aria-label={text({ en: "Close menu", de: "Menü schließen" })} className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6">
@@ -184,7 +187,7 @@ export function PanelShell({
         </div>
       )}
 
-      <main id={contentId} className="min-w-0 flex-1">
+      <main id={contentId} tabIndex={-1} className="min-w-0 flex-1">
         <div className="mx-auto w-full max-w-[1180px] px-4 py-7 sm:px-7 lg:px-10 lg:py-10">{children}</div>
       </main>
     </div>

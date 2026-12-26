@@ -141,8 +141,8 @@ export const createApiV1 = (deps: Deps = {}) => {
 
     const hash = createHash("sha256").update(presented).digest("hex")
     const owner = await findOwner(hash)
-    const token = owner?.tokens.filter((entry) => typeof entry?.hash === "string" && matchesSecret(hash, [entry.hash]))[0]
-    if (!owner || !token) throw unknown()
+    if (!owner || !matchesSecret(hash, owner.tokens.map((entry) => entry.hash))) throw unknown()
+    const token = owner.tokens.find((entry) => entry.hash === hash)!
     if (token.status === "disabled" || token.leakDetected) throw unauthorized("token_disabled", "This token is switched off.")
     if (isExpired(token)) throw unauthorized("token_expired", "This token has expired.")
 

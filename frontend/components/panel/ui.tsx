@@ -38,7 +38,7 @@ export function Block({ title, note, actions, children, className }: { title?: R
   )
 }
 
-export function Switch({ checked, onChange, disabled, label, id }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean; label: string; id?: string }) {
+export function Switch({ checked, onChange, disabled, label, id, describedBy }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean; label: string; id?: string; describedBy?: string }) {
   return (
     <button
       id={id}
@@ -46,6 +46,7 @@ export function Switch({ checked, onChange, disabled, label, id }: { checked: bo
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn("relative h-7 w-12 shrink-0 rounded-full border transition-colors disabled:opacity-45", checked ? "border-primary bg-primary" : "border-border bg-foreground/10")}

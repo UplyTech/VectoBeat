@@ -60,7 +60,7 @@ export function AdminFederationManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-foreground"><T>Bot federation network</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Bot federation network</T></h2>
             <p className="text-xs text-foreground/60">
               <T>View active Bot Instances connected across the federated network.</T>
             </p>
@@ -74,7 +74,7 @@ export function AdminFederationManager() {
           </button>
         </div>
         
-        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
+        {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
         
         <div className="grid gap-4 mt-6">
           {instances.map(instance => (

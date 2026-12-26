@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type FocusEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -10,6 +10,7 @@ import { LanguageSwitch } from "./site/language-switch"
 import { SmartLink } from "./site/smart-link"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { useAuth } from "@/lib/hooks/useAuth"
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
 import { LINKS, MENUS } from "@/lib/site-links"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
@@ -27,6 +28,8 @@ export default function Navigation() {
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const bar = useRef<HTMLDivElement>(null)
+  // On phones the menu covers the page, so Tab stays inside and Escape leads back to the menu button.
+  const nav = useDialogFocus<HTMLElement>(mobileOpen, () => setMobileOpen(false), { moveFocus: false, closeWhen: "(min-width: 1024px)" })
 
   useEffect(() => {
     setOpenMenu(null)
@@ -39,8 +42,10 @@ export default function Navigation() {
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return
+      // Escape inside an open menu: back to the button that opened it.
+      const group = document.activeElement?.closest("[data-menu]")
+      if (group && !group.querySelector("button")?.matches(":focus")) group.querySelector<HTMLElement>("button[aria-expanded=true]")?.focus()
       setOpenMenu(null)
-      setMobileOpen(false)
     }
     document.addEventListener("pointerdown", close)
     document.addEventListener("keydown", escape)
@@ -57,6 +62,10 @@ export default function Navigation() {
     }
   }, [mobileOpen])
 
+  // Tab past the last link: the menu closes behind you.
+  const closeOnLeave = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null)
+  }
   const name = user?.displayName || user?.username
   const staff = user?.role === "admin" || user?.role === "operator"
   const accountLinks = [
@@ -66,7 +75,7 @@ export default function Navigation() {
   ]
 
   return (
-    <nav aria-label={text({ en: "Main", de: "Hauptmenü" })} className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-lg">
+    <nav ref={nav} aria-label={text({ en: "Main", de: "Hauptmenü" })} className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-lg">
       <div ref={bar} className="wrap flex h-16 items-center gap-2">
         <Link href="/" className="mr-2 flex items-center gap-2.5 rounded-lg" aria-label="VectoBeat">
           <Image src="/logo.png" alt="" width={40} height={40} className="size-10" priority />
@@ -78,11 +87,11 @@ export default function Navigation() {
             const open = openMenu === menu.id
             const active = menu.links.some((link) => !link.external && pathname.startsWith(link.href))
             return (
-              <div key={menu.id} className="relative">
+              <div key={menu.id} data-menu className="relative" onBlur={closeOnLeave}>
                 <button
                   type="button"
                   aria-expanded={open}
-                  aria-controls={`menu-${menu.id}`}
+                  aria-controls={open ? `menu-${menu.id}` : undefined}
                   onClick={() => setOpenMenu(open ? null : menu.id)}
                   className={cn(
                     "flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-[15px] font-medium transition-colors hover:text-foreground",
@@ -101,7 +110,7 @@ export default function Navigation() {
                     )}
                   >
                     {menu.links.map((link) => (
-                      <SmartLink key={link.href} link={link} onClick={() => setOpenMenu(null)} className="group rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/6">
+                      <SmartLink key={link.href} link={link} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setOpenMenu(null)} className="group rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/6">
                         <span className="block text-[15px] font-semibold group-hover:text-primary">{text(link.label)}</span>
                         {link.hint && <span className="mt-0.5 block text-sm text-foreground/60">{text(link.hint)}</span>}
                       </SmartLink>
@@ -113,6 +122,7 @@ export default function Navigation() {
           })}
           <Link
             href="/pricing"
+            aria-current={pathname === "/pricing" ? "page" : undefined}
             className={cn("flex min-h-10 items-center rounded-lg px-3 text-[15px] font-medium transition-colors hover:text-foreground", pathname === "/pricing" ? "text-foreground" : "text-foreground/75")}
           >
             {text(LINKS.pricing.label)}
@@ -122,10 +132,11 @@ export default function Navigation() {
         <div className="ml-auto flex items-center gap-2">
           <LanguageSwitch className="hidden lg:inline-flex" />
           {isLoggedIn && user ? (
-            <div className="relative hidden lg:block">
+            <div data-menu className="relative hidden lg:block" onBlur={closeOnLeave}>
               <button
                 type="button"
                 aria-expanded={openMenu === "account"}
+                aria-controls={openMenu === "account" ? "menu-account" : undefined}
                 onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
                 className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-[15px] font-semibold transition-colors hover:bg-foreground/6"
               >
@@ -134,7 +145,7 @@ export default function Navigation() {
                 <ChevronDown size={16} />
               </button>
               {openMenu === "account" && (
-                <div className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-popover p-2 shadow-2xl shadow-black/60">
+                <div id="menu-account" className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-popover p-2 shadow-2xl shadow-black/60">
                   <div className="flex items-center justify-between gap-2 px-3 py-2">
                     <span className="truncate text-sm text-foreground/60">{user.email || user.username}</span>
                     <RoleBadge role={user.role} />
@@ -159,6 +170,7 @@ export default function Navigation() {
           <button
             type="button"
             aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? "menu-mobile" : undefined}
             aria-label={mobileOpen ? text({ en: "Close menu", de: "Menü schließen" }) : text({ en: "Open menu", de: "Menü öffnen" })}
             onClick={() => setMobileOpen(!mobileOpen)}
             className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6 lg:hidden"
@@ -169,16 +181,16 @@ export default function Navigation() {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain bg-background lg:hidden">
+        <div id="menu-mobile" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain bg-background lg:hidden">
           <div className="wrap flex min-h-full flex-col gap-8 py-8">
             <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {MENUS.map((menu) => (
                 <div key={menu.id}>
-                  <p className="mb-2 text-sm font-medium text-foreground/55">{text(menu.label)}</p>
-                  <ul>
+                  <p id={`menu-mobile-${menu.id}`} className="mb-2 text-sm font-medium text-foreground/55">{text(menu.label)}</p>
+                  <ul aria-labelledby={`menu-mobile-${menu.id}`}>
                     {menu.links.map((link) => (
                       <li key={link.href}>
-                        <SmartLink link={link} onClick={() => setMobileOpen(false)} className="font-display flex min-h-11 items-center text-2xl font-bold hover:text-primary" />
+                        <SmartLink link={link} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setMobileOpen(false)} className="font-display flex min-h-11 items-center text-2xl font-bold hover:text-primary" />
                       </li>
                     ))}
                     {menu.id === "product" && (

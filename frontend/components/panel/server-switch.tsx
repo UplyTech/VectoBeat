@@ -33,7 +33,7 @@ export function ServerSwitch({ server, collapsed, onOpen }: { server: PanelServe
             <span className="block truncate font-semibold">{server.name}</span>
             <span className="block text-sm text-foreground/60">{server.plan}</span>
           </span>
-          <ChevronsUpDown size={18} className="shrink-0 text-foreground/50" />
+          <ChevronsUpDown size={18} className="shrink-0 text-foreground/55" />
         </>
       )}
     </button>

@@ -128,7 +128,7 @@ export function ForumComposer({
         />
       </label>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {message && <p className="text-foreground/70"><T>{message}</T></p>}
+        {message && <p role="status" className="text-foreground/70"><T>{message}</T></p>}
         <button
           type="submit"
           disabled={submitting}

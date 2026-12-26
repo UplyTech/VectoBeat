@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Back at the decks.", de: "Zurück ans Pult." })}</h1>
           <p className="mt-5 text-lg text-foreground/75">{text({ en: "Sign in with Discord and you see your servers right away. There is no extra password.", de: "Melde dich mit Discord an, dann siehst du gleich deine Server. Ein eigenes Passwort gibt es nicht." })}</p>
           <a href={buildDiscordLoginUrl(safePath(params.next))} className="btn btn-lg btn-flow mt-8 w-full sm:w-auto">
-            <SiDiscord size={22} /> {text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}
+            <SiDiscord aria-hidden size={22} /> {text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}
           </a>
           <p className="mt-6 text-foreground/60">{text({ en: "Discord tells us your name, your picture, your email and which servers you manage. We cannot read messages.", de: "Discord nennt uns deinen Namen, dein Bild, deine E-Mail und welche Server du verwaltest. Nachrichten können wir nicht lesen." })}</p>
         </div>

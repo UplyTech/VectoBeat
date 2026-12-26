@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { CalendarClock, Pencil, Trash2 } from "lucide-react"
 import { Block, Empty, PlanLock, Switch, ViewHeader } from "./ui"
 import { useMusicList, type PlayerState } from "./use-music"
@@ -16,7 +16,19 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
   const { value: playlists } = useMusicList<Array<{ name: string }>>(guildId, "playlists", unlocked)
   const { value: state } = useMusicList<PlayerState>(guildId, "state", unlocked)
   const [draft, setDraft] = useState<Partial<Entry> | null>(null)
-  const names = Array.from({ length: 7 }, (_, day) => new Date(Date.UTC(2024, 0, 1 + day)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }))
+  const weekdays = (weekday: "short" | "long") => Array.from({ length: 7 }, (_, day) => new Date(Date.UTC(2024, 0, 1 + day)).toLocaleDateString(locale, { weekday, timeZone: "UTC" }))
+  const names = weekdays("short")
+  const longNames = weekdays("long")
+  // The form takes the focus when it opens and hands it back when it is gone.
+  const first = useRef<HTMLSelectElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(false)
+  const editing = draft !== null
+  useEffect(() => {
+    if (editing) first.current?.focus()
+    else if (wasOpen.current) opener.current?.focus()
+    wasOpen.current = editing
+  }, [editing])
   const channelName = (id: string) => state?.channels.find((channel) => channel.id === id)?.name ?? text({ en: "deleted channel", de: "gelöschter Kanal" })
 
   const open = (entry?: Entry) =>
@@ -37,7 +49,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
         actions={
           unlocked &&
           !draft && (
-            <button type="button" onClick={() => open()} className="btn btn-flow">
+            <button ref={opener} type="button" onClick={() => open()} className="btn btn-flow">
               <CalendarClock size={18} /> {text({ en: "New entry", de: "Neuer Eintrag" })}
             </button>
           )
@@ -53,7 +65,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
               <form onSubmit={(event) => void save(event)} className="grid gap-5 sm:grid-cols-2">
                 <label className="grid gap-1.5 font-medium">
                   {text({ en: "Playlist", de: "Playlist" })}
-                  <select required value={draft.playlist ?? ""} onChange={(event) => setDraft({ ...draft, playlist: event.target.value })} className="field">
+                  <select ref={first} required value={draft.playlist ?? ""} onChange={(event) => setDraft({ ...draft, playlist: event.target.value })} className="field">
                     {(playlists ?? []).map((playlist) => (
                       <option key={playlist.name}>{playlist.name}</option>
                     ))}
@@ -75,7 +87,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                     {names.map((name, day) => {
                       const on = draft.days?.includes(day) ?? false
                       return (
-                        <button key={day} type="button" aria-pressed={on} onClick={() => setDraft({ ...draft, days: on ? draft.days?.filter((entry) => entry !== day) : [...(draft.days ?? []), day] })} className={cn("min-h-11 min-w-11 rounded-lg border px-2 font-semibold", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground/70")}>
+                        <button key={day} type="button" aria-pressed={on} aria-label={longNames[day]} onClick={() => setDraft({ ...draft, days: on ? draft.days?.filter((entry) => entry !== day) : [...(draft.days ?? []), day] })} className={cn("min-h-11 min-w-11 rounded-lg border px-2 font-semibold", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground/70")}>
                           {name}
                         </button>
                       )
@@ -83,7 +95,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                   </div>
                 </fieldset>
                 <label className="grid content-start gap-1.5 font-medium">
-                  {text({ en: "Time", de: "Uhrzeit" })} <span className="sr-only">{draft.timezone}</span>
+                  {text({ en: "Time", de: "Uhrzeit" })}
                   <input type="time" required value={draft.time ?? ""} onChange={(event) => setDraft({ ...draft, time: event.target.value })} className="field" />
                   <span className="text-sm font-normal text-foreground/55">{draft.timezone}</span>
                 </label>
@@ -102,7 +114,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
           {!loading && value?.length === 0 && !draft && <Empty title={text({ en: "Nothing planned", de: "Nichts geplant" })}>{text({ en: "Your first entry could be the next evening you meet anyway.", de: "Dein erster Eintrag könnte der nächste Abend sein, an dem ihr euch sowieso trefft." })}</Empty>}
           <ul className="space-y-3">
             {(value ?? []).map((entry) => (
-              <li key={entry.id} className={cn("flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card p-4 sm:p-5", !entry.enabled && "opacity-60")}>
+              <li key={entry.id} className={cn("flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card p-4 sm:p-5", !entry.enabled && "opacity-85")}>
                 <span className="font-display text-3xl font-extrabold tabular-nums text-primary">{entry.time}</span>
                 <span className="min-w-0 flex-1 basis-52">
                   <span className="block truncate text-xl font-semibold">{entry.playlist}</span>
@@ -111,10 +123,10 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <button type="button" onClick={() => open(entry)} aria-label={text({ en: "Edit", de: "Ändern" })} className="p-2.5 text-foreground/65 hover:text-foreground">
+                  <button type="button" onClick={() => open(entry)} aria-label={text({ en: `Edit ${entry.playlist}, ${entry.time}`, de: `${entry.playlist}, ${entry.time} ändern` })} className="p-2.5 text-foreground/65 hover:text-foreground">
                     <Pencil size={18} />
                   </button>
-                  <button type="button" onClick={() => void run("schedule-delete", { id: entry.id }).then(reload)} aria-label={text({ en: "Delete", de: "Löschen" })} className="p-2.5 text-foreground/65 hover:text-red-400">
+                  <button type="button" onClick={() => void run("schedule-delete", { id: entry.id }).then(reload)} aria-label={text({ en: `Delete ${entry.playlist}, ${entry.time}`, de: `${entry.playlist}, ${entry.time} löschen` })} className="p-2.5 text-foreground/65 hover:text-red-400">
                     <Trash2 size={18} />
                   </button>
                   <Switch checked={entry.enabled} onChange={(enabled) => void run("schedule-save", { ...entry, enabled }).then(reload)} label={text({ en: `${entry.playlist} active`, de: `${entry.playlist} aktiv` })} />

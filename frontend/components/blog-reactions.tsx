@@ -173,7 +173,7 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
         </p>
       )}
 
-      {statusMessage && <p className="text-xs text-foreground/60 mt-3"><T>{statusMessage}</T></p>}
+      {statusMessage && <p role="status" className="text-xs text-foreground/60 mt-3"><T>{statusMessage}</T></p>}
     </div>
   )
 }

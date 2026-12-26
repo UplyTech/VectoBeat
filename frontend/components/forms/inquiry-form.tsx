@@ -57,7 +57,7 @@ export function InquiryForm({ topic, subject, extras = [], message, button }: { 
       </label>
       <label className="grid content-start gap-1.5 font-medium">
         {text({ en: "Server or organisation", de: "Server oder Organisation" })}
-        <input name="company" maxLength={120} className="field" />
+        <input name="company" maxLength={120} autoComplete="organization" className="field" />
       </label>
       {extras.map((extra) => (
         <label key={extra.name} className="grid content-start gap-1.5 font-medium">

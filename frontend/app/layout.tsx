@@ -6,6 +6,7 @@ import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
 import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { Backdrop } from "@/components/site/backdrop"
+import { SkipLink } from "@/components/site/skip-link"
 import { UiLanguageProvider } from "@/lib/ui-language"
 import { LANGUAGES } from "@/lib/i18n/languages"
 import { getUiLanguage } from "@/lib/ui-language-server"
@@ -92,8 +93,10 @@ export default async function RootLayout({
       <body className={`font-sans antialiased`}>
         <UiLanguageProvider language={language}>
           <Backdrop />
-          <div className="relative z-[1]">{children}</div>
+          <SkipLink />
+          {/* Ahead of the page, so that the keyboard meets the question first. */}
           <CookieBanner />
+          <div className="relative z-[1]">{children}</div>
         </UiLanguageProvider>
         {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
         {/* Loaded only after analytics consent from the cookie banner. */}

@@ -3,6 +3,7 @@
 import { T } from "@/components/site/t"
 import { useState } from "react"
 import { apiClient } from "@/lib/api-client"
+import { useText } from "@/lib/ui-language"
 
 type NewsletterCopy = {
   label: string
@@ -21,6 +22,7 @@ interface NewsletterSignupProps {
 }
 
 export function NewsletterSignup({ copy }: NewsletterSignupProps) {
+  const text = useText()
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
@@ -65,14 +67,16 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
       <h2 className="text-4xl font-extrabold sm:text-5xl mb-2"><T>{resolvedCopy.title}</T></h2>
       <p className="text-foreground/70 mb-6"><T>{resolvedCopy.description}</T></p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
-        <input
+        <input aria-label={text({ en: "Name (optional)", de: "Name (freiwillig)" })}
+          autoComplete="name"
           type="text"
           placeholder={resolvedCopy.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="field"
         />
-        <input
+        <input aria-label={text({ en: "Email", de: "E-Mail" })}
+          autoComplete="email"
           type="email"
           placeholder={resolvedCopy.emailPlaceholder}
           value={email}
@@ -96,7 +100,7 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         .
       </p>
       {message && (
-        <p className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}><T>{message}</T></p>
+        <p role={status === "error" ? "alert" : "status"} className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}><T>{message}</T></p>
       )}
     </div>
   )

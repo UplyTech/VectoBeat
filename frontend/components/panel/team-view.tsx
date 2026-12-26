@@ -66,7 +66,7 @@ export function TeamView({ guildId }: { guildId: string }) {
                   <span className="block truncate font-semibold">{member.name || member.discordId}</span>
                   <span className="block truncate font-mono text-sm text-foreground/55">{member.discordId}</span>
                 </span>
-                <button type="button" onClick={() => void request({ remove: member.discordId })} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
+                <button type="button" onClick={() => void request({ remove: member.discordId })} aria-label={text({ en: `Remove ${member.name || member.discordId}`, de: `${member.name || member.discordId} entfernen` })} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
                   {text({ en: "Remove", de: "Entfernen" })}
                 </button>
               </li>

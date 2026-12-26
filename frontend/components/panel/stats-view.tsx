@@ -83,7 +83,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
             </Block>
           </div>
           <Block className="lg:col-span-2" title={text({ en: "When it gets loud", de: "Wann es laut wird" })} note={text({ en: `Busiest around ${busiest}:00`, de: `Am meisten los gegen ${busiest} Uhr` })}>
-            <div className="flex h-40 items-end gap-1" role="img" aria-label={text({ en: "Songs per hour of the day", de: "Songs pro Stunde des Tages" })}>
+            <div className="flex h-40 items-end gap-1" role="img" aria-label={`${text({ en: "Songs per hour of the day", de: "Songs pro Stunde des Tages" })}: ${stats.hours.flatMap((songs, hour) => (songs ? [`${hour}:00 – ${songs}`] : [])).join(", ")}`}>
               {stats.hours.map((songs, hour) => (
                 <span key={hour} title={text({ en: `${hour}:00: ${songs} songs`, de: `${hour} Uhr: ${songs} Songs` })} className="min-w-0 flex-1 rounded-t" style={{ height: `${Math.max(2, (songs / top) * 100)}%`, background: hour === busiest ? "#ff8a1e" : "#8f5bff" }} />
               ))}

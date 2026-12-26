@@ -14,6 +14,7 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
   const { value, loading, reload, run, error } = useMusicList<Playlist[]>(guildId, "playlists", unlocked)
   const [name, setName] = useState("")
   const [done, setDone] = useState<string | null>(null)
+  const [shown, setShown] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const playlists = value ?? []
 
@@ -50,17 +51,20 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
                 <ListPlus size={18} /> {text({ en: "Save", de: "Speichern" })}
               </button>
             </form>
+            <div role="status">
             {(error || done) && (
-              <p role="status" className={error ? "mt-3 text-amber-300" : "mt-3 text-emerald-400"}>
+              <p className={error ? "mt-3 text-amber-300" : "mt-3 text-emerald-400"}>
                 {error ?? done}
               </p>
             )}
+            </div>
           </Block>
           <div className="mt-5 space-y-3">
             {!loading && playlists.length === 0 && <Empty title={text({ en: "No playlist yet", de: "Noch keine Playlist" })}>{text({ en: "Start a few songs and save them under a name.", de: "Starte ein paar Songs und speichere sie unter einem Namen." })}</Empty>}
             {playlists.map((playlist) => (
-              <details key={playlist.name} className="group rounded-xl border border-border bg-card">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+              <div key={playlist.name} className="rounded-xl border border-border bg-card">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
+                  <button type="button" aria-expanded={shown === playlist.name} onClick={() => setShown(shown === playlist.name ? null : playlist.name)} className="flex min-w-0 flex-1 basis-44 items-center gap-x-4 text-left">
                   <span className="flex -space-x-5">
                     {playlist.tracks.slice(0, 3).map((track) => (
                       <Cover key={track.title} title={track.title} url={track.artworkUrl} className="ring-2 ring-card" />
@@ -70,19 +74,21 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
                     <span className="block truncate text-xl font-semibold">{playlist.name}</span>
                     <span className="text-foreground/60">{text({ en: `${playlist.count} songs, ${clock(playlist.duration)}`, de: `${playlist.count} Songs, ${clock(playlist.duration)}` })}</span>
                   </span>
-                  <span className="flex gap-2" onClick={(event) => event.preventDefault()}>
-                    <button type="button" onClick={() => void load(playlist)} className="btn btn-sm btn-line">
+                  </button>
+                  <span className="flex gap-2">
+                    <button type="button" onClick={() => void load(playlist)} aria-label={text({ en: `Play ${playlist.name}`, de: `${playlist.name} abspielen` })} className="btn btn-sm btn-line">
                       <Play size={15} /> {text({ en: "Play", de: "Abspielen" })}
                     </button>
-                    <button type="button" onClick={() => void remove(playlist)} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
+                    <button type="button" onClick={() => void remove(playlist)} aria-label={confirming === playlist.name ? text({ en: `Really delete? ${playlist.name}`, de: `Wirklich löschen? ${playlist.name}` }) : text({ en: `Delete ${playlist.name}`, de: `${playlist.name} löschen` })} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
                       <Trash2 size={15} /> {confirming === playlist.name ? text({ en: "Really delete?", de: "Wirklich löschen?" }) : text({ en: "Delete", de: "Löschen" })}
                     </button>
                   </span>
-                </summary>
+                </div>
+                {shown === playlist.name && (
                 <ol className="border-t border-border px-5 py-3">
                   {playlist.tracks.map((track, i) => (
                     <li key={`${track.title}-${i}`} className="flex gap-3 py-1.5">
-                      <span className="w-6 text-right tabular-nums text-foreground/45">{i + 1}</span>
+                      <span className="w-6 text-right tabular-nums text-foreground/55">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate">
                         {track.title} <span className="text-foreground/55">{track.author}</span>
                       </span>
@@ -90,7 +96,8 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
                     </li>
                   ))}
                 </ol>
-              </details>
+                )}
+              </div>
             ))}
           </div>
         </>

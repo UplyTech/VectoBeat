@@ -111,8 +111,8 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
             <T>{submitting ? "Sending..." : "Post comment"}</T>
           </button>
 
-          {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
-          {success && <p className="text-sm text-primary">{success}</p>}
+          {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
+          {success && <p role="status" className="text-sm text-primary">{success}</p>}
         </form>
       ) : (
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-4 text-sm text-foreground/70">

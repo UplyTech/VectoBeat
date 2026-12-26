@@ -66,6 +66,7 @@ export default async function ForumPage() {
         className="sr-only"
       />
 
+      <main>
       <PageHeader
         object="bubble"
         title={text({ en: "Ask, answer, show your setup.", de: "Fragen, antworten, Setup zeigen." })}
@@ -126,6 +127,7 @@ export default async function ForumPage() {
         </section>
       )}
 
+      </main>
       <Footer />
     </div>
   )

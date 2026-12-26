@@ -109,9 +109,10 @@ export function Plans({ compact = false }: { compact?: boolean }) {
               </div>
               <ul className="mt-6 space-y-2.5 border-t border-border/70 pt-5 text-[15px]">
                 {(compact ? tier.features.filter((feature) => feature.included).slice(0, 4) : tier.features).map((feature) => (
-                  <li key={feature.name} className={cn("flex gap-2.5", feature.included ? "text-foreground/85" : "text-foreground/45")}>
+                  <li key={feature.name} className={cn("flex gap-2.5", feature.included ? "text-foreground/85" : "text-foreground/55")}>
                     {feature.included ? <Check size={18} className="mt-0.5 shrink-0 text-primary" /> : <Minus size={18} className="mt-0.5 shrink-0" />}
                     <span>
+                      {!feature.included && !("value" in feature && feature.value) && <span className="sr-only">{text({ en: "Not included: ", de: "Nicht enthalten: " })}</span>}
                       <T>{feature.name}</T>
                       {"value" in feature && feature.value && (
                         <span className="block text-sm text-foreground/60">

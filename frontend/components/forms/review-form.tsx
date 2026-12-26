@@ -49,7 +49,7 @@ export function ReviewForm() {
                 setRating(value)
                 setState("idle")
               }}
-              className={cn("p-1.5 transition-colors", value <= rating ? "text-primary" : "text-foreground/35 hover:text-foreground/70")}
+              className={cn("p-1.5 transition-colors", value <= rating ? "text-primary" : "text-foreground/45 hover:text-foreground/70")}
             >
               <Star size={34} fill={value <= rating ? "currentColor" : "none"} />
             </button>
@@ -63,7 +63,7 @@ export function ReviewForm() {
       </label>
       <label className="grid gap-1.5 font-medium">
         {text({ en: "Name shown with it", de: "Name, der dabeisteht" })}
-        <input name="name" required maxLength={60} className="field" />
+        <input name="name" required maxLength={60} autoComplete="name" className="field" />
       </label>
       <label className="grid gap-1.5 font-medium">
         {text({ en: "Server (optional)", de: "Server (freiwillig)" })}

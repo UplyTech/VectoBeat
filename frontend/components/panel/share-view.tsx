@@ -105,7 +105,7 @@ export function ShareView({ guildId, server }: { guildId: string; server: string
       ) : (
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn in the browser */}
-          {url ? <img src={url} alt={text({ en: `Top songs of ${server}`, de: `Top-Songs von ${server}` })} className="w-full rounded-xl border border-border" /> : <div className="aspect-square rounded-xl border border-border bg-card" />}
+          {url ? <img src={url} alt={`${text({ en: `Top songs of ${server}`, de: `Top-Songs von ${server}` })}: ${songs.map((song, i) => `${i + 1}. ${song.title}, ${song.plays}×`).join("; ")}`} className="w-full rounded-xl border border-border" /> : <div className="aspect-square rounded-xl border border-border bg-card" />}
           <div className="grid gap-5">
             <div role="group" aria-label={text({ en: "Format", de: "Format" })} className="inline-flex justify-self-start rounded-lg border border-border bg-card p-1">
               {(Object.keys(FORMATS) as Array<keyof typeof FORMATS>).map((key) => (

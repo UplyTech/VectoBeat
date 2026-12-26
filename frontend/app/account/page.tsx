@@ -1,5 +1,6 @@
 "use client"
 
+import { ModalBox } from "@/components/ui/modal-box"
 import { useLocale, useSetUiLanguage, useTr, useUiLanguage } from "@/lib/ui-language"
 import { LANGUAGES, LANGUAGE_CODES, isUiLanguage } from "@/lib/i18n/languages"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
@@ -1417,15 +1418,15 @@ const profileShareUrl = profileShareSlug
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold"><T>Profile details</T></h3>
+                      <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Profile details</T></h2>
                       <p className="text-sm text-foreground/60">
                         <T>Customize the information shown on your public profile at /profile/{profileSettings.handle || profileMeta.username || formData.discordId}</T>
                       </p>
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold"><T>Display name</T></label>
-                        <input
+                        <label htmlFor="profile-settings-display-name" className="block text-sm font-semibold"><T>Display name</T></label>
+                        <input id="profile-settings-display-name"
                           type="text"
                           value={profileSettings.displayName ?? ""}
                           onChange={(e) =>
@@ -1437,8 +1438,8 @@ const profileShareUrl = profileShareSlug
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold"><T>Headline</T></label>
-                        <input
+                        <label htmlFor="profile-settings-headline" className="block text-sm font-semibold"><T>Headline</T></label>
+                        <input id="profile-settings-headline"
                           type="text"
                           value={profileSettings.headline ?? ""}
                           onChange={(e) =>
@@ -1451,8 +1452,8 @@ const profileShareUrl = profileShareSlug
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold"><T>Bio</T></label>
-                      <textarea
+                      <label htmlFor="profile-settings-bio" className="block text-sm font-semibold"><T>Bio</T></label>
+                      <textarea id="profile-settings-bio"
                         value={profileSettings.bio ?? ""}
                         onChange={(e) =>
                           setProfileSettings((prev) => ({ ...prev, bio: e.target.value }))
@@ -1464,8 +1465,8 @@ const profileShareUrl = profileShareSlug
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold"><T>Location</T></label>
-                        <input
+                        <label htmlFor="profile-settings-location" className="block text-sm font-semibold"><T>Location</T></label>
+                        <input id="profile-settings-location"
                           type="text"
                           value={profileSettings.location ?? ""}
                           onChange={(e) =>
@@ -1477,8 +1478,8 @@ const profileShareUrl = profileShareSlug
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold"><T>Website</T></label>
-                        <input
+                        <label htmlFor="profile-settings-website" className="block text-sm font-semibold"><T>Website</T></label>
+                        <input id="profile-settings-website"
                           type="text"
                           value={profileSettings.website ?? ""}
                           onChange={(e) =>
@@ -1491,10 +1492,10 @@ const profileShareUrl = profileShareSlug
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold"><T>Profile handle</T></label>
+                      <label htmlFor="profile-settings-handle" className="block text-sm font-semibold"><T>Profile handle</T></label>
                       <div className="flex items-center gap-3">
                         <span className="text-sm text-foreground/60"><T>/profile/</T></span>
-                        <input
+                        <input id="profile-settings-handle"
                           type="text"
                           value={profileSettings.handle ?? ""}
                           onChange={(e) => {
@@ -1512,7 +1513,7 @@ const profileShareUrl = profileShareSlug
                       <p className="text-sm text-foreground/60"><T>Only lowercase letters, numbers, and hyphens are allowed.</T></p>
                     </div>
                     {profileSettingsError && (
-                      <p className="text-sm text-destructive"><T>{profileSettingsError}</T></p>
+                      <p role="alert" className="text-sm text-destructive"><T>{profileSettingsError}</T></p>
                     )}
                     <button
                       onClick={handleSaveProfileSettings}
@@ -1526,7 +1527,7 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-semibold"><T>Server overview</T></h3>
+                        <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Server overview</T></h2>
                         <p className="text-sm text-foreground/60">
                           <T>Live counts sourced directly from your Discord session and billing records.</T>
                         </p>
@@ -1559,7 +1560,7 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-lg font-semibold"><T>Visibility</T></h3>
+                        <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Visibility</T></h2>
                         <p className="text-sm text-foreground/60">
                           <T>Control how other community members can discover your VectoBeat profile.</T>
                         </p>
@@ -1608,8 +1609,8 @@ const profileShareUrl = profileShareSlug
                     </div>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold mb-1"><T>Email address</T></label>
-                        <input
+                        <label htmlFor="form-data-email" className="block text-sm font-semibold mb-1"><T>Email address</T></label>
+                        <input id="form-data-email"
                           type="email"
                           value={formData.email ?? ""}
                           disabled
@@ -1618,8 +1619,8 @@ const profileShareUrl = profileShareSlug
                         <p className="text-sm text-foreground/60"><T>Synced automatically from Discord OAuth.</T></p>
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold mb-1"><T>Phone number</T></label>
-                        <input
+                        <label htmlFor="form-data-phone" className="block text-sm font-semibold mb-1"><T>Phone number</T></label>
+                        <input id="form-data-phone"
                           type="tel"
                           value={formData.phone ?? ""}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -1629,8 +1630,8 @@ const profileShareUrl = profileShareSlug
                         <p className="text-sm text-foreground/60">
                           <T>Optional. Helps us send SMS alerts if you enable them.</T>
                         </p>
-                        {contactError && <p className="text-sm text-destructive"><T>{contactError}</T></p>}
-                        {contactMessage && <p className="text-sm text-green-400"><T>{contactMessage}</T></p>}
+                        {contactError && <p role="alert" className="text-sm text-destructive"><T>{contactError}</T></p>}
+                        {contactMessage && <p role="status" className="text-sm text-green-400"><T>{contactMessage}</T></p>}
                         <button
                           onClick={handleSaveContact}
                           disabled={contactSaving || contactLoading}
@@ -1642,8 +1643,8 @@ const profileShareUrl = profileShareSlug
 
                       <div className="grid md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>Full name</T></label>
-                          <input
+                          <label htmlFor="preferences-full-name" className="block text-sm font-semibold mb-1"><T>Full name</T></label>
+                          <input id="preferences-full-name"
                             type="text"
                             value={preferences.fullName ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, fullName: e.target.value }))}
@@ -1652,15 +1653,15 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>Birthday</T></label>
+                          <label htmlFor="preferences-birth-date" className="block text-sm font-semibold mb-1"><T>Birthday</T></label>
                           <div className="flex gap-2">
-                            <input
+                            <input id="preferences-birth-date"
                               type="date"
                               value={preferences.birthDate || ""}
                               onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
                               className="field"
                             />
-                            <input
+                            <input aria-label={tr("Birthday")}
                               type="text"
                               inputMode="numeric"
                               pattern="\d{4}-\d{2}-\d{2}"
@@ -1673,8 +1674,8 @@ const profileShareUrl = profileShareSlug
                           <p className="text-sm text-foreground/60"><T>Pick a date or type it manually (YYYY-MM-DD).</T></p>
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>Country</T></label>
-                          <input
+                          <label htmlFor="preferences-address-country" className="block text-sm font-semibold mb-1"><T>Country</T></label>
+                          <input id="preferences-address-country"
                             type="text"
                             value={preferences.addressCountry ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCountry: e.target.value }))}
@@ -1683,8 +1684,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>State / region</T></label>
-                          <input
+                          <label htmlFor="preferences-address-state" className="block text-sm font-semibold mb-1"><T>State / region</T></label>
+                          <input id="preferences-address-state"
                             type="text"
                             value={preferences.addressState ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressState: e.target.value }))}
@@ -1693,8 +1694,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>City</T></label>
-                          <input
+                          <label htmlFor="preferences-address-city" className="block text-sm font-semibold mb-1"><T>City</T></label>
+                          <input id="preferences-address-city"
                             type="text"
                             value={preferences.addressCity ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCity: e.target.value }))}
@@ -1703,8 +1704,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>Street</T></label>
-                          <input
+                          <label htmlFor="preferences-address-street" className="block text-sm font-semibold mb-1"><T>Street</T></label>
+                          <input id="preferences-address-street"
                             type="text"
                             value={preferences.addressStreet ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressStreet: e.target.value }))}
@@ -1713,8 +1714,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>House number</T></label>
-                          <input
+                          <label htmlFor="preferences-address-house-number" className="block text-sm font-semibold mb-1"><T>House number</T></label>
+                          <input id="preferences-address-house-number"
                             type="text"
                             value={preferences.addressHouseNumber ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressHouseNumber: e.target.value }))}
@@ -1723,8 +1724,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1"><T>Postal code</T></label>
-                          <input
+                          <label htmlFor="preferences-address-postal-code" className="block text-sm font-semibold mb-1"><T>Postal code</T></label>
+                          <input id="preferences-address-postal-code"
                             type="text"
                             value={preferences.addressPostalCode ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressPostalCode: e.target.value }))}
@@ -1733,8 +1734,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                       </div>
-                      {billingError && <p className="text-sm text-destructive"><T>{billingError}</T></p>}
-                      {billingMessage && <p className="text-sm text-green-400"><T>{billingMessage}</T></p>}
+                      {billingError && <p role="alert" className="text-sm text-destructive"><T>{billingError}</T></p>}
+                      {billingMessage && <p role="status" className="text-sm text-green-400"><T>{billingMessage}</T></p>}
                       <button
                         onClick={handleBillingPreferenceSave}
                         disabled={billingSaving}
@@ -1747,14 +1748,14 @@ const profileShareUrl = profileShareSlug
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold"><T>Language</T></h3>
+                      <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Language</T></h2>
                       <p className="text-sm text-foreground/60">
                         <T>Pick the language you prefer across the dashboard and public profile.</T>
                       </p>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold mb-1"><T>Language</T></label>
-                      <select
+                      <label htmlFor="preferences-preferred-language" className="block text-sm font-semibold mb-1"><T>Language</T></label>
+                      <select id="preferences-preferred-language"
                         value={preferences.preferredLanguage || uiLanguage}
                         onChange={(e) => handleLanguageChange(e.target.value)}
                         disabled={languageSaving}
@@ -1762,7 +1763,7 @@ const profileShareUrl = profileShareSlug
                       >
                         {LANGUAGE_CODES.map((code) => <option key={code} value={code}>{LANGUAGES[code].name}</option>)}
                       </select>
-                      {languageError && <p className="text-sm text-destructive"><T>{languageError}</T></p>}
+                      {languageError && <p role="alert" className="text-sm text-destructive"><T>{languageError}</T></p>}
                       {languageSaving && <p className="text-sm text-foreground/60"><T>Saving…</T></p>}
                     </div>
                   </div>
@@ -1811,7 +1812,7 @@ const profileShareUrl = profileShareSlug
                           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
                             <div>
                               <div className="flex items-center gap-3 mb-2">
-                                <h3 className="text-lg font-semibold capitalize"><T>{sub.tier} plan</T></h3>
+                                <h2 className="font-sans tracking-normal text-lg font-semibold capitalize"><T>{sub.tier} plan</T></h2>
                                 <span
                                   className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold border ${getTierBadgeColor(sub.tier)}`}
                                 >
@@ -1919,7 +1920,7 @@ const profileShareUrl = profileShareSlug
                       <h2 className="text-2xl font-bold"><T>Security settings</T></h2>
                       {securitySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {securityError && <p className="text-sm text-destructive mb-3"><T>{securityError}</T></p>}
+                    {securityError && <p role="alert" className="text-sm text-destructive mb-3"><T>{securityError}</T></p>}
 
                     {securityLoading ? (
                       <p className="text-sm text-foreground/60"><T>Loading security data...</T></p>
@@ -2000,7 +2001,7 @@ const profileShareUrl = profileShareSlug
                               </button>
                             </div>
                           </div>
-                          {backupCodesError && <p className="text-sm text-destructive"><T>{backupCodesError}</T></p>}
+                          {backupCodesError && <p role="alert" className="text-sm text-destructive"><T>{backupCodesError}</T></p>}
                           {backupCodesVisible && (
                             <div className="grid sm:grid-cols-2 gap-2">
                               {backupCodes.length > 0 ? (
@@ -2040,7 +2041,7 @@ const profileShareUrl = profileShareSlug
                               <T>Refresh</T>
                             </button>
                           </div>
-                          {sessionsError && <p className="text-sm text-destructive"><T>{sessionsError}</T></p>}
+                          {sessionsError && <p role="alert" className="text-sm text-destructive"><T>{sessionsError}</T></p>}
                           {sessionsLoading ? (
                             <p className="text-sm text-foreground/60"><T>Loading sessions...</T></p>
                           ) : sessions.length ? (
@@ -2154,7 +2155,7 @@ const profileShareUrl = profileShareSlug
                       <h2 className="text-2xl font-bold"><T>Notification preferences</T></h2>
                       {notificationsSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {notificationsError && <p className="text-sm text-destructive mb-3"><T>{notificationsError}</T></p>}
+                    {notificationsError && <p role="alert" className="text-sm text-destructive mb-3"><T>{notificationsError}</T></p>}
 
                     {notificationsLoading ? (
                       <p className="text-sm text-foreground/60"><T>Loading notifications...</T></p>
@@ -2224,7 +2225,7 @@ const profileShareUrl = profileShareSlug
                       <h2 className="text-2xl font-bold"><T>Privacy settings</T></h2>
                       {privacySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {privacyError && <p className="text-sm text-destructive mb-3"><T>{privacyError}</T></p>}
+                    {privacyError && <p role="alert" className="text-sm text-destructive mb-3"><T>{privacyError}</T></p>}
 
                     {privacyLoading ? (
                       <p className="text-sm text-foreground/60"><T>Loading privacy settings...</T></p>
@@ -2348,7 +2349,7 @@ const profileShareUrl = profileShareSlug
                       </div>
                       {linkedAccountSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {linkedAccountsError && <p className="text-sm text-destructive"><T>{linkedAccountsError}</T></p>}
+                    {linkedAccountsError && <p role="alert" className="text-sm text-destructive"><T>{linkedAccountsError}</T></p>}
                     {linkedAccountsLoading ? (
                       <p className="text-sm text-foreground/60"><T>Loading linked accounts...</T></p>
                     ) : linkedAccounts.length ? (
@@ -2402,7 +2403,7 @@ const profileShareUrl = profileShareSlug
 
                     <form onSubmit={handleAddLinkedAccount} className="grid gap-3 md:grid-cols-[1fr_2fr_auto]">
                       <div className="space-y-1">
-                        <select
+                        <select aria-label={text({ en: "Service", de: "Dienst" })}
                           value={linkedAccountForm.provider}
                           onChange={(event) =>
                             setLinkedAccountForm((prev) => ({ ...prev, provider: event.target.value }))
@@ -2417,7 +2418,7 @@ const profileShareUrl = profileShareSlug
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <input
+                        <input aria-label={tr("Profile URL or handle")}
                           type="text"
                           value={linkedAccountForm.handle}
                           onChange={(event) =>
@@ -2446,7 +2447,7 @@ const profileShareUrl = profileShareSlug
 
       {subscriptionPreview && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
+          <ModalBox onClose={() => setSubscriptionPreview(null)} aria-label={`${subscriptionPreview.tier} • ${subscriptionPreview.name}`} className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4">
               <div>
                 <p className="text-sm text-foreground/60 font-medium"><T>Subscription</T></p>
@@ -2509,7 +2510,7 @@ const profileShareUrl = profileShareSlug
                 </button>
               </div>
             </div>
-          </div>
+          </ModalBox>
         </div>
       )}
     </>

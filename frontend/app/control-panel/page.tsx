@@ -378,7 +378,6 @@ export default function ControlPanelPage() {
   const [authError, setAuthError] = useState<string | null>(null)
   const [authToken, setAuthToken] = useState<string | null>(null)
   const [overviewData, setOverviewData] = useState<any>(null)
-  const skipHref = `#${MAIN_CONTENT_ID}`
   const [botSettings, setBotSettings] = useState({
     autoJoinVoice: true,
     announceTracks: true,
@@ -2165,7 +2164,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold"><T>Escalation & coverage</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Escalation & coverage</T></h2>
             <p className="text-sm text-foreground/60">
               <T>Reach your account team anytime and follow the documented escalation path for urgent incidents.</T>
             </p>
@@ -2268,7 +2267,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold"><T>Pin playback to your preferred region</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Pin playback to your preferred region</T></h2>
             <p className="text-sm text-foreground/60">
               <T>When you change the region or a node fails, we seamlessly move players without interrupting tracks.</T>
             </p>
@@ -2436,7 +2435,7 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <h3 className="text-lg font-semibold"><T>Coordinate with your success pod</T></h3>
+          <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Coordinate with your success pod</T></h2>
           <p className="text-sm text-foreground/70">
             <T>Submit a request and your success pod will reach out with a migration plan or escalation bridge.</T>
           </p>
@@ -2589,7 +2588,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h3 className="text-lg font-semibold"><T>API tokens</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>API tokens</T></h2>
             <p className="text-sm text-foreground/70">
               <T>Starter and higher plans can generate scoped API tokens for automation, queue sync, and integrations.</T>
             </p>
@@ -2923,7 +2922,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold"><T>Audit log exports</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Audit log exports</T></h2>
             <p className="text-sm text-foreground/70">
               <T>Filter commands, API calls, and admin actions by actor or date range. Export JSONL or CSV for investigations.</T>
             </p>
@@ -3306,7 +3305,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h3 className="text-lg font-semibold"><T>Custom CNAME + mail branding</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Custom CNAME + mail branding</T></h2>
             <p className="text-sm text-foreground/70">
               <T>Point your own domain at VectoBeat dashboards and send concierge mailers from a trusted address.</T>
             </p>
@@ -3710,9 +3709,6 @@ Target: ${dnsRecord}`}
 
   return (
     <div className="muted-scrollbar">
-      <a href={skipHref} className="skip-link">
-        <T>Skip to control panel content</T>
-      </a>
       <PanelShell
         contentId={MAIN_CONTENT_ID}
         groups={groups}
@@ -3755,7 +3751,7 @@ Target: ${dnsRecord}`}
                 {botSettingsError && <p role="alert" className="mb-3 text-red-400"><T>{botSettingsError}</T></p>}
                 {BOT_DEFAULTS.map((setting) => (
                   <SettingRow key={setting.key} id={`bot-${setting.key}`} label={<T>{setting.title}</T>} description={<T>{setting.description}</T>}>
-                    <Switch id={`bot-${setting.key}`} checked={botSettings[setting.key]} disabled={botSettingsSaving || botSettingsLoading} onChange={(value) => handleBotSettingChange(setting.key, value)} label={setting.title} />
+                    <Switch id={`bot-${setting.key}`} checked={botSettings[setting.key]} disabled={botSettingsSaving || botSettingsLoading} onChange={(value) => handleBotSettingChange(setting.key, value)} label={tr(setting.title)} />
                   </SettingRow>
                 ))}
                 <SettingRow id="bot-volume" label={<T>Default volume</T>} description={<T>Applies when the bot joins a new voice channel.</T>} wide>

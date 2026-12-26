@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type DragEvent, type FormEvent } from "react"
+import { useRef, useState, type DragEvent, type FormEvent } from "react"
 import Image from "next/image"
 import { ArrowDown, ArrowUp, GripVertical, Pause, Play, Plus, Repeat, Repeat1, Shuffle, SkipForward, Square, Trash2, Volume2, X } from "lucide-react"
 import { Cover } from "./cover"
@@ -20,6 +20,10 @@ export function PlayerView({ guildId }: { guildId: string }) {
   const [volume, setVolume] = useState<number | null>(null)
   const [seek, setSeek] = useState<number | null>(null)
   const [dragged, setDragged] = useState<number | null>(null)
+  /** Read out by screen readers after sorting and removing. */
+  const [note, setNote] = useState("")
+  const list = useRef<HTMLOListElement>(null)
+  const search = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState<number | null>(null)
 
   const song = state?.nowPlaying ?? null
@@ -40,7 +44,23 @@ export function PlayerView({ guildId }: { guildId: string }) {
     if (from === to || to < 0 || to >= queue.length) return
     const next = [...queue]
     next.splice(to, 0, next.splice(from, 1)[0])
+    setNote(text({ en: `${next[to].title}: now number ${to + 1} of ${next.length}`, de: `${next[to].title}: jetzt Platz ${to + 1} von ${next.length}` }))
     void act("move", { from, to }, { queue: next })
+  }
+  /** Moving or removing a row takes the button away from under the focus, so it is put back by hand. */
+  const refocus = (index: number, ...parts: string[]) =>
+    window.setTimeout(() => {
+      const found = parts.map((part) => list.current?.querySelector<HTMLElement>(`[data-row="${index}"] [data-part="${part}"]:not(:disabled)`)).find((button) => button?.getClientRects().length)
+      ;(found ?? search.current)?.focus()
+    })
+  const step = (from: number, to: number) => {
+    move(from, to)
+    refocus(to, ...(to > from ? ["down", "up"] : ["up", "down"]), "remove")
+  }
+  const remove = (index: number, title: string) => {
+    setNote(text({ en: `${title} removed`, de: `${title} entfernt` }))
+    void act("remove", { index, title }, { queue: queue.filter((_, k) => k !== index) })
+    refocus(Math.min(index, queue.length - 2), "remove")
   }
   const drop = (event: DragEvent, to: number) => {
     event.preventDefault()
@@ -69,6 +89,12 @@ export function PlayerView({ guildId }: { guildId: string }) {
         }
       />
 
+      <p role="status" className="sr-only">
+        {song && (playing ? text({ en: `Playing now: ${song.title}`, de: `Läuft gerade: ${song.title}` }) : text({ en: `Paused: ${song.title}`, de: `Pausiert: ${song.title}` }))}
+      </p>
+      <p role="status" className="sr-only">
+        {note}
+      </p>
       {error && (
         <p role="alert" className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-amber-400/50 bg-amber-400/10 px-4 py-3">
           {error}
@@ -134,7 +160,7 @@ export function PlayerView({ guildId }: { guildId: string }) {
               {state?.loop === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}
             </button>
             <label className="flex min-w-[180px] flex-1 items-center gap-3 sm:ml-3 sm:max-w-[280px]">
-              <Volume2 size={20} className="shrink-0 text-foreground/60" />
+              <Volume2 aria-hidden size={20} className="shrink-0 text-foreground/60" />
               <span className="sr-only">{text({ en: "Volume", de: "Lautstärke" })}</span>
               <input
                 type="range"
@@ -143,6 +169,7 @@ export function PlayerView({ guildId }: { guildId: string }) {
                 step={5}
                 disabled={!state?.connected}
                 value={volume ?? state?.volume ?? 100}
+                aria-valuetext={`${volume ?? state?.volume ?? 100} %`}
                 onChange={(event) => setVolume(Number(event.target.value))}
                 onPointerUp={() => volume !== null && void act("volume", { value: volume }, { volume }).then(() => setVolume(null))}
                 onKeyUp={() => volume !== null && void act("volume", { value: volume }, { volume }).then(() => setVolume(null))}
@@ -156,7 +183,7 @@ export function PlayerView({ guildId }: { guildId: string }) {
       </section>
 
       <form onSubmit={(event) => void add(event)} className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label={text({ en: "Song or link", de: "Song oder Link" })} placeholder={text({ en: "Title, artist or link to a song or playlist", de: "Titel, Künstler oder Link zu Song oder Playlist" })} className="field sm:flex-1" />
+        <input ref={search} value={query} onChange={(event) => setQuery(event.target.value)} aria-label={text({ en: "Song or link", de: "Song oder Link" })} placeholder={text({ en: "Title, artist or link to a song or playlist", de: "Titel, Künstler oder Link zu Song oder Playlist" })} className="field sm:flex-1" />
         {state && !state.connected && (
           <select value={channelId} onChange={(event) => setChannelId(event.target.value)} aria-label={text({ en: "Voice channel", de: "Sprachkanal" })} className="field sm:w-56">
             <option value="">{text({ en: "Where people are", de: "Wo Leute sind" })}</option>
@@ -187,10 +214,11 @@ export function PlayerView({ guildId }: { guildId: string }) {
         {queue.length === 0 ? (
           <Empty title={text({ en: "Nothing waiting", de: "Niemand wartet" })}>{text({ en: "New songs land here, whether they come from Discord or from this page.", de: "Neue Songs landen hier, egal ob sie aus Discord oder von dieser Seite kommen." })}</Empty>
         ) : (
-          <ol className="-mx-2">
+          <ol ref={list} className="-mx-2">
             {queue.map((track, i) => (
               <li
                 key={`${track.title}-${i}`}
+                data-row={i}
                 draggable
                 onDragStart={() => setDragged(i)}
                 onDragEnd={() => {
@@ -205,7 +233,7 @@ export function PlayerView({ guildId }: { guildId: string }) {
                 className={cn("flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-foreground/5", dragged === i && "opacity-40", over === i && dragged !== i && "bg-primary/12")}
               >
                 <GripVertical size={18} className="hidden shrink-0 cursor-grab text-foreground/35 md:block" />
-                <span className="w-5 shrink-0 text-right tabular-nums text-foreground/50">{i + 1}</span>
+                <span className="w-5 shrink-0 text-right tabular-nums text-foreground/55">{i + 1}</span>
                 <Cover title={track.title} url={track.artworkUrl} className="size-11" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{track.title}</span>
@@ -213,13 +241,13 @@ export function PlayerView({ guildId }: { guildId: string }) {
                 </span>
                 <span className="hidden text-sm tabular-nums text-foreground/60 sm:block">{clock(track.duration)}</span>
                 <span className="flex shrink-0">
-                  <button type="button" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={text({ en: `Move ${track.title} up`, de: `${track.title} nach oben` })} className="hidden p-2 text-foreground/55 hover:text-foreground disabled:opacity-25 sm:block">
+                  <button type="button" disabled={i === 0} data-part="up" onClick={() => step(i, i - 1)} aria-label={text({ en: `Move ${track.title} up`, de: `${track.title} nach oben` })} className="hidden p-2 text-foreground/55 hover:text-foreground disabled:opacity-25 sm:block">
                     <ArrowUp size={17} />
                   </button>
-                  <button type="button" disabled={i === queue.length - 1} onClick={() => move(i, i + 1)} aria-label={text({ en: `Move ${track.title} down`, de: `${track.title} nach unten` })} className="p-2 text-foreground/55 hover:text-foreground disabled:opacity-25">
+                  <button type="button" disabled={i === queue.length - 1} data-part="down" onClick={() => step(i, i + 1)} aria-label={text({ en: `Move ${track.title} down`, de: `${track.title} nach unten` })} className="p-2 text-foreground/55 hover:text-foreground disabled:opacity-25">
                     <ArrowDown size={17} />
                   </button>
-                  <button type="button" onClick={() => void act("remove", { index: i, title: track.title }, { queue: queue.filter((_, k) => k !== i) })} aria-label={text({ en: `Remove ${track.title}`, de: `${track.title} entfernen` })} className="p-2 text-foreground/55 hover:text-red-400">
+                  <button type="button" data-part="remove" onClick={() => remove(i, track.title)} aria-label={text({ en: `Remove ${track.title}`, de: `${track.title} entfernen` })} className="p-2 text-foreground/55 hover:text-red-400">
                     <X size={18} />
                   </button>
                 </span>

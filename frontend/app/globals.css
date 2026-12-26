@@ -78,6 +78,8 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Lighter red for text only: 4.5:1 on black. Areas keep the darker one. */
+  --text-color-destructive: oklch(0.65 0.22 27);
   --font-display: var(--font-anybody), var(--font-geist-sans), sans-serif;
   /* optional: --font-sans, --font-serif, --font-mono if they are applied in the layout.tsx */
   --color-background: var(--background);
@@ -135,6 +137,23 @@
   }
   p {
     text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  main:focus,
+  [data-cookie-question]:focus {
+    outline: none;
+  }
+  /* Keyboard focus must not end up behind the fixed header. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    scroll-margin-block: 5rem 1rem;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -1024,7 +1043,12 @@
 
 /* Responsive and accessible utility classes */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -1056,6 +1080,10 @@
 html {
   scroll-behavior: smooth;
 }
+/* While the cookie question covers the lower edge, focused elements stop above it. */
+html:has([data-cookie-question]) {
+  scroll-padding-bottom: 18rem;
+}
 
 body {
   -webkit-font-smoothing: antialiased;
@@ -1073,6 +1101,7 @@ body {
 
 .skip-link:focus,
 .skip-link:focus-visible {
+  position: fixed;
   left: 1rem;
   top: 1rem;
   width: auto;
@@ -1128,7 +1157,7 @@ body {
     @apply rounded-xl border border-border/70 bg-card/70;
   }
   .field {
-    @apply w-full min-h-11 rounded-lg border border-border bg-background/80 px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-foreground/45 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40;
+    @apply w-full min-h-11 rounded-lg border border-border bg-background/80 px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-foreground/55 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40;
   }
 }
 

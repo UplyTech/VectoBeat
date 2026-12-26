@@ -1443,6 +1443,7 @@
   "Revoke DJ permissions from a role.": "Nimmt einer Rolle die DJ-Rechte.",
   "Revoke infraction": "Strafe aufheben",
   "Revoke session": "Sitzung beenden",
+  "Role": "Rolle",
   "Role timestamps:": "Rolle:",
   "Role: admin": "Rolle: Admin",
   "Role: operator": "Rolle: Operator",

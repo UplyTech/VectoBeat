@@ -77,7 +77,7 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
   if (option.type === "boolean") {
     return (
       <SettingRow {...row}>
-        <Switch id={id} checked={Boolean(value)} disabled={disabled} onChange={change} label={tr(option.label)} />
+        <Switch id={id} describedBy={`${id}-hint`} checked={Boolean(value)} disabled={disabled} onChange={change} label={tr(option.label)} />
       </SettingRow>
     )
   }
@@ -108,7 +108,7 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
     const chosen = settings.webhookEvents
     return (
       <SettingRow {...row}>
-        <div id={id} className="flex flex-wrap gap-2">
+        <div id={id} role="group" aria-label={tr(option.label)} aria-describedby={`${id}-hint`} className="flex flex-wrap gap-2">
           {(option.options ?? []).map((event) => (
             <button key={event} type="button" aria-pressed={chosen.includes(event)} disabled={disabled} onClick={() => onToggleEvent(event)} className={cn("min-h-9 rounded-md border px-3 text-[15px] disabled:opacity-50", chosen.includes(event) ? "border-primary bg-primary/15 text-primary" : "border-border text-foreground/70")}>
               <T>{event.replace(/_/g, " ")}</T>
@@ -124,7 +124,7 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
       <SettingRow {...row}>
         <span className="flex items-center gap-3">
           <code className="font-mono text-foreground/70">{colour.toUpperCase()}</code>
-          <input id={id} type="color" value={colour} disabled={disabled} onChange={(event) => change(event.target.value.toUpperCase())} className="h-11 w-16 cursor-pointer rounded-lg border border-border bg-transparent p-1 disabled:opacity-50" />
+          <input id={id} type="color" aria-describedby={`${id}-hint`} value={colour} disabled={disabled} onChange={(event) => change(event.target.value.toUpperCase())} className="h-11 w-16 cursor-pointer rounded-lg border border-border bg-transparent p-1 disabled:opacity-50" />
         </span>
       </SettingRow>
     )

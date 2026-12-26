@@ -1,5 +1,6 @@
 "use client"
 
+import { ModalBox } from "@/components/ui/modal-box"
 import { useLocale, useTr } from "@/lib/ui-language"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
@@ -351,19 +352,19 @@ const normalizeDateInputValue = (value?: string | null) => {
 const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div className="absolute inset-0 bg-background/80 backdrop-blur-md" onClick={onClose} />
-    <div className="relative z-10 w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
+    <ModalBox onClose={onClose} aria-label={title} className="relative z-10 w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
       <div className="flex items-center justify-between border-b border-border/50 px-6 py-4">
-        <h3 className="text-lg font-semibold"><T>{title}</T></h3>
+        <h2 className="font-sans text-lg font-semibold tracking-normal"><T>{title}</T></h2>
         <button
           onClick={onClose}
           className="text-foreground/60 hover:text-foreground text-2xl leading-none px-2"
-          aria-label="Close modal"
         >
-          ×
+          <span aria-hidden>×</span>
+          <span className="sr-only"><T>Close</T></span>
         </button>
       </div>
       <div className="max-h-[80vh] overflow-y-auto px-6 py-5">{children}</div>
-    </div>
+    </ModalBox>
   </div>
 )
 
@@ -1561,14 +1562,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search posts...")}
                     type="search"
                     placeholder={tr("Search posts...")}
                     value={blogSearch}
                     onChange={(e) => setBlogSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Category")}
                     value={blogCategoryFilter}
                     onChange={(e) => setBlogCategoryFilter(e.target.value)}
                     className="field"
@@ -1596,8 +1597,8 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {actionMessage && <p className="text-sm text-primary mb-2"><T>{actionMessage}</T></p>}
-              {postsError && <p className="text-sm text-destructive mb-4"><T>{postsError}</T></p>}
+              {actionMessage && <p role="status" className="text-sm text-primary mb-2"><T>{actionMessage}</T></p>}
+              {postsError && <p role="alert" className="text-sm text-destructive mb-4"><T>{postsError}</T></p>}
               {postsLoading ? (
                 <p className="text-sm text-foreground/60"><T>Loading posts...</T></p>
               ) : filteredPosts.length ? (
@@ -1677,14 +1678,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search campaigns...")}
                     type="search"
                     placeholder={tr("Search campaigns...")}
                     value={newsletterSearch}
                     onChange={(e) => setNewsletterSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Status")}
                     value={newsletterFilter}
                     onChange={(e) => setNewsletterFilter(e.target.value)}
                     className="field"
@@ -1709,7 +1710,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {campaignMessage && <p className="text-sm text-primary mb-2"><T>{campaignMessage}</T></p>}
+              {campaignMessage && <p role="status" className="text-sm text-primary mb-2"><T>{campaignMessage}</T></p>}
               {campaignLoading && !campaigns.length ? (
                 <p className="text-sm text-foreground/60"><T>Loading campaigns...</T></p>
               ) : filteredCampaigns.length ? (
@@ -1759,7 +1760,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search tickets...")}
                     type="search"
                     placeholder={tr("Search tickets...")}
                     value={ticketSearch}
@@ -1767,7 +1768,7 @@ export default function AdminControlPanelPage() {
                     className="field flex-1 min-w-[200px]"
                   />
                   <div className="flex gap-2 flex-wrap">
-                    <select
+                    <select aria-label={tr("Status")}
                       value={ticketStatusFilter}
                       onChange={(e) => setTicketStatusFilter(e.target.value)}
                       className="field"
@@ -1781,7 +1782,7 @@ export default function AdminControlPanelPage() {
                       <option value="closed">{tr("Closed")}</option>
                       <option value="archived">{tr("Archived")}</option>
                     </select>
-                    <select
+                    <select aria-label={tr("Priority")}
                       value={ticketPriorityFilter}
                       onChange={(e) => setTicketPriorityFilter(e.target.value)}
                       className="field"
@@ -1810,7 +1811,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
 
-              {supportTicketsError && <p className="text-sm text-destructive"><T>{supportTicketsError}</T></p>}
+              {supportTicketsError && <p role="alert" className="text-sm text-destructive"><T>{supportTicketsError}</T></p>}
 
               <div className="grid lg:grid-cols-[320px_1fr] gap-6">
                 <div className="space-y-3">
@@ -2115,7 +2116,7 @@ export default function AdminControlPanelPage() {
                       </div>
 
                       <form className="space-y-3" onSubmit={handleTicketReplySubmit}>
-                        <textarea
+                        <textarea aria-label={tr("Write an update or reply...")}
                           placeholder={tr("Write an update or reply...")}
                           value={ticketReply}
                           onChange={(e) => setTicketReply(e.target.value)}
@@ -2123,7 +2124,7 @@ export default function AdminControlPanelPage() {
                           rows={4}
                         />
                         <div className="flex flex-wrap gap-3">
-                          <select
+                          <select aria-label={tr("Status")}
                             value={ticketReplyStatus}
                             onChange={(e) => setTicketReplyStatus(e.target.value)}
                             className="field"
@@ -2222,14 +2223,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search contacts…")}
                     type="search"
                     placeholder={tr("Search contacts…")}
                     value={contactSearch}
                     onChange={(e) => setContactSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Status")}
                     value={contactStatusFilter}
                     onChange={(e) => setContactStatusFilter(e.target.value)}
                     className="field"
@@ -2256,8 +2257,8 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {contactActionMessage && <p className="text-sm text-primary"><T>{contactActionMessage}</T></p>}
-              {contactError && <p className="text-sm text-destructive"><T>{contactError}</T></p>}
+              {contactActionMessage && <p role="status" className="text-sm text-primary"><T>{contactActionMessage}</T></p>}
+              {contactError && <p role="alert" className="text-sm text-destructive"><T>{contactError}</T></p>}
               {contactLoading ? (
                 <p className="text-sm text-foreground/60"><T>Loading contact messages…</T></p>
               ) : filteredContacts.length ? (
@@ -2356,8 +2357,8 @@ export default function AdminControlPanelPage() {
 
                         <div className="grid sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
-                            <label className="text-sm font-semibold text-foreground/60"><T>Status</T></label>
-                            <select
+                            <label htmlFor="contact-status" className="text-sm font-semibold text-foreground/60"><T>Status</T></label>
+                            <select id="contact-status"
                               value={contactStatus || selectedContact.status || "open"}
                               onChange={(e) => {
                                 setContactStatus(e.target.value)
@@ -2372,8 +2373,8 @@ export default function AdminControlPanelPage() {
                             </select>
                           </div>
                           <div className="space-y-1">
-                            <label className="text-sm font-semibold text-foreground/60"><T>Priority</T></label>
-                            <select
+                            <label htmlFor="contact-priority" className="text-sm font-semibold text-foreground/60"><T>Priority</T></label>
+                            <select id="contact-priority"
                               value={contactPriority || selectedContact.priority || "normal"}
                               onChange={(e) => {
                                 setContactPriority(e.target.value)
@@ -2391,8 +2392,8 @@ export default function AdminControlPanelPage() {
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-sm font-semibold text-foreground/70"><T>Respond by email</T></label>
-                          <textarea
+                          <label htmlFor="contact-response" className="text-sm font-semibold text-foreground/70"><T>Respond by email</T></label>
+                          <textarea id="contact-response"
                             value={contactResponse}
                             onChange={(e) => setContactResponse(e.target.value)}
                             rows={4}
@@ -2477,7 +2478,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search actions…")}
                     type="search"
                     placeholder={tr("Search actions…")}
                     onChange={(e) => setBotActionMessage(e.target.value ? `Filter: ${e.target.value}` : null)}
@@ -2773,7 +2774,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search endpoints...")}
                     type="search"
                     placeholder={tr("Search endpoints...")}
                     value={systemEndpointSearch}
@@ -2790,7 +2791,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {systemHealthError && <p className="text-sm text-destructive"><T>{systemHealthError}</T></p>}
+              {systemHealthError && <p role="alert" className="text-sm text-destructive"><T>{systemHealthError}</T></p>}
               <div className="grid md:grid-cols-2 gap-3">
                 {filteredEndpoints.length ? (
                   filteredEndpoints.map((item) => (
@@ -2861,7 +2862,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Packages</T></p>
-                    <input
+                    <input aria-label={tr("Filter packages...")}
                       type="search"
                       value={packageSearch}
                       onChange={(e) => setPackageSearch(e.target.value)}
@@ -3127,14 +3128,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search logs...")}
                     type="search"
                     placeholder={tr("Search logs...")}
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Type")}
                     value={logTypeFilter}
                     onChange={(e) => setLogTypeFilter(e.target.value)}
                     className="field"
@@ -3236,14 +3237,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search users...")}
                     type="search"
                     placeholder={tr("Search users...")}
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Role")}
                     value={userRoleFilter}
                     onChange={(e) => setUserRoleFilter(e.target.value)}
                     className="field"
@@ -3263,7 +3264,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {usersError && <p className="text-sm text-destructive mb-4"><T>{usersError}</T></p>}
+              {usersError && <p role="alert" className="text-sm text-destructive mb-4"><T>{usersError}</T></p>}
               {usersLoading ? (
                 <p className="text-sm text-foreground/60"><T>Loading users…</T></p>
               ) : filteredUsers.length ? (
@@ -3305,7 +3306,7 @@ export default function AdminControlPanelPage() {
                             <span className="text-sm text-foreground/60">
                               <T>2FA: {user.twoFactorEnabled ? "Enabled" : "Disabled"}</T>
                             </span>
-                            <select
+                            <select aria-label={`${tr("Role")}: ${user.username || user.id}`}
                               value={user.role}
                               onChange={(e) => handleUserRoleChange(user.id, e.target.value as UserRole)}
                               disabled={userRoleUpdating === user.id}
@@ -3371,14 +3372,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search subscriptions...")}
                     type="search"
                     placeholder={tr("Search subscriptions...")}
                     value={subscriptionSearch}
                     onChange={(e) => setSubscriptionSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Status")}
                     value={subscriptionStatusFilter}
                     onChange={(e) => setSubscriptionStatusFilter(e.target.value)}
                     className="field"
@@ -3404,7 +3405,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {subscriptionsError && <p className="text-sm text-destructive mb-4"><T>{subscriptionsError}</T></p>}
+              {subscriptionsError && <p role="alert" className="text-sm text-destructive mb-4"><T>{subscriptionsError}</T></p>}
               {subscriptionsLoading ? (
                 <p className="text-sm text-foreground/60"><T>Loading subscriptions…</T></p>
               ) : filteredSubscriptions.length ? (
@@ -3425,7 +3426,7 @@ export default function AdminControlPanelPage() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-3 lg:items-center">
-                        <select
+                        <select aria-label={`${tr("Status")}: ${sub.name}`}
                           value={sub.status}
                           onChange={(e) => handleSubscriptionUpdate(sub.id, { status: e.target.value })}
                           disabled={subscriptionUpdating === sub.id}
@@ -3436,7 +3437,7 @@ export default function AdminControlPanelPage() {
                           <option value="canceled">{tr("Canceled")}</option>
                           <option value="trialing">{tr("Trialing")}</option>
                         </select>
-                        <select
+                        <select aria-label={`${tr("Tier")}: ${sub.name}`}
                           value={sub.tier}
                           onChange={(e) => handleSubscriptionUpdate(sub.id, { tier: e.target.value })}
                           disabled={subscriptionUpdating === sub.id}
@@ -3501,14 +3502,14 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search billing…")}
                     type="search"
                     placeholder={tr("Search billing…")}
                     value={billingSearch}
                     onChange={(e) => setBillingSearch(e.target.value)}
                     className="field flex-1 min-w-[200px]"
                   />
-                  <select
+                  <select aria-label={tr("Status")}
                     className="field"
                     value={subscriptionStatusFilter}
                     onChange={(e) => setSubscriptionStatusFilter(e.target.value)}
@@ -3519,7 +3520,7 @@ export default function AdminControlPanelPage() {
                     <option value="canceled">{tr("Canceled")}</option>
                     <option value="trialing">{tr("Trialing")}</option>
                   </select>
-                  <input
+                  <input aria-label={tr("Enter Stripe checkout session ID")}
                     type="text"
                     placeholder={tr("Enter Stripe checkout session ID")}
                     value={billingInvoiceSessionId}
@@ -3543,7 +3544,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {billingMessage && <p className="text-sm text-foreground/60"><T>{billingMessage}</T></p>}
+              {billingMessage && <p role="status" className="text-sm text-foreground/60"><T>{billingMessage}</T></p>}
 
               <div className="space-y-3">
                 {filteredBillingItems.length ? (
@@ -3635,7 +3636,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search API keys…")}
                     type="search"
                     placeholder={tr("Search API keys…")}
                     value={apiKeySearch}
@@ -3663,8 +3664,8 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {systemKeyMessage && <p className="text-sm text-primary"><T>{systemKeyMessage}</T></p>}
-              {systemKeyError && <p className="text-sm text-destructive"><T>{systemKeyError}</T></p>}
+              {systemKeyMessage && <p role="status" className="text-sm text-primary"><T>{systemKeyMessage}</T></p>}
+              {systemKeyError && <p role="alert" className="text-sm text-destructive"><T>{systemKeyError}</T></p>}
               {systemKeyLoading ? (
                 <p className="text-sm text-foreground/60"><T>Loading API key status…</T></p>
               ) : filteredSystemKeys.length ? (
@@ -3753,7 +3754,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
-                  <input
+                  <input aria-label={tr("Search env…")}
                     type="search"
                     placeholder={tr("Search env…")}
                     value={envSearch}
@@ -3791,8 +3792,8 @@ export default function AdminControlPanelPage() {
                 ))}
               </section>
 
-              {envMessage && <p className="text-sm text-primary"><T>{envMessage}</T></p>}
-              {envError && <p className="text-sm text-destructive"><T>{envError}</T></p>}
+              {envMessage && <p role="status" className="text-sm text-primary"><T>{envMessage}</T></p>}
+              {envError && <p role="alert" className="text-sm text-destructive"><T>{envError}</T></p>}
 
               <div className="space-y-3 max-h-[440px] overflow-y-auto pr-2">
                 {filteredEnvEntries.map((entry, index) => (
@@ -3800,8 +3801,8 @@ export default function AdminControlPanelPage() {
                     key={`${entry.key}-${index}`}
                     className="border border-border/40 rounded-lg p-3 bg-background/70 flex flex-col gap-2"
                   >
-                    <label className="text-sm font-semibold text-foreground/60"><T>Key</T></label>
-                    <input
+                    <label htmlFor={`env-${index}-key`} className="text-sm font-semibold text-foreground/60"><T>Key</T></label>
+                    <input id={`env-${index}-key`}
                       value={entry.key}
                       onChange={(e) => {
                         const nextKey = e.target.value
@@ -3809,8 +3810,8 @@ export default function AdminControlPanelPage() {
                       }}
                       className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
                     />
-                    <label className="text-sm font-semibold text-foreground/60"><T>Value</T></label>
-                    <textarea
+                    <label htmlFor={`env-${index}-value`} className="text-sm font-semibold text-foreground/60"><T>Value</T></label>
+                    <textarea id={`env-${index}-value`}
                       value={entry.value}
                       onChange={(e) => {
                         upsertEnvEntry(entry.key, entry.key, e.target.value)
@@ -3853,13 +3854,13 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground"><T>Forum manager</T></h3>
+                  <h2 className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Forum manager</T></h2>
                   <p className="text-sm text-foreground/60">
                     <T>Browse categories, threads, and posts. Moderation controls live here.</T>
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <select
+                  <select aria-label={tr("Category")}
                     value={forumSelectedCategory}
                     onChange={(e) => {
                       const slug = e.target.value
@@ -3885,7 +3886,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {forumActionMessage && <p className="text-sm text-primary"><T>{forumActionMessage}</T></p>}
+              {forumActionMessage && <p role="status" className="text-sm text-primary"><T>{forumActionMessage}</T></p>}
 
               {forumStats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -3914,7 +3915,7 @@ export default function AdminControlPanelPage() {
               <div className="grid lg:grid-cols-3 gap-4">
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold"><T>Categories</T></h4>
+                    <h3 className="text-lg font-semibold"><T>Categories</T></h3>
                     <span className="text-sm text-foreground/60">{forumCategories.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
@@ -3943,7 +3944,7 @@ export default function AdminControlPanelPage() {
 
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold"><T>Threads</T></h4>
+                    <h3 className="text-lg font-semibold"><T>Threads</T></h3>
                     <span className="text-sm text-foreground/60">{forumThreads.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
@@ -3987,7 +3988,7 @@ export default function AdminControlPanelPage() {
 
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold"><T>Posts</T></h4>
+                    <h3 className="text-lg font-semibold"><T>Posts</T></h3>
                     <span className="text-sm text-foreground/60">{forumPosts.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
@@ -4019,7 +4020,7 @@ export default function AdminControlPanelPage() {
 
               <section className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-lg font-semibold"><T>Latest events</T></h4>
+                  <h3 className="text-lg font-semibold"><T>Latest events</T></h3>
                   <span className="text-sm text-foreground/60"><T>{forumEvents.length} events</T></span>
                 </div>
                 <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 muted-scroll">
@@ -4079,7 +4080,7 @@ export default function AdminControlPanelPage() {
 
             <div className="grid lg:grid-cols-2 gap-6">
               <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                <h3 className="text-lg font-semibold"><T>Recent appeals</T></h3>
+                <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Recent appeals</T></h2>
                 {appealsLoading ? (
                   <p className="text-sm text-foreground/60"><T>Loading appeals...</T></p>
                 ) : banAppeals.length ? (
@@ -4114,7 +4115,7 @@ export default function AdminControlPanelPage() {
               </section>
 
               <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                <h3 className="text-lg font-semibold"><T>Active infractions</T></h3>
+                <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Active infractions</T></h2>
                 {appealsLoading ? (
                   <p className="text-sm text-foreground/60"><T>Loading infractions...</T></p>
                 ) : infractions.length ? (
@@ -5160,8 +5161,8 @@ export default function AdminControlPanelPage() {
           <form className="space-y-4" onSubmit={handleCreateContact}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Name</T></label>
-                <input
+                <label htmlFor="new-contact-name" className="text-sm font-semibold mb-2 block"><T>Name</T></label>
+                <input id="new-contact-name"
                   value={newContact.name}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, name: e.target.value }))}
                   className="field"
@@ -5169,8 +5170,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Email</T></label>
-                <input
+                <label htmlFor="new-contact-email" className="text-sm font-semibold mb-2 block"><T>Email</T></label>
+                <input id="new-contact-email"
                   type="email"
                   value={newContact.email}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, email: e.target.value }))}
@@ -5181,16 +5182,16 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Company</T></label>
-                <input
+                <label htmlFor="new-contact-company" className="text-sm font-semibold mb-2 block"><T>Company</T></label>
+                <input id="new-contact-company"
                   value={newContact.company}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, company: e.target.value }))}
                   className="field"
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Topic</T></label>
-                <input
+                <label htmlFor="new-contact-topic" className="text-sm font-semibold mb-2 block"><T>Topic</T></label>
+                <input id="new-contact-topic"
                   value={newContact.topic}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, topic: e.target.value }))}
                   className="field"
@@ -5200,16 +5201,16 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Subject</T></label>
-                <input
+                <label htmlFor="new-contact-subject" className="text-sm font-semibold mb-2 block"><T>Subject</T></label>
+                <input id="new-contact-subject"
                   value={newContact.subject}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, subject: e.target.value }))}
                   className="field"
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Priority</T></label>
-                <select
+                <label htmlFor="new-contact-priority" className="text-sm font-semibold mb-2 block"><T>Priority</T></label>
+                <select id="new-contact-priority"
                   value={newContact.priority}
                   onChange={(e) => setNewContact((prev) => ({ ...prev, priority: e.target.value }))}
                   className="field"
@@ -5222,8 +5223,8 @@ export default function AdminControlPanelPage() {
               </div>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Message</T></label>
-              <textarea
+              <label htmlFor="new-contact-message" className="text-sm font-semibold mb-2 block"><T>Message</T></label>
+              <textarea id="new-contact-message"
                 value={newContact.message}
                 onChange={(e) => setNewContact((prev) => ({ ...prev, message: e.target.value }))}
                 className="field"
@@ -5231,7 +5232,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {contactError && <p className="text-sm text-destructive"><T>{contactError}</T></p>}
+            {contactError && <p role="alert" className="text-sm text-destructive"><T>{contactError}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5256,8 +5257,8 @@ export default function AdminControlPanelPage() {
           <form className="space-y-4" onSubmit={handleCreateSubscription}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Discord ID (owner)</T></label>
-                <input
+                <label htmlFor="new-subscription-discord-id" className="text-sm font-semibold mb-2 block"><T>Discord ID (owner)</T></label>
+                <input id="new-subscription-discord-id"
                   value={newSubscription.discordId}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, discordId: e.target.value }))}
                   className="field"
@@ -5265,8 +5266,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Server ID</T></label>
-                <input
+                <label htmlFor="new-subscription-discord-server-id" className="text-sm font-semibold mb-2 block"><T>Server ID</T></label>
+                <input id="new-subscription-discord-server-id"
                   value={newSubscription.discordServerId}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, discordServerId: e.target.value }))}
                   className="field"
@@ -5276,16 +5277,16 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Server name</T></label>
-                <input
+                <label htmlFor="new-subscription-name" className="text-sm font-semibold mb-2 block"><T>Server name</T></label>
+                <input id="new-subscription-name"
                   value={newSubscription.name}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, name: e.target.value }))}
                   className="field"
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Stripe customer ID</T></label>
-                <input
+                <label htmlFor="new-subscription-stripe-customer-id" className="text-sm font-semibold mb-2 block"><T>Stripe customer ID</T></label>
+                <input id="new-subscription-stripe-customer-id"
                   value={newSubscription.stripeCustomerId}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, stripeCustomerId: e.target.value }))}
                   className="field"
@@ -5295,8 +5296,8 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Tier</T></label>
-                <select
+                <label htmlFor="new-subscription-tier" className="text-sm font-semibold mb-2 block"><T>Tier</T></label>
+                <select id="new-subscription-tier"
                   value={newSubscription.tier}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, tier: e.target.value }))}
                   className="field"
@@ -5309,8 +5310,8 @@ export default function AdminControlPanelPage() {
                 </select>
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Status</T></label>
-                <select
+                <label htmlFor="new-subscription-status" className="text-sm font-semibold mb-2 block"><T>Status</T></label>
+                <select id="new-subscription-status"
                   value={newSubscription.status}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, status: e.target.value }))}
                   className="field"
@@ -5324,8 +5325,8 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Price / month (€)</T></label>
-                <input
+                <label htmlFor="new-subscription-price-per-month" className="text-sm font-semibold mb-2 block"><T>Price / month (€)</T></label>
+                <input id="new-subscription-price-per-month"
                   type="number"
                   value={newSubscription.pricePerMonth}
                   onChange={(e) =>
@@ -5337,8 +5338,8 @@ export default function AdminControlPanelPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm font-semibold mb-2 block"><T>Period start</T></label>
-                  <input
+                  <label htmlFor="new-subscription-current-period-start" className="text-sm font-semibold mb-2 block"><T>Period start</T></label>
+                  <input id="new-subscription-current-period-start"
                     type="date"
                     value={normalizeDateInputValue(newSubscription.currentPeriodStart)}
                     onChange={(e) => setNewSubscription((prev) => ({ ...prev, currentPeriodStart: e.target.value }))}
@@ -5346,8 +5347,8 @@ export default function AdminControlPanelPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-semibold mb-2 block"><T>Period end</T></label>
-                  <input
+                  <label htmlFor="new-subscription-current-period-end" className="text-sm font-semibold mb-2 block"><T>Period end</T></label>
+                  <input id="new-subscription-current-period-end"
                     type="date"
                     value={normalizeDateInputValue(newSubscription.currentPeriodEnd)}
                     onChange={(e) => setNewSubscription((prev) => ({ ...prev, currentPeriodEnd: e.target.value }))}
@@ -5356,7 +5357,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
             </div>
-            {subscriptionsError && <p className="text-sm text-destructive"><T>{subscriptionsError}</T></p>}
+            {subscriptionsError && <p role="alert" className="text-sm text-destructive"><T>{subscriptionsError}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5380,8 +5381,8 @@ export default function AdminControlPanelPage() {
         <Modal title={tr("Add environment entry")} onClose={() => setIsEnvModalOpen(false)}>
           <form className="space-y-4" onSubmit={handleEnvCreate}>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Key</T></label>
-              <input
+              <label htmlFor="env-form-key" className="text-sm font-semibold mb-2 block"><T>Key</T></label>
+              <input id="env-form-key"
                 value={envForm.key}
                 onChange={(e) => setEnvForm((prev) => ({ ...prev, key: e.target.value }))}
                 className="field"
@@ -5389,15 +5390,15 @@ export default function AdminControlPanelPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Value</T></label>
-              <textarea
+              <label htmlFor="env-form-value" className="text-sm font-semibold mb-2 block"><T>Value</T></label>
+              <textarea id="env-form-value"
                 value={envForm.value}
                 onChange={(e) => setEnvForm((prev) => ({ ...prev, value: e.target.value }))}
                 rows={3}
                 className="field"
               />
             </div>
-            {envError && <p className="text-sm text-destructive"><T>{envError}</T></p>}
+            {envError && <p role="alert" className="text-sm text-destructive"><T>{envError}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5421,8 +5422,8 @@ export default function AdminControlPanelPage() {
           <form className="space-y-4" onSubmit={handleApiKeyCreate}>
             <div className="grid md:grid-cols-2 gap-3">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Label</T></label>
-                <input
+                <label htmlFor="api-key-form-label" className="text-sm font-semibold mb-2 block"><T>Label</T></label>
+                <input id="api-key-form-label"
                   value={apiKeyForm.label}
                   onChange={(e) => setApiKeyForm((prev) => ({ ...prev, label: e.target.value }))}
                   className="field"
@@ -5430,8 +5431,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Env variable</T></label>
-                <input
+                <label htmlFor="api-key-form-env-var" className="text-sm font-semibold mb-2 block"><T>Env variable</T></label>
+                <input id="api-key-form-env-var"
                   value={apiKeyForm.envVar}
                   onChange={(e) => setApiKeyForm((prev) => ({ ...prev, envVar: e.target.value }))}
                   className="field uppercase"
@@ -5441,8 +5442,8 @@ export default function AdminControlPanelPage() {
               </div>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Value</T></label>
-              <textarea
+              <label htmlFor="api-key-form-value" className="text-sm font-semibold mb-2 block"><T>Value</T></label>
+              <textarea id="api-key-form-value"
                 value={apiKeyForm.value}
                 onChange={(e) => setApiKeyForm((prev) => ({ ...prev, value: e.target.value }))}
                 rows={3}
@@ -5451,8 +5452,8 @@ export default function AdminControlPanelPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Description</T></label>
-              <input
+              <label htmlFor="api-key-form-description" className="text-sm font-semibold mb-2 block"><T>Description</T></label>
+              <input id="api-key-form-description"
                 value={apiKeyForm.description}
                 onChange={(e) => setApiKeyForm((prev) => ({ ...prev, description: e.target.value }))}
                 className="field"
@@ -5468,7 +5469,7 @@ export default function AdminControlPanelPage() {
               />
               <T>Required key (mark as blocking if missing)</T>
             </label>
-            {systemKeyError && <p className="text-sm text-destructive"><T>{systemKeyError}</T></p>}
+            {systemKeyError && <p role="alert" className="text-sm text-destructive"><T>{systemKeyError}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5838,8 +5839,8 @@ export default function AdminControlPanelPage() {
           <form className="space-y-4" onSubmit={handleBlogPostSubmit}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Title</T></label>
-                <input
+                <label htmlFor="form-title" className="text-sm font-semibold mb-2 block"><T>Title</T></label>
+                <input id="form-title"
                   value={form.title}
                   onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                   className="field"
@@ -5847,8 +5848,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Slug</T></label>
-                <input
+                <label htmlFor="form-slug" className="text-sm font-semibold mb-2 block"><T>Slug</T></label>
+                <input id="form-slug"
                   value={form.slug}
                   onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
                   className="field"
@@ -5859,8 +5860,8 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Author</T></label>
-                <input
+                <label htmlFor="form-author" className="text-sm font-semibold mb-2 block"><T>Author</T></label>
+                <input id="form-author"
                   value={form.author}
                   onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
                   className="field"
@@ -5869,8 +5870,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Category</T></label>
-                <input
+                <label htmlFor="form-category" className="text-sm font-semibold mb-2 block"><T>Category</T></label>
+                <input id="form-category"
                   value={form.category}
                   onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
                   className="field"
@@ -5878,8 +5879,8 @@ export default function AdminControlPanelPage() {
               </div>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Publish date (optional for scheduled posts)</T></label>
-              <input
+              <label htmlFor="form-published-at" className="text-sm font-semibold mb-2 block"><T>Publish date (optional for scheduled posts)</T></label>
+              <input id="form-published-at"
                 type="datetime-local"
                 value={form.publishedAt}
                 onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
@@ -5888,9 +5889,9 @@ export default function AdminControlPanelPage() {
               <p className="text-sm text-foreground/60 mt-1"><T>Leave empty to publish immediately. Future dates will schedule the post.</T></p>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Blog image</T></label>
+              <label htmlFor="form-image" className="text-sm font-semibold mb-2 block"><T>Blog image</T></label>
               <div className="flex gap-2">
-                <input
+                <input id="form-image"
                   value={form.image}
                   onChange={(e) => setForm((prev) => ({ ...prev, image: e.target.value }))}
                   className="field flex-1"
@@ -5922,8 +5923,8 @@ export default function AdminControlPanelPage() {
               <p className="text-sm text-foreground/60 mt-1"><T>Calculated automatically from the current content.</T></p>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Excerpt</T></label>
-              <textarea
+              <label htmlFor="form-excerpt" className="text-sm font-semibold mb-2 block"><T>Excerpt</T></label>
+              <textarea id="form-excerpt"
                 value={form.excerpt}
                 onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
                 className="field"
@@ -5932,8 +5933,8 @@ export default function AdminControlPanelPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Content (Markdown)</T></label>
-              <textarea
+              <label htmlFor="form-content" className="text-sm font-semibold mb-2 block"><T>Content (Markdown)</T></label>
+              <textarea id="form-content"
                 value={form.content}
                 onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
                 className="field"
@@ -5941,7 +5942,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {actionMessage && <p className="text-sm text-primary"><T>{actionMessage}</T></p>}
+            {actionMessage && <p role="status" className="text-sm text-primary"><T>{actionMessage}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5987,7 +5988,7 @@ export default function AdminControlPanelPage() {
                 <p className="text-sm text-foreground/60"><T>No subscribers yet.</T></p>
               )}
             </div>
-            <input
+            <input aria-label={tr("Subject")}
               type="text"
               placeholder={tr("Subject")}
               value={campaignForm.subject}
@@ -5995,7 +5996,7 @@ export default function AdminControlPanelPage() {
               className="field"
               required
             />
-            <textarea
+            <textarea aria-label={tr("Campaign content that will be emailed to all subscribers.")}
               placeholder={tr("Campaign content that will be emailed to all subscribers.")}
               rows={6}
               value={campaignForm.body}
@@ -6003,7 +6004,7 @@ export default function AdminControlPanelPage() {
               className="field resize-none"
               required
             />
-            {campaignMessage && <p className="text-sm text-primary"><T>{campaignMessage}</T></p>}
+            {campaignMessage && <p role="status" className="text-sm text-primary"><T>{campaignMessage}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -6029,8 +6030,8 @@ export default function AdminControlPanelPage() {
           <form className="space-y-4" onSubmit={handleCreateTicket}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Contact name</T></label>
-                <input
+                <label htmlFor="ticket-draft-name" className="text-sm font-semibold mb-2 block"><T>Contact name</T></label>
+                <input id="ticket-draft-name"
                   value={ticketDraft.name}
                   onChange={(e) => setTicketDraft((prev) => ({ ...prev, name: e.target.value }))}
                   className="field"
@@ -6038,8 +6039,8 @@ export default function AdminControlPanelPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Email</T></label>
-                <input
+                <label htmlFor="ticket-draft-email" className="text-sm font-semibold mb-2 block"><T>Email</T></label>
+                <input id="ticket-draft-email"
                   type="email"
                   value={ticketDraft.email}
                   onChange={(e) => setTicketDraft((prev) => ({ ...prev, email: e.target.value }))}
@@ -6050,8 +6051,8 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Category</T></label>
-                <select
+                <label htmlFor="ticket-draft-category" className="text-sm font-semibold mb-2 block"><T>Category</T></label>
+                <select id="ticket-draft-category"
                   value={ticketDraft.category}
                   onChange={(e) => setTicketDraft((prev) => ({ ...prev, category: e.target.value }))}
                   className="field"
@@ -6062,8 +6063,8 @@ export default function AdminControlPanelPage() {
                 </select>
               </div>
               <div>
-                <label className="text-sm font-semibold mb-2 block"><T>Priority</T></label>
-                <select
+                <label htmlFor="ticket-draft-priority" className="text-sm font-semibold mb-2 block"><T>Priority</T></label>
+                <select id="ticket-draft-priority"
                   value={ticketDraft.priority}
                   onChange={(e) => setTicketDraft((prev) => ({ ...prev, priority: e.target.value }))}
                   className="field"
@@ -6075,8 +6076,8 @@ export default function AdminControlPanelPage() {
               </div>
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Subject</T></label>
-              <input
+              <label htmlFor="ticket-draft-subject" className="text-sm font-semibold mb-2 block"><T>Subject</T></label>
+              <input id="ticket-draft-subject"
                 value={ticketDraft.subject}
                 onChange={(e) => setTicketDraft((prev) => ({ ...prev, subject: e.target.value }))}
                 className="field"
@@ -6084,8 +6085,8 @@ export default function AdminControlPanelPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-semibold mb-2 block"><T>Message</T></label>
-              <textarea
+              <label htmlFor="ticket-draft-message" className="text-sm font-semibold mb-2 block"><T>Message</T></label>
+              <textarea id="ticket-draft-message"
                 value={ticketDraft.message}
                 onChange={(e) => setTicketDraft((prev) => ({ ...prev, message: e.target.value }))}
                 className="field"
@@ -6093,7 +6094,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {ticketModalMessage && <p className="text-sm text-primary"><T>{ticketModalMessage}</T></p>}
+            {ticketModalMessage && <p role="status" className="text-sm text-primary"><T>{ticketModalMessage}</T></p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -6116,8 +6117,8 @@ export default function AdminControlPanelPage() {
       {confirmModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-background/90 backdrop-blur-sm" onClick={() => setConfirmModal(null)} />
-          <div className="rounded-lg border border-border/50 bg-card relative z-10 w-full max-w-md p-6">
-            <h3 className="text-lg font-semibold mb-2"><T>{confirmModal.title}</T></h3>
+          <ModalBox onClose={() => setConfirmModal(null)} aria-label={tr(confirmModal.title)} className="rounded-lg border border-border/50 bg-card relative z-10 w-full max-w-md p-6">
+            <h2 className="mb-2 font-sans text-lg font-semibold tracking-normal"><T>{confirmModal.title}</T></h2>
             <p className="text-sm text-foreground/70 mb-6"><T>{confirmModal.message}</T></p>
             <div className="flex justify-end gap-3">
               <button
@@ -6137,7 +6138,7 @@ export default function AdminControlPanelPage() {
                 <T>{confirmModal.action ? 'Continue' : 'Confirm action'}</T>
               </button>
             </div>
-          </div>
+          </ModalBox>
         </div>
       )}
 

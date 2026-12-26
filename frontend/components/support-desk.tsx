@@ -688,7 +688,7 @@ export function SupportDeskPanel() {
             ) : (
               <div className="space-y-1">
                 <p className="text-sm text-foreground/60"><T>Provide an email so we can follow up about your ticket.</T></p>
-                <input
+                <input aria-label={tr("Email")} autoComplete="email"
                   type="email"
                   placeholder="your@email.com"
                   className="w-full border border-border/60 bg-background/80 px-3 py-2 text-sm rounded-lg"
@@ -736,14 +736,14 @@ export function SupportDeskPanel() {
               </select>
             </label>
           </div>
-          <input
+          <input aria-label={tr("Ticket title (optional)")}
             type="text"
             placeholder={tr("Ticket title (optional)")}
             className="w-full rounded-lg border border-border/60 bg-card px-3 py-2"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
           />
-          <textarea
+          <textarea aria-label={tr("Describe your question or issue")}
             placeholder={tr("Describe your question or issue")}
             className="w-full rounded-lg border border-border/60 bg-card px-3 py-2 min-h-[150px]"
             value={message}
@@ -778,8 +778,8 @@ export function SupportDeskPanel() {
         >
           <T>{submitting ? "Submitting..." : "Create ticket"}</T>
         </button>
-        {feedback && <p className="text-sm text-primary">{feedback}</p>}
-        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
+        {feedback && <p role="status" className="text-sm text-primary">{feedback}</p>}
+        {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
       </form>
 
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
@@ -802,7 +802,7 @@ export function SupportDeskPanel() {
             >
               <T>{ticketsLoading ? "Loading..." : "Refresh tickets"}</T>
             </button>
-            {ticketError && <p className="text-sm text-destructive"><T>{ticketError}</T></p>}
+            {ticketError && <p role="alert" className="text-sm text-destructive"><T>{ticketError}</T></p>}
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {ticketsLoading && !tickets.length && <p className="text-sm text-foreground/60"><T>Loading tickets...</T></p>}
               {!ticketsLoading && !tickets.length && (
@@ -826,6 +826,7 @@ export function SupportDeskPanel() {
                           [ticket.id]: !prev[ticket.id],
                         }))
                       }
+                      aria-expanded={Boolean(isExpanded)}
                       className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-foreground"
                     >
                       <span><T>{ticket.subject || "Support Ticket"}</T></span>
@@ -1060,7 +1061,7 @@ export function SupportDeskPanel() {
                         ) : null}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <select
+                        <select aria-label={tr("Select a macro")}
                           value={selectedMacroId}
                           onChange={(e) => setSelectedMacroId(e.target.value)}
                           className="field"
@@ -1096,7 +1097,7 @@ export function SupportDeskPanel() {
                       )}
                     </div>
                   )}
-                  <textarea
+                  <textarea aria-label={tr("Send an update or share additional details")}
                     value={replyMessage}
                     onChange={(event) => setReplyMessage(event.target.value)}
                     placeholder={tr("Send an update or share additional details")}
@@ -1121,7 +1122,7 @@ export function SupportDeskPanel() {
                       <p className="text-sm text-foreground/60">
                         <T>Attachments run through an automated malware scan before they reach support.</T>
                       </p>
-                      <select
+                      <select aria-label={tr("Status")}
                         value={replyStatus}
                         onChange={(event) => setReplyStatus(event.target.value)}
                         className="field"

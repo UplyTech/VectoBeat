@@ -1,5 +1,6 @@
 "use client"
 
+import { ModalBox } from "@/components/ui/modal-box"
 import { T } from "@/components/site/t"
 import { useTr } from "@/lib/ui-language"
 import { useEffect, useState, useCallback } from "react"
@@ -124,7 +125,7 @@ export function AdminEnterpriseManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-foreground"><T>Enterprise configurations</T></h3>
+            <h2 className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Enterprise configurations</T></h2>
             <p className="text-xs text-foreground/60">
               <T>Manage SSO/SAML integrations and white-label branding for Enterprise servers.</T>
             </p>
@@ -145,7 +146,7 @@ export function AdminEnterpriseManager() {
             </button>
           </div>
         </div>
-        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
+        {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
         
         <div className="border border-border/40 rounded-lg overflow-hidden bg-card">
           <table className="w-full text-left text-sm">
@@ -206,15 +207,15 @@ export function AdminEnterpriseManager() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-hidden">
-          <div className="w-full max-w-lg bg-background border border-border/80 shadow-2xl flex flex-col max-h-[90vh] rounded-lg">
+          <ModalBox onClose={() => setModalOpen(false)} aria-label={tr(formData.id ? "Edit Enterprise settings" : "New Enterprise settings")} className="w-full max-w-lg bg-background border border-border/80 shadow-2xl flex flex-col max-h-[90vh] rounded-lg">
             <div className="px-6 py-4 border-b border-border/60">
-              <h3 className="text-lg font-semibold"><T>{formData.id ? "Edit Enterprise settings" : "New Enterprise settings"}</T></h3>
+              <h2 className="font-sans tracking-normal text-lg font-semibold"><T>{formData.id ? "Edit Enterprise settings" : "New Enterprise settings"}</T></h2>
             </div>
             
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 muted-scroll">
               <div>
-                <label className="text-sm font-semibold mb-1 block"><T>Server ID</T></label>
-                <input 
+                <label htmlFor="form-data-guild-id" className="text-sm font-semibold mb-1 block"><T>Server ID</T></label>
+                <input id="form-data-guild-id" 
                   type="text" 
                   value={formData.guildId}
                   onChange={(e) => setFormData({...formData, guildId: e.target.value})}
@@ -224,8 +225,8 @@ export function AdminEnterpriseManager() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold mb-1 block"><T>Custom domain (optional)</T></label>
-                <input 
+                <label htmlFor="form-data-domain" className="text-sm font-semibold mb-1 block"><T>Custom domain (optional)</T></label>
+                <input id="form-data-domain" 
                   type="text" 
                   value={formData.domain}
                   onChange={(e) => setFormData({...formData, domain: e.target.value})}
@@ -248,8 +249,8 @@ export function AdminEnterpriseManager() {
               {formData.ssoEnabled && (
                 <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
                   <div>
-                    <label className="text-sm font-semibold mb-1 block"><T>Provider name</T></label>
-                    <select
+                    <label htmlFor="form-data-sso-provider" className="text-sm font-semibold mb-1 block"><T>Provider name</T></label>
+                    <select id="form-data-sso-provider"
                       value={formData.ssoProvider}
                       onChange={(e) => setFormData({...formData, ssoProvider: e.target.value})}
                       className="field"
@@ -262,8 +263,8 @@ export function AdminEnterpriseManager() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold mb-1 block"><T>SSO JSON configuration</T></label>
-                    <textarea 
+                    <label htmlFor="form-data-sso-config" className="text-sm font-semibold mb-1 block"><T>SSO JSON configuration</T></label>
+                    <textarea id="form-data-sso-config" 
                       value={formData.ssoConfig}
                       onChange={(e) => setFormData({...formData, ssoConfig: e.target.value})}
                       className="field font-mono"
@@ -275,9 +276,9 @@ export function AdminEnterpriseManager() {
               )}
 
                <div>
-                <label className="text-sm font-semibold mb-1 block"><T>Branding JSON configuration</T></label>
+                <label htmlFor="form-data-branding" className="text-sm font-semibold mb-1 block"><T>Branding JSON configuration</T></label>
                 <p className="text-xs text-foreground/60 mb-2"><T>Example:</T> <code>{`{ "logo": "url", "colors": { "primary": "#ffaa00" } }`}</code></p>
-                <textarea 
+                <textarea id="form-data-branding" 
                   value={formData.branding}
                   onChange={(e) => setFormData({...formData, branding: e.target.value})}
                   className="field font-mono"
@@ -302,7 +303,7 @@ export function AdminEnterpriseManager() {
                 <T>{saving ? "Saving..." : "Save configuration"}</T>
               </button>
             </div>
-          </div>
+          </ModalBox>
         </div>
       )}
     </div>

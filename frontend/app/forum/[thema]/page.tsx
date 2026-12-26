@@ -94,6 +94,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
         className="sr-only"
       />
 
+      <main>
       <header className="wrap pb-12 pt-28 md:pt-36">
         <Link href="/forum" className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
           <ArrowLeft size={18} aria-hidden /> {text({ en: "All topics", de: "Alle Themen" })}
@@ -160,6 +161,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
         </aside>
       </div>
 
+      </main>
       <Footer />
     </div>
   )

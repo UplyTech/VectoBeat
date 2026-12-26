@@ -1,6 +1,8 @@
 
+import { ModalBox } from "@/components/ui/modal-box"
 import { T } from "@/components/site/t"
 import { useState, useEffect } from 'react'
+import { useText, useTr } from "@/lib/ui-language"
 import { apiClient } from '@/lib/api-client'
 
 interface PluginSource {
@@ -29,6 +31,8 @@ interface Plugin {
 }
 
 export function AdminPluginManager() {
+  const text = useText()
+  const tr = useTr()
   const [plugins, setPlugins] = useState<Plugin[]>([])
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
@@ -278,13 +282,13 @@ export function AdminPluginManager() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="rounded-lg border border-border/50 bg-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4"><T>{formData.id ? 'Edit plugin' : 'Add plugin'}</T></h3>
+          <ModalBox onClose={() => setModalOpen(false)} aria-label={tr(formData.id ? "Edit plugin" : "Add plugin")} className="rounded-lg border border-border/50 bg-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="font-sans tracking-normal text-lg font-semibold mb-4"><T>{formData.id ? 'Edit plugin' : 'Add plugin'}</T></h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1"><T>Name</T></label>
-                  <input 
+                  <label htmlFor="form-data-name" className="block text-sm font-medium mb-1"><T>Name</T></label>
+                  <input id="form-data-name" 
                     type="text" 
                     value={formData.name ?? ''}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
@@ -292,8 +296,8 @@ export function AdminPluginManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1"><T>Version</T></label>
-                  <input 
+                  <label htmlFor="form-data-version" className="block text-sm font-medium mb-1"><T>Version</T></label>
+                  <input id="form-data-version" 
                     type="text" 
                     value={formData.version ?? ''}
                     onChange={(e) => setFormData({...formData, version: e.target.value})}
@@ -303,8 +307,8 @@ export function AdminPluginManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium mb-1"><T>Description</T></label>
-                <textarea 
+                <label htmlFor="form-data-description" className="block text-sm font-medium mb-1"><T>Description</T></label>
+                <textarea id="form-data-description" 
                   value={formData.description ?? ''}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
                   className="field h-24"
@@ -313,8 +317,8 @@ export function AdminPluginManager() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1"><T>Author</T></label>
-                  <input 
+                  <label htmlFor="form-data-author" className="block text-sm font-medium mb-1"><T>Author</T></label>
+                  <input id="form-data-author" 
                     type="text" 
                     value={formData.author ?? ''}
                     onChange={(e) => setFormData({...formData, author: e.target.value})}
@@ -322,8 +326,8 @@ export function AdminPluginManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1"><T>Price</T></label>
-                  <input 
+                  <label htmlFor="form-data-price" className="block text-sm font-medium mb-1"><T>Price</T></label>
+                  <input id="form-data-price" 
                     type="number" 
                     step="0.01"
                     min="0"
@@ -370,7 +374,7 @@ export function AdminPluginManager() {
 
               <div className="pt-4 border-t border-border/60">
                 <div className="flex justify-between items-center mb-4">
-                  <h4 className="text-lg font-semibold"><T>Scripts</T></h4>
+                  <h3 className="text-lg font-semibold"><T>Scripts</T></h3>
                   <button
                     onClick={handleAddSource}
                     className="px-3 py-1.5 bg-secondary text-secondary-foreground rounded-md text-sm hover:bg-secondary/80 transition-colors"
@@ -384,8 +388,8 @@ export function AdminPluginManager() {
                     <div key={idx} className="rounded-lg border border-border/50 bg-card p-4 bg-muted/30 space-y-3">
                       <div className="flex gap-3 items-start">
                         <div className="flex-1 space-y-1">
-                          <label className="text-xs font-medium text-foreground/70"><T>Filename</T></label>
-                          <input
+                          <label htmlFor={`source-${idx}-filename`} className="text-xs font-medium text-foreground/70"><T>Filename</T></label>
+                          <input id={`source-${idx}-filename`}
                             type="text"
                             value={source.filename}
                             onChange={(e) => handleUpdateSource(idx, 'filename', e.target.value)}
@@ -394,8 +398,8 @@ export function AdminPluginManager() {
                           />
                         </div>
                         <div className="w-32 space-y-1">
-                          <label className="text-xs font-medium text-foreground/70"><T>Language</T></label>
-                          <select
+                          <label htmlFor={`source-${idx}-language`} className="text-xs font-medium text-foreground/70"><T>Language</T></label>
+                          <select id={`source-${idx}-language`}
                             value={source.language}
                             onChange={(e) => handleUpdateSource(idx, 'language', e.target.value)}
                             className="field"
@@ -410,7 +414,8 @@ export function AdminPluginManager() {
                           <button
                             onClick={() => handleRemoveSource(idx)}
                             className="p-1.5 text-destructive hover:bg-red-500/10 rounded transition-colors"
-                            title="Remove script"
+                            title={text({ en: "Remove script", de: "Skript entfernen" })}
+                            aria-label={text({ en: `Remove script ${source.filename || idx + 1}`, de: `Skript ${source.filename || idx + 1} entfernen` })}
                           >
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                           </button>
@@ -424,23 +429,23 @@ export function AdminPluginManager() {
                             <input
                               type="file"
                               id={`file-upload-${idx}`}
-                              className="hidden"
+                              className="peer sr-only"
                               onChange={(e) => handleFileUpload(idx, e)}
                             />
                             <label
                               htmlFor={`file-upload-${idx}`}
-                              className="text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
+                              className="flex min-h-6 cursor-pointer items-center gap-1 rounded text-xs text-primary hover:underline peer-focus-visible:outline-2 peer-focus-visible:outline-primary"
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                               <T>Upload file</T>
                             </label>
                           </div>
                         </div>
-                        <textarea
+                        <textarea aria-label={`${tr("Content")}: ${source.filename || idx + 1}`}
                           value={source.content}
                           onChange={(e) => handleUpdateSource(idx, 'content', e.target.value)}
                           className="field font-mono min-h-[150px]"
-                          placeholder="Paste your script code here..."
+                          placeholder={text({ en: "Paste your script code here...", de: "Füge hier den Code deines Skripts ein ..." })}
                           spellCheck={false}
                         />
                       </div>
@@ -493,14 +498,14 @@ export function AdminPluginManager() {
                 <T>Save plugin</T>
               </button>
             </div>
-          </div>
+          </ModalBox>
         </div>
       )}
 
       {confirmDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="rounded-lg border border-border/50 bg-card w-full max-w-sm p-6">
-            <h3 className="text-lg font-semibold mb-2"><T>Delete plugin?</T></h3>
+          <ModalBox onClose={() => setConfirmDeleteId(null)} aria-label={tr("Delete plugin?")} className="rounded-lg border border-border/50 bg-card w-full max-w-sm p-6">
+            <h2 className="font-sans tracking-normal text-lg font-semibold mb-2"><T>Delete plugin?</T></h2>
             <p className="text-foreground/70 mb-6 text-sm"><T>Are you sure you want to delete this plugin? This cannot be undone.</T></p>
             <div className="flex justify-end gap-3">
               <button 
@@ -516,7 +521,7 @@ export function AdminPluginManager() {
                 <T>Delete</T>
               </button>
             </div>
-          </div>
+          </ModalBox>
         </div>
       )}
     </div>

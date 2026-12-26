@@ -91,6 +91,9 @@ const syncConsent = (consent: ConsentPreferences) => {
 
 export function CookieBanner() {
   const [visible, setVisible] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  // Set when the question was opened by hand: the focus moves in and later back to that button.
+  const opener = useRef<HTMLElement | null>(null)
   const text = useText()
   const tr = useTr()
   const [mounted, setMounted] = useState(false)
@@ -264,11 +267,19 @@ export function CookieBanner() {
   useEffect(() => {
     const handleOpen = () => {
       setSyncError(null)
+      opener.current = document.activeElement as HTMLElement | null
       setVisible(true)
+      window.requestAnimationFrame(() => box.current?.focus())
     }
     document.addEventListener(OPEN_CONSENT_EVENT, handleOpen)
     return () => document.removeEventListener(OPEN_CONSENT_EVENT, handleOpen)
   }, [])
+
+  const close = () => {
+    setVisible(false)
+    opener.current?.focus({ preventScroll: true })
+    opener.current = null
+  }
 
   async function commitConsent(next: ConsentPreferences) {
     setSaving(true)
@@ -278,7 +289,7 @@ export function CookieBanner() {
     if (synced.ok) {
       writeConsentCookie(next, { serverUpdatedAt: synced.serverUpdatedAt })
       enforceConsent(next)
-      setVisible(false)
+      close()
     } else if (!next.analytics) {
       // Not saved, so nothing is stored and the banner stays open. A decline
       // still applies for this page view: nothing is measured until it is saved.
@@ -294,10 +305,15 @@ export function CookieBanner() {
 
   return (
     <section
-      aria-label={text({ en: "Cookies", de: "Cookies" })}
+      ref={box}
+      tabIndex={-1}
+      data-cookie-question
+      aria-labelledby="cookie-question"
+      // Escape only puts away a question that already has an answer.
+      onKeyDown={(event) => event.key === "Escape" && readConsentCookie() && close()}
       className="panel fixed inset-x-3 bottom-3 z-50 bg-card p-5 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[26rem] sm:p-6"
     >
-      <p className="font-display text-xl font-extrabold">{text({ en: "May we count along?", de: "Dürfen wir mitzählen?" })}</p>
+      <p id="cookie-question" className="font-display text-xl font-extrabold">{text({ en: "May we count along?", de: "Dürfen wir mitzählen?" })}</p>
       <p className="mt-2 text-foreground/75">
         {text({
           en: "We would like to know which pages people use. Without names, without ads, only on our own server. Sign-in and payment work either way.",

@@ -78,7 +78,8 @@ export function CommandsView({ accent }: { accent: string }) {
               {text({ en: "What comes after it", de: "Was dahintersteht" })}
               <input value={argument} onChange={(event) => setArgument(event.target.value)} className="field" />
             </label>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3">
+            <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3">
+              <span role="status" className="sr-only">{copied && text({ en: "Copied", de: "Kopiert" })}</span>
               <code className="min-w-0 break-all font-mono text-lg text-primary">{full}</code>
               <button
                 type="button"

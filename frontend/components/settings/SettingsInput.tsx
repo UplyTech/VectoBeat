@@ -46,7 +46,7 @@ export const SettingsInput = ({
         }`}
       />
       {error && (
-        <p className="mt-1 text-sm text-destructive">{error}</p>
+        <p role="alert" className="mt-1 text-sm text-destructive">{error}</p>
       )}
     </div>
   )

@@ -15,6 +15,7 @@ export default async function SupportDeskPage() {
     <div className="min-h-screen">
       <Navigation />
 
+      <main>
       <PageHeader
         object="bubble"
         title={text({ en: "How can we help?", de: "Wobei können wir helfen?" })}
@@ -37,6 +38,7 @@ export default async function SupportDeskPage() {
         </div>
       </section>
 
+      </main>
       <Footer />
     </div>
   )

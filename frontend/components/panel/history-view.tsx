@@ -33,11 +33,13 @@ export function HistoryView({ guildId }: { guildId: string }) {
     <>
       <ViewHeader title={text({ en: "History", de: "Verlauf" })} intro={text({ en: "The last 200 songs on this server. “What was that called?” is answered.", de: "Die letzten 200 Songs auf diesem Server. „Wie hieß der noch gleich?“ ist damit geklärt." })} />
       <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={text({ en: "Search title, artist or person", de: "Titel, Künstler oder Person suchen" })} aria-label={text({ en: "Search the history", de: "Verlauf durchsuchen" })} className="field mb-6 max-w-md" />
+      <div role="status">
       {(error || again) && (
-        <p role="status" className={error ? "mb-4 text-amber-300" : "mb-4 text-emerald-400"}>
+        <p className={error ? "mb-4 text-amber-300" : "mb-4 text-emerald-400"}>
           {error ?? text({ en: `“${again}” is in the queue.`, de: `„${again}“ ist in der Warteschlange.` })}
         </p>
       )}
+      </div>
       {!loading && days.length === 0 && <Empty title={filter ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing played yet", de: "Noch nichts gespielt" })} />}
       {days.map(([day, tracks]) => (
         <section key={day} className="mb-8">
@@ -51,7 +53,7 @@ export function HistoryView({ guildId }: { guildId: string }) {
                   <span className="block truncate font-semibold">{track.title}</span>
                   <span className="block truncate text-sm text-foreground/60">{[track.author, track.requesterName].filter(Boolean).join(" · ")}</span>
                 </span>
-                <button type="button" onClick={() => void replay(track)} aria-label={text({ en: `Play ${track.title} again`, de: `${track.title} noch einmal spielen` })} className="btn btn-sm btn-quiet">
+                <button type="button" onClick={() => void replay(track)} aria-label={text({ en: `Play ${track.title} again`, de: `${track.title} noch mal spielen` })} className="btn btn-sm btn-quiet">
                   <RotateCcw size={16} /> <span className="hidden sm:inline">{text({ en: "Again", de: "Noch mal" })}</span>
                 </button>
               </li>

@@ -46,10 +46,10 @@ const extractAndLinkCommits = (text: string) => {
         href={safeCommitUrl ?? "#"}
         target={safeCommitUrl ? "_blank" : undefined}
         rel={safeCommitUrl ? "noopener noreferrer" : undefined}
-        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/20 hover:bg-primary/30 text-primary rounded font-mono text-xs transition-colors duration-200"
+        className="inline-flex min-h-6 items-center gap-1 px-2 py-0.5 bg-primary/20 hover:bg-primary/30 text-primary rounded font-mono text-xs transition-colors duration-200"
       >
         <span>{hash.slice(0, 7)}</span>
-        <span className="text-xs">↗</span>
+        <span aria-hidden className="text-xs">↗</span>
       </a>,
     )
     lastIndex = start + hash.length

@@ -50,6 +50,9 @@ export function CommandBrowser({ groups: unsorted }: { groups: BotCommandGroup[]
 
   return (
     <div>
+      <p role="status" className="sr-only">
+        {copied && text({ en: `${copied} copied`, de: `${copied} kopiert` })}
+      </p>
       <div className="sticky top-16 z-10 -mx-5 border-b border-border bg-background/92 px-5 py-4 backdrop-blur-lg xl:mx-0 xl:px-0">
         <label className="relative block max-w-xl">
           <span className="sr-only">{text({ en: "Search commands", de: "Befehle durchsuchen" })}</span>

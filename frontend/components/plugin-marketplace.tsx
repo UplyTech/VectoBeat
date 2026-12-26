@@ -84,7 +84,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+          <Input aria-label={tr("Search plugins...")}
             placeholder={tr("Search plugins...")}
             className="pl-9"
             value={search}

@@ -43,7 +43,7 @@ export function CompareCheck() {
               {row.good ? <Check size={20} className="mt-1 shrink-0 text-primary" /> : <Minus size={20} className="mt-1 shrink-0 text-foreground/45" />}
               {text(row.ours)}
             </p>
-            <div role="group" aria-label={text({ en: "Your current bot", de: "Dein jetziger Bot" })} className="flex items-center gap-2">
+            <div role="group" aria-label={text({ en: `Your current bot: ${row.question.en}`, de: `Dein jetziger Bot: ${row.question.de}` })} className="flex items-center gap-2">
               <span className="mr-1 text-foreground/60 md:hidden">{text({ en: "Yours:", de: "Deiner:" })}</span>
               {[true, false].map((value) => (
                 <button

@@ -118,6 +118,7 @@ export default async function PricingPage() {
         />
 
         <section className="wrap">
+          <h2 className="sr-only">{text({ en: "Plans", de: "Pläne" })}</h2>
           <Plans />
           <p className="mt-5 text-[15px] text-foreground/60">{text({ en: "All prices include VAT where it applies. Payment runs through Stripe.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe." })}</p>
         </section>

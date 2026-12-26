@@ -11,10 +11,10 @@ export function QueueList({ songs = EXAMPLE_SONGS }: { songs?: typeof EXAMPLE_SO
     <ol className="space-y-1.5">
       {songs.map((song, i) => (
         <li key={song.title} className="flex items-baseline gap-3">
-          <span className="w-4 tabular-nums text-white/45">{i + 1}</span>
+          <span className="w-4 tabular-nums text-white/55">{i + 1}</span>
           <span className="min-w-0 flex-1 truncate">{song.title}</span>
-          <span className="text-white/50">{song.by}</span>
-          <span className="tabular-nums text-white/50">{song.length}</span>
+          <span className="text-white/55">{song.by}</span>
+          <span className="tabular-nums text-white/55">{song.length}</span>
         </li>
       ))}
     </ol>

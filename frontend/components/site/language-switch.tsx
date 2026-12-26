@@ -35,11 +35,11 @@ export function LanguageSwitch({ className }: { className?: string }) {
           type="button"
           lang={code}
           aria-pressed={language === code}
-          aria-label={LANGUAGES[code].name}
           onClick={() => language !== code && setLanguage(code)}
-          className={cn("min-h-8 min-w-9 rounded-md px-2 transition-colors", language === code ? "bg-foreground/12 text-foreground" : "text-foreground/60 hover:text-foreground")}
+          className={cn("relative min-h-8 min-w-9 rounded-md px-2 transition-colors", language === code ? "bg-foreground/12 text-foreground" : "text-foreground/60 hover:text-foreground")}
         >
           {code.toUpperCase()}
+          <span className="sr-only"> {LANGUAGES[code].name}</span>
         </button>
       ))}
     </div>

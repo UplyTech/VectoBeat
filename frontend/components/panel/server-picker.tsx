@@ -43,7 +43,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onLogout }: { s
                     <span className="block truncate text-xl font-semibold group-hover:text-primary">{server.name}</span>
                     <span className="block text-foreground/60">{server.team ? text({ en: "You are in the team", de: "Du bist im Team" }) : server.plan}</span>
                   </span>
-                  <ArrowRight className="shrink-0 text-foreground/45 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                  <ArrowRight className="shrink-0 text-foreground/55 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                 </button>
               </li>
             ))}
@@ -53,7 +53,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onLogout }: { s
         <ul className="mt-5 border-t border-border">
           {missing.map((server) => (
             <li key={server.id} className="flex items-center gap-4 border-b border-border py-4">
-              <ServerIcon server={server} className="opacity-70" />
+              <ServerIcon server={server} className="opacity-90" />
               <span className="min-w-0 flex-1 truncate text-lg font-medium">{server.name}</span>
               <a href={inviteUrl(server.id)} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-flow">
                 <Plus size={16} /> {text({ en: "Add bot", de: "Bot holen" })}
