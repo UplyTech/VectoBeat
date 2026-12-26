@@ -8,7 +8,12 @@ import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { BotMessage } from "@/components/site/bot-message"
-import { ClosingCta } from "@/components/site/closing-cta"
+import { DiscordInvite } from "@/components/site/discord-invite"
+import { FilmButton } from "@/components/site/film-button"
+import { Finale } from "@/components/site/finale"
+import { Rights } from "@/components/site/rights"
+import { ScrollColour } from "@/components/site/scroll-colour"
+import { Turning } from "@/components/site/turning"
 import { DiscordDemo } from "@/components/site/discord-demo"
 import { LiveNumbers } from "@/components/site/live-numbers"
 import { Prop3D, type PropName } from "@/components/site/prop-3d"
@@ -17,6 +22,9 @@ import { ReviewWall } from "@/components/site/review-wall"
 import { Room } from "@/components/site/room"
 import { SmartLink } from "@/components/site/smart-link"
 import { getBotCommands } from "@/lib/commands"
+import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
+import { filmLanguages } from "@/lib/film"
+import { discordInviteWords } from "@/lib/invite-words"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
@@ -81,11 +89,13 @@ export default async function Home() {
   ]
 
   return (
-    <div className="overflow-x-clip">
+    <div className="relative overflow-x-clip">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <ScrollColour />
       <Navigation />
       <main>
-        <section className="wrap grid items-center gap-10 pb-16 pt-24 md:pt-28 lg:min-h-[min(900px,100dvh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
+        <Turning className="absolute -z-[5] w-[620px] max-w-none opacity-45 -right-[330px] -top-10 lg:left-[52%] lg:right-auto lg:top-16 lg:w-[1080px] lg:opacity-80" />
+        <section className="wrap relative grid items-center gap-10 pb-16 pt-24 md:pt-28 lg:min-h-[min(900px,100dvh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
           <div>
             <h1 className="text-[2.75rem] font-extrabold leading-[0.98] sm:text-6xl xl:text-[4.6rem]">
               {text({ en: "Your server deserves better than silence.", de: "Dein Server hat was Besseres verdient als Stille." })}
@@ -101,7 +111,9 @@ export default async function Home() {
               <SmartLink link={LINKS.guide} className="btn btn-lg btn-line">
                 {text({ en: "See how it works", de: "So geht's" })}
               </SmartLink>
+              <FilmButton languages={filmLanguages()} length="2:40" />
             </div>
+            <Rights className="mt-5" />
           </div>
           <div id="try">
             <p className="mb-3 font-semibold text-foreground/80">{text({ en: "Try it right here. Turn your sound on.", de: "Probier es gleich hier aus. Mach den Ton an." })}</p>
@@ -116,8 +128,12 @@ export default async function Home() {
           <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
             {steps.map((step, i) => (
               <li key={step.title} className="enter grid grid-cols-[112px_minmax(0,1fr)] items-center gap-5 md:block">
-                <Prop3D name={step.object} start={2 + i * 4} className="w-28 md:w-64" />
-                <div>
+                {i === 0 ? (
+                  <DiscordInvite rights={BOT_PERMISSIONS.slice(0, 3).map((right) => text(right.name))} words={text(discordInviteWords)} className="origin-top-left max-md:col-span-2 max-md:max-w-sm md:mb-5 md:-rotate-2 md:text-[14px]" />
+                ) : (
+                  <Prop3D name={step.object} start={2 + i * 4} className="w-28 md:w-64" />
+                )}
+                <div className={i === 0 ? "max-md:col-span-2" : undefined}>
                   <h3 className="font-display text-2xl font-extrabold md:mt-2 md:text-3xl">
                     <span className="mr-2.5 text-primary">{i + 1}</span>
                     {step.title}
@@ -227,7 +243,7 @@ export default async function Home() {
           <DiscordWidget />
         </section>
 
-        <ClosingCta />
+        <Finale />
       </main>
       <Footer />
     </div>

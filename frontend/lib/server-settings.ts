@@ -25,6 +25,7 @@ export type ServerFeatureSettings = {
   lavalinkRegion: string
   queueLimit: number
   collaborativeQueue: boolean
+  skipMode: "auto" | "everyone" | "vote" | "dj"
   playlistSync: boolean
   analyticsMode: "basic" | "advanced" | "predictive"
   aiRecommendations: boolean
@@ -64,6 +65,7 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   lavalinkRegion: "auto",
   queueLimit: 100,
   collaborativeQueue: true,
+  skipMode: "auto",
   playlistSync: false,
   analyticsMode: "basic",
   aiRecommendations: false,
@@ -201,6 +203,18 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         label: "Everyone may add songs",
         description: "Also without a DJ role.",
         type: "boolean",
+      },
+      {
+        key: "skipMode",
+        label: "Who may skip",
+        description: "People who manage the server may always skip. You choose the DJ roles under DJ roles.",
+        type: "select",
+        choices: [
+          { value: "auto", label: "DJ roles if there are any, otherwise everyone" },
+          { value: "everyone", label: "Everyone" },
+          { value: "vote", label: "The listeners vote, DJs skip at once" },
+          { value: "dj", label: "Only DJ roles, no votes" },
+        ],
       },
       {
         key: "playlistSync",

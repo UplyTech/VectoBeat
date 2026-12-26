@@ -1973,7 +1973,7 @@ export default function ControlPanelPage() {
               </p>
             </div>
           </div>
-          <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary font-semibold hover:underline">
             <T>Explore automation plans</T>
           </Link>
         </div>
@@ -2047,7 +2047,7 @@ export default function ControlPanelPage() {
               </p>
             </div>
           </div>
-          <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary font-semibold hover:underline">
             <T>Unlock concierge access</T>
           </Link>
         </div>
@@ -2175,7 +2175,7 @@ export default function ControlPanelPage() {
               if (scaleContactLoading) return
               void refreshScaleContact()
             }}
-            className="text-sm font-semibold text-primary hover:underline disabled:opacity-60"
+            className="min-h-6 min-w-6 text-sm font-semibold text-primary hover:underline disabled:opacity-60"
             disabled={scaleContactLoading}
           >
             <T>{scaleContactLoading ? "Refreshing…" : "Refresh"}</T>
@@ -2239,7 +2239,7 @@ export default function ControlPanelPage() {
               </p>
             </div>
           </div>
-          <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary font-semibold hover:underline">
             <T>Upgrade for routing controls</T>
           </Link>
         </div>
@@ -2426,7 +2426,7 @@ export default function ControlPanelPage() {
               </p>
             </div>
           </div>
-          <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary font-semibold hover:underline">
             <T>Meet the success pod</T>
           </Link>
         </div>
@@ -2489,7 +2489,7 @@ export default function ControlPanelPage() {
             </div>
             <button
               type="button"
-              className="text-sm font-semibold text-primary hover:underline disabled:opacity-50"
+              className="min-h-6 min-w-6 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               disabled={successPodLoading}
               onClick={() => {
                 void fetchSuccessPodRequests()
@@ -2578,7 +2578,7 @@ export default function ControlPanelPage() {
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
           <p className="font-semibold"><T>API access</T></p>
           <p><T>Your current plan does not include API tokens. Upgrade to unlock programmatic access for automation.</T></p>
-          <Link href="/pricing" className="inline-flex text-primary text-sm font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary text-sm font-semibold hover:underline">
             <T>View plans</T>
           </Link>
         </div>
@@ -2736,7 +2736,7 @@ export default function ControlPanelPage() {
                       <button
                         type="button"
                         onClick={() => handleRotateApiToken(token.id)}
-                        className="text-primary hover:underline disabled:opacity-50"
+                        className="min-h-6 min-w-6 text-primary hover:underline disabled:opacity-50"
                         disabled={apiTokenRotating === token.id}
                       >
                         <T>{apiTokenRotating === token.id ? "Rotating…" : "Rotate"}</T>
@@ -2744,7 +2744,7 @@ export default function ControlPanelPage() {
                       <button
                         type="button"
                         onClick={() => handleTokenLifecycleAction(token.id, token.status === "active" ? "disable" : "enable")}
-                        className="text-primary hover:underline disabled:opacity-50"
+                        className="min-h-6 min-w-6 text-primary hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
                         <T>{token.status === "active"
@@ -2758,7 +2758,7 @@ export default function ControlPanelPage() {
                       <button
                         type="button"
                         onClick={() => handleTokenLifecycleAction(token.id, token.leakDetected ? "clear_leak" : "mark_leak")}
-                        className="text-primary hover:underline disabled:opacity-50"
+                        className="min-h-6 min-w-6 text-primary hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
                         <T>{token.leakDetected
@@ -2772,7 +2772,7 @@ export default function ControlPanelPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteApiToken(token.id)}
-                        className="text-destructive hover:underline disabled:opacity-50"
+                        className="min-h-6 min-w-6 text-destructive hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
                         <T>Revoke</T>
@@ -2856,7 +2856,7 @@ export default function ControlPanelPage() {
             </div>
             <button
               type="button"
-              className="text-sm font-semibold text-primary hover:underline disabled:opacity-50"
+              className="min-h-6 min-w-6 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               disabled={apiTokenAuditLoading}
               onClick={() => void fetchApiTokenAudit()}
             >
@@ -2911,7 +2911,7 @@ export default function ControlPanelPage() {
               </p>
             </div>
           </div>
-          <Link href="/pricing" className="inline-flex text-primary text-sm font-semibold hover:underline">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary text-sm font-semibold hover:underline">
             <T>Compare plans</T>
           </Link>
         </div>
@@ -3473,7 +3473,7 @@ Target: ${dnsRecord}`}
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 text-sm text-foreground/70">
           <T>Your current plan only includes read-only analytics. Upgrade to unlock traffic breakdowns, engagement metrics,
           analytics exports, and queue history archives.</T>
-          <Link href="/pricing" className="inline-flex text-primary font-semibold ml-2">
+          <Link href="/pricing" className="inline-flex min-h-6 items-center text-primary font-semibold ml-2">
             <T>Upgrade now</T>
           </Link>
         </div>

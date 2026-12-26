@@ -33,6 +33,8 @@ const WORDS: Record<string, { en: string; de: string }> = {
   playlist_empty: { en: "This playlist is empty.", de: "Diese Playlist ist leer." },
   invalid_name: { en: "Please use a name without a colon.", de: "Bitte nimm einen Namen ohne Doppelpunkt." },
   managers_only: { en: "Only people who manage the server can change this.", de: "Das können nur Leute ändern, die den Server verwalten." },
+  skip_by_vote: { en: "On this server the listeners vote on skipping. Type /voteskip in Discord.", de: "Auf diesem Server stimmen die Zuhörer übers Überspringen ab. Tippe /voteskip in Discord." },
+  skip_dj_only: { en: "Only people with a DJ role may skip on this server.", de: "Auf diesem Server dürfen nur Leute mit DJ-Rolle überspringen." },
   schedule_full: { en: "25 entries are the limit.", de: "Mehr als 25 Einträge gehen nicht." },
   schedule_incomplete: { en: "Please choose at least one day and a voice channel.", de: "Bitte wähle mindestens einen Tag und einen Sprachkanal." },
   invalid_time: { en: "Please check the time.", de: "Bitte prüfe die Uhrzeit." },

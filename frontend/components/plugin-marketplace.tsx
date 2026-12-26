@@ -1,5 +1,6 @@
 "use client"
 
+import { RecordLoader } from "@/components/site/record-loader"
 import { T } from "@/components/site/t"
 import { useTr } from "@/lib/ui-language"
 import { Button } from "@/components/ui/button"
@@ -102,7 +103,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
 
       {loading ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <RecordLoader />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

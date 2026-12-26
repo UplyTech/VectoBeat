@@ -43,7 +43,7 @@ export function DjView({ guildId, readOnly }: { guildId: string; readOnly?: bool
         intro={
           value?.selected.length === 0
             ? text({ en: "No DJ role is set, so everyone may skip, stop and sort.", de: "Es gibt keine DJ-Rolle. Also dürfen alle überspringen, stoppen und sortieren." })
-            : text({ en: "Only these roles may skip, stop and sort. Everyone else can still add songs.", de: "Nur diese Rollen dürfen überspringen, stoppen und sortieren. Songs hinzufügen können weiterhin alle." })
+            : text({ en: "Only these roles may stop and sort. Everyone else can still add songs. Who may skip is a setting of the queue.", de: "Nur diese Rollen dürfen stoppen und sortieren. Songs hinzufügen können weiterhin alle. Wer überspringen darf, stellst du bei der Warteschlange ein." })
         }
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}

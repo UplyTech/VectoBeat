@@ -251,10 +251,14 @@ export async function GET(request: NextRequest) {
     const security = await getUserSecurity(userData.id)
     const redirectPath = security.twoFactorEnabled ? "/two-factor?context=login" : "/control-panel"
     const stateOverride = decodedState ? decodedState.u ?? null : undefined
-    const stateRedirect = !security.twoFactorEnabled
-      ? resolveStateRedirect(request, stateOverride, decodedState ? false : true)
-      : null
+    const wanted = resolveStateRedirect(request, stateOverride, decodedState ? false : true)
+    // Discord names the server the bot was just added to; /welcome sets it up.
+    const invitedGuild = searchParams.get("guild_id") ?? ""
+    if (wanted?.pathname === "/welcome" && /^\d{1,20}$/.test(invitedGuild)) wanted.searchParams.set("guild", invitedGuild)
+    const stateRedirect = security.twoFactorEnabled ? null : wanted
     const redirectUrl = stateRedirect ?? new URL(redirectPath, resolvePreferredOrigin(request))
+    // The code comes first; /two-factor goes on to the page the login was meant for.
+    if (security.twoFactorEnabled && wanted?.origin === redirectUrl.origin) redirectUrl.searchParams.set("next", `${wanted.pathname}${wanted.search}`)
     // R6-3: the access token is the session token. It goes only into the
     // HttpOnly cookie below, never into the URL (history, proxy logs, page-view
     // tracker). Email and phone stay out of the URL as well; the browser reads

@@ -14,6 +14,7 @@ import redis.asyncio as redis
 from redis import RedisError
 
 from src.configs.schema import RedisConfig
+from src.utils.tracks import track_from_payload, track_payload
 
 
 class AutoplayError(RuntimeError):
@@ -56,23 +57,11 @@ class AutoplayService:
 
     @staticmethod
     def _serialise_track(track: lavalink.AudioTrack) -> Dict[str, Any]:
-        return {
-            "track": getattr(track, "track", ""),
-            "info": {
-                "identifier": getattr(track, "identifier", ""),
-                "author": getattr(track, "author", ""),
-                "length": getattr(track, "duration", 0),
-                "title": getattr(track, "title", "Unknown Title"),
-                "uri": getattr(track, "uri", None),
-                "sourceName": getattr(track, "source_name", None),
-                "artworkUrl": getattr(track, "artwork_url", None),
-            },
-        }
+        return track_payload(track)
 
     @staticmethod
     def _deserialise_track(payload: Dict[str, Any], requester: Optional[int] = None) -> Optional[lavalink.AudioTrack]:
-        audio = lavalink.AudioTrack(payload, requester=requester or 0)
-        return audio
+        return track_from_payload(payload, requester)
 
     # ------------------------------------------------------------------ public API
     async def record_play(self, guild_id: int, track: lavalink.AudioTrack) -> None:

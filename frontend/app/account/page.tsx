@@ -2331,7 +2331,7 @@ const profileShareUrl = profileShareSlug
                             type="button"
                             onClick={handleTogglePrimaryDiscordId}
                             disabled={!formData.discordId}
-                            className="text-sm text-primary hover:text-primary/80 transition-colors"
+                            className="min-h-6 text-sm text-primary hover:text-primary/80 transition-colors"
                           >
                             <T>{showPrimaryDiscordId ? "Hide" : "Reveal"}</T>
                           </button>

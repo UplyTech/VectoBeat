@@ -37,6 +37,7 @@ const DISALLOWED = new Set([
   "/control-panel",
   "/control-panel/admin",
   "/two-factor",
+  "/welcome",
   "/error",
   "/not-found",
   "/global-error",

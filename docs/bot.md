@@ -35,6 +35,16 @@ Every text a user sees is written in English in the code, as `t("Nothing is play
 - Votes count for the current song only, and only while the voter stays in the voice channel.
 - The bot keeps no members in memory, so it asks Discord which listeners are bots. If Discord does not answer in time, an unknown account counts as a listener.
 
+### Who may skip
+The setting `skipMode` (Control Panel, Queue; also question 2 on `/welcome`) applies to `/skip`, `/voteskip`, the skip button and team members in the Control Panel. People who manage the server may always skip.
+
+| Value | Effect |
+| --- | --- |
+| `auto` | Default. DJ roles decide; without one everyone may use `/skip`. `/voteskip` works. |
+| `everyone` | Everyone may use `/skip`, even if there are DJ roles. |
+| `vote` | `/skip` counts as a vote. DJs skip at once. |
+| `dj` | Only DJ roles, `/voteskip` is closed too. Without a DJ role only admins are left. |
+
 ## Tests & quality
 - Type check: `scripts/typecheck.sh` (pyright strict)
 - Pytest sanity checks live under `bot/tests/`

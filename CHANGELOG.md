@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `/voteskip`: listeners vote to skip the current song, by command or with the button "Skip too". More than half of the listeners are needed, DJs and admins skip at once. Free on every plan.
+- `/welcome`: after adding the bot, five short questions set up the server: usual voice channel, who may skip, volume, first music and what happens after the last song.
+- Setting "Who may skip": everyone, by vote or only the DJ roles. Without a choice nothing changes.
 
 ### Changed
 
@@ -24,6 +26,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Saved playlists and the listening history for autoplay can be loaded again. Before, every stored song was rejected.
+- Music started in the Control Panel uses the volume of the server, and the bot finds the voice channel with people in it.
+- A volume set for a server is no longer overridden by the shared default.
+- With two-factor sign-in, people reach the page they wanted after entering the code.
 - `/profile set-volume` works again. Before, it always failed.
 - `/timeshift` jumps to the given position instead of the beginning.
 - `/membership checkout`, `/playlist sync` and `/timeshift` stop after an error message instead of carrying on.

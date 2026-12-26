@@ -65,6 +65,8 @@ export const createMusicHandler = (deps: Deps = {}) => {
     if (!Object.hasOwn(MUSIC_ACTIONS, action)) return { status: 404, body: { error: "unknown_action" } }
 
     const manager = await verifyManager(request, discordId, guildId)
+    // The bot holds team members to the rule for skipping.
+    const role = manager.ok ? {} : { teamMember: true }
     if (!manager.ok) {
       if (manager.code !== "guild_not_accessible") return { status: manager.status, body: { error: manager.code } }
       const signedIn = await verifyUser(request, discordId)
@@ -75,7 +77,7 @@ export const createMusicHandler = (deps: Deps = {}) => {
     const tier = await fetchTier(guildId)
     if (!tierCovers(tier, MUSIC_ACTIONS[action])) return { status: 402, body: { error: "plan_required", plan: MUSIC_ACTIONS[action] } }
 
-    const answer = await call(guildId, action, { ...(data && typeof data === "object" ? data : {}), actorId: discordId })
+    const answer = await call(guildId, action, { ...(data && typeof data === "object" ? data : {}), ...role, actorId: discordId })
     return { status: answer.status, body: answer.body }
   }
 }

@@ -47,7 +47,7 @@ const Inline = ({ text }: { text: string }) => {
           <a
             key={key}
             href={token.href}
-            className="inline-flex min-h-6 items-center text-primary underline underline-offset-2 hover:no-underline"
+            className="text-primary underline underline-offset-2 hover:no-underline"
             {...(token.href.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
             {token.label}
@@ -76,7 +76,7 @@ const Block = ({ block }: { block: LegalBlock }) => {
       </ul>
     )
   return (
-    <div className="overflow-x-auto">
+    <div tabIndex={0} role="group" aria-label={block.head.join(", ")} className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm text-foreground/80">
         <thead>
           <tr>

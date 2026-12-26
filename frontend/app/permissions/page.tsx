@@ -29,7 +29,7 @@ export default async function PermissionsPage() {
       <main>
         <PageHeader
           object="lock"
-          title={text({ en: "He plays music. That is all he may do.", de: "Er spielt Musik. Mehr darf er nicht." })}
+          title={text({ en: "It plays music. That is all it may do.", de: "Er spielt Musik. Mehr darf er nicht." })}
           intro={text({ en: "Discord shows you a list before a bot joins. Here is the same list with the reason for each line.", de: "Bevor ein Bot beitritt, zeigt dir Discord eine Liste. Hier ist dieselbe Liste, mit dem Grund für jede Zeile." })}
           actions={<SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />}
         />
@@ -50,7 +50,7 @@ export default async function PermissionsPage() {
         </section>
 
         <section className="wrap pt-28">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What he never asks for", de: "Wonach er nie fragt" })}</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What it never asks for", de: "Wonach er nie fragt" })}</h2>
           <ul className="mt-8 grid gap-x-12 gap-y-4 text-xl sm:grid-cols-2">
             {text(NOT_ASKED).map((right) => (
               <li key={right} className="flex items-center gap-3"><X aria-hidden size={24} className="shrink-0 text-red-400" />{right}</li>
@@ -58,10 +58,27 @@ export default async function PermissionsPage() {
           </ul>
           <p className="mt-8 max-w-[62ch] text-lg text-foreground/75">
             {text({
-              en: "If you want him gone, right-click his name and remove him, like any member. The music stops, and nothing stays behind on your server.",
+              en: "If you want it gone, right-click its name and remove it, like any member. The music stops, and nothing stays behind on your server.",
               de: "Wenn du ihn loswerden willst: Rechtsklick auf seinen Namen, entfernen, wie bei jedem Mitglied. Die Musik stoppt, und auf deinem Server bleibt nichts zurück.",
             })}
           </p>
+        </section>
+        <section className="wrap pt-28">
+          <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-5xl">{text({ en: "Does it read along?", de: "Liest er mit?" })}</h2>
+          <div className="mt-6 max-w-[64ch] space-y-4 text-lg text-foreground/75">
+            <p>
+              {text({
+                en: "The bot only looks at the first characters of a message: does it start with your prefix, such as !play, or with the bot's name? If not, the bot drops it at once. Nothing you write is stored or passed on.",
+                de: "Er schaut nur auf die ersten Zeichen einer Nachricht: Beginnt sie mit deinem Präfix, etwa !play, oder mit seinem Namen? Wenn nicht, lässt er sie sofort fallen. Gespeichert oder weitergegeben wird nichts, was ihr schreibt.",
+              })}
+            </p>
+            <p>
+              {text({
+                en: "You don't want even that? Switch prefix commands off in the Control Panel. Slash commands like /play work without it.",
+                de: "Du willst nicht mal das? Dann schalte die Präfix-Befehle im Control Panel aus. Slash-Befehle wie /play brauchen das nicht.",
+              })}
+            </p>
+          </div>
         </section>
         <ClosingCta />
       </main>

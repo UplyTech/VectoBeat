@@ -22,8 +22,14 @@ const baseAuthUrl = DISCORD_CLIENT_ID
     )}`
   : FALLBACK_DISCORD_INVITE
 
+/**
+ * After inviting, Discord returns to the login address above, as it always did; `state` only
+ * tells our callback to go on to /welcome. No new address has to be registered with Discord.
+ */
+const inviteState = process.env.NEXT_PUBLIC_INVITE_TO_WELCOME === "0" ? "" : `&state=${encodeURIComponent("/welcome")}`
+
 export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID
-  ? `${baseAuthUrl}&permissions=${BOT_PERMISSION_VALUE}&scope=${DISCORD_BOT_SCOPE}`
+  ? `${baseAuthUrl}&permissions=${BOT_PERMISSION_VALUE}&scope=${DISCORD_BOT_SCOPE}${inviteState}`
   : FALLBACK_DISCORD_INVITE
 
 const loginEntryPath = "/api/auth/discord/login"

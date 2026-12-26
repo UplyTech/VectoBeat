@@ -28,6 +28,7 @@ from src.configs.settings import CONFIG
 from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
 from src.services.panel_service import PanelError
+from src.services.profile_service import start_volume
 
 
 class StatusAPIService:
