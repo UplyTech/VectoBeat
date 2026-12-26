@@ -1201,3 +1201,8 @@ body {
     border-radius: 6px;
   }
 }
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
