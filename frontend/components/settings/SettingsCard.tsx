@@ -21,7 +21,7 @@ export const SettingsCard = ({
     <div className={`bg-white shadow rounded-lg ${className}`}>
       <div className="px-4 py-5 sm:p-6">
         <div className="mb-4">
-          <h3 className="text-lg leading-6 font-medium text-gray-900">
+          <h3 className="text-lg font-semibold leading-6 text-gray-900">
             {title}
           </h3>
           {description && (

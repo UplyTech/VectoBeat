@@ -52,8 +52,8 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
     <div className="min-h-screen bg-background">
       <Navigation />
       <main className="w-full px-4 pt-32 pb-20">
-        <div className="mx-auto max-w-xl rounded-xl border border-border/50 bg-card/40 p-8">
-          <h1 className="text-3xl font-bold mb-4">Newsletter</h1>
+        <div className="rounded-lg border border-border/50 bg-card/30 mx-auto max-w-xl p-8">
+          <h1 className="text-4xl font-bold mb-4">Newsletter</h1>
           {message ? (
             <div className="space-y-3" role="status">
               <p lang="de">{message.de}</p>
@@ -66,7 +66,7 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
               <p lang="en" className="text-foreground/70">One click is enough.</p>
               <button
                 type="submit"
-                className="px-4 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors"
               >
                 <span lang="de">{form.de}</span>
                 <span className="sr-only"> / </span>

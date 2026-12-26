@@ -215,14 +215,14 @@ export default function DeveloperPortalPage() {
         <main className="flex-1 flex items-center justify-center px-4 py-24">
           <div className="max-w-md text-center space-y-4">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Developer portal</p>
-            <h1 className="text-3xl font-bold">Sign in to continue</h1>
+            <h1 className="text-4xl font-bold">Sign in to continue</h1>
             <p className="text-foreground/70">
               The developer portal hosts private API tokens, webhook secrets, and compliance exports. Sign in with your
               VectoBeat control-panel account to access the docs.
             </p>
             <a
               href={loginHref}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
             >
               Sign in with Discord
             </a>
@@ -253,9 +253,9 @@ export default function DeveloperPortalPage() {
       <div className="min-h-screen bg-background flex flex-col">
         <Navigation />
         <main className="flex-1 flex items-center justify-center px-4 py-24">
-          <div className="max-w-md text-center space-y-4 border border-border/60 rounded-xl p-6 bg-card/40">
+          <div className="rounded-lg border border-border/50 bg-card/30 max-w-md text-center space-y-4 p-6">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Beta required</p>
-            <h1 className="text-3xl font-bold">Enable alerts access</h1>
+            <h1 className="text-4xl font-bold">Enable alerts access</h1>
             <p className="text-foreground/70">
               The developer portal is limited to beta participants. Enable the “Beta Program” toggle under Alerts in
               your account to proceed.
@@ -263,7 +263,7 @@ export default function DeveloperPortalPage() {
             {betaError && <p className="text-sm text-destructive">{betaError}</p>}
             <Link
               href="/account#alerts"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
             >
               Open alerts settings
             </Link>
@@ -279,7 +279,7 @@ export default function DeveloperPortalPage() {
       <Navigation />
       <main className="flex-1 w-full pt-24 pb-16 px-4">
         <div className="max-w-6xl mx-auto space-y-12">
-          <section className="rounded-2xl border border-border/50 bg-card/40 p-8 shadow-2xl">
+          <section className="rounded-lg border border-border/50 bg-card/30 p-8">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Developer portal</p>
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-4">
@@ -292,25 +292,25 @@ export default function DeveloperPortalPage() {
                 <div className="flex flex-wrap gap-3">
                   <Link
                     href="#rest"
-                    className="px-5 py-2 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/40 hover:bg-primary/15 transition-colors text-sm"
+                    className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                   >
                     REST reference
                   </Link>
                   <Link
                     href="#webhooks"
-                    className="px-5 py-2 rounded-lg border border-border/60 text-sm font-semibold text-foreground/80 hover:border-primary/40 hover:text-primary transition-colors"
+                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                   >
                     Webhook schemas
                   </Link>
                   <Link
                     href="/support-desk?category=Developer%20API%20Key&priority=high"
-                    className="px-5 py-2 rounded-lg border border-primary/50 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors"
+                    className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                   >
                     Request developer key
                   </Link>
                 </div>
               </div>
-              <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 w-full max-w-sm">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 w-full max-w-sm">
                 <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Signed in</p>
                 <p className="text-lg font-semibold text-foreground">{user?.username}</p>
                 <p className="text-sm text-foreground/70">{user?.email || "No email attached"}</p>
@@ -332,10 +332,10 @@ export default function DeveloperPortalPage() {
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               {webhookEvents.map((event) => (
-                <div key={event.name} className="rounded-xl border border-border/50 bg-card/30 p-4 space-y-2">
+                <div key={event.name} className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-semibold">{event.name}</p>
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-foreground/50">JSON</span>
+                    <span className="text-xs uppercase tracking-[0.3em] text-foreground/50">JSON</span>
                   </div>
                   <p className="text-xs text-foreground/60">{event.note}</p>
                   <p className="text-[11px] text-foreground/50 font-mono">
@@ -344,7 +344,7 @@ export default function DeveloperPortalPage() {
                 </div>
               ))}
             </div>
-            <div className="rounded-xl border border-border/50 bg-card/20 p-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-4">
               <p className="text-sm font-semibold mb-2">Verification example</p>
               <pre className="bg-background/60 border border-border/40 rounded-lg p-4 text-xs overflow-auto">
 {`const digest = crypto
@@ -367,9 +367,9 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
               </div>
               <span className="text-xs text-foreground/60">Bearer tokens are issued from the Control Panel → API</span>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-border/50 bg-card/20">
+            <div className="overflow-x-auto border border-border/50 bg-card/20 rounded-lg">
               <table className="w-full text-sm">
-                <thead className="text-left text-foreground/60 text-xs uppercase tracking-[0.2em]">
+                <thead className="text-xs uppercase tracking-[0.3em] text-foreground/50 text-left">
                   <tr>
                     <th className="px-4 py-3">Method</th>
                     <th className="px-4 py-3">Path</th>
@@ -392,9 +392,9 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
           </section>
 
           <section className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
               <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Rate limits</p>
-              <h3 className="text-xl font-semibold">Protecting shared capacity</h3>
+              <h3 className="text-lg font-semibold">Protecting shared capacity</h3>
               <div className="space-y-3">
                 {rateLimits.map((row) => (
                   <div
@@ -410,12 +410,12 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
               <p className="text-xs uppercase tracking-[0.3em] text-primary/70">SDK quickstarts</p>
-              <h3 className="text-xl font-semibold">Ship faster with our official clients</h3>
+              <h3 className="text-lg font-semibold">Ship faster with our official clients</h3>
               <div className="space-y-4">
                 {sdkGuides.map((sdk) => (
-                  <div key={sdk.name} className="border border-border/40 rounded-lg p-4 bg-background/40 space-y-2">
+                  <div key={sdk.name} className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="font-semibold">{sdk.name}</p>
                       <code className="text-xs bg-card/60 border border-border/40 rounded px-2 py-1">{sdk.install}</code>
@@ -436,9 +436,9 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
                 your marketing promises.
               </p>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-border/50 bg-card/20">
+            <div className="overflow-x-auto border border-border/50 bg-card/20 rounded-lg">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-[0.2em] text-foreground/60">
+                <thead className="text-xs uppercase tracking-[0.3em] text-foreground/50 text-left">
                   <tr>
                     <th className="px-4 py-3">Capability</th>
                     <th className="px-4 py-3">Included tiers</th>

@@ -104,7 +104,7 @@ const buildGuildManageHref = (guildId?: string | null) => {
 const LINKED_ACCOUNT_PROVIDERS: LinkedProviderDefinition[] = [
   {
     value: "youtube",
-    label: "YouTube Channel",
+    label: "YouTube channel",
     icon: SiYoutube,
     placeholder: "youtube.com/@vectobeat",
     helper: "Paste the channel URL or handle that should appear on your profile.",
@@ -168,7 +168,7 @@ const LINKED_ACCOUNT_PROVIDERS: LinkedProviderDefinition[] = [
   },
   {
     value: "slack",
-    label: "Slack Workspace",
+    label: "Slack workspace",
     icon: SiSlack,
     placeholder: "workspace.slack.com",
     helper: "Use the workspace URL so we can deep-link teammates directly.",
@@ -249,11 +249,11 @@ const shouldShowRenewalPrompt = (subscription: AccountSubscription) => {
 const getTierBadgeColor = (tier: string) => {
   switch (tier) {
     case "starter":
-      return "bg-blue-500/20 text-blue-400 border-blue-500/30"
+      return "bg-sky-500/10 text-sky-400 border-sky-500/30"
     case "pro":
       return "bg-primary/20 text-primary border-primary/30"
     case "enterprise":
-      return "bg-purple-500/20 text-purple-400 border-purple-500/30"
+      return "bg-violet-500/10 text-violet-400 border-violet-500/30"
     default:
       return "bg-gray-500/20 text-gray-400 border-gray-500/30"
   }
@@ -262,13 +262,13 @@ const getTierBadgeColor = (tier: string) => {
 const getStatusBadgeColor = (status: string) => {
   switch (status) {
     case "active":
-      return "bg-green-500/20 text-green-500"
+      return "bg-green-500/10 text-green-400"
     case "canceled":
-      return "bg-red-500/20 text-red-400"
+      return "bg-red-500/10 text-destructive"
     case "pending":
-      return "bg-yellow-500/20 text-yellow-500"
+      return "bg-amber-500/10 text-amber-400"
     case "past_due":
-      return "bg-orange-500/20 text-orange-500"
+      return "bg-amber-500/10 text-amber-400"
     default:
       return "bg-gray-500/20 text-gray-400"
   }
@@ -1312,13 +1312,13 @@ const profileShareUrl = profileShareSlug
         <Navigation />
         <div className="flex-1 w-full py-20 px-4">
           <div className="max-w-2xl mx-auto text-center">
-            <h1 className="text-4xl font-bold mb-4">Session Required</h1>
+            <h1 className="text-4xl font-bold mb-4">Session required</h1>
             <p className="text-foreground/70 mb-6">
               {authError || "Sign in with Discord to open your account settings."}
             </p>
             <a
               href={loginHref}
-              className="inline-flex px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex"
             >
               Sign in with Discord
             </a>
@@ -1339,7 +1339,7 @@ const profileShareUrl = profileShareSlug
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-4xl font-bold">Account Settings</h1>
+              <h1 className="text-4xl font-bold">Account settings</h1>
               <RoleBadge role={userRole} />
             </div>
             <p className="text-foreground/70">Manage your VectoBeat account and preferences</p>
@@ -1379,7 +1379,7 @@ const profileShareUrl = profileShareSlug
               {/* Profile Tab */}
               {activeTab === "profile" && (
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-border/50 bg-card/30 p-6 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-20 h-20 rounded-full bg-primary/10 overflow-hidden flex items-center justify-center text-2xl font-semibold text-primary">
                         {profileMeta.avatarUrl ? (
@@ -1407,14 +1407,14 @@ const profileShareUrl = profileShareSlug
                       <button
                         onClick={handleCopyProfileLink}
                         disabled={!profileShareUrl}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border/50 text-sm font-semibold hover:bg-card/50 transition-colors disabled:opacity-60"
+                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60"
                       >
                         <LinkIcon size={16} />
                         Copy profile link
                       </button>
                       <Link
                         href="/support-desk"
-                        className="flex-1 inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors text-sm"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center"
                       >
                         Contact support
                       </Link>
@@ -1429,7 +1429,7 @@ const profileShareUrl = profileShareSlug
 
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-bold">Profile details</h3>
+                      <h3 className="text-lg font-semibold">Profile details</h3>
                       <p className="text-sm text-foreground/60">
                         Customize the information shown on your public profile at /profile/{profileSettings.handle || profileMeta.username || formData.discordId}
                       </p>
@@ -1529,7 +1529,7 @@ const profileShareUrl = profileShareSlug
                     <button
                       onClick={handleSaveProfileSettings}
                       disabled={profileSettingsSaving || profileSettingsLoading}
-                      className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors text-sm disabled:opacity-60"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
                     >
                       {profileSettingsSaving ? "Saving…" : "Save profile"}
                     </button>
@@ -1538,14 +1538,14 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-bold">Server overview</h3>
+                        <h3 className="text-lg font-semibold">Server overview</h3>
                         <p className="text-sm text-foreground/60">
                           Live counts sourced directly from your Discord session and billing records.
                         </p>
                       </div>
                       <Link
                         href="/control-panel"
-                        className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-border/60 text-sm font-semibold hover:bg-card/40 transition-colors"
+                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
                       >
                         Open Control Panel
                       </Link>
@@ -1556,8 +1556,8 @@ const profileShareUrl = profileShareSlug
                         { label: "Admin servers", value: guildMetrics.adminGuildCount },
                         { label: "Bot installations", value: guildMetrics.botGuildCount },
                       ].map((stat) => (
-                        <div key={stat.label} className="rounded-xl border border-border/50 bg-background/30 p-4 text-center">
-                          <p className="text-sm uppercase tracking-[0.2em] text-foreground/50">{stat.label}</p>
+                        <div key={stat.label} className="rounded-lg border border-border/50 bg-background/60 p-4 text-center">
+                          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{stat.label}</p>
                           <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
                         </div>
                       ))}
@@ -1571,7 +1571,7 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-lg font-bold">Visibility</h3>
+                        <h3 className="text-lg font-semibold">Visibility</h3>
                         <p className="text-sm text-foreground/60">
                           Control how other community members can discover your VectoBeat profile.
                         </p>
@@ -1642,11 +1642,11 @@ const profileShareUrl = profileShareSlug
                           Optional. Helps us send SMS alerts if you enable them.
                         </p>
                         {contactError && <p className="text-xs text-destructive">{contactError}</p>}
-                        {contactMessage && <p className="text-xs text-green-500">{contactMessage}</p>}
+                        {contactMessage && <p className="text-xs text-green-400">{contactMessage}</p>}
                         <button
                           onClick={handleSaveContact}
                           disabled={contactSaving || contactLoading}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors text-sm disabled:opacity-60"
+                          className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-60"
                         >
                           {contactSaving ? "Saving…" : "Save phone"}
                         </button>
@@ -1695,7 +1695,7 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">State / Region</label>
+                          <label className="block text-sm font-semibold mb-1">State / region</label>
                           <input
                             type="text"
                             value={preferences.addressState ?? ""}
@@ -1746,11 +1746,11 @@ const profileShareUrl = profileShareSlug
                         </div>
                       </div>
                       {billingError && <p className="text-xs text-destructive">{billingError}</p>}
-                      {billingMessage && <p className="text-xs text-green-500">{billingMessage}</p>}
+                      {billingMessage && <p className="text-xs text-green-400">{billingMessage}</p>}
                       <button
                         onClick={handleBillingPreferenceSave}
                         disabled={billingSaving}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors text-sm disabled:opacity-60"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-60"
                       >
                         {billingSaving ? "Saving…" : "Save billing details"}
                       </button>
@@ -1759,7 +1759,7 @@ const profileShareUrl = profileShareSlug
 
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-bold">Language</h3>
+                      <h3 className="text-lg font-semibold">Language</h3>
                       <p className="text-sm text-foreground/60">
                         Pick the language you prefer across the dashboard and public profile.
                       </p>
@@ -1789,16 +1789,16 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                      <h2 className="text-2xl font-bold">Billing & Plans</h2>
+                      <h2 className="text-2xl font-bold">Billing & plans</h2>
                       <p className="text-foreground/60 text-sm">
                         Every server currently assigned to a paid VectoBeat plan.
                       </p>
                     </div>
                     <Link
                       href="/pricing"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors font-semibold"
+                      className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
                     >
-                      Upgrade / Add Plan
+                      Upgrade / add plan
                     </Link>
                   </div>
 
@@ -1826,7 +1826,7 @@ const profileShareUrl = profileShareSlug
                           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
                             <div>
                               <div className="flex items-center gap-3 mb-2">
-                                <h3 className="text-lg font-bold capitalize">{sub.tier} plan</h3>
+                                <h3 className="text-lg font-semibold capitalize">{sub.tier} plan</h3>
                                 <span
                                   className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold border ${getTierBadgeColor(sub.tier)}`}
                                 >
@@ -1857,7 +1857,7 @@ const profileShareUrl = profileShareSlug
                               </p>
                             </div>
                             <div>
-                              <p className="text-foreground/60">Stripe Subscription ID</p>
+                              <p className="text-foreground/60">Stripe subscription ID</p>
                               <p className="font-semibold">{sub.id}</p>
                             </div>
                           </div>
@@ -1866,13 +1866,13 @@ const profileShareUrl = profileShareSlug
                             <button
                               type="button"
                               onClick={() => setSubscriptionPreview(sub)}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border/60 text-sm hover:bg-card/40 transition-colors"
+                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
                             >
-                              View Details
+                              View details
                             </button>
                             <Link
                               href={buildGuildManageHref(sub.discordServerId)}
-                              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2"
                             >
                               Manage in Control Panel
                             </Link>
@@ -1882,25 +1882,25 @@ const profileShareUrl = profileShareSlug
                                   ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`
                                   : "#"
                               }
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border/60 text-sm hover:bg-card/40 transition-colors"
+                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
                             >
-                              PDF Invoice
+                              PDF invoice
                             </a>
                             {showRenewButton && (
                               <button
                                 type="button"
                                 onClick={() => handleSubscriptionPayment(sub)}
                                 disabled={renewingSubscriptionId === sub.id}
-                                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-primary/40 text-primary font-semibold hover:bg-primary/10 transition-colors disabled:opacity-60"
+                                className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60"
                               >
-                                {renewingSubscriptionId === sub.id ? "Opening…" : "Pay Membership"}
+                                {renewingSubscriptionId === sub.id ? "Opening…" : "Pay membership"}
                               </button>
                             )}
                             <Link
                               href="/support-desk"
-                              className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-border/60 text-sm hover:bg-card/40 transition-colors"
+                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
                             >
-                              Contact Support
+                              Contact support
                             </Link>
                           </div>
                           <p className="text-xs text-foreground/60 mt-4">
@@ -1917,7 +1917,7 @@ const profileShareUrl = profileShareSlug
                       <p className="text-foreground/70 mb-4">You don’t have an active plan yet.</p>
                       <Link
                         href="/pricing"
-                        className="inline-flex items-center gap-2 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-semibold"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
                       >
                         View plans
                       </Link>
@@ -1931,7 +1931,7 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Security Settings</h2>
+                      <h2 className="text-2xl font-bold">Security settings</h2>
                       {securitySaving && <span className="text-xs text-foreground/60">Saving...</span>}
                     </div>
                     {securityError && <p className="text-xs text-destructive mb-3">{securityError}</p>}
@@ -1948,7 +1948,7 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => void handleTwoFactorToggle(e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Two-Factor Authentication</p>
+                            <p className="font-semibold">Two-factor authentication</p>
                             <p className="text-sm text-foreground/70">
                               Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
                               and enter the generated passcode on the next screen.
@@ -1965,7 +1965,7 @@ const profileShareUrl = profileShareSlug
                             }
                             className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors"
                           >
-                            Set Up 2FA
+                            Set up 2FA
                           </button>
                         </label>
 
@@ -1977,7 +1977,7 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handleSecurityUpdate({ loginAlerts: e.target.checked })}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Login Alerts</p>
+                            <p className="font-semibold">Login alerts</p>
                             <p className="text-sm text-foreground/70">
                               Receive instant alerts via email/Discord whenever a new device signs in.
                             </p>
@@ -1987,7 +1987,7 @@ const profileShareUrl = profileShareSlug
                         <div className="p-4 bg-background rounded-lg space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                              <p className="font-semibold">Backup Codes</p>
+                              <p className="font-semibold">Backup codes</p>
                               <p className="text-sm text-foreground/70">
                                 {security.backupCodesRemaining} codes available for offline recovery.
                               </p>
@@ -1995,21 +1995,21 @@ const profileShareUrl = profileShareSlug
                             <div className="flex flex-wrap gap-2">
                               <button
                                 onClick={handleRevealBackupCodes}
-                                className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-sm"
+                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                               >
-                                {backupCodesVisible ? "Hide Codes" : "Reveal Codes"}
+                                {backupCodesVisible ? "Hide codes" : "Reveal codes"}
                               </button>
                               <button
                                 onClick={handleRegenerateBackupCodes}
                                 disabled={backupCodesLoading}
-                                className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-sm disabled:opacity-60"
+                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
                               >
                                 {backupCodesLoading ? "Regenerating..." : "Regenerate"}
                               </button>
                               <button
                                 onClick={handleDownloadBackupCodes}
                                 disabled={!backupCodes.length}
-                                className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-sm disabled:opacity-60"
+                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
                               >
                                 Download
                               </button>
@@ -2043,7 +2043,7 @@ const profileShareUrl = profileShareSlug
                         <div className="p-4 bg-background rounded-lg space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                              <p className="font-semibold">Active Sessions</p>
+                              <p className="font-semibold">Active sessions</p>
                               <p className="text-sm text-foreground/70">
                                 {sessions.length} device{sessions.length === 1 ? "" : "s"} currently signed in
                                 {otherDeviceCount > 0
@@ -2053,7 +2053,7 @@ const profileShareUrl = profileShareSlug
                             </div>
                             <button
                               onClick={() => formData.discordId && authToken && fetchSessions(formData.discordId, authToken)}
-                              className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-sm"
+                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                             >
                               Refresh
                             </button>
@@ -2095,7 +2095,7 @@ const profileShareUrl = profileShareSlug
                                 return (
                                   <div
                                     key={session.id}
-                                    className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border rounded-xl p-4 transition-all ${
+                                    className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border rounded-lg p-4 transition-all ${
                                       isCurrent
                                         ? "border-primary/50 bg-primary/5 shadow-sm"
                                         : "border-border/40 bg-background/50"
@@ -2148,7 +2148,7 @@ const profileShareUrl = profileShareSlug
                                           : "text-foreground/70 hover:text-foreground border border-border/50 hover:bg-card/50"
                                       }`}
                                     >
-                                      {isCurrent ? "Log Out" : "Revoke Session"}
+                                      {isCurrent ? "Log out" : "Revoke session"}
                                     </button>
                                   </div>
                                 )
@@ -2169,7 +2169,7 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Notification Preferences</h2>
+                      <h2 className="text-2xl font-bold">Notification preferences</h2>
                       {notificationsSaving && <span className="text-xs text-foreground/60">Saving...</span>}
                     </div>
                     {notificationsError && <p className="text-xs text-destructive mb-3">{notificationsError}</p>}
@@ -2182,32 +2182,32 @@ const profileShareUrl = profileShareSlug
                           [
                             {
                               key: "maintenanceAlerts",
-                              title: "Maintenance Alerts",
+                              title: "Maintenance alerts",
                               description: "Free vServer maintenance windows & updates",
                           },
                           {
                             key: "downtimeAlerts",
-                            title: "Downtime Alerts",
+                            title: "Downtime alerts",
                             description: "Outage notifications & recovery status",
                           },
                           {
                             key: "releaseNotes",
-                            title: "Release Notes",
+                            title: "Release notes",
                             description: "New VectoBeat features and bug fixes",
                           },
                           {
                             key: "securityNotifications",
-                            title: "Security Bulletins",
+                            title: "Security bulletins",
                             description: "Critical fixes and account security reminders",
                           },
                           {
                             key: "betaProgram",
-                            title: "Beta Program",
+                            title: "Beta program",
                             description: "Invitations to beta builds and testing waves",
                           },
                             {
                               key: "communityEvents",
-                              title: "Community Events",
+                              title: "Community events",
                               description: "Workshops, tournaments, and AMAs",
                             },
                           ] as { key: keyof NotificationState; title: string; description: string }[]
@@ -2239,7 +2239,7 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Privacy Settings</h2>
+                      <h2 className="text-2xl font-bold">Privacy settings</h2>
                       {privacySaving && <span className="text-xs text-foreground/60">Saving...</span>}
                     </div>
                     {privacyError && <p className="text-xs text-destructive mb-3">{privacyError}</p>}
@@ -2256,7 +2256,7 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("profilePublic", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Public Profile</p>
+                            <p className="font-semibold">Public profile</p>
                             <p className="text-sm text-foreground/70">Allow others to see your public stats</p>
                           </div>
                         </label>
@@ -2269,7 +2269,7 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("searchVisibility", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Search Visibility</p>
+                            <p className="font-semibold">Search visibility</p>
                             <p className="text-sm text-foreground/70">Make your server discoverable</p>
                           </div>
                         </label>
@@ -2282,7 +2282,7 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("analyticsOptIn", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Analytics Opt-In</p>
+                            <p className="font-semibold">Analytics opt-in</p>
                             <p className="text-sm text-foreground/70">Help improve the bot with anonymous data</p>
                           </div>
                         </label>
@@ -2295,22 +2295,22 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("dataSharing", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Data Sharing</p>
+                            <p className="font-semibold">Data sharing</p>
                             <p className="text-sm text-foreground/70">Share anonymized stats with partners</p>
                           </div>
                         </label>
 
                         <div className="pt-4 border-t border-border/30 space-y-2">
-                          <p className="text-sm text-foreground/60">Data & Privacy</p>
+                          <p className="text-sm text-foreground/60">Data & privacy</p>
                           <button
                             onClick={handleDownloadData}
                             disabled={downloadingData}
                             className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
                           >
-                            {downloadingData ? "Preparing PDF export..." : "Download My Data (PDF)"}
+                            {downloadingData ? "Preparing PDF export..." : "Download my data (PDF)"}
                           </button>
-                          <button className="w-full px-4 py-3 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors text-left">
-                            Delete My Account
+                          <button className="w-full px-4 py-3 border border-red-500/30 text-destructive rounded-lg hover:bg-red-500/10 transition-colors text-left">
+                            Delete my account
                           </button>
                         </div>
                       </div>
@@ -2323,7 +2323,7 @@ const profileShareUrl = profileShareSlug
               {activeTab === "linked" && (
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
-                    <h2 className="text-2xl font-bold">Primary Discord Account</h2>
+                    <h2 className="text-2xl font-bold">Primary Discord account</h2>
                     <div className="grid sm:grid-cols-2 gap-4 text-sm">
                       <div>
                         <p className="text-foreground/60">Email</p>
@@ -2336,7 +2336,7 @@ const profileShareUrl = profileShareSlug
                       <div className="sm:col-span-2">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-foreground/60">Discord User ID</p>
+                            <p className="text-foreground/60">Discord user ID</p>
                             <p className="font-semibold text-foreground">
                               {showPrimaryDiscordId && formData.discordId
                                 ? formData.discordId
@@ -2359,7 +2359,7 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-2xl font-bold">Additional Linked Accounts</h2>
+                        <h2 className="text-2xl font-bold">Additional linked accounts</h2>
                         <p className="text-sm text-foreground/70">
                           Connect creator profiles, social platforms, and tooling accounts so teammates and communities can verify it&rsquo;s really you.
                         </p>
@@ -2406,7 +2406,7 @@ const profileShareUrl = profileShareSlug
                               <button
                                 type="button"
                                 onClick={() => handleRemoveLinkedAccount(account.id)}
-                                className="px-3 py-1 rounded-lg border border-border/60 text-xs hover:bg-destructive/10 hover:text-destructive transition-colors"
+                                className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                               >
                                 Remove
                               </button>
@@ -2451,9 +2451,9 @@ const profileShareUrl = profileShareSlug
                       <button
                         type="submit"
                         disabled={linkedAccountSaving || !linkedAccountForm.handle.trim()}
-                        className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60 text-sm"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
                       >
-                        Link Account
+                        Link account
                       </button>
                     </form>
                   </div>
@@ -2464,9 +2464,9 @@ const profileShareUrl = profileShareSlug
               <div className="mt-8">
                 <button
                   onClick={handleLogout}
-                  className="w-full px-4 py-3 border border-red-500/50 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors font-semibold flex items-center justify-between"
+                  className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-6 py-3 rounded-lg font-semibold transition-colors w-full flex items-center justify-between"
                 >
-                  <span>Logout</span>
+                  <span>Sign out</span>
                   <LogOut size={18} />
                 </button>
               </div>
@@ -2480,10 +2480,10 @@ const profileShareUrl = profileShareSlug
 
       {subscriptionPreview && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-border/60 bg-card shadow-2xl">
+          <div className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/60">Subscription</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Subscription</p>
                 <p className="text-xl font-semibold">{subscriptionPreview.tier} • {subscriptionPreview.name}</p>
               </div>
               <button
@@ -2497,23 +2497,23 @@ const profileShareUrl = profileShareSlug
             <div className="px-6 py-5 space-y-4 text-sm text-foreground/80">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-foreground/60 text-xs uppercase">Guild</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Guild</p>
                   <p className="font-semibold">{subscriptionPreview.name}</p>
                   <p className="text-xs text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
                 </div>
                 <div>
-                  <p className="text-foreground/60 text-xs uppercase">Owner</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Owner</p>
                   <p className="font-semibold">{subscriptionOwnerName}</p>
                   <p className="text-xs text-foreground/60">Status: {subscriptionPreview.status}</p>
                 </div>
                 <div>
-                  <p className="text-foreground/60 text-xs uppercase">Current period</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Current period</p>
                   <p className="font-semibold">
                     {formatDate(subscriptionPreview.currentPeriodStart)} → {formatDate(subscriptionPreview.currentPeriodEnd)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-foreground/60 text-xs uppercase">Monthly price</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Monthly price</p>
                   <p className="font-semibold">{formatEuros(subscriptionPreview.pricePerMonth)}</p>
                 </div>
               </div>
@@ -2524,7 +2524,7 @@ const profileShareUrl = profileShareSlug
                       ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(subscriptionPreview.id)}`
                       : "#"
                   }
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border/60 text-sm font-semibold hover:bg-card/40 transition-colors"
+                  className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
                 >
                   Download PDF
                 </a>
@@ -2537,9 +2537,9 @@ const profileShareUrl = profileShareSlug
                       handleSubscriptionPayment(preview)
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  Open Billing Portal
+                  Open billing portal
                 </button>
               </div>
             </div>

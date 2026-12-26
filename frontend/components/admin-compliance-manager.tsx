@@ -36,10 +36,10 @@ export function AdminComplianceManager() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border/50 bg-card/30 p-6 space-y-4">
+      <section className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-xl font-semibold text-foreground">Data Export Logs</h3>
+            <h3 className="text-lg font-semibold text-foreground">Data export logs</h3>
             <p className="text-xs text-foreground/60">
               Review GDPR Trust & Safety Compliance Mode exports requested by users.
             </p>
@@ -47,7 +47,7 @@ export function AdminComplianceManager() {
           <button
             onClick={loadRequests}
             disabled={loading}
-            className="px-4 py-2 border border-border/60 rounded-lg text-sm hover:bg-card/40 transition-colors"
+            className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
           >
             {loading ? "Refreshing…" : "Refresh"}
           </button>
@@ -56,7 +56,7 @@ export function AdminComplianceManager() {
         
         <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 muted-scroll">
           {requests.map(req => (
-            <div key={req.id} className="border border-border/40 rounded-lg p-4 bg-background/70 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div key={req.id} className="rounded-lg border border-border/50 bg-background/60 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <p className="font-semibold text-sm">Discord ID: {req.discordId}</p>
                 <p className="text-xs text-foreground/60">Requested on: {new Date(req.createdAt).toLocaleString()}</p>

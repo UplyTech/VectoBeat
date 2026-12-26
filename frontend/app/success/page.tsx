@@ -97,17 +97,17 @@ function SuccessContent() {
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4 py-20">
           <div className="max-w-xl text-center space-y-4">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
-            <h1 className="text-3xl font-bold">Thanks for your donation!</h1>
+            <CheckCircle className="h-12 w-12 text-green-400 mx-auto" />
+            <h1 className="text-4xl font-bold">Thanks for your donation!</h1>
             <p className="text-foreground/70 text-sm">
               Your payment was marked as a donation in Stripe. We use it to keep infrastructure, moderation, and new
               VectoBeat features running.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/pricing" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+              <Link href="/pricing" className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2">
                 View memberships <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/stats" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:border-primary/70 hover:text-primary transition-colors">
+              <Link href="/stats" className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2">
                 Status & telemetry
               </Link>
             </div>
@@ -156,7 +156,7 @@ function SuccessContent() {
             <div className="mb-4 flex justify-center">
               <CheckCircle size={64} className="text-primary animate-pulse" />
             </div>
-            <h1 className="text-5xl font-bold">Payment Successful!</h1>
+            <h1 className="text-4xl font-bold">Payment successful!</h1>
             <p className="text-lg text-foreground/70 max-w-2xl mx-auto">
               Thank you for upgrading to VectoBeat. Your control panel now reflects the new plan and every premium feature
               listed below is ready to use across your servers.
@@ -166,10 +166,10 @@ function SuccessContent() {
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs tracking-[0.35em] uppercase text-foreground/60">Subscription Summary</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Subscription summary</p>
                   <p className="text-2xl font-bold">{planName}</p>
                 </div>
                 <span className="text-3xl font-semibold text-primary">{amountDisplay}</span>
@@ -191,7 +191,7 @@ function SuccessContent() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/control-panel"
-                  className="inline-flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex flex-1 items-center justify-center gap-2"
                 >
                   Go to Control Panel
                   <ArrowRight size={18} />
@@ -199,15 +199,15 @@ function SuccessContent() {
                 {invoiceAvailable && invoiceLink ? (
                   <a
                     href={invoiceLink}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-border/60 rounded-lg text-sm hover:bg-card/50 transition-colors"
+                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
                   >
                     <Download size={16} />
-                    Download Invoice
+                    Download invoice
                   </a>
                 ) : (
                   <button
                     disabled
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-border/60 rounded-lg text-sm opacity-60 cursor-not-allowed"
+                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2 opacity-60 cursor-not-allowed"
                   >
                     <Download size={16} />
                     Invoice available after payment
@@ -216,11 +216,11 @@ function SuccessContent() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-6">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6">
               <div className="flex items-center gap-3 mb-3">
                 <FileText size={24} className="text-primary" />
                 <div>
-                  <p className="text-lg font-semibold">What You Just Unlocked</p>
+                  <p className="text-lg font-semibold">What you just unlocked</p>
                   <p className="text-sm text-foreground/70">
                     These premium capabilities are now available within your control panel.
                   </p>
@@ -237,24 +237,24 @@ function SuccessContent() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-card/20 p-6 space-y-6">
+          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-6">
             <div className="flex items-center gap-2">
               <Clock size={18} className="text-primary" />
-              <h3 className="font-semibold uppercase tracking-[0.3em] text-xs text-foreground/60">Billing Timeline</h3>
+              <h3 className="text-xs uppercase tracking-[0.3em] text-foreground/50">Billing timeline</h3>
             </div>
             <div className="grid gap-4 md:grid-cols-3 text-sm">
-              <div className="p-4 rounded-lg border border-border/40 bg-background/60">
-                <p className="text-foreground/60 text-xs uppercase">Activation</p>
+              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Activation</p>
                 <p className="font-semibold">{new Date().toLocaleDateString("en-US")}</p>
                 <p className="text-xs text-foreground/60">Premium features enabled immediately.</p>
               </div>
-              <div className="p-4 rounded-lg border border-border/40 bg-background/60">
-                <p className="text-foreground/60 text-xs uppercase">Next invoice</p>
+              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Next invoice</p>
                 <p className="font-semibold">{nextBilling}</p>
                 <p className="text-xs text-foreground/60">Cancel or change anytime from the control panel.</p>
               </div>
-              <div className="p-4 rounded-lg border border-border/40 bg-background/60">
-                <p className="text-foreground/60 text-xs uppercase">Download</p>
+              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Download</p>
                 <p className="font-semibold">{summary?.paymentStatus === "paid" ? "PDF available" : "Pending payment confirmation"}</p>
                 <p className="text-xs text-foreground/60">Every payment generates a VAT-compliant PDF.</p>
               </div>
@@ -262,8 +262,8 @@ function SuccessContent() {
           </div>
 
           {summary && (
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
-              <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">Stripe Session Details</p>
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
+              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Stripe session details</p>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <p className="text-foreground/60">Session ID</p>
@@ -286,8 +286,8 @@ function SuccessContent() {
           )}
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="p-6 bg-card/30 border border-border/50 rounded-xl">
-              <h3 className="font-semibold mb-3">Next Steps</h3>
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+              <h3 className="text-lg font-semibold mb-3">Next steps</h3>
               <ul className="space-y-2 text-foreground/80 text-sm">
                 <li>✓ Invite VectoBeat to each production server</li>
                 <li>✓ Use `/premium` to verify the upgrade in Discord</li>
@@ -295,8 +295,8 @@ function SuccessContent() {
                 <li>✓ Share the invoice with your finance or procurement team</li>
               </ul>
             </div>
-            <div className="p-6 bg-card/30 border border-border/50 rounded-xl space-y-3">
-              <h3 className="font-semibold">Need help with onboarding?</h3>
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-3">
+              <h3 className="text-lg font-semibold">Need help with onboarding?</h3>
               <p className="text-sm text-foreground/70">
                 Our Support Desk guides moderators through analytics, automation, and safety tooling. We usually reply within 2 working days; requests about paid plans are answered first.
               </p>
@@ -314,7 +314,7 @@ function SuccessContent() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-primary/40 bg-primary/5 p-6 space-y-4 text-center">
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 space-y-4 text-center">
             <h3 className="text-2xl font-bold">Continue building with VectoBeat</h3>
             <p className="text-foreground/70 max-w-3xl mx-auto">
               Jump back into the control panel to configure automation, invite teammates, and monitor analytics, or review the roadmap to
@@ -323,16 +323,16 @@ function SuccessContent() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/control-panel"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
               >
                 Open Control Panel
                 <ArrowRight size={18} />
               </Link>
               <Link
                 href="/roadmap"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
               >
-                View Roadmap
+                View roadmap
               </Link>
             </div>
           </div>

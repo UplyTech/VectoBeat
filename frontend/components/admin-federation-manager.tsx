@@ -46,18 +46,18 @@ export function AdminFederationManager() {
 
   const getStatusColor = (status: string, lastHeartbeat: string) => {
     const heartbeatAge = Date.now() - new Date(lastHeartbeat).getTime()
-    if (heartbeatAge > 5 * 60 * 1000) return "bg-red-500/10 text-red-500" // Offline (5+ mins old)
-    if (status.toLowerCase() === "online") return "bg-emerald-500/10 text-emerald-500"
-    if (status.toLowerCase() === "starting") return "bg-yellow-500/10 text-yellow-500"
+    if (heartbeatAge > 5 * 60 * 1000) return "bg-red-500/10 text-destructive" // Offline (5+ mins old)
+    if (status.toLowerCase() === "online") return "bg-green-500/10 text-green-400"
+    if (status.toLowerCase() === "starting") return "bg-amber-500/10 text-amber-400"
     return "bg-foreground/10 text-foreground/60"
   }
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border/50 bg-card/30 p-6 space-y-4">
+      <section className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-xl font-semibold text-foreground">Bot Federation Network</h3>
+            <h3 className="text-lg font-semibold text-foreground">Bot federation network</h3>
             <p className="text-xs text-foreground/60">
               View active Bot Instances connected across the federated network.
             </p>
@@ -65,9 +65,9 @@ export function AdminFederationManager() {
           <button
             onClick={loadInstances}
             disabled={loading}
-            className="px-4 py-2 border border-border/60 rounded-lg text-sm hover:bg-card/40 transition-colors"
+            className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
           >
-            {loading ? "Refreshing…" : "Refresh List"}
+            {loading ? "Refreshing…" : "Refresh list"}
           </button>
         </div>
         
@@ -75,7 +75,7 @@ export function AdminFederationManager() {
         
         <div className="grid gap-4 mt-6">
           {instances.map(instance => (
-            <div key={instance.id} className="border border-border/40 rounded-lg p-5 bg-background/50 flex flex-col md:flex-row md:items-center gap-6 justify-between transition-colors hover:border-border/60">
+            <div key={instance.id} className="rounded-lg border border-border/50 bg-background/60 p-5 flex flex-col md:flex-row md:items-center gap-6 justify-between transition-colors hover:border-border/60">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-6 flex-1 text-sm">
                 <div>
                   <p className="text-xs text-foreground/50 mb-1">Instance ID</p>
@@ -114,7 +114,7 @@ export function AdminFederationManager() {
               <div>
                 <button
                   onClick={() => handleDelete(instance.id, instance.instanceId)}
-                  className="px-3 py-1.5 border border-red-500/30 text-red-500 rounded text-xs hover:bg-red-500/10 transition-colors w-full md:w-auto"
+                  className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors w-full md:w-auto"
                 >
                   Detach
                 </button>
@@ -122,7 +122,7 @@ export function AdminFederationManager() {
             </div>
           ))}
           {instances.length === 0 && !loading && (
-            <div className="text-center p-8 border border-border/30 rounded-lg bg-background/30">
+            <div className="rounded-lg border border-border/50 bg-background/60 text-center p-8">
               <p className="text-foreground/50">No instances found in the federation network.</p>
             </div>
           )}

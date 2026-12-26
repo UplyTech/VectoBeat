@@ -64,8 +64,8 @@ export function AdminAutoQueuePanel() {
 
   if (error) {
     return (
-      <Card className="border-red-200 bg-red-50">
-        <CardContent className="pt-6 text-center text-red-600">
+      <Card className="border-red-500/30 bg-red-500">
+        <CardContent className="pt-6 text-center text-destructive">
           <Info className="mx-auto mb-2 h-8 w-8" />
           <p>{error}</p>
           <button 
@@ -84,7 +84,7 @@ export function AdminAutoQueuePanel() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Learned Tracks</CardTitle>
+            <CardTitle className="text-sm font-medium">Learned tracks</CardTitle>
             <Music className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -104,7 +104,7 @@ export function AdminAutoQueuePanel() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Learning Events</CardTitle>
+            <CardTitle className="text-sm font-medium">Learning events</CardTitle>
             <Brain className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -114,7 +114,7 @@ export function AdminAutoQueuePanel() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Top Genre</CardTitle>
+            <CardTitle className="text-sm font-medium">Top genre</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -131,7 +131,7 @@ export function AdminAutoQueuePanel() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History className="h-5 w-5" />
-              Recent Learning History
+              Recent learning history
             </CardTitle>
             <CardDescription>
               Latest insights gained from telemetry events
@@ -177,7 +177,7 @@ export function AdminAutoQueuePanel() {
 
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Top Learned Genres</CardTitle>
+            <CardTitle>Top learned genres</CardTitle>
             <CardDescription>Distribution of identified track genres</CardDescription>
           </CardHeader>
           <CardContent>

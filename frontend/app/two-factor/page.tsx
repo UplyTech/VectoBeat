@@ -88,9 +88,9 @@ function TwoFactorSetupContent() {
     <div className="min-h-screen bg-background flex flex-col">
       <Navigation />
       <div className="flex-1 w-full pt-24 pb-12 px-4">
-        <div className="max-w-3xl mx-auto bg-card/50 border border-border/50 rounded-xl p-8">
-          <h1 className="text-3xl font-bold mb-2">
-            {isSetupMode ? "Set up Two-Factor Authentication" : "Two-Factor Challenge"}
+        <div className="rounded-lg border border-border/50 bg-card/30 max-w-3xl mx-auto p-8">
+          <h1 className="text-4xl font-bold mb-2">
+            {isSetupMode ? "Set up Two-Factor Authentication" : "Two-Factor challenge"}
           </h1>
           <p className="text-foreground/70 mb-8">
             {isSetupMode
@@ -105,19 +105,19 @@ function TwoFactorSetupContent() {
               <p className="text-sm text-foreground/60">Preparing your 2FA secret...</p>
             ) : (
               <div className="grid md:grid-cols-2 gap-6 mb-8">
-                <div className="flex flex-col items-center p-4 bg-card rounded-lg border border-border/40">
+                <div className="rounded-lg border border-border/50 bg-card/30 flex flex-col items-center p-4">
                   {qrImage ? (
                     <Image src={qrImage} alt="2FA QR" width={220} height={220} className="w-48 h-48" unoptimized />
                   ) : (
                     <p className="text-sm text-foreground/60">QR code unavailable</p>
                   )}
                   <p className="mt-3 text-xs text-foreground/60 text-center">
-                    Scan with Google Authenticator, Authy, or 1Password
+                    Scan with Google authenticator, Authy, or 1Password
                   </p>
                 </div>
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm font-semibold mb-2">Secret Key</p>
+                    <p className="text-sm font-semibold mb-2">Secret key</p>
                     <code className="block w-full bg-background border border-border rounded-lg p-3 text-sm break-all">
                       {secret}
                     </code>
@@ -126,7 +126,7 @@ function TwoFactorSetupContent() {
               </div>
             )
           ) : (
-            <div className="mb-8 rounded-lg border border-border/40 bg-card/40 p-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 mb-8 p-4">
               <p className="text-sm text-foreground/70">
                 Two-factor authentication is enabled on your account. Enter the current code from your authenticator app to
                 continue logging in.
@@ -137,7 +137,7 @@ function TwoFactorSetupContent() {
           {showCodeInput ? (
             <div className="space-y-4 mb-8">
               <div>
-                <p className="text-sm font-semibold mb-2">Enter Verification Code</p>
+                <p className="text-sm font-semibold mb-2">Enter verification code</p>
                 <input
                   type="text"
                   value={code}
@@ -162,17 +162,17 @@ function TwoFactorSetupContent() {
               <button
                 onClick={handleVerify}
                 disabled={status === "verifying"}
-                className="w-full px-4 py-3 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition disabled:opacity-60"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full disabled:opacity-60"
               >
                 {status === "verifying"
                   ? "Verifying..."
                   : isSetupMode
-                    ? "Verify & Enable 2FA"
-                    : "Verify & Continue"}
+                    ? "Verify & enable 2FA"
+                    : "Verify & continue"}
               </button>
             </div>
           ) : (
-            <div className="mb-8 rounded-lg border border-border/40 bg-card/40 p-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 mb-8 p-4">
               <p className="text-sm text-foreground/70">
                 This session is already verified. Return to your previous screen to continue.
               </p>

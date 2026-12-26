@@ -164,7 +164,7 @@ export default async function PricingPage() {
       </Script>
       <Navigation />
 
-      <section className="relative w-full pt-32 pb-16 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
         </div>
@@ -197,9 +197,9 @@ export default async function PricingPage() {
             {Object.entries(MEMBERSHIP_TIERS).map(([tierKey, tier]) => (
               <div
                 key={tierKey}
-                className="p-8 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all duration-300"
+                className="rounded-lg border border-border/50 bg-card/30 p-8 hover:bg-card/50 transition-all duration-300"
               >
-                <h3 className="text-xl font-bold mb-1">{tier.name}</h3>
+                <h3 className="text-lg font-semibold mb-1">{tier.name}</h3>
                 <p className="text-foreground/60 text-sm mb-6">{tier.description}</p>
                 <ul className="space-y-3">
                   {tier.value.map((bullet, index) => (
@@ -217,12 +217,12 @@ export default async function PricingPage() {
 
       <section className="sr-only" aria-labelledby="feature-comparison-heading">
         <div className="max-w-6xl mx-auto space-y-6">
-          <h2 id="feature-comparison-heading" className="text-3xl font-bold text-center">Feature comparison at a glance</h2>
+          <h2 id="feature-comparison-heading" className="text-4xl font-bold text-center">Feature comparison at a glance</h2>
           <p className="text-center text-foreground/60 max-w-3xl mx-auto">
             Scan the controls unlocked at every tier. Each column lines up with the pricing cards above so you can verify hi-fi audio,
             automation, analytics, and support coverage in seconds.
           </p>
-          <div className="overflow-x-auto rounded-2xl border border-border/50 bg-background/70">
+          <div className="overflow-x-auto border border-border/50 bg-background/70 rounded-lg">
             <table className="min-w-[720px] w-full text-sm">
               <thead className="bg-card/60">
                 <tr>
@@ -293,7 +293,7 @@ export default async function PricingPage() {
                 }),
               },
             ].map((card) => (
-              <div key={card.title} className="p-6 rounded-lg border border-primary/30 bg-primary/5">
+              <div key={card.title} className="rounded-lg border border-primary/30 bg-primary/5 p-6">
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <p className="font-semibold text-lg">{card.title}</p>
@@ -310,7 +310,7 @@ export default async function PricingPage() {
 
 
       <section className="w-full py-20 px-4">
-        <div className="max-w-5xl mx-auto space-y-10">
+        <div className="max-w-6xl mx-auto space-y-10">
           <div className="text-center">
             <h2 className="text-4xl font-bold">Support coverage included</h2>
             <p className="text-foreground/70 mt-3">
@@ -338,7 +338,7 @@ export default async function PricingPage() {
                 ],
               },
             ].map((tier) => (
-              <div key={tier.title} className="rounded-2xl border border-border/50 bg-background/60 p-6 space-y-3">
+              <div key={tier.title} className="rounded-lg border border-border/50 bg-background/60 p-6 space-y-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{tier.subtitle}</p>
                   <h3 className="text-2xl font-bold">{tier.title}</h3>
@@ -362,8 +362,8 @@ export default async function PricingPage() {
           <h2 className="text-4xl font-bold mb-12 text-center">Frequently asked questions</h2>
           <div className="space-y-6">
             {resolvedFaqs.map((faq, index) => (
-              <div key={`${faq.question}-${index}`} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                <h3 className="font-semibold text-lg mb-3">{faq.question}</h3>
+              <div key={`${faq.question}-${index}`} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+                <h3 className="text-lg font-semibold mb-3">{faq.question}</h3>
                 <p className="text-foreground/70">{faq.answer}</p>
               </div>
             ))}
@@ -379,7 +379,7 @@ export default async function PricingPage() {
           </p>
           <a
             href={DISCORD_BOT_INVITE_URL}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
           >
             Add to Discord
           </a>

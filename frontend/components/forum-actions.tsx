@@ -63,13 +63,13 @@ export function ForumComposer({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-border/50 bg-card/40 p-6 space-y-4">
+    <form onSubmit={handleSubmit} className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-primary/60">Start a new thread</p>
-          <h3 className="text-xl font-semibold text-foreground">Share a playbook or ask a question</h3>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Start a new thread</p>
+          <h3 className="text-lg font-semibold text-foreground">Share a playbook or ask a question</h3>
         </div>
-        <span className="text-xs rounded-full bg-emerald-500/10 text-emerald-200 px-3 py-1 border border-emerald-500/30">
+        <span className="text-xs rounded-full bg-green-500/10 text-green-400 px-3 py-1 border border-green-500/30">
           Pro+ / Team poster
         </span>
       </div>
@@ -137,7 +137,7 @@ export function ForumComposer({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
         >
           {submitting ? "Sending..." : "Publish thread"}
         </button>
@@ -182,9 +182,9 @@ export function ForumReplyBox({
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-border/50 bg-card/30 p-4 space-y-3">
+    <form onSubmit={submit} className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-3">
       <label className="flex flex-col gap-2">
-        <span className="text-xs uppercase tracking-[0.2em] text-foreground/50">Reply</span>
+        <span className="text-xs uppercase tracking-[0.3em] text-foreground/50">Reply</span>
         <textarea
           value={body}
           onChange={(event) => setBody(event.target.value)}

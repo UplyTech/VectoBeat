@@ -57,7 +57,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
       <main className="py-20 px-4">
         <article className="max-w-4xl mx-auto">
           <header className="mb-12 text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">{post.title}</h1>
+            <h1 className="text-5xl md:text-6xl font-bold mb-4">{post.title}</h1>
             <div className="flex items-center justify-center gap-4 text-sm text-foreground/60">
               <span className="inline-flex items-center gap-2">
                 <Calendar size={14} />
@@ -102,7 +102,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
 
         {/* Related Posts Section */}
         <aside className="max-w-4xl mx-auto mt-20">
-          <h2 className="text-2xl font-bold mb-8 text-center">Related Posts</h2>
+          <h2 className="text-2xl font-bold mb-8 text-center">Related posts</h2>
           <div className="grid md:grid-cols-3 gap-6">
             {otherPosts.map((p) => (
               <Link
@@ -111,7 +111,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
                 className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
               >
                 <div className="p-6">
-                  <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
+                  <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
                   <p className="text-sm text-foreground/70 line-clamp-3">{p.excerpt}</p>
                   <div className="flex items-center gap-2 mt-4 text-xs text-foreground/60">
                     <Calendar size={12} />
@@ -125,7 +125,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
 
         {/* Latest Posts Section */}
         <aside className="max-w-4xl mx-auto mt-20">
-          <h2 className="text-2xl font-bold mb-8 text-center">Latest Posts</h2>
+          <h2 className="text-2xl font-bold mb-8 text-center">Latest posts</h2>
           <div className="grid md:grid-cols-3 gap-6">
             {latestPosts.map((p) => (
               <Link
@@ -134,7 +134,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
                 className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
               >
                 <div className="p-6">
-                  <h3 className="text-lg font-bold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
+                  <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
                   <p className="text-sm text-foreground/70 line-clamp-3">{p.excerpt}</p>
                   <div className="flex items-center gap-2 mt-4 text-xs text-foreground/60">
                     <Calendar size={12} />

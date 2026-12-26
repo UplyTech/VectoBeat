@@ -37,7 +37,7 @@ export default function Navigation() {
 
   return (
     <nav className="fixed w-full top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border animate-slide-down">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center h-16 gap-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
@@ -73,9 +73,9 @@ export default function Navigation() {
             {!isLoggedIn && (
               <a
                 href={buildDiscordLoginUrl("/control-panel")}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all duration-300 text-sm animate-zoom-bounce animation-delay-300 hover:glow-pulse"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors"
               >
-                Login with Discord
+                Sign in with Discord
               </a>
             )}
             {isLoggedIn && user && (
@@ -183,7 +183,7 @@ export default function Navigation() {
                   <div className="relative" ref={dropdownRef}>
                     <button
                       onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                      className="w-full flex items-center gap-3 px-3 py-2 border border-border/60 rounded-xl bg-card/80 hover:border-primary/60 transition-colors"
+                      className="w-full flex items-center gap-3 px-3 py-2 border border-border/60 bg-card/80 hover:border-primary/60 transition-colors rounded-lg"
                     >
                       <div className="w-10 h-10 rounded-full bg-primary/10 overflow-hidden flex items-center justify-center">
                         {user.avatarUrl ? (
@@ -276,7 +276,7 @@ export default function Navigation() {
                     href={buildDiscordLoginUrl("/control-panel")}
                     className="block w-full px-6 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-all text-center animate-zoom-bounce animation-delay-400"
                   >
-                    Login with Discord
+                    Sign in with Discord
                   </a>
                 )}
               </div>

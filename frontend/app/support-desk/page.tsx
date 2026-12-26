@@ -8,20 +8,20 @@ export default function SupportDeskPage() {
     <div className="min-h-screen bg-background">
       <Navigation />
 
-      <section className="relative w-full pt-32 pb-16 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-16 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-30" />
         </div>
-        <div className="relative max-w-5xl mx-auto text-center space-y-4">
+        <div className="relative max-w-6xl mx-auto text-center space-y-4">
           <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Support Desk</p>
-          <h1 className="text-4xl md:text-5xl font-bold">We’re here to help</h1>
+          <h1 className="text-5xl md:text-6xl font-bold">We’re here to help</h1>
           <p className="text-foreground/70 text-lg">
             Submit new tickets, track existing cases, or escalate incidents. We usually reply within 2 working days; requests about paid plans are answered first.
           </p>
         </div>
       </section>
 
-      <section className="w-full py-16 px-4">
+      <section className="w-full px-4 py-20">
         <div className="max-w-6xl mx-auto space-y-12">
           <SupportDeskPanel />
 
@@ -46,7 +46,7 @@ export default function SupportDeskPage() {
               <Link
                 key={card.title}
                 href={card.href}
-                className="rounded-2xl border border-border/40 bg-card/40 p-4 hover:border-primary/40 transition-colors"
+                className="rounded-lg border border-border/50 bg-card/30 p-4 hover:border-primary/40 transition-colors"
               >
                 <p className="text-sm font-semibold text-primary">{card.title}</p>
                 <p className="text-foreground/70 mt-2">{card.body}</p>

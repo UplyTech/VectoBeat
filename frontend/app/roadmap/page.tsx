@@ -66,15 +66,15 @@ const statusToken: Record<
   },
   building: {
     label: "Building",
-    className: "bg-amber-500/10 border-amber-400/30 text-amber-200",
+    className: "bg-amber-500/10 border-amber-500/30 text-amber-400",
   },
   alpha: {
     label: "Private Alpha",
-    className: "bg-sky-500/10 border-sky-400/40 text-sky-200",
+    className: "bg-sky-500/10 border-sky-500/30 text-sky-400",
   },
   beta: {
     label: "Beta",
-    className: "bg-emerald-500/10 border-emerald-400/30 text-emerald-200",
+    className: "bg-green-500/10 border-green-500/30 text-green-400",
   },
   concept: {
     label: "Concept",
@@ -82,15 +82,15 @@ const statusToken: Record<
   },
   live: {
     label: "Live",
-    className: "bg-emerald-500/10 border-emerald-400/30 text-emerald-200",
+    className: "bg-green-500/10 border-green-500/30 text-green-400",
   },
 }
 
 const statusDot: Record<Initiative["status"], string> = {
-  live: "bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.2)]",
-  beta: "bg-sky-400 shadow-[0_0_0_4px_rgba(56,189,248,0.18)]",
-  alpha: "bg-indigo-400 shadow-[0_0_0_4px_rgba(129,140,248,0.18)]",
-  building: "bg-amber-400/80 shadow-[0_0_0_4px_rgba(251,191,36,0.14)]",
+  live: "bg-green-500 shadow-[0_0_0_4px_rgba(52,211,153,0.2)]",
+  beta: "bg-sky-500 shadow-[0_0_0_4px_rgba(56,189,248,0.18)]",
+  alpha: "bg-violet-500 shadow-[0_0_0_4px_rgba(129,140,248,0.18)]",
+  building: "bg-amber-500/10 shadow-[0_0_0_4px_rgba(251,191,36,0.14)]",
   planned: "bg-slate-500/70 shadow-[0_0_0_4px_rgba(148,163,184,0.12)]",
   concept: "bg-slate-600/70 shadow-[0_0_0_4px_rgba(148,163,184,0.12)]",
 }
@@ -134,7 +134,7 @@ export default function Roadmap() {
       <Navigation />
 
       {/* Hero Section */}
-      <section className="relative w-full pt-32 pb-20 px-4 overflow-hidden">
+      <section className="relative w-full px-4 overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40 animate-pulse" />
           <div className="absolute bottom-0 left-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl opacity-30 animate-pulse animation-delay-2000" />
@@ -168,8 +168,8 @@ export default function Roadmap() {
                       <IconComponent size={28} className="text-white" />
                     </div>
                     <div>
-                      <h2 className="text-3xl font-bold">{phase.phase}</h2>
-                      <p className="text-foreground/60 text-sm mt-1">Live & Production Ready</p>
+                      <h2 className="text-4xl font-bold">{phase.phase}</h2>
+                      <p className="text-foreground/60 text-sm mt-1">Live & production ready</p>
                     </div>
                   </div>
 
@@ -179,7 +179,7 @@ export default function Roadmap() {
                       return (
                       <div
                         key={featureIdx}
-                        className="p-6 rounded-lg border border-border/50 hover:border-primary/30 bg-card/30 hover:bg-card/50 transition-all duration-300 group"
+                        className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 hover:bg-card/50 transition-all duration-300 group"
                         style={{ animationDelay: `${phaseIdx * 100 + featureIdx * 50}ms` }}
                       >
                         <div className="flex items-start gap-3 mb-3">
@@ -187,7 +187,7 @@ export default function Roadmap() {
                             className={`mt-1 h-4 w-4 shrink-0 rounded-full ${statusDot[feature.status] ?? "bg-slate-500"}`}
                             aria-hidden="true"
                           />
-                          <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
+                          <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
                             {feature.title}
                           </h3>
                         </div>
@@ -215,7 +215,7 @@ export default function Roadmap() {
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold mb-4">Development Timeline</h2>
+            <h2 className="text-4xl font-bold mb-4">Development timeline</h2>
             <p className="text-foreground/70">
               Our development roadmap is updated after each release sprint. Features are prioritized based on community
               feedback and strategic goals.
@@ -226,9 +226,9 @@ export default function Roadmap() {
             {timeline.map((entry, i) => (
               <div
                 key={i}
-                className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-all duration-300"
+                className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-all duration-300"
               >
-                <h3 className="font-bold text-lg text-primary mb-4">{entry.period}</h3>
+                <h3 className="text-lg font-semibold text-primary mb-4">{entry.period}</h3>
                 <ul className="space-y-2">
                   {entry.items.map((item, j) => (
                     <li key={j} className="flex items-center gap-3 text-foreground/80">
@@ -246,7 +246,7 @@ export default function Roadmap() {
       {/* Call to Action */}
       <section className="w-full py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Have Feature Requests?</h2>
+          <h2 className="text-4xl font-bold mb-6">Have feature requests?</h2>
           <p className="text-xl text-foreground/70 mb-8">
             Your feedback shapes our roadmap. Suggest features, report bugs, or contribute directly on GitHub.
           </p>
@@ -255,15 +255,15 @@ export default function Roadmap() {
               href="https://github.com/VectoDE/VectoBeat/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-all duration-300"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
             >
-              GitHub Issues
+              GitHub issues
             </a>
             <a
               href="https://discord.gg/vectobeat"
-              className="inline-flex items-center justify-center gap-2 px-8 py-4 border border-primary/30 text-primary rounded-lg font-semibold hover:bg-primary/5 transition-all duration-300"
+              className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
             >
-              Join Discord Community
+              Join Discord community
             </a>
           </div>
         </div>

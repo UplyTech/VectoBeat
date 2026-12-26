@@ -32,7 +32,7 @@ export const SettingsCheckbox = ({
           checked={checked}
           onChange={handleChange}
           disabled={disabled || loading}
-          className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+          className="focus:ring-violet-500/30 h-4 w-4 text-violet-400 border-gray-300 rounded"
         />
       </div>
       <div className="flex-1">

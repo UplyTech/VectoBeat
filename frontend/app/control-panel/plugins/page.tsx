@@ -80,10 +80,10 @@ function PluginMarketplaceContent() {
     <div className="container mx-auto py-10 px-4">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Plugin Marketplace</h1>
+          <h1 className="text-4xl font-bold">Plugin marketplace</h1>
           <p className="text-muted-foreground mt-1">
             Extend VectoBeat with community and official plugins.
-            {guildId && <span className="ml-2 bg-primary/10 text-primary px-2 py-0.5 rounded text-xs">Server Selected</span>}
+            {guildId && <span className="ml-2 bg-primary/10 text-primary px-2 py-0.5 rounded text-xs">Server selected</span>}
           </p>
         </div>
         <div className="relative w-full md:w-72">
@@ -98,7 +98,7 @@ function PluginMarketplaceContent() {
       </div>
 
       {!guildId && (
-        <div className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 p-4 rounded-lg mb-6">
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-400 p-4 rounded-lg mb-6">
             Please select a server in the Control Panel to install plugins.
         </div>
       )}
@@ -121,7 +121,7 @@ function PluginMarketplaceContent() {
                     </div>
                   </div>
                   {plugin.verified && (
-                    <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 hover:bg-blue-500/20">
+                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10">
                       <ShieldCheck className="h-3 w-3 mr-1" /> Verified
                     </Badge>
                   )}
@@ -137,7 +137,7 @@ function PluginMarketplaceContent() {
                         {plugin.downloads}
                     </div>
                     <div className="flex items-center">
-                        <Star className="h-4 w-4 mr-1 fill-yellow-500 text-yellow-500" />
+                        <Star className="h-4 w-4 mr-1 fill-yellow-500 text-amber-400" />
                         {plugin.rating}
                     </div>
                     <div className="font-medium text-foreground">
@@ -149,7 +149,7 @@ function PluginMarketplaceContent() {
                 {plugin.installed ? (
                     <Button 
                         variant="outline" 
-                        className="w-full border-red-500/20 hover:bg-red-500/10 hover:text-red-500"
+                        className="w-full border-red-500/30 hover:bg-red-500/10 hover:text-destructive"
                         disabled={!!processing || !guildId}
                         onClick={() => handleAction(plugin.id, "uninstall")}
                     >

@@ -137,7 +137,7 @@ export default async function AboutPage() {
       <Navigation />
 
       {/* Hero Section */}
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
         </div>
@@ -156,7 +156,7 @@ export default async function AboutPage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid md:grid-cols-2 gap-12 items-center mb-20">
             <div>
-              <h2 className="text-4xl font-bold mb-6">Our Mission</h2>
+              <h2 className="text-4xl font-bold mb-6">Our mission</h2>
               <p className="text-lg text-foreground/70 mb-4 leading-relaxed">
                 VectoBeat was created with a simple but ambitious goal: to deliver the most reliable, feature-rich, and
                 performant music bot for Discord communities worldwide. Today that vision powers roughly {serverCountDisplay} servers
@@ -172,7 +172,7 @@ export default async function AboutPage() {
                 performance, reliability, or features.
               </p>
             </div>
-            <div className="relative h-96 rounded-xl overflow-hidden border border-border/50 bg-card/30">
+            <div className="relative h-96 overflow-hidden border border-border/50 bg-card/30 rounded-lg">
               <Image
                 src="/discord-music-bot-dashboard-with-vectobeat-interfa.jpg"
                 alt="VectoBeat Control Panel"
@@ -189,7 +189,7 @@ export default async function AboutPage() {
       {/* Extended Story Section */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12">The VectoBeat Story</h2>
+          <h2 className="text-4xl font-bold mb-12">The VectoBeat story</h2>
 
           <div className="space-y-6 text-lg text-foreground/70 leading-relaxed">
             <p>
@@ -220,7 +220,7 @@ export default async function AboutPage() {
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Our Values</h2>
+            <h2 className="text-4xl font-bold mb-4">Our values</h2>
             <p className="text-xl text-foreground/70">What drives our development and commitment to excellence</p>
           </div>
 
@@ -230,7 +230,7 @@ export default async function AboutPage() {
               return (
                 <div
                   key={i}
-                  className="p-8 rounded-lg border border-border/50 bg-background/50 hover:bg-background/80 transition-colors"
+                  className="rounded-lg border border-border/50 bg-background/60 p-8 hover:bg-background/80 transition-colors"
                 >
                   <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg">
                     <IconComponent size={24} className="text-primary" />
@@ -254,7 +254,7 @@ export default async function AboutPage() {
 
           <div className="grid md:grid-cols-2 gap-8">
             {team.map((member, i) => (
-              <div key={i} className="p-8 rounded-lg border border-border/50 bg-card/50">
+              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-8">
                 <p className="text-sm font-semibold text-primary mb-2">{member.role}</p>
                 <h3 className="text-2xl font-bold mb-3">{member.name}</h3>
                 <p className="text-foreground/70">{member.bio}</p>
@@ -268,14 +268,14 @@ export default async function AboutPage() {
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Technology Stack</h2>
+            <h2 className="text-4xl font-bold mb-4">Technology stack</h2>
             <p className="text-xl text-foreground/70">Built with industry-leading tools and frameworks</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {techStack.map((tech) => (
-              <div key={tech.name} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                <h3 className="font-semibold mb-2">{tech.name}</h3>
+              <div key={tech.name} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+                <h3 className="text-lg font-semibold mb-2">{tech.name}</h3>
                 <p className="text-sm text-foreground/70">{tech.desc}</p>
               </div>
             ))}
@@ -286,7 +286,7 @@ export default async function AboutPage() {
       {/* Awards & Recognition */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Recognition & Impact</h2>
+          <h2 className="text-4xl font-bold mb-12 text-center">Recognition & impact</h2>
 
           <div className="grid md:grid-cols-4 gap-6">
             {[
@@ -295,9 +295,9 @@ export default async function AboutPage() {
               { title: "Blog Reach", subtitle: blogReachDisplay, detail: "All-time article views" },
               { title: "Streams Processed", subtitle: streamsDisplay, detail: "Playback events captured" },
             ].map((award, i) => (
-              <div key={i} className="p-6 rounded-lg border border-primary/30 bg-primary/5 text-center">
-                <p className="text-sm font-semibold text-primary uppercase mb-2">{award.subtitle}</p>
-                <h3 className="text-xl font-bold mb-2">{award.title}</h3>
+              <div key={i} className="rounded-lg border border-primary/30 bg-primary/5 p-6 text-center">
+                <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">{award.subtitle}</p>
+                <h3 className="text-lg font-semibold mb-2">{award.title}</h3>
                 <p className="text-foreground/60">{award.detail}</p>
               </div>
             ))}
@@ -308,20 +308,20 @@ export default async function AboutPage() {
       {/* CTA Section */}
       <section className="w-full py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Join Our Community</h2>
+          <h2 className="text-4xl font-bold mb-6">Join our community</h2>
           <p className="text-xl text-foreground/70 mb-8">Experience the difference of professional music streaming</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
               href={DISCORD_BOT_INVITE_URL}
-              className="inline-flex items-center justify-center px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
             >
               Add VectoBeat to Discord
             </a>
             <Link
               href="/pricing"
-              className="inline-flex items-center justify-center px-8 py-4 border border-primary/30 text-primary rounded-lg font-semibold hover:bg-primary/10 transition-colors"
+              className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
             >
-              View Premium Plans
+              View premium plans
             </Link>
           </div>
         </div>

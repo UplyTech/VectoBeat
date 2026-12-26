@@ -236,13 +236,13 @@ export function HomeMetricsPanel({ initialMetrics, copy, statsCopy }: HomeMetric
     .filter((stat): stat is SummaryStat => Boolean(stat))
 
   return (
-    <section className="w-full py-12 px-4">
+    <section className="w-full px-4 py-20">
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-3">
-          <h2 className="text-2xl font-semibold">{labels.title}</h2>
+          <h2 className="text-2xl font-bold">{labels.title}</h2>
           <p className="text-xs text-foreground/60" suppressHydrationWarning>
             {labels.status}:{" "}
-            <span className={state === "connected" ? "text-primary" : state === "connecting" ? "text-yellow-400" : "text-red-400"}>
+            <span className={state === "connected" ? "text-primary" : state === "connecting" ? "text-amber-400" : "text-destructive"}>
               {state === "connected" ? labels.live : state === "connecting" ? labels.connecting : labels.offline}
             </span>{" "}
             - {labels.updated} {updatedLabel}

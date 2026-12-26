@@ -172,7 +172,7 @@ export function ForumThreadBrowser({
 
   return (
     <div className="grid lg:grid-cols-[1.1fr_1.2fr] gap-6">
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-4 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-4">
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
@@ -225,13 +225,13 @@ export function ForumThreadBrowser({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-4 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-4">
         {currentThread ? (
           <>
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-primary/60">{currentThread.categoryTitle || "Thread"}</p>
-                <h3 className="text-xl font-semibold text-foreground">{currentThread.title}</h3>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{currentThread.categoryTitle || "Thread"}</p>
+                <h3 className="text-lg font-semibold text-foreground">{currentThread.title}</h3>
                 {currentThread.summary ? <p className="text-sm text-foreground/70">{currentThread.summary}</p> : null}
                 {currentThread.categorySlug ? (
                   <Link href={threadHref} className="text-xs text-primary hover:text-primary/80 inline-flex items-center gap-1 mt-2">
@@ -243,7 +243,7 @@ export function ForumThreadBrowser({
                 {canPost ? <ForumTopicStarter discordId={discordId} threadId={currentThread.id} /> : null}
                 {canModerate && discordId ? (
                   <div className="flex flex-col items-end">
-                    <label className="text-[10px] uppercase tracking-[0.25em] text-foreground/50">Thread status</label>
+                    <label className="text-xs uppercase tracking-[0.3em] text-foreground/50">Thread status</label>
                     <select
                       value={currentStatus}
                       onChange={(event) => handleStatusChange(event.target.value)}
@@ -266,7 +266,7 @@ export function ForumThreadBrowser({
                     )}
                   </div>
                 ) : (
-                  <span className="text-xs rounded-full bg-emerald-500/10 text-emerald-200 px-3 py-1 border border-emerald-500/30">
+                  <span className="text-xs rounded-full bg-green-500/10 text-green-400 px-3 py-1 border border-green-500/30">
                     {currentThread.status || "Open"}
                   </span>
                 )}

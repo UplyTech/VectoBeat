@@ -135,10 +135,10 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
 
   const badgeClasses =
     status === "live"
-      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
+      ? "bg-green-500/10 text-green-400 border border-green-500/30"
       : status === "snapshot"
-        ? "bg-sky-500/15 text-sky-200 border border-sky-500/40"
-        : "bg-amber-500/15 text-amber-200 border border-amber-500/40"
+        ? "bg-sky-500/10 text-sky-400 border border-sky-500/30"
+        : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
   const badgeLabel =
     status === "live"
       ? "Streaming"
@@ -160,10 +160,10 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
     !realtime && state?.updatedAt ? `Last snapshot ${new Date(state.updatedAt).toLocaleTimeString()}` : null
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card/20 p-6 space-y-4">
+    <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-bold">Real-time Queue Sync</h3>
+          <h3 className="text-lg font-semibold">Real-time queue sync</h3>
           <p className="text-sm text-foreground/60">{description}</p>
           {updatedAtLabel && <p className="text-xs text-foreground/50">{updatedAtLabel}</p>}
         </div>
@@ -171,7 +171,7 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
       </div>
 
       {state?.nowPlaying ? (
-        <div className="rounded-lg border border-border/40 bg-background/40 p-4">
+        <div className="rounded-lg border border-border/50 bg-background/60 p-4">
           <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">Now playing</p>
           <p className="text-lg font-semibold">{state.nowPlaying.title}</p>
           <p className="text-sm text-foreground/70">{state.nowPlaying.author}</p>

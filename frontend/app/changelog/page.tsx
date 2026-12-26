@@ -10,11 +10,11 @@ export const dynamic = "force-dynamic"
 const getTypeBadgeColor = (type: string) => {
   switch (type) {
     case "major":
-      return "bg-red-500/20 text-red-400 border border-red-500/30"
+      return "bg-red-500/10 text-destructive border border-red-500/30"
     case "minor":
-      return "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+      return "bg-sky-500/10 text-sky-400 border border-sky-500/30"
     case "patch":
-      return "bg-green-500/20 text-green-400 border border-green-500/30"
+      return "bg-green-500/10 text-green-400 border border-green-500/30"
     default:
       return "bg-primary/20 text-primary border border-primary/30"
   }
@@ -25,7 +25,7 @@ const getChangeTypeBadgeColor = (type: string) => {
     case "feature":
       return "bg-primary/10 text-primary"
     case "improvement":
-      return "bg-blue-500/10 text-blue-400"
+      return "bg-sky-500/10 text-sky-400"
     case "bugfix":
       return "bg-green-500/10 text-green-400"
     default:
@@ -103,21 +103,21 @@ export default async function ChangelogPage() {
       `}</style>
       <Navigation />
 
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">Version History</h1>
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">Version history</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
             Real-time sync with the official GitHub repository. Every release, every change, every fix—directly from the source.
           </p>
         </div>
       </section>
 
-      <section className="w-full py-12 px-4 border-b border-border">
+      <section className="w-full px-4 border-b border-border py-20">
         <div className="max-w-6xl mx-auto changelog-summary">
           {summaryCards.length ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
               {summaryCards.map((item, i) => (
-                <div key={i} className="text-center p-4 rounded-xl border border-border/50 bg-card/40">
+                <div key={i} className="rounded-lg border border-border/50 bg-card/30 text-center p-4">
                   <div className="text-3xl font-bold text-primary mb-1">{item.value}</div>
                   <p className="text-foreground/60 text-sm">{item.label}</p>
                 </div>
@@ -129,11 +129,11 @@ export default async function ChangelogPage() {
         </div>
       </section>
 
-      <section className="w-full py-12 px-4 bg-card/30">
+      <section className="w-full px-4 bg-card/30 py-20">
         <div className="max-w-6xl mx-auto">
-          <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
-              <h3 className="text-lg font-bold mb-2">Official Repository</h3>
+              <h3 className="text-lg font-semibold mb-2">Official repository</h3>
               <p className="text-foreground/80">
                 The entire changelog is fetched automatically from GitHub. Follow the repository to be notified the moment new releases land.
               </p>
@@ -174,9 +174,9 @@ export default async function ChangelogPage() {
                   <div className="w-4 md:w-6 h-4 md:h-6 bg-primary rounded-full" />
                 </div>
 
-                <div className="ml-16 md:ml-24 pb-8 p-4 md:p-6 rounded-lg border border-border/50 hover:border-primary/30 bg-card/30 transition-all duration-300 hover:bg-card/50">
+                <div className="rounded-lg border border-border/50 bg-card/30 ml-16 md:ml-24 pb-8 p-4 md:p-6 hover:border-primary/30 transition-all duration-300 hover:bg-card/50">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
-                    <h2 className="text-xl md:text-2xl font-bold wrap-break-word">{release.title}</h2>
+                    <h2 className="text-2xl font-bold wrap-break-word">{release.title}</h2>
                     <Badge className={`${getTypeBadgeColor(release.type)} text-xs md:text-sm`}>
                       {release.type.charAt(0).toUpperCase() + release.type.slice(1)}
                     </Badge>

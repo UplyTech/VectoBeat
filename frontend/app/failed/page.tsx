@@ -101,13 +101,13 @@ function FailedContent() {
             <div className="mb-4 flex justify-center">
               <XCircle size={64} className="text-destructive animate-pulse" />
             </div>
-            <h1 className="text-5xl font-bold">Payment Failed</h1>
+            <h1 className="text-4xl font-bold">Payment failed</h1>
             {loading && <p className="text-sm text-foreground/60">Retrieving Stripe checkout details…</p>}
             <p className="text-lg text-foreground/70 max-w-2xl mx-auto">{statusMessage}</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <ShieldAlert size={24} className="text-primary" />
                 <div>
@@ -121,7 +121,7 @@ function FailedContent() {
                 <li>• If you saw a charge, do not retry—instead contact support with the reference ID.</li>
               </ul>
             </div>
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <Clock size={24} className="text-primary" />
                 <div>
@@ -134,9 +134,9 @@ function FailedContent() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/support-desk"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
                 >
-                  Contact Support
+                  Contact support
                   <ArrowLeft size={16} />
                 </Link>
                 <Link href="mailto:support@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
@@ -147,8 +147,8 @@ function FailedContent() {
           </div>
 
           {checkoutInfo && (
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
-              <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">Stripe session details</p>
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
+              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Stripe session details</p>
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
                   <p className="text-foreground/60">Session ID</p>
@@ -172,23 +172,23 @@ function FailedContent() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-border/60 bg-card/20 p-6 space-y-4 text-center">
+          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-center">
             <p className="text-foreground/70">
               Ready to try again? Return to the pricing page to restart checkout. No charges are made until confirmation succeeds.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 px-8 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
               >
-                Retry Checkout
+                Retry checkout
                 <RefreshCcw size={18} />
               </Link>
               <Link
                 href="/"
                 className="inline-flex items-center gap-2 px-8 py-3 rounded-lg border border-border/60 text-foreground hover:border-primary/60 hover:text-primary transition-colors"
               >
-                Back to Home
+                Back to home
                 <ArrowLeft size={18} />
               </Link>
             </div>

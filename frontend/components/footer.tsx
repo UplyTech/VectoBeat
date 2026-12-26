@@ -285,11 +285,11 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-14">
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div className="space-y-6">
-            <div className="rounded-2xl border border-border/50 bg-background/80 p-6 shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
+            <div className="rounded-lg border border-border/50 bg-background/60 p-6">
               <div className="flex items-center gap-3 mb-4">
                 <Image src="/logo.png" alt="VectoBeat" width={32} height={32} className="h-8 w-8 rounded-md" />
                 <div>
-                  <p className="text-xs uppercase tracking-[0.35em] text-foreground/60">VectoBeat</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">VectoBeat</p>
                   <p className="text-lg font-semibold text-foreground">{t.tagline}</p>
                 </div>
               </div>
@@ -303,7 +303,7 @@ export default function Footer() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-primary mb-2">
                   <Clock size={16} />
                   {t.statsTitle}
@@ -315,14 +315,14 @@ export default function Footer() {
                   </Link>
                 </p>
               </div>
-              <div className="rounded-2xl border border-secondary/40 bg-secondary/5 p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-secondary mb-2">
+              <div className="rounded-lg border border-border/50 bg-card/30 p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-violet-400 mb-2">
                   <ShieldCheck size={16} />
                   {t.securityTitle}
                 </div>
                 <p className="text-xs text-foreground/70 leading-relaxed">
                   {t.securityText}{" "}
-                  <Link href="/account" className="text-secondary hover:underline underline-offset-2">
+                  <Link href="/account" className="text-violet-400 hover:underline underline-offset-2">
                     {t.account}
                   </Link>
                   .
@@ -332,7 +332,7 @@ export default function Footer() {
 
             <div className="grid gap-3 sm:grid-cols-3 text-sm">
               {contactItems.map(({ label, value, href, Icon }) => (
-                <div key={label} className="rounded-xl border border-border/40 bg-card/50 p-4">
+                <div key={label} className="rounded-lg border border-border/50 bg-card/30 p-4">
                   <div className="flex items-center gap-2 text-foreground font-semibold mb-1">
                     <Icon size={14} className="text-primary" />
                     {label}
@@ -351,8 +351,8 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-background/70 p-6 space-y-3">
-            <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">{t.supportTitle}</p>
+          <div className="rounded-lg border border-border/50 bg-background/60 p-6 space-y-3">
+            <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{t.supportTitle}</p>
             <p className="text-sm text-foreground/80 leading-relaxed">{t.supportText}</p>
           </div>
         </div>
@@ -360,7 +360,7 @@ export default function Footer() {
         <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
           {buildLinkGroups(language).map((group) => (
             <div key={group.key}>
-              <p className="text-xs uppercase tracking-[0.4em] text-foreground/50 mb-3">{t.groups[group.key]}</p>
+              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-3">{t.groups[group.key]}</p>
               <ul className="space-y-2 text-sm text-foreground/70">
                 {group.links.map((link) =>
                   link.external ? (

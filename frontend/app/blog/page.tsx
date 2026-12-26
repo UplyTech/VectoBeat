@@ -89,13 +89,13 @@ export default async function BlogPage() {
     <div className="min-h-screen bg-background">
       <Navigation />
 
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
         </div>
 
         <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">VectoBeat Blog & Release Notes</h1>
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">VectoBeat blog & release notes</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
             Fresh news, playbooks, and VectoBeat-backed Discord music automation guides. {posts.length} posts connect release updates,
             roadmap signals, and support insights.
@@ -112,21 +112,21 @@ export default async function BlogPage() {
         </div>
       </section>
 
-      <section className="w-full py-12 px-4 border-b border-border bg-card/10">
+      <section className="w-full px-4 border-b border-border bg-card/10 py-20">
         <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-3">
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
+          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Posts</p>
-            <h3 className="text-3xl font-bold text-foreground">{posts.length}</h3>
+            <h3 className="text-2xl font-bold text-foreground">{posts.length}</h3>
             <p className="text-sm text-foreground/60">Curated articles on observability, automation, and community insights.</p>
           </div>
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
+          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Views</p>
-            <h3 className="text-3xl font-bold text-foreground">{totalViews.toLocaleString()}</h3>
+            <h3 className="text-2xl font-bold text-foreground">{totalViews.toLocaleString()}</h3>
             <p className="text-sm text-foreground/60">Total page views across release notes and deep dives.</p>
           </div>
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
+          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Categories</p>
-            <h3 className="text-3xl font-bold text-foreground">{categories.length || 1}</h3>
+            <h3 className="text-2xl font-bold text-foreground">{categories.length || 1}</h3>
             <p className="text-sm text-foreground/60">From changelog to community—every story links to features and support.</p>
           </div>
         </div>
@@ -135,8 +135,8 @@ export default async function BlogPage() {
       <section className="sr-only" aria-labelledby="blog-intro-heading">
         <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-[1.2fr_0.8fr] items-center">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary/70 mb-3">Why read?</p>
-            <h2 id="blog-intro-heading" className="text-3xl font-bold mb-4">VectoBeat stories anchored in telemetry</h2>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-3">Why read?</p>
+            <h2 id="blog-intro-heading" className="text-4xl font-bold mb-4">VectoBeat stories anchored in telemetry</h2>
             <p className="text-foreground/70 mb-4">
               Each publication references real SLOs, automations, and forum threads so readers get product-proof insights—always linked
               to <Link href="/features" className="text-primary underline">Features</Link>,{" "}
@@ -155,7 +155,7 @@ export default async function BlogPage() {
               </li>
             </ul>
           </div>
-          <div className="rounded-2xl border border-border/40 bg-card/30 p-6 space-y-3">
+          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-3">
             <p className="text-sm text-foreground/60">Popular categories</p>
             <div className="flex flex-wrap gap-2">
               {(categories.length ? categories : ["Changelog", "Automation"]).map((cat) => (
@@ -200,7 +200,7 @@ export default async function BlogPage() {
                       </span>
                     </div>
 
-                    <h3 className="text-lg font-bold mb-3 line-clamp-2 group-hover:text-primary transition-colors">
+                    <h3 className="text-lg font-semibold mb-3 line-clamp-2 group-hover:text-primary transition-colors">
                       {post.title}
                     </h3>
 
@@ -231,7 +231,7 @@ export default async function BlogPage() {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-border/40 bg-card/30 p-8 text-center">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-8 text-center">
               <h2 className="text-2xl font-bold mb-2">No posts available</h2>
               <p className="text-foreground/70">
                 We&apos;re preparing fresh content. Check back soon for new guides and updates.
@@ -242,13 +242,13 @@ export default async function BlogPage() {
       </section>
 
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           <h2 className="text-4xl font-bold mb-12 text-center">Blog FAQs</h2>
           <div className="space-y-4">
             {BLOG_FAQ.map((faq) => (
               <details
                 key={faq.question}
-                className="group border border-border/60 rounded-xl p-4 bg-background/80 transition-colors hover:border-primary/30"
+                className="rounded-lg border border-border/50 bg-background/60 group p-4 transition-colors hover:border-primary/30"
               >
                 <summary className="flex items-center justify-between cursor-pointer font-semibold text-lg">
                   {faq.question}

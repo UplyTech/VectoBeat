@@ -74,8 +74,8 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
   }
 
   return (
-    <div className="border border-border/40 rounded-2xl p-6 bg-card/40 backdrop-blur mt-16">
-      <h2 className="text-2xl font-semibold mb-2">Comments</h2>
+    <div className="rounded-lg border border-border/50 bg-card/30 p-6 mt-16">
+      <h2 className="text-2xl font-bold mb-2">Comments</h2>
       <p className="text-sm text-foreground/60 mb-6">
         Share your thoughts—questions, requests, and feedback are all welcome.
       </p>
@@ -103,21 +103,21 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 disabled:opacity-60"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center disabled:opacity-60"
           >
             {submitting ? "Sending..." : "Post comment"}
           </button>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
           {success && <p className="text-sm text-primary">{success}</p>}
         </form>
       ) : (
-        <div className="border border-dashed border-border/60 rounded-lg p-4 bg-background/40 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-4 text-sm text-foreground/70">
           <p className="mb-3">You need to be signed in to write a comment.</p>
           {loginUrl && (
             <a
               href={loginUrl}
-              className="inline-flex items-center px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center"
             >
               Sign in with Discord
             </a>
@@ -128,7 +128,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
       <div className="mt-8 space-y-4">
         {comments.length === 0 && <p className="text-foreground/60 text-sm">No comments yet.</p>}
         {comments.map((comment) => (
-          <div key={comment.id} className="border border-border/30 rounded-xl p-4 bg-background/40">
+          <div key={comment.id} className="rounded-lg border border-border/50 bg-background/60 p-4">
             <div className="flex items-center justify-between mb-2">
               <p className="font-semibold">{comment.author}</p>
               <p className="text-xs text-foreground/60">

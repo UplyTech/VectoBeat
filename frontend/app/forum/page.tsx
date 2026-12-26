@@ -79,15 +79,15 @@ export default async function ForumPage() {
         className="sr-only"
       />
 
-      <section className="relative w-full pt-28 pb-12 px-4 overflow-hidden">
+      <section className="relative w-full px-4 overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-10 right-10 w-80 h-80 bg-primary/15 rounded-full blur-3xl opacity-40" />
           <div className="absolute -bottom-16 left-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl opacity-30" />
         </div>
         <div className="relative max-w-6xl mx-auto flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-4">
-            <p className="text-xs uppercase tracking-[0.35em] text-primary/70">Forum · Pro+</p>
-            <h1 className="text-4xl md:text-5xl font-bold">VectoBeat community hub</h1>
+            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Forum · Pro+</p>
+            <h1 className="text-5xl md:text-6xl font-bold">VectoBeat community hub</h1>
             <p className="text-foreground/70 text-lg">
               Share playbooks for mixes, queue automations, and reliability fixes with the VectoBeat community. Browse topics,
               learn from the team, and post your own setups or feedback. Everyone can read; Pro+ members and VectoBeat admins/operators
@@ -96,23 +96,23 @@ export default async function ForumPage() {
             <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 href={SUPPORT_DESK_LINK}
-                className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
               >
-                Request Pro+ Access
+                Request Pro+ access
               </Link>
               <Link
                 href={ROADMAP_LINK}
-                className="inline-flex items-center justify-center px-6 py-3 rounded-lg border border-primary/30 text-primary font-semibold hover:bg-primary/5 transition-colors"
+                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
               >
-                View Forum Roadmap
+                View forum roadmap
               </Link>
             </div>
           </div>
           <div className="w-full lg:w-1/3">
-            <div className="rounded-2xl border border-border/50 bg-card/50 p-5 backdrop-blur shadow-lg">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-5">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-semibold text-foreground">How it&apos;s organized</span>
-                <span className="text-xs rounded-full bg-emerald-500/15 text-emerald-200 px-3 py-1 font-semibold">
+                <span className="text-xs rounded-full bg-green-500/10 text-green-400 px-3 py-1 font-semibold">
                   Live
                 </span>
               </div>
@@ -122,7 +122,7 @@ export default async function ForumPage() {
                 <li className="flex items-center gap-2">• Pro+ & VectoBeat team post; guests & members read-only</li>
                 <li className="flex items-center gap-2">• Moderated to keep guidance VectoBeat-focused and current</li>
               </ul>
-              <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-100">
+              <div className="mt-4 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-xs text-green-400">
                 Current state: public read access, Pro+/team posting, and team-moderated categories tailored to VectoBeat use cases.
               </div>
             </div>
@@ -134,8 +134,8 @@ export default async function ForumPage() {
         <div className="max-w-6xl mx-auto space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-foreground/50">Categories</p>
-              <h2 className="text-2xl font-semibold text-foreground">Pick your topic</h2>
+              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Categories</p>
+              <h2 className="text-2xl font-bold text-foreground">Pick your topic</h2>
               <p className="text-sm text-foreground/60">
                 Automation, sound design, status & reliability, release previews, and moderation lounges — join the discussions that
                 matter to your VectoBeat setup.
@@ -151,12 +151,12 @@ export default async function ForumPage() {
               return (
                 <div
                   key={cat.slug}
-                  className="rounded-2xl border border-border/50 bg-card/40 p-5 hover:border-primary/30 transition-colors"
+                  className="rounded-lg border border-border/50 bg-card/30 p-5 hover:border-primary/30 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.2em] text-foreground/50">Topic</p>
-                      <h3 className="text-xl font-semibold text-foreground">{cat.title}</h3>
+                      <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Topic</p>
+                      <h3 className="text-lg font-semibold text-foreground">{cat.title}</h3>
                     </div>
                     <div className={`h-10 w-10 rounded-full bg-linear-to-br ${accent} opacity-80 shadow-lg shadow-black/20`} />
                   </div>
@@ -186,8 +186,8 @@ export default async function ForumPage() {
         <div className="max-w-6xl mx-auto space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-primary/60">Latest threads</p>
-              <h3 className="text-2xl font-semibold text-foreground">Fresh from the VectoBeat community</h3>
+              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Latest threads</p>
+              <h3 className="text-2xl font-bold text-foreground">Fresh from the VectoBeat community</h3>
             </div>
             <Link href="/forum#topics" className="text-sm font-semibold text-primary hover:text-primary/80">
               All topics →
@@ -204,7 +204,7 @@ export default async function ForumPage() {
               return (
                 <div
                   key={thread.id}
-                  className="rounded-2xl border border-border/50 bg-card/40 p-5 flex flex-col gap-2 hover:border-primary/30 transition-colors"
+                  className="rounded-lg border border-border/50 bg-card/30 p-5 flex flex-col gap-2 hover:border-primary/30 transition-colors"
                 >
                   <div className="flex items-center justify-between text-xs text-foreground/60">
                     <span>{thread.categoryTitle ?? "Thread"}</span>
@@ -237,11 +237,11 @@ export default async function ForumPage() {
 
       {categories.length > 0 ? (
         <section className="w-full px-4 pb-16">
-          <div className="max-w-6xl mx-auto space-y-6 rounded-2xl border border-border/60 bg-card/40 p-6">
+          <div className="rounded-lg border border-border/50 bg-card/30 max-w-6xl mx-auto space-y-6 p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-primary/60">Browse & open instantly</p>
-                <h3 className="text-2xl font-semibold text-foreground">Direct access per category</h3>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Browse & open instantly</p>
+                <h3 className="text-2xl font-bold text-foreground">Direct access per category</h3>
                 <p className="text-sm text-foreground/60">
                   Pick a category, jump into a thread, and follow along with the latest fixes and playbooks. Posting stays exclusive to
                   Pro+ members and the VectoBeat team; everyone else enjoys read-only access.

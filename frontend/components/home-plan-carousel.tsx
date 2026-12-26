@@ -24,7 +24,7 @@ const PLAN_COPY = {
   redirecting: "Redirecting...",
   billingPeriod: { month: "month", year: "year" },
   errors: {
-    loginRequired: "Please log in with Discord to continue checkout.",
+    loginRequired: "Please sign in with Discord to continue checkout.",
     emailInvalid: "Enter a valid billing email to continue.",
     noGuild: "You need to own or manage at least one Discord server to assign the subscription.",
   },
@@ -435,7 +435,7 @@ export function HomePlanCarousel() {
       </div>
 
       <p className="text-xs text-foreground/50 text-center">{PLAN_COPY.instructions}</p>
-      <div className="max-w-2xl mx-auto rounded-xl border border-border/50 bg-card/40 px-4 py-3 text-left">
+      <div className="max-w-2xl mx-auto border border-border/50 bg-card/40 px-4 py-3 text-left rounded-lg">
         <label htmlFor="plan-age-confirmation" className="flex items-start gap-3 text-sm text-foreground/80 cursor-pointer">
           <input
             id="plan-age-confirmation"
@@ -499,7 +499,7 @@ export function HomePlanCarousel() {
       )}
 
       <div
-        className={`relative rounded-3xl border border-border/40 bg-card/30 py-8 px-4 ${prefersTouch ? "overflow-x-auto" : "md:overflow-hidden"
+        className={`relative rounded-lg border border-border/40 bg-card/30 py-8 px-4 ${prefersTouch ? "overflow-x-auto" : "md:overflow-hidden"
           }`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => {
@@ -556,7 +556,7 @@ export function HomePlanCarousel() {
               <div
                 key={tierKey}
                 data-plan-card
-                className={`relative min-w-[260px] sm:min-w-[320px] lg:min-w-[360px] rounded-2xl border transition-all group ${tier.highlighted
+                className={`relative min-w-[260px] sm:min-w-[320px] lg:min-w-[360px] rounded-lg border transition-all group ${tier.highlighted
                     ? "bg-linear-to-b from-primary/20 to-secondary/10 border-primary/50 shadow-lg hover:scale-[1.02]"
                     : "bg-card/50 border-border/50 hover:border-primary/30"
                   } ${prefersTouch ? "snap-center" : ""}`}
@@ -579,7 +579,7 @@ export function HomePlanCarousel() {
                       </span>
                     </div>
                     {billingCycle === "yearly" && yearlyDiscountLabel && (
-                      <p className="text-xs text-green-500 font-semibold">{yearlyDiscountLabel}</p>
+                      <p className="text-xs text-green-400 font-semibold">{yearlyDiscountLabel}</p>
                     )}
                   </div>
 
@@ -595,11 +595,11 @@ export function HomePlanCarousel() {
                   </button>
 
                   <div className="space-y-4">
-                    <p className="text-sm font-semibold text-foreground/70 uppercase tracking-wide">{PLAN_COPY.featuresLabel}</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{PLAN_COPY.featuresLabel}</p>
                     {tierFeatures.map((feature, i) => (
                       <div key={i} className="flex items-start gap-3">
                         {feature.included ? (
-                          <Check size={20} className="text-green-500 shrink-0 mt-0.5" />
+                          <Check size={20} className="text-green-400 shrink-0 mt-0.5" />
                         ) : (
                           <X size={20} className="text-foreground/30 shrink-0 mt-0.5" />
                         )}

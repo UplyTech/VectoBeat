@@ -122,13 +122,13 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         <Navigation />
         <main className="flex-1 flex items-center justify-center px-4 py-24">
           <div className="max-w-md space-y-6 text-center">
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-8 space-y-4">
-              <p className="text-2xl font-semibold text-foreground">Private Profile</p>
+            <div className="rounded-lg border border-border/50 bg-card/30 p-8 space-y-4">
+              <p className="text-2xl font-semibold text-foreground">Private profile</p>
               <p className="text-sm text-foreground/70">
                 This creator keeps their profile hidden. Ask them to make it public if you&apos;d like to take a look.
               </p>
             </div>
-            <div className="rounded-2xl border border-border/30 bg-card/20 p-6 text-sm text-foreground/70 space-y-3">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-6 text-sm text-foreground/70 space-y-3">
               <p>Meanwhile you can:</p>
               <ul className="list-disc list-inside text-foreground/60 text-left space-y-2">
                 <li>Explore automation ideas in our success stories.</li>
@@ -138,7 +138,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </div>
             <Link
               href="/"
-              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
             >
               Return home
             </Link>
@@ -217,7 +217,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       />
       <main className="flex-1 w-full px-4 py-24">
         <div className="max-w-3xl mx-auto space-y-8">
-          <div className="rounded-3xl border border-border/50 bg-card/40 backdrop-blur-xl p-8 space-y-6">
+          <div className="rounded-lg border border-border/50 bg-card/30 p-8 space-y-6">
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="w-24 h-24 rounded-full border border-border/40 bg-primary/10 overflow-hidden flex items-center justify-center text-3xl font-semibold text-primary">
                 {profile.avatarUrl ? (
@@ -234,8 +234,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 )}
               </div>
               <div>
-                <p className="text-sm uppercase tracking-[0.3em] text-foreground/50">@{profile.handle}</p>
-                <h1 className="text-4xl font-semibold text-foreground mt-2">{profile.displayName}</h1>
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">@{profile.handle}</p>
+                <h1 className="text-4xl font-bold text-foreground mt-2">{profile.displayName}</h1>
                 {profile.headline ? <p className="text-foreground/70 mt-3">{profile.headline}</p> : null}
                 {profile.role && (
                   <div className="mt-3">
@@ -273,16 +273,16 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 </div>
                 <Link
                   href="/support-desk"
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
                 >
-                  Contact Support
+                  Contact support
                 </Link>
               </div>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8">
-            <h2 className="text-xl font-semibold text-foreground mb-4">About</h2>
+          <div className="rounded-lg border border-border/50 bg-card/30 p-8">
+            <h2 className="text-2xl font-bold text-foreground mb-4">About</h2>
             {profile.bio ? (
               <div className="prose prose-invert prose-sm max-w-none text-foreground/80">
                 <ReactMarkdown>{profile.bio}</ReactMarkdown>
@@ -293,9 +293,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           </div>
 
           {linkedWithUrls.length ? (
-            <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8 space-y-6">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-8 space-y-6">
               <div className="border-border/40 space-y-4">
-                <h3 className="text-lg font-semibold text-foreground">Linked Profiles</h3>
+                <h3 className="text-lg font-semibold text-foreground">Linked profiles</h3>
                 <div className="flex flex-wrap gap-3">
                   {linkedWithUrls.map(({ account, href }) => {
                     const providerMeta = providerMap[account.provider]
@@ -320,9 +320,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </div>
           ) : null}
 
-          <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8 space-y-6">
+          <div className="rounded-lg border border-border/50 bg-card/30 p-8 space-y-6">
             <div>
-              <h2 className="text-xl font-semibold text-foreground">Server Footprint</h2>
+              <h2 className="text-2xl font-bold text-foreground">Server footprint</h2>
               <p className="text-sm text-foreground/60">
                 Live deployment metrics pulled from Discord. Individual server names remain private unless the owner chooses to
                 disclose them.
@@ -330,7 +330,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               {stats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-border/40 bg-background/30 p-4 text-center">
+                <div key={stat.label} className="rounded-lg border border-border/50 bg-background/60 p-4 text-center">
                   <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{stat.label}</p>
                   <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
                 </div>
@@ -338,16 +338,16 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             </div>
             <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-foreground">Active Guilds (VectoBeat Installed)</h3>
+                <h3 className="text-lg font-semibold text-foreground">Active guilds (VectoBeat installed)</h3>
                 {activeGuilds.length ? (
                   <ul className="space-y-2 text-sm text-foreground/80">
                     {activeGuilds.map((guild) => (
                       <li
                         key={guild.id}
-                        className="flex items-center justify-between rounded-xl border border-border/40 bg-background/40 px-3 py-2"
+                        className="flex items-center justify-between border border-border/40 bg-background/40 px-3 py-2 rounded-lg"
                       >
                         <span>{guild.name}</span>
-                        <span className="text-xs font-semibold text-primary">Bot Active</span>
+                        <span className="text-xs font-semibold text-primary">Bot active</span>
                       </li>
                     ))}
                   </ul>

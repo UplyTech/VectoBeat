@@ -87,7 +87,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
         className="sr-only"
       />
 
-      <section className="w-full px-4 pt-24 pb-10 bg-linear-to-b from-primary/5 via-background to-background">
+      <section className="w-full px-4 bg-linear-to-b from-primary/5 via-background to-background pt-32 pb-20">
         <div className="max-w-6xl mx-auto flex flex-col gap-4">
           <div className="text-xs text-foreground/60 flex items-center gap-2">
             <Link href="/forum" className="hover:text-primary font-semibold">
@@ -98,12 +98,12 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
           </div>
           <div className="flex flex-col gap-3">
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{safeCategoryPath}</p>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground">{category.title}</h1>
+            <h1 className="text-5xl md:text-6xl font-bold text-foreground">{category.title}</h1>
             <p className="text-foreground/70 text-base md:text-lg">
               {category.description ?? "VectoBeat discussions, playbooks, and troubleshooting threads for this category."}
             </p>
             <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/60">
-              <span className="rounded-full bg-emerald-500/10 text-emerald-200 px-3 py-1 border border-emerald-500/30">
+              <span className="rounded-full bg-green-500/10 text-green-400 px-3 py-1 border border-green-500/30">
                 {category.threadCount} Threads
               </span>
               <span className="rounded-full bg-slate-500/10 text-slate-200 px-3 py-1 border border-slate-500/30">
@@ -117,11 +117,11 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
       <section className="w-full px-4 pb-16">
         <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-4">
               <div className="flex items-center justify-between mb-4">
                 <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-primary/60">Threads</p>
-              <h2 className="text-xl font-semibold text-foreground">Discussions in this topic</h2>
+              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Threads</p>
+              <h2 className="text-2xl font-bold text-foreground">Discussions in this topic</h2>
               <p className="text-sm text-foreground/60">
                 Pick a thread under {safeCategoryPath}/&lt;thread&gt; to swap setups, fixes, and ideas.
               </p>
@@ -139,7 +139,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
                   <Link
                     key={thread.id}
                     href={buildThreadPath(thread.id)}
-                    className="block rounded-xl border border-border/50 bg-card/30 px-4 py-3 hover:border-primary/40 transition-colors"
+                    className="block border border-border/50 bg-card/30 px-4 py-3 hover:border-primary/40 transition-colors rounded-lg"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div>
@@ -168,7 +168,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-              <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+              <div className="rounded-lg border border-border/50 bg-card/30 p-4">
                 <h3 className="text-lg font-semibold text-foreground mb-2">More topics</h3>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => (
@@ -198,7 +198,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
             {viewer.canPost ? (
               <ForumComposer discordId={viewer.discordId ?? ""} categories={composerCategories} />
             ) : (
-              <div className="rounded-2xl border border-border/50 bg-card/40 p-5 space-y-3">
+              <div className="rounded-lg border border-border/50 bg-card/30 p-5 space-y-3">
                 <h3 className="text-lg font-semibold text-foreground">Start your own threads</h3>
                 <p className="text-sm text-foreground/60">
                   Sign in and upgrade to Pro+ to open threads directly in {safeCategoryPath}. Admins/operators already have posting
@@ -215,7 +215,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
                 </div>
               </div>
             )}
-            <div className="rounded-2xl border border-border/60 bg-card/30 p-4 space-y-2 text-sm text-foreground/70">
+            <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-2 text-sm text-foreground/70">
               <p>• All readers: read-only access</p>
               <p>• Pro+ & team: create threads and topics</p>
               <p>• Team: curate, moderate, and step in anytime</p>

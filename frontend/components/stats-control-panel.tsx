@@ -186,13 +186,13 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
         </div>
 
         <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 animate-fade-in-up">Statistics & Analytics</h1>
+          <h1 className="text-4xl font-bold mb-6 animate-fade-in-up">Statistics & analytics</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto animate-fade-in-up animation-delay-200">
             Live data that captures VectoBeat&apos;s reach, reliability, and user engagement across every touchpoint.
           </p>
           <p className="text-sm text-foreground/50 mt-6 animate-fade-in-up animation-delay-400">
             Last updated {lastUpdated} · Status{" "}
-            <span className={connectionState === "connected" ? "text-primary" : "text-red-400"}>
+            <span className={connectionState === "connected" ? "text-primary" : "text-destructive"}>
               {connectionState === "connected"
                 ? "Streaming live metrics"
                 : connectionState === "connecting"
@@ -224,8 +224,8 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
           <div className="grid md:grid-cols-4 gap-4">
             {[
-              { label: "Forum Threads", value: forumStats.threads, detail: `${forumStats.threads24h} in 24h` },
-              { label: "Forum Posts", value: forumStats.posts, detail: `${forumStats.posts24h} in 24h` },
+              { label: "Forum threads", value: forumStats.threads, detail: `${forumStats.threads24h} in 24h` },
+              { label: "Forum posts", value: forumStats.posts, detail: `${forumStats.posts24h} in 24h` },
               { label: "Events (24h)", value: forumStats.events24h, detail: `${forumStats.activePosters24h} active posters` },
               { label: "Categories", value: forumStats.categories, detail: "Top categories below" },
             ].map((card) => (
@@ -240,7 +240,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           <div className="grid lg:grid-cols-2 gap-6">
             <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-foreground">Top Categories</h3>
+                <h3 className="text-lg font-semibold text-foreground">Top categories</h3>
                 <span className="text-xs text-foreground/50">Forum telemetry</span>
               </div>
               <div className="space-y-3">
@@ -270,7 +270,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
             <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-foreground">Recent Forum Events</h3>
+                <h3 className="text-lg font-semibold text-foreground">Recent forum events</h3>
                 <span className="text-xs text-foreground/50">
                   {forumStats.lastEventAt ? `Last: ${new Date(forumStats.lastEventAt).toLocaleString()}` : "No events"}
                 </span>
@@ -304,7 +304,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           {activeVoiceConnections.length ? (
             <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
               <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-xl font-bold mb-4">Active Voice Connections</h3>
+                <h3 className="text-lg font-semibold mb-4">Active voice connections</h3>
                 <div className="space-y-2">
                   {activeVoiceConnections.slice(0, 12).map((entry, index) => {
                     const inviteUrl = entry.guildId ? `https://discord.com/channels/${entry.guildId}/${entry.channelId || ""}` : null
@@ -314,7 +314,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                         href={inviteUrl || undefined}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between rounded-md border border-border/40 bg-background/60 px-3 py-2 text-sm transition hover:border-primary/50 hover:bg-card/50"
+                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex items-center justify-between"
                       >
                       <div className="truncate">
                         <p className="font-semibold">
@@ -336,7 +336,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           ) : voiceSummary && voiceSummary.channels > 0 ? (
             <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
               <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-xl font-bold mb-4">Active Voice Connections</h3>
+                <h3 className="text-lg font-semibold mb-4">Active voice connections</h3>
                 <p className="text-sm text-foreground/70">
                   {formatNumber(voiceSummary.channels)} voice {voiceSummary.channels === 1 ? "channel" : "channels"} with{" "}
                   {formatNumber(voiceSummary.listeners)} {voiceSummary.listeners === 1 ? "listener" : "listeners"} right now.
@@ -351,17 +351,17 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                 {botSummary.map((stat, index) => (
                   <div
                     key={`${stat.label}-${index}`}
-                    className={`p-4 rounded-xl border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}
+                    className={`p-4 rounded-lg border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
-                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/40 mb-1">{stat.label}</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-1">{stat.label}</p>
                     <p className="text-2xl font-bold text-primary">{stat.value}</p>
                     <p className="text-xs text-foreground/60 mt-1">{stat.detail}</p>
                   </div>
                 ))}
               </div>
-              <div className={`p-6 rounded-xl border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-lg font-semibold mb-4">Bot Telemetry (last {botHistoryChart.length} samples)</h3>
+              <div className={`p-6 rounded-lg border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}>
+                <h3 className="text-lg font-semibold mb-4">Bot telemetry (last {botHistoryChart.length} samples)</h3>
                 {botHistoryChart.length ? (
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={botHistoryChart}>
@@ -401,23 +401,23 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           )}
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className={`p-6 rounded-xl border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Page Views (24h)</p>
+            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
+              <p className="text-sm text-foreground/60 mb-2">Page views (24h)</p>
               <p className="text-3xl font-bold">{formatNumber(data.pageViews24h)}</p>
               <p className="text-xs text-foreground/50">From consented site telemetry</p>
             </div>
-            <div className={`p-6 rounded-xl border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Unique Visitors (24h)</p>
+            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
+              <p className="text-sm text-foreground/60 mb-2">Unique visitors (24h)</p>
               <p className="text-3xl font-bold">{formatNumber(data.uniqueVisitors24h)}</p>
               <p className="text-xs text-foreground/50">Hashed IP + user-agent fingerprint</p>
             </div>
-            <div className={`p-6 rounded-xl border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Tracked Routes</p>
+            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
+              <p className="text-sm text-foreground/60 mb-2">Tracked routes</p>
               <p className="text-3xl font-bold">{formatNumber(data.topPages.length)}</p>
               <p className="text-xs text-foreground/50">Unique paths actively monitored</p>
             </div>
-            <div className={`p-6 rounded-xl border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Data Freshness</p>
+            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
+              <p className="text-sm text-foreground/60 mb-2">Data freshness</p>
               <p className="text-3xl font-bold">{connectionState === "connected" ? "Live" : "Cached"}</p>
               <p className="text-xs text-foreground/50">Socket feed every 30 seconds</p>
             </div>
@@ -429,7 +429,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
       <section className="w-full py-20 px-4 space-y-12">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur ${CARD_HOVER}`}>
-            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Monthly Traffic Overview</h2>
+            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Monthly traffic overview</h2>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={data.userGrowthData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
@@ -451,7 +451,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           </div>
 
           <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur animation-delay-200 ${CARD_HOVER}`}>
-            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Daily Traffic &amp; Visitors</h2>
+            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Daily traffic &amp; visitors</h2>
             <ResponsiveContainer width="100%" height={300}>
               <AreaChart data={data.streamsData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
@@ -466,7 +466,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
           <div className="grid md:grid-cols-2 gap-6">
             <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur animation-delay-400 ${CARD_HOVER}`}>
-              <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Top Routes (share)</h2>
+              <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Top routes (share)</h2>
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie data={data.sourceDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={110} label>
@@ -504,7 +504,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
       <section className="w-full py-20 px-4 bg-card/20 border-y border-border">
         <div className="max-w-6xl mx-auto space-y-12">
           <div>
-            <h2 className="text-4xl font-bold mb-12 text-center">Performance Summary</h2>
+            <h2 className="text-2xl font-bold mb-12 text-center">Performance summary</h2>
             <div className="grid md:grid-cols-3 gap-6">
               {data.performanceMetrics.map((metric) => (
                 <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
@@ -518,7 +518,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
           <div className="grid lg:grid-cols-2 gap-6">
             <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-xl font-semibold mb-4">Top Routes (lifetime)</h3>
+              <h3 className="text-lg font-semibold mb-4">Top routes (lifetime)</h3>
               <div className="space-y-4">
                 {topRoutes.map((page) => (
                   <div key={page.path} className="flex items-center justify-between rounded-lg border border-border/40 px-4 py-3">
@@ -534,7 +534,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
             </div>
 
             <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-xl font-semibold mb-4">Geo Distribution (Top 10)</h3>
+              <h3 className="text-lg font-semibold mb-4">Geo distribution (top 10)</h3>
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={geoSample}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
@@ -549,7 +549,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
           <div className="grid md:grid-cols-1 gap-6">
             <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-xl font-semibold mb-4">Engagement Snapshot</h3>
+              <h3 className="text-lg font-semibold mb-4">Engagement snapshot</h3>
               <div className="space-y-3">
                 {data.engagementMetrics.slice(0, 3).map((metric) => (
                   <div key={metric.metric} className="flex items-center justify-between border border-border/40 rounded-lg px-4 py-3">
@@ -571,7 +571,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Engagement Insights</h2>
+          <h2 className="text-2xl font-bold mb-12 text-center">Engagement insights</h2>
           <div className="grid md:grid-cols-3 gap-6">
             {data.engagementMetrics.map((metric) => (
               <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>

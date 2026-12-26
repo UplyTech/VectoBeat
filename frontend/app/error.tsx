@@ -36,18 +36,18 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
   return (
     <div className="px-4 py-12">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-border/50 bg-card/80 px-6 py-8 shadow-2xl backdrop-blur">
+      <div className="mx-auto max-w-2xl border border-border/50 bg-card/80 px-6 py-8 shadow-2xl backdrop-blur rounded-lg">
         <div className="space-y-1 text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Unexpected error</p>
-          <h1 className="text-3xl font-bold">We hit turbulence</h1>
+          <h1 className="text-4xl font-bold">We hit turbulence</h1>
           <p className="text-sm text-foreground/70">
             Something went wrong while rendering this view. Share the incident ID with support so we can dig in.
           </p>
         </div>
 
-        <div className="mt-6 rounded-lg border border-border/40 bg-background/60 p-4 space-y-2">
+        <div className="rounded-lg border border-border/50 bg-background/60 mt-6 p-4 space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-xs uppercase tracking-[0.2em] text-foreground/60">Correlation ID</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Correlation ID</p>
             <button
               type="button"
               onClick={handleCopy}
@@ -69,13 +69,13 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Retry loading
           </button>
           <Link
             href={{ pathname: "/support-desk", query: { incident: incidentQuery } }}
-            className="w-full rounded-lg border border-border/60 px-4 py-3 text-center text-sm font-semibold text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors w-full text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             Contact support
           </Link>

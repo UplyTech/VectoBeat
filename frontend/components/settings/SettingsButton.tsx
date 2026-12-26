@@ -39,9 +39,9 @@ export const SettingsButton = ({
       case 'secondary':
         return 'bg-gray-200 text-gray-700 hover:bg-gray-300 focus:ring-gray-500'
       case 'danger':
-        return 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500'
+        return 'bg-red-500 text-white hover:bg-red-500 focus:ring-red-500/30'
       default:
-        return 'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500'
+        return 'bg-violet-500 text-white hover:bg-violet-500 focus:ring-violet-500/30'
     }
   }
 

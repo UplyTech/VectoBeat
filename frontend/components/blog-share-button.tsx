@@ -76,15 +76,15 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-64 rounded-xl border border-border/50 bg-card/90 backdrop-blur shadow-lg p-4 space-y-3 z-50">
-          <p className="text-xs uppercase tracking-[0.35em] text-foreground/50">Share article</p>
+        <div className="rounded-lg border border-border/50 bg-card/30 absolute right-0 mt-2 w-64 p-4 space-y-3 z-50">
+          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Share article</p>
           <button
             type="button"
             onClick={handleCopy}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary font-semibold hover:bg-primary/20 transition-colors text-sm"
           >
             <Copy size={16} />
-            {copied ? "Link Copied" : "Copy Link"}
+            {copied ? "Link copied" : "Copy link"}
           </button>
           <div className="flex flex-col gap-2">
             {SHARE_TARGETS.map((target) => {
@@ -95,7 +95,7 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
                   href={target.buildUrl(safeUrl, title)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border/50 hover:border-primary/40 hover:bg-card/60 transition-colors text-sm"
+                  className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
                 >
                   <Icon size={16} />
                   <span>{target.label}</span>

@@ -28,16 +28,16 @@ export default async function CommandsPage() {
     <main className="min-h-screen bg-background" suppressHydrationWarning>
       <Navigation />
       
-      <section className="w-full pt-32 pb-12 px-4 border-b border-border bg-card/20" data-animate-on-scroll="off">
+      <section className="w-full px-4 border-b border-border bg-card/20 pt-32 pb-20" data-animate-on-scroll="off">
         <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">Command Reference</h1>
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">Command reference</h1>
           <p className="text-xl text-foreground/70 max-w-2xl mx-auto">
             Browse <span className="text-primary font-semibold">{totalCommands}</span> commands across <span className="text-primary font-semibold">{totalCategories}</span> categories. Everything you need to control VectoBeat. From high-fidelity playback to advanced server automation.
           </p>
         </div>
       </section>
 
-      <section className="w-full py-12 px-4" data-animate-on-scroll="off">
+      <section className="w-full px-4 py-20" data-animate-on-scroll="off">
         <div className="max-w-6xl mx-auto space-y-12">
           {commandGroups.length === 0 ? (
             <div className="text-center py-12">
@@ -62,7 +62,7 @@ export default async function CommandsPage() {
                     {group.commands.map((cmd) => (
                       <div 
                         key={cmd.name}
-                        className="group p-5 rounded-xl border border-border/40 bg-card/30 hover:bg-card/50 transition-colors"
+                        className="rounded-lg border border-border/50 bg-card/30 group p-5 hover:bg-card/50 transition-colors"
                       >
                         <div className="flex items-center justify-between mb-3">
                           <code className="text-sm font-bold text-primary bg-primary/5 px-2 py-1 rounded border border-primary/20 group-hover:bg-primary/10 transition-colors">

@@ -80,7 +80,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Plugin Marketplace</h2>
+          <h2 className="text-2xl font-bold">Plugin marketplace</h2>
           <p className="text-muted-foreground mt-1">
             Extend VectoBeat with community and official plugins.
           </p>
@@ -97,7 +97,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
       </div>
 
       {!guildId && (
-        <div className="bg-primary/5 border border-primary/20 text-primary p-4 rounded-lg flex items-center gap-2">
+        <div className="rounded-lg border border-primary/30 bg-primary/5 text-primary p-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5" />
           <span>Select a server from the settings tab to manage installations.</span>
         </div>
@@ -122,7 +122,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                     </div>
                   </div>
                   {plugin.verified && (
-                    <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 text-[10px] h-5">
+                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-[10px] h-5">
                       <ShieldCheck className="h-3 w-3 mr-1" /> Verified
                     </Badge>
                   )}
@@ -138,7 +138,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                     {plugin.downloads}
                   </div>
                   <div className="flex items-center">
-                    <Star className="h-3 w-3 mr-1 fill-yellow-500 text-yellow-500" />
+                    <Star className="h-3 w-3 mr-1 fill-yellow-500 text-amber-400" />
                     {plugin.rating}
                   </div>
                   <div className="font-medium text-foreground ml-auto">
@@ -151,7 +151,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full border-red-500/20 hover:bg-red-500/10 hover:text-red-500 text-red-500/80"
+                    className="w-full border-red-500/30 hover:bg-red-500/10 hover:text-destructive text-destructive"
                     disabled={!!processing || !guildId}
                     onClick={() => handleAction(plugin.id, "uninstall")}
                   >

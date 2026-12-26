@@ -118,10 +118,10 @@ export function AdminEnterpriseManager() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border/50 bg-card/30 p-6 space-y-4">
+      <section className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-xl font-semibold text-foreground">Enterprise Configurations</h3>
+            <h3 className="text-lg font-semibold text-foreground">Enterprise configurations</h3>
             <p className="text-xs text-foreground/60">
               Manage SSO/SAML integrations and white-label branding for Scale & Enterprise guilds.
             </p>
@@ -130,15 +130,15 @@ export function AdminEnterpriseManager() {
             <button
               onClick={loadSettings}
               disabled={loading}
-              className="px-4 py-2 border border-border/60 rounded-lg text-sm hover:bg-card/40 transition-colors"
+              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
             >
               {loading ? "Refreshing…" : "Refresh"}
             </button>
             <button
               onClick={handleCreate}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
             >
-              Add Configuration
+              Add configuration
             </button>
           </div>
         </div>
@@ -172,13 +172,13 @@ export function AdminEnterpriseManager() {
                     <div className="flex justify-end gap-2">
                        <button 
                         onClick={() => handleEdit(setting)}
-                        className="px-3 py-1.5 border border-border/60 rounded text-xs hover:bg-muted transition-colors"
+                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                       >
                         Edit
                       </button>
                       <button 
                         onClick={() => handleDelete(setting.id)}
-                        className="px-3 py-1.5 border border-red-500/30 text-red-500 rounded text-xs hover:bg-red-500/10 transition-colors"
+                        className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                       >
                         Delete
                       </button>
@@ -203,9 +203,9 @@ export function AdminEnterpriseManager() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-hidden">
-          <div className="w-full max-w-lg bg-background border border-border/80 rounded-xl shadow-2xl flex flex-col max-h-[90vh]">
+          <div className="w-full max-w-lg bg-background border border-border/80 shadow-2xl flex flex-col max-h-[90vh] rounded-lg">
             <div className="px-6 py-4 border-b border-border/60">
-              <h3 className="text-xl font-bold">{formData.id ? "Edit Enterprise Settings" : "New Enterprise Settings"}</h3>
+              <h3 className="text-lg font-semibold">{formData.id ? "Edit Enterprise settings" : "New Enterprise settings"}</h3>
             </div>
             
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 muted-scroll">
@@ -221,7 +221,7 @@ export function AdminEnterpriseManager() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold mb-1 block">Custom Domain (Optional)</label>
+                <label className="text-sm font-semibold mb-1 block">Custom domain (optional)</label>
                 <input 
                   type="text" 
                   value={formData.domain}
@@ -243,9 +243,9 @@ export function AdminEnterpriseManager() {
               </div>
 
               {formData.ssoEnabled && (
-                <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-3">
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
                   <div>
-                    <label className="text-sm font-semibold mb-1 block">Provider Name</label>
+                    <label className="text-sm font-semibold mb-1 block">Provider name</label>
                     <select
                       value={formData.ssoProvider}
                       onChange={(e) => setFormData({...formData, ssoProvider: e.target.value})}
@@ -255,11 +255,11 @@ export function AdminEnterpriseManager() {
                       <option value="AzureAD">Azure AD</option>
                       <option value="Auth0">Auth0</option>
                       <option value="GoogleWorkspace">Google Workspace</option>
-                      <option value="Custom">Custom / Other</option>
+                      <option value="Custom">Custom / other</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold mb-1 block">SSO JSON Configuration</label>
+                    <label className="text-sm font-semibold mb-1 block">SSO JSON configuration</label>
                     <textarea 
                       value={formData.ssoConfig}
                       onChange={(e) => setFormData({...formData, ssoConfig: e.target.value})}
@@ -272,7 +272,7 @@ export function AdminEnterpriseManager() {
               )}
 
                <div>
-                <label className="text-sm font-semibold mb-1 block">Branding JSON Configuration</label>
+                <label className="text-sm font-semibold mb-1 block">Branding JSON configuration</label>
                 <p className="text-xs text-foreground/50 mb-2">Example: <code>{`{ "logo": "url", "colors": { "primary": "#ffaa00" } }`}</code></p>
                 <textarea 
                   value={formData.branding}
@@ -287,16 +287,16 @@ export function AdminEnterpriseManager() {
               <button 
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 border border-border/60 rounded-lg text-sm font-semibold hover:bg-card/40 transition-colors"
+                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
                 Cancel
               </button>
               <button 
                  onClick={handleSave}
                  disabled={saving}
-                 className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
+                 className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                 >
-                {saving ? "Saving..." : "Save Configuration"}
+                {saving ? "Saving..." : "Save configuration"}
               </button>
             </div>
           </div>

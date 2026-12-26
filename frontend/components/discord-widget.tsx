@@ -45,7 +45,7 @@ export default function DiscordWidget() {
 
   if (loading) {
     return (
-      <div className="p-6 rounded-lg border border-border/50 bg-card/30 animate-pulse">
+      <div className="rounded-lg border border-border/50 bg-card/30 p-6 animate-pulse">
         <div className="h-6 w-32 bg-primary/20 rounded mb-4" />
         <div className="space-y-2">
           <div className="h-4 w-24 bg-primary/20 rounded" />
@@ -57,7 +57,7 @@ export default function DiscordWidget() {
 
   if (!widget) {
     return (
-      <div className="p-6 rounded-lg border border-primary/20 bg-primary/5">
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-6">
         <p className="text-foreground/70">Discord widget not available.</p>
       </div>
     )
@@ -68,7 +68,7 @@ export default function DiscordWidget() {
       href={widget.inviteUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="block p-6 rounded-lg border border-primary/30 hover:border-primary/50 bg-card/30 hover:bg-card/50 transition-all duration-300 group cursor-pointer transform hover:scale-105"
+      className="rounded-lg border border-primary/30 bg-primary/5 block p-6 hover:border-primary/50 hover:bg-card/50 transition-all duration-300 group cursor-pointer transform hover:scale-105"
     >
       <div className="flex items-start justify-between mb-4">
         <div>

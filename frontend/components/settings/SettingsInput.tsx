@@ -39,14 +39,14 @@ export const SettingsInput = ({
         onChange={handleChange}
         placeholder={placeholder}
         disabled={disabled}
-        className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${
+        className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-violet-500/30 focus:border-violet-500/30 sm:text-sm ${
           error 
-            ? 'border-red-300 text-red-900 placeholder-red-300' 
+            ? 'border-red-500/30 text-destructive placeholder-red-300' 
             : 'border-gray-300'
         }`}
       />
       {error && (
-        <p className="mt-1 text-sm text-red-600">{error}</p>
+        <p className="mt-1 text-sm text-destructive">{error}</p>
       )}
     </div>
   )

@@ -60,9 +60,9 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   }
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/40 p-8">
-      <p className="text-xs uppercase tracking-[0.4em] text-foreground/60 mb-2">{resolvedCopy.label}</p>
-      <h2 className="text-3xl font-bold mb-2">{resolvedCopy.title}</h2>
+    <div className="rounded-lg border border-border/50 bg-card/30 p-8">
+      <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">{resolvedCopy.label}</p>
+      <h2 className="text-4xl font-bold mb-2">{resolvedCopy.title}</h2>
       <p className="text-foreground/70 mb-6">{resolvedCopy.description}</p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
         <input
@@ -83,7 +83,7 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         <button
           type="submit"
           disabled={status === "loading"}
-          className="px-4 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60 md:col-span-1"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 md:col-span-1"
         >
           {status === "loading" ? resolvedCopy.submitLoading : resolvedCopy.submitIdle}
         </button>

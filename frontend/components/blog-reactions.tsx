@@ -112,10 +112,10 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
   )
 
   return (
-    <div className="border border-border/40 rounded-xl px-4 py-5 bg-card/30 backdrop-blur">
+    <div className="border border-border/40 px-4 py-5 bg-card/30 backdrop-blur rounded-lg">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <p className="text-sm uppercase tracking-[0.3em] text-foreground/60">Reactions</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Reactions</p>
           <p className="text-foreground/80 text-sm">{counts.up + counts.down} total - share your feedback</p>
         </div>
       </div>
@@ -147,8 +147,8 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
           className={[
             "flex items-center justify-between rounded-lg border px-4 py-3 transition",
             userReaction === "down"
-              ? "border-red-500/60 bg-red-500/10 text-red-400"
-              : "border-border/50 hover:border-red-500/40 text-foreground/80",
+              ? "border-red-500/30 bg-red-500/10 text-destructive"
+              : "border-border/50 hover:border-red-500/30 text-foreground/80",
             !isAuthenticated || userReaction ? "opacity-50 cursor-not-allowed" : "",
           ].join(" ")}
         >

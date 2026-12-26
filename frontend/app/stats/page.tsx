@@ -29,7 +29,7 @@ export default async function StatsPage() {
       ) : (
         <section className="w-full py-32 px-4 text-center">
           <div className="max-w-xl mx-auto">
-            <h1 className="text-4xl font-bold mb-4">Analytics unavailable</h1>
+            <h1 className="text-5xl md:text-6xl font-bold mb-4">Analytics unavailable</h1>
             <p className="text-foreground/70">
               We were unable to load the current analytics feed. Please try again later or verify the API/database connection.
             </p>

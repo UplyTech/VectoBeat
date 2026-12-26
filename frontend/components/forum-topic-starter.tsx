@@ -67,9 +67,9 @@ export function ForumTopicStarter({
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border/60 bg-card shadow-2xl p-6 space-y-4">
+          <div className="rounded-lg border border-border/50 bg-card/30 relative z-10 w-full max-w-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold text-foreground">Start a new topic</h3>
+              <h3 className="text-lg font-semibold text-foreground">Start a new topic</h3>
               <button onClick={() => setOpen(false)} className="text-foreground/60 hover:text-foreground text-xl">
                 ×
               </button>
@@ -99,14 +99,14 @@ export function ForumTopicStarter({
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-border text-sm text-foreground/70 hover:border-primary/40"
+                  className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={submit}
                   disabled={!canSubmit || submitting}
-                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : "Create topic"}
                 </button>

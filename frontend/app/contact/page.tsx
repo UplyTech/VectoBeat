@@ -73,13 +73,13 @@ export default function ContactPage() {
       <Navigation />
 
       {/* Header */}
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
+      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
         </div>
 
         <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">Get in Touch</h1>
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">Get in touch</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
             Have questions? We&rsquo;re here to help. Choose your preferred way to reach us.
           </p>
@@ -102,7 +102,7 @@ export default function ContactPage() {
                       ? "noopener noreferrer"
                       : undefined
                   }
-                  className="p-6 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 hover:border-primary/30 transition-all group"
+                  className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all group"
                 >
                   <div className="mb-4 inline-flex p-3 bg-primary/10 group-hover:bg-primary/20 rounded-lg transition-colors">
                     <IconComponent size={24} className="text-primary" />
@@ -139,19 +139,19 @@ export default function ContactPage() {
                 sla: "Answered before free-plan requests. No guaranteed availability.",
               },
             ].map((tier, i) => (
-              <div key={i} className="p-6 rounded-lg border border-primary/20 bg-primary/5">
-                <h3 className="text-lg font-bold mb-4 text-primary">{tier.plan}</h3>
+              <div key={i} className="rounded-lg border border-primary/30 bg-primary/5 p-6">
+                <h3 className="text-lg font-semibold mb-4 text-primary">{tier.plan}</h3>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-xs font-semibold text-foreground/60 uppercase">Response Time</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Response time</p>
                     <p className="font-semibold">{tier.responseTime}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-foreground/60 uppercase">Support Channels</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Support channels</p>
                     <p className="text-sm text-foreground/70">{tier.channel}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-foreground/60 uppercase">Availability</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Availability</p>
                     <p className="text-sm text-foreground/70">{tier.sla}</p>
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export default function ContactPage() {
       {/* Issue Categories & Resolution Times */}
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12">Issue Categories & Resolution Times</h2>
+          <h2 className="text-4xl font-bold mb-12">Issue categories & resolution times</h2>
 
           <div className="grid md:grid-cols-2 gap-6">
             {[
@@ -193,15 +193,15 @@ export default function ContactPage() {
                 examples: ["Feature requests", "Documentation improvements", "General inquiries"],
               },
             ].map((issue, i) => (
-              <div key={i} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
+              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
                 <div className="flex items-start justify-between mb-4">
-                  <h3 className="text-lg font-bold">{issue.category}</h3>
+                  <h3 className="text-lg font-semibold">{issue.category}</h3>
                   <span className="text-2xl">{issue.priority}</span>
                 </div>
                 <div className="mb-4 p-3 bg-primary/10 rounded text-sm font-semibold text-primary">
                   Response: {issue.responseTime}
                 </div>
-                <p className="text-xs font-semibold text-foreground/60 uppercase mb-2">Examples</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">Examples</p>
                 <ul className="space-y-1">
                   {issue.examples.map((ex, j) => (
                     <li key={j} className="text-sm text-foreground/70">
@@ -314,9 +314,9 @@ export default function ContactPage() {
             <button
               type="submit"
               disabled={status === "loading"}
-              className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full disabled:opacity-60"
             >
-              {status === "loading" ? "Sending..." : "Send Message"}
+              {status === "loading" ? "Sending..." : "Send message"}
             </button>
             {feedback && (
               <p className={`text-sm ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>{feedback}</p>
@@ -328,7 +328,7 @@ export default function ContactPage() {
       {/* FAQ Section */}
       <section className="w-full py-20 px-4">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Frequently Asked Questions</h2>
+          <h2 className="text-4xl font-bold mb-12 text-center">Frequently asked questions</h2>
 
           <div className="space-y-6">
             {[
@@ -368,8 +368,8 @@ export default function ContactPage() {
                   "Starter and higher tiers receive REST + Webhook access for automation, event notifications, and billing callbacks. SDKs ship with examples for Node.js and Python.",
               },
             ].map((faq) => (
-              <div key={faq.question} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                <h3 className="font-semibold text-lg mb-2">{faq.question}</h3>
+              <div key={faq.question} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+                <h3 className="text-lg font-semibold mb-2">{faq.question}</h3>
                 <p className="text-foreground/70">{faq.answer}</p>
               </div>
             ))}
@@ -380,7 +380,7 @@ export default function ContactPage() {
       {/* Community Guidelines */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Community Guidelines</h2>
+          <h2 className="text-4xl font-bold mb-12 text-center">Community guidelines</h2>
 
           <div className="space-y-6">
             {[
@@ -415,8 +415,8 @@ export default function ContactPage() {
                   "Don&rsquo;t share personal information or server details publicly. Use private channels for sensitive discussions.",
               },
             ].map((guideline, i) => (
-              <div key={i} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                <h3 className="text-lg font-bold mb-2">{guideline.title}</h3>
+              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+                <h3 className="text-lg font-semibold mb-2">{guideline.title}</h3>
                 <p className="text-foreground/70">{guideline.content}</p>
               </div>
             ))}
