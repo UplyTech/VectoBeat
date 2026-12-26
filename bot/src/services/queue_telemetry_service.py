@@ -13,6 +13,10 @@ from src.configs.schema import QueueTelemetryConfig
 from src.services.server_settings_service import ServerSettingsService
 
 
+# The Control Panel offers these names to choose from; the website sends events under them.
+PANEL_NAMES = {"play": "track_start", "skip": "dj_override", "queue_finished": "queue_idle"}
+
+
 class TelemetryEnvelope(TypedDict):
     ts: int
     event: str
@@ -82,7 +86,7 @@ class QueueTelemetryService:
             allow, allowed_events = await self._webhook_preferences(guild_id_int)
             if not allow:
                 return
-            if allowed_events and event not in allowed_events:
+            if allowed_events and not {event, PANEL_NAMES.get(event, event)} & allowed_events:
                 return
             mode = await self._analytics_mode(guild_id_int)
         envelope["data"] = self._apply_policy(payload, mode)

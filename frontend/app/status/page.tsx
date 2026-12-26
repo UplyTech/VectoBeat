@@ -11,11 +11,15 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Status | VectoBeat, the Discord music bot",
-  description: "Is VectoBeat online? Live check of the bot and the website, with response time.",
-  path: "/status",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Status | VectoBeat, the Discord music bot", de: "Status | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Is VectoBeat online? Live check of the bot and the website, with response time.", de: "Ist VectoBeat online? Bot und Website live geprüft, mit Antwortzeit." }),
+    path: "/status",
+    language: text.language,
+  })
+}
 
 export default async function StatusPage() {
   const [text, initial, rows] = await Promise.all([getText(), readStatus().then((response) => response.json()), getBotMetricHistory(48).catch(() => [])])

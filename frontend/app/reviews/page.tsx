@@ -9,11 +9,15 @@ import { listPublishedReviews } from "@/lib/reviews"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Reviews | VectoBeat, the Discord music bot",
-  description: "What server owners write about VectoBeat. Real reviews only, sent in through this page.",
-  path: "/reviews",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Reviews | VectoBeat, the Discord music bot", de: "Bewertungen | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "What server owners write about VectoBeat. Real reviews only, sent in through this page.", de: "Was Serverbetreiber über VectoBeat schreiben. Nur echte Bewertungen, eingeschickt über diese Seite." }),
+    path: "/reviews",
+    language: text.language,
+  })
+}
 
 export default async function ReviewsPage() {
   const [text, reviews] = await Promise.all([getText(), listPublishedReviews()])

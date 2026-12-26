@@ -56,6 +56,7 @@ from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
 from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
+from src.utils.i18n import CommandTranslator
 from src.utils.plan_capabilities import load_plan_capabilities_async
 
 INTENTS = discord.Intents.default()
@@ -261,6 +262,10 @@ class VectoBeat(commands.AutoShardedBot):
 
         self.logger = logging.getLogger("VectoBeat")
         self.logger.info("Initializing VectoBeat v%s...", VERSION)
+
+        # Without this, the language and the other settings of a server are lost on a restart.
+        await self.profile_manager.start()
+        await self.tree.set_translator(CommandTranslator())
 
         await self.lavalink_manager.connect()
         self.playlist_service.logger = self.logger

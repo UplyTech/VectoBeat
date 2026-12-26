@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { AGE_CONFIRMATION_COPY } from "@/lib/legal/checkout"
 import { MEMBERSHIP_TIERS, PRICE_ON_REQUEST_LABEL, isMembershipTier, isSelfServiceTier, type MembershipTier } from "@/lib/memberships"
+import { localeOf } from "@/lib/i18n/languages"
 import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
@@ -52,7 +53,7 @@ export function Plans({ compact = false }: { compact?: boolean }) {
 
   const currency = (process.env.NEXT_PUBLIC_PRICING_CURRENCY || "EUR").toUpperCase()
   const price = useMemo(() => {
-    const format = new Intl.NumberFormat(language === "de" ? "de-DE" : "en-US", { style: "currency", currency, minimumFractionDigits: 0 })
+    const format = new Intl.NumberFormat(localeOf(language), { style: "currency", currency, minimumFractionDigits: 0 })
     return (amount: number) => (Number.isInteger(amount) ? format.format(amount) : format.format(amount).replace(/([.,]\d)$/, "$10"))
   }, [language, currency])
   const owned = Math.max(-1, ...(session?.tiers ?? []).map((tier) => (isMembershipTier(tier) ? TIERS.indexOf(tier) : -1)))
@@ -134,7 +135,7 @@ export function Plans({ compact = false }: { compact?: boolean }) {
 function OrderDialog({ tier, yearly, price, session, onClose }: { tier: MembershipTier; yearly: boolean; price: (amount: number) => string; session: SessionData | null; onClose: () => void }) {
   const language = useUiLanguage()
   const text = useText()
-  const age = AGE_CONFIRMATION_COPY[language]
+  const age = text(AGE_CONFIRMATION_COPY)
   const guilds = (session?.guilds ?? []).filter((guild) => guild.isAdmin)
   const [guildId, setGuildId] = useState(guilds[0]?.id ?? "")
   const [email, setEmail] = useState(session?.email ?? "")

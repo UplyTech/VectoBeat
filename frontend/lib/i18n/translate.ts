@@ -1,20 +1,30 @@
-import type { UiLanguage } from "../ui-language-detect"
-import { DE } from "./de"
+import { CATALOGS } from "./catalogs"
+import type { UiLanguage } from "./languages"
 
 type Pattern = { test: RegExp; result: string }
+type Book = { exact: Record<string, string>; patterns: Pattern[]; found: Map<string, string> }
 
-// Keys with `{}` match any text at that place: "{} of {} servers" -> "{} von {} Servern".
-const patterns: Pattern[] = Object.entries(DE)
-  .filter(([key]) => key.includes("{}"))
-  .sort(([a], [b]) => b.length - a.length)
-  .map(([key, result]) => ({
-    test: new RegExp(`^${key.split("{}").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`, "s"),
-    result,
-  }))
-const found = new Map<string, string>()
+const books = new Map<UiLanguage, Book>()
 
-const lookup = (text: string) => {
-  if (Object.hasOwn(DE, text)) return DE[text]
+/** Keys with `{}` match any text at that place: "{} of {} servers" -> "{} von {} Servern". */
+const openBook = (language: UiLanguage): Book => {
+  const open = books.get(language)
+  if (open) return open
+  const exact = CATALOGS[language] ?? {}
+  const patterns = Object.entries(exact)
+    .filter(([key, value]) => key.includes("{}") && value)
+    .sort(([a], [b]) => b.length - a.length)
+    .map(([key, result]) => ({
+      test: new RegExp(`^${key.split("{}").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`, "s"),
+      result,
+    }))
+  const book = { exact, patterns, found: new Map<string, string>() }
+  books.set(language, book)
+  return book
+}
+
+const lookup = (text: string, { exact, patterns }: Book) => {
+  if (Object.hasOwn(exact, text) && exact[text]) return exact[text]
   for (const { test, result } of patterns) {
     const match = test.exec(text)
     if (!match) continue
@@ -28,13 +38,28 @@ const lookup = (text: string) => {
 export const translate = (text: string, language: UiLanguage): string => {
   if (language === "en") return text
   const core = text.trim().replace(/\s+/g, " ")
-  if (!core || !/[A-Za-z]/.test(core)) return text
-  let translated = found.get(core)
+  if (!core || !/\p{L}/u.test(core)) return text
+  const book = openBook(language)
+  let translated = book.found.get(core)
   if (translated === undefined) {
-    translated = lookup(core)
-    if (found.size > 5000) found.clear()
-    found.set(core, translated)
+    translated = lookup(core, book)
+    if (book.found.size > 5000) book.found.clear()
+    book.found.set(core, translated)
   }
   if (translated === core) return text
   return `${/^\s*/.exec(text)?.[0] ?? ""}${translated}${/\s*$/.exec(text)?.[0] ?? ""}`
 }
+
+/** A text with its German version next to it. Other languages come from their catalogue, looked up by the English text. */
+export type Words<T = string> = { en: T } & Partial<Record<UiLanguage, T>>
+
+const translateAll = <T>(value: T, language: UiLanguage): T => {
+  if (typeof value === "string") return translate(value, language) as T
+  if (Array.isArray(value)) return value.map((entry) => translateAll(entry, language)) as T
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, translateAll(entry, language)])) as T
+  }
+  return value
+}
+
+export const pick = <T>(value: Words<T>, language: UiLanguage): T => value[language] ?? translateAll(value.en, language)

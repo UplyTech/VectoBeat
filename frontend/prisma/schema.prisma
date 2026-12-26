@@ -266,7 +266,7 @@ model UserPreference {
   productUpdates    Boolean  @default(true) @map("product_updates")
   weeklyDigest      Boolean  @default(false) @map("weekly_digest")
   smsAlerts         Boolean  @default(false) @map("sms_alerts")
-  preferredLanguage String   @default("en") @map("preferred_language")
+  preferredLanguage String   @default("") @map("preferred_language")
   fullName          String?  @map("full_name")
   birthDate         String?  @map("birth_date")
   addressCountry    String?  @map("address_country")

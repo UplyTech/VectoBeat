@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { localeOf, type UiLanguage } from "./i18n/languages"
 
 export const siteUrl = "https://vectobeat.uplytech.de"
 
@@ -14,6 +15,8 @@ type SeoOptions = {
   }
   noindex?: boolean
   keywords?: string[]
+  /** Language of title and description, for link previews. */
+  language?: UiLanguage
 }
 
 export const buildPageMetadata = ({
@@ -23,6 +26,7 @@ export const buildPageMetadata = ({
   image,
   noindex = false,
   keywords = [],
+  language,
 }: SeoOptions): Metadata => {
   const canonical = new URL(path, siteUrl).toString()
   const ogImage = image || {
@@ -33,7 +37,8 @@ export const buildPageMetadata = ({
   }
 
   return {
-    title,
+    // Every title already names VectoBeat, so the "%s | VectoBeat" of the root layout must not be added.
+    title: { absolute: title },
     description,
     alternates: { canonical },
     robots: noindex ? { index: false, follow: false } : undefined,
@@ -44,6 +49,7 @@ export const buildPageMetadata = ({
       url: canonical,
       siteName: "VectoBeat",
       type: "website",
+      locale: language && localeOf(language).replace("-", "_"),
       images: [ogImage],
     },
     twitter: {

@@ -8,15 +8,19 @@ import { buildPageMetadata } from "@/lib/seo"
 // Landing page of the links in newsletter mails. The token comes in the URL;
 // the change itself needs the button (POST), so link scanners in mail
 // programs do not confirm or unsubscribe by opening the link.
-export const metadata = {
-  ...buildPageMetadata({
-    title: "Newsletter | VectoBeat",
-    description: "Confirm or cancel the newsletter.",
-    path: "/newsletter",
-    noindex: true,
-  }),
-  // The URL carries a token; do not send it to other sites.
-  referrer: "no-referrer" as const,
+export async function generateMetadata() {
+  const text = await getText()
+  return {
+    ...buildPageMetadata({
+      title: "Newsletter | VectoBeat",
+      description: text({ en: "Confirm or cancel the newsletter.", de: "Newsletter bestätigen oder abbestellen." }),
+      path: "/newsletter",
+      noindex: true,
+      language: text.language,
+    }),
+    // The URL carries a token; do not send it to other sites.
+    referrer: "no-referrer" as const,
+  }
 }
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }

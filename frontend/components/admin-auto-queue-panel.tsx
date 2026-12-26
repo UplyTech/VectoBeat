@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -67,12 +68,12 @@ export function AdminAutoQueuePanel() {
       <Card className="border-red-500/30 bg-red-500">
         <CardContent className="pt-6 text-center text-destructive">
           <Info className="mx-auto mb-2 h-8 w-8" />
-          <p>{error}</p>
+          <p><T>{error}</T></p>
           <button 
             onClick={() => { setLoading(true); fetchData(); }}
             className="mt-4 text-sm font-medium underline"
           >
-            Retry
+            <T>Retry</T>
           </button>
         </CardContent>
       </Card>
@@ -84,44 +85,44 @@ export function AdminAutoQueuePanel() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Learned tracks</CardTitle>
+            <CardTitle className="text-sm font-medium"><T>Learned tracks</T></CardTitle>
             <Music className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{shortNumber(stats?.trackCount || 0)}</div>
-            <p className="text-xs text-muted-foreground">Unique tracks in DB</p>
+            <p className="text-xs text-muted-foreground"><T>Unique tracks in DB</T></p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Relationships</CardTitle>
+            <CardTitle className="text-sm font-medium"><T>Relationships</T></CardTitle>
             <Zap className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{shortNumber(stats?.relationCount || 0)}</div>
-            <p className="text-xs text-muted-foreground">Weighted track pairs</p>
+            <p className="text-xs text-muted-foreground"><T>Weighted track pairs</T></p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Learning events</CardTitle>
+            <CardTitle className="text-sm font-medium"><T>Learning events</T></CardTitle>
             <Brain className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{shortNumber(stats?.logCount || 0)}</div>
-            <p className="text-xs text-muted-foreground">Total insights captured</p>
+            <p className="text-xs text-muted-foreground"><T>Total insights captured</T></p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Top genre</CardTitle>
+            <CardTitle className="text-sm font-medium"><T>Top genre</T></CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold truncate">
               {stats?.topGenres?.[0]?.genre || "N/A"}
             </div>
-            <p className="text-xs text-muted-foreground">Most frequent pattern</p>
+            <p className="text-xs text-muted-foreground"><T>Most frequent pattern</T></p>
           </CardContent>
         </Card>
       </div>
@@ -131,19 +132,19 @@ export function AdminAutoQueuePanel() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History className="h-5 w-5" />
-              Recent learning history
+              <T>Recent learning history</T>
             </CardTitle>
             <CardDescription>
-              Latest insights gained from telemetry events
+              <T>Latest insights gained from telemetry events</T>
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Details</TableHead>
-                  <TableHead className="text-right">Time</TableHead>
+                  <TableHead><T>Event</T></TableHead>
+                  <TableHead><T>Details</T></TableHead>
+                  <TableHead className="text-right"><T>Time</T></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -159,14 +160,14 @@ export function AdminAutoQueuePanel() {
                         {log.details}
                       </TableCell>
                       <TableCell className="text-right text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(log.createdAt))} ago
+                        <T>{formatDistanceToNow(new Date(log.createdAt))} ago</T>
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
                     <TableCell colSpan={3} className="h-24 text-center">
-                      No learning events yet. Play some music!
+                      <T>No learning events yet. Play some music!</T>
                     </TableCell>
                   </TableRow>
                 )}
@@ -177,8 +178,8 @@ export function AdminAutoQueuePanel() {
 
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Top learned genres</CardTitle>
-            <CardDescription>Distribution of identified track genres</CardDescription>
+            <CardTitle><T>Top learned genres</T></CardTitle>
+            <CardDescription><T>Distribution of identified track genres</T></CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -186,7 +187,7 @@ export function AdminAutoQueuePanel() {
                 stats.topGenres.map((g, i) => (
                   <div key={i} className="flex items-center justify-between">
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium">{g.genre || "Unknown"}</span>
+                      <span className="text-sm font-medium"><T>{g.genre || "Unknown"}</T></span>
                       <div className="mt-1 h-1.5 w-full rounded-full bg-secondary">
                         <div 
                            className="h-1.5 rounded-full bg-primary" 
@@ -194,12 +195,12 @@ export function AdminAutoQueuePanel() {
                         />
                       </div>
                     </div>
-                    <span className="text-sm text-muted-foreground">{shortNumber(g.count)} tracks</span>
+                    <span className="text-sm text-muted-foreground"><T>{shortNumber(g.count)} tracks</T></span>
                   </div>
                 ))
               ) : (
                 <div className="py-8 text-center text-sm text-muted-foreground">
-                   Waiting for more data...
+                   <T>Waiting for more data...</T>
                 </div>
               )}
             </div>

@@ -6,14 +6,14 @@ import { Block, ViewHeader } from "./ui"
 import { T } from "@/components/site/t"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { SERVER_FEATURE_GROUPS, TIER_SEQUENCE } from "@/lib/server-settings"
-import { useText } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Subscription = { tier: string; status: string; currentPeriodEnd: string; pricePerMonth: number }
 
 export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: MembershipTier; subscription: Subscription | null; total: { plans: number; monthly: number }; dueSoon: boolean; onPay: () => void }) {
   const text = useText()
-  const locale = text({ en: "en-GB", de: "de-DE" })
+  const locale = useLocale()
   const plan = MEMBERSHIP_TIERS[tier]
   const money = (amount: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
   const renewal = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : null

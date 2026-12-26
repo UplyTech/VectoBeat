@@ -10,6 +10,8 @@ from typing import Any, Dict, List, Optional, TypedDict
 
 import aiohttp
 
+from src.utils.i18n import ENGLISH, t
+
 LRC_TAG_PATTERN = re.compile(r"\[(\d+):(\d+)(?:\.(\d+))?\]")
 
 
@@ -187,7 +189,9 @@ class LyricsService:
         return cleaned
 
     # ------------------------------------------------------------------ formatting
-    def snippet(self, payload: LyricsResult, position_ms: int, window: int = 1) -> Optional[str]:
+    def snippet(
+        self, payload: LyricsResult, position_ms: int, window: int = 1, lang: str = ENGLISH
+    ) -> Optional[str]:
         """Render a small lyrics window around ``position_ms``."""
         lines = payload.get("lines") or []
         if not lines:
@@ -210,7 +214,7 @@ class LyricsService:
         snippet_text = "\n".join(block)
         provider_url = payload.get("provider_url")
         if provider_url:
-            snippet_text = f"{snippet_text}\n[Full lyrics]({provider_url})"
+            snippet_text = f"{snippet_text}\n[{t('All lyrics', lang)}]({provider_url})"
         return snippet_text[:1024]
 
     @staticmethod

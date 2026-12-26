@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useCallback, useEffect, useState } from "react"
 import { ThumbsDown, ThumbsUp } from "lucide-react"
 import type { BlogReactionSummary } from "@/lib/db"
@@ -115,8 +116,8 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
     <div className="border border-border/40 px-4 py-5 bg-card backdrop-blur rounded-lg">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <p className="text-sm text-foreground/60 font-medium">Reactions</p>
-          <p className="text-foreground/80 text-sm">{counts.up + counts.down} total - share your feedback</p>
+          <p className="text-sm text-foreground/60 font-medium"><T>Reactions</T></p>
+          <p className="text-foreground/80 text-sm"><T>{counts.up + counts.down} total - share your feedback</T></p>
         </div>
       </div>
 
@@ -135,7 +136,7 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
         >
           <span className="flex items-center gap-2 font-semibold">
             <ThumbsUp size={18} />
-            Helpful
+            <T>Helpful</T>
           </span>
           <span className="text-sm">{counts.up}</span>
         </button>
@@ -154,27 +155,25 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
         >
           <span className="flex items-center gap-2 font-semibold">
             <ThumbsDown size={18} />
-            Needs work
+            <T>Needs work</T>
           </span>
           <span className="text-sm">{counts.down}</span>
         </button>
       </div>
 
       {!isAuthenticated && (
-        <p className="text-xs text-foreground/60 mt-4">
-          Please{" "}
+        <p className="mt-4 text-foreground/60">
           {loginUrl ? (
-            <a href={loginUrl} className="text-primary underline decoration-dotted underline-offset-4">
-              sign in with Discord
+            <a href={loginUrl} className="text-primary underline underline-offset-4">
+              <T>Sign in with Discord to react</T>
             </a>
           ) : (
-            "sign in with Discord"
-          )}{" "}
-          to react.
+            <T>Sign in with Discord to react</T>
+          )}
         </p>
       )}
 
-      {statusMessage && <p className="text-xs text-foreground/60 mt-3">{statusMessage}</p>}
+      {statusMessage && <p className="text-xs text-foreground/60 mt-3"><T>{statusMessage}</T></p>}
     </div>
   )
 }

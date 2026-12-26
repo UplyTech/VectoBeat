@@ -8,6 +8,7 @@ import type React from "react"
 import { fetchChangelog } from "@/lib/changelog"
 
 export const dynamic = "force-dynamic"
+export { generateMetadata } from "./metadata"
 
 const CHANGE_LABEL: Record<string, { en: string; de: string; tone: string }> = {
   feature: { en: "New", de: "Neu", tone: "text-primary" },
@@ -90,7 +91,7 @@ export default async function ChangelogPage() {
     return []
   })
   const text = await getText()
-  const dateOf = (value: string) => new Date(value).toLocaleDateString(text.language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
+  const dateOf = (value: string) => new Date(value).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
 
   return (
     <div>

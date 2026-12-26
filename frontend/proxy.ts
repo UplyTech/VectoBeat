@@ -42,7 +42,11 @@ export async function proxy(request: NextRequest) {
     const current = ipRequests.get(ip) || { count: 0, expiresAt: now + RATE_LIMIT_WINDOW }
     
     if (current.count >= RATE_LIMIT_MAX) {
-      return new NextResponse("Too Many Requests", { status: 429 })
+      const retryAfter = { "Retry-After": String(Math.max(1, Math.ceil((current.expiresAt - now) / 1000))) }
+      if (pathname.startsWith("/api/v1/")) {
+        return NextResponse.json({ error: { code: "rate_limited", message: "Too many requests from this address. Try again later." } }, { status: 429, headers: retryAfter })
+      }
+      return new NextResponse("Too Many Requests", { status: 429, headers: retryAfter })
     }
 
     ipRequests.set(ip, {

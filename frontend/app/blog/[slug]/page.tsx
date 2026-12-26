@@ -51,7 +51,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
   const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3)
 
   const text = await getText()
-  const dateOf = (value: string | Date) => new Date(value).toLocaleDateString(text.language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
+  const dateOf = (value: string | Date) => new Date(value).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
 
   return (
     <div>
@@ -67,7 +67,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
             <span>{post.author}</span>
             <span>{dateOf(post.publishedAt)}</span>
             {post.readTime && <span>{post.readTime}</span>}
-            <span>{text({ en: `${(post.views ?? 0).toLocaleString("en-GB")} views`, de: `${(post.views ?? 0).toLocaleString("de-DE")} Aufrufe` })}</span>
+            <span>{text({ en: `${(post.views ?? 0).toLocaleString(text.locale)} views`, de: `${(post.views ?? 0).toLocaleString(text.locale)} Aufrufe` })}</span>
           </p>
           {post.image && <Image src={post.image} alt="" className="mt-10 h-auto w-full rounded-xl" width={800} height={450} priority />}
           <div className="prose prose-lg prose-invert mt-10 max-w-none prose-headings:font-display prose-headings:font-extrabold prose-a:text-primary prose-pre:border prose-pre:border-border prose-pre:bg-card">

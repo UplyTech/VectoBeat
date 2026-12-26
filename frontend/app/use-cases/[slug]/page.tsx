@@ -15,7 +15,13 @@ type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props) {
   const entry = findUseCase((await params).slug)
   if (!entry) return {}
-  return buildPageMetadata({ title: `${entry.title.en} | VectoBeat`, description: entry.intro.en, path: `/use-cases/${entry.slug}` })
+  const text = await getText()
+  return buildPageMetadata({
+    title: `${text(entry.title)} | VectoBeat`,
+    description: text(entry.intro),
+    path: `/use-cases/${entry.slug}`,
+    language: text.language,
+  })
 }
 
 export default async function UseCasePage({ params }: Props) {

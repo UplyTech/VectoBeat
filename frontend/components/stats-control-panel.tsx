@@ -1,484 +1,111 @@
 "use client"
 
-import { T } from "@/components/site/t"
-import { PageHeader } from "@/components/site/page-header"
 import { useEffect, useState } from "react"
 import { io, type Socket } from "socket.io-client"
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts"
+import { PageHeader } from "@/components/site/page-header"
+import { useMounted } from "@/components/stats/chart"
+import { forVisitors, readBot } from "@/components/stats/data"
+import { StatsOverview } from "@/components/stats/overview"
 import type { AnalyticsOverview, CombinedMetrics } from "@/lib/metrics"
 import { apiClient } from "@/lib/api-client"
+import { useLocale, useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
 
-interface StatsControlPanelProps {
-  initialData: AnalyticsOverview
-}
+/** The bot is sampled at least every 30 seconds while somebody looks at this page. */
+const SILENT_AFTER = 10 * 60_000
 
-const formatNumber = (value: number | undefined) => {
-  if (!Number.isFinite(value)) return "0"
-  if (!value) return "0"
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return value.toLocaleString()
-}
-
-const tooltipStyles = {
-  backgroundColor: "#05060b",
-  border: "1px solid rgba(255,255,255,0.25)",
-  borderRadius: "0.75rem",
-  color: "#f8fafc",
-}
-
-const tooltipLabelStyle = { color: "#f8fafc" }
-const tooltipItemStyle = { color: "#f8fafc" }
-const CARD_HOVER = ""
-const PANEL_BG = "bg-card/30"
-
-export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
+/** Public numbers, kept fresh: over the socket, or every 30 seconds if that fails. */
+export function StatsControlPanel({ initialData, initialOnline }: { initialData: AnalyticsOverview; initialOnline: boolean }) {
+  const text = useText()
+  const locale = useLocale()
+  const mounted = useMounted()
   const [data, setData] = useState(initialData)
-  const [connectionState, setConnectionState] = useState<"connecting" | "connected" | "error">("connecting")
-  const [lastUpdated, setLastUpdated] = useState(() => new Date(initialData.updatedAt).toLocaleString())
+  const [online, setOnline] = useState(initialOnline)
+  const [live, setLive] = useState(false)
 
   useEffect(() => {
-    let mounted = true
+    let active = true
     let socket: Socket | null = null
     let pollTimer: ReturnType<typeof setInterval> | null = null
+
+    const show = (next: AnalyticsOverview) => {
+      if (!active) return
+      const { measuredAt } = readBot(next)
+      setData(forVisitors(next))
+      setOnline(measuredAt !== null && new Date(next.updatedAt).getTime() - measuredAt < SILENT_AFTER)
+    }
 
     const fetchLatest = async () => {
       try {
         const payload = await apiClient<AnalyticsOverview>("/api/metrics?scope=analytics", { cache: "no-store" })
-        if (mounted && payload) {
-          setData(payload)
-          setLastUpdated(new Date(payload.updatedAt).toLocaleString())
-        }
+        if (payload) show(payload)
       } catch (error) {
         console.error("[VectoBeat] Analytics polling failed:", error)
       }
     }
 
     const startPolling = () => {
+      if (!active) return
+      setLive(false)
       if (pollTimer) return
       void fetchLatest()
       pollTimer = setInterval(fetchLatest, 30_000)
     }
 
     const stopPolling = () => {
-      if (!pollTimer) return
-      clearInterval(pollTimer)
+      if (pollTimer) clearInterval(pollTimer)
       pollTimer = null
     }
 
     const connect = async () => {
       try {
-        console.log("[VectoBeat] Initializing analytics socket...")
-        await apiClient<any>("/api/init-socket")
+        await apiClient<unknown>("/api/init-socket")
+        if (!active) return
         socket = io({ path: "/api/socket", transports: ["websocket"] })
-
         socket.on("connect", () => {
-          console.log("[VectoBeat] Analytics socket connected")
-          if (!mounted) return
-          setConnectionState("connected")
+          if (!active) return
+          setLive(true)
           stopPolling()
         })
-
-        socket.on("connect_error", (error) => {
-          console.error("[VectoBeat] Analytics socket connection failure:", error)
-          if (!mounted) return
-          setConnectionState("error")
-          startPolling()
-        })
-
+        socket.on("connect_error", startPolling)
+        socket.on("disconnect", startPolling)
         socket.on("stats:update", (payload: CombinedMetrics) => {
-          console.log("[VectoBeat] Received analytics update")
-          if (mounted && payload?.analytics) {
-            setData(payload.analytics)
-            setLastUpdated(new Date(payload.analytics.updatedAt).toLocaleString())
-          }
-        })
-
-        socket.on("disconnect", (reason) => {
-          console.warn("[VectoBeat] Analytics socket disconnected:", reason)
-          if (!mounted) return
-          setConnectionState("error")
-          startPolling()
+          if (payload?.analytics) show(payload.analytics)
         })
       } catch (error) {
         console.error("[VectoBeat] Failed to initialize analytics socket:", error)
-        if (mounted) {
-          setConnectionState("error")
-          startPolling()
-        }
+        startPolling()
       }
     }
 
     void connect()
 
     return () => {
-      mounted = false
-      if (socket) {
-        socket.disconnect()
-      }
-      if (pollTimer) {
-        clearInterval(pollTimer)
-      }
+      active = false
+      socket?.disconnect()
+      stopPolling()
     }
   }, [])
 
-  // The public page names only public pages, never panel, account or legal routes.
-  const uniqueEngagement = [
-    ...data.engagementMetrics.filter((metric) => !/Daily Page Views|Monthly Visitors|Avg Response/.test(metric.metric)),
-    ...data.performanceMetrics.filter((metric) => /Uptime/.test(metric.metric)),
-  ]
-  const topRoutes = data.topPages
-    .filter((page) => !/^\/(control-panel|account|two-factor|success|failed|imprint|privacy|terms|technik|widerruf)/.test(page.path))
-    .slice(0, 5)
-  const geoSample = data.geoDistribution.slice(0, 10)
-  const referrerHosts: { host: string; views: number }[] = Array.isArray(data.referrerHosts)
-    ? data.referrerHosts.slice(0, 6)
-    : []
-  const referrerPaths: { host: string; path: string; views: number }[] = Array.isArray(data.referrerPaths)
-    ? data.referrerPaths.slice(0, 8)
-    : []
-  const botSummary = data.botSummary ?? []
-  const botHistory = data.botHistory ?? []
-  const forumStats = data.forumStats ?? {
-    categories: 0,
-    threads: 0,
-    posts: 0,
-    events24h: 0,
-    posts24h: 0,
-    threads24h: 0,
-    activePosters24h: 0,
-    lastEventAt: null,
-    topCategories: [],
-  }
-  const forumEvents = data.forumEvents ?? []
-  const botHistoryChart = botHistory.map((entry) => ({
-    label: new Date(entry.recordedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    guilds: entry.guildCount,
-    listeners: entry.activeListeners,
-    response: entry.avgResponseMs,
-  }))
-  const referrerPathChart = referrerPaths.map((entry) => ({
-    host: entry.host || "direct",
-    path: entry.path || "/",
-    views: entry.views,
-  }))
-  const activeVoiceConnections = Array.isArray(data.activeVoiceConnections) ? data.activeVoiceConnections : []
-  // The public feed carries only counts; the per-guild list is admin-only.
-  const voiceSummary = data.voiceConnectionSummary
-  const summaryCards = data.summaryCards
+  const time = mounted ? new Date(data.updatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : null
+
   return (
     <>
       <PageHeader
         object="server"
-        title={<T>The numbers, live</T>}
-        intro={<T>Everything here comes from the running bot and this website. Nothing is rounded up.</T>}
+        title={text({ en: "The numbers, live", de: "Die Zahlen, live" })}
+        intro={text({ en: "How many servers use VectoBeat, how fast it answers and what happens on this website. Straight from the running bot, nothing is rounded up.", de: "Wie viele Server VectoBeat nutzen, wie schnell es antwortet und was auf dieser Website passiert. Direkt vom laufenden Bot, nichts ist aufgerundet." })}
       >
-        <p className="mt-6 flex items-center gap-2.5 text-foreground/65">
-          <span className={`size-2.5 rounded-full ${connectionState === "connected" ? "bg-emerald-400" : connectionState === "connecting" ? "bg-amber-400" : "bg-foreground/40"}`} />
-          <T>{connectionState === "connected" ? "Updating live" : connectionState === "connecting" ? "Connecting …" : "Refreshed every 30 seconds"}</T>
-          <span suppressHydrationWarning>· {lastUpdated}</span>
+        <p className="mt-6 flex min-h-6 items-center gap-2.5 text-foreground/70">
+          {time && (
+            <>
+              <span className={cn("size-2.5 shrink-0 rounded-full", live ? "bg-emerald-400" : "bg-foreground/40")} />
+              {live ? text({ en: `Live, last updated at ${time}`, de: `Live, zuletzt aktualisiert um ${time}` }) : text({ en: `Updated every 30 seconds, last at ${time}`, de: `Alle 30 Sekunden aktualisiert, zuletzt um ${time}` })}
+            </>
+          )}
         </p>
       </PageHeader>
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {summaryCards.map((stat, i) => (
-              <div
-                key={`${stat.label}-${i}`}
-                className={`p-6 rounded-lg border border-border/50 ${PANEL_BG}`}
-                style={{ animationDelay: `${i * 75}ms` }}
-              >
-                <p className="text-foreground/60 text-sm font-medium mb-2">{stat.label}</p>
-                <div className="flex items-end justify-between mb-2">
-                  <div className="text-3xl md:text-4xl font-extrabold sm:text-5xl">{stat.value}</div>
-                  {stat.change ? <span className="text-sm font-semibold text-primary/80">{stat.change}</span> : null}
-                </div>
-                {stat.detail ? <p className="text-foreground/60 text-xs">{stat.detail}</p> : null}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { label: "Forum posts", value: forumStats.posts, detail: `${forumStats.posts24h} in 24h` },
-              { label: "Events (24h)", value: forumStats.events24h, detail: `${forumStats.activePosters24h} active posters` },
-              { label: "Categories", value: forumStats.categories, detail: "Top categories below" },
-            ].map((card) => (
-              <div key={card.label} className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-                <p className="text-sm text-foreground/60">{card.label}</p>
-                <p className="text-3xl font-bold mt-2">{formatNumber(card.value)}</p>
-                <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-foreground">Top categories</h3>
-                <span className="text-xs text-foreground/60">Forum telemetry</span>
-              </div>
-              <div className="space-y-3">
-                {forumStats.topCategories.slice(0, 5).map((cat) => (
-                  <div key={cat.slug} className="flex items-center gap-3">
-                    <div className="w-full">
-                      <div className="flex items-center justify-between text-sm text-foreground/70">
-                        <span className="font-semibold text-foreground">{cat.title}</span>
-                        <span className="text-xs text-foreground/60">{cat.threads} threads</span>
-                      </div>
-                      <div className="w-full h-2 bg-border rounded-full mt-1 overflow-hidden">
-                        <div
-                          className="h-2 bg-primary rounded-full"
-                          style={{
-                            width: `${Math.min(100, (cat.threads / Math.max(forumStats.threads || 1, 1)) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {forumStats.topCategories.length === 0 ? (
-                  <p className="text-sm text-foreground/60">No forum activity recorded yet.</p>
-                ) : null}
-              </div>
-            </div>
-
-            <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-foreground">Recent forum events</h3>
-                <span className="text-xs text-foreground/60">
-                  {forumStats.lastEventAt ? `Last: ${new Date(forumStats.lastEventAt).toLocaleString()}` : "No events"}
-                </span>
-              </div>
-              <div className="space-y-2">
-                {forumEvents.slice(0, 8).map((event) => (
-                  <div
-                    key={event.id}
-                    className="flex items-center justify-between rounded-lg border border-border/40 bg-card px-3 py-2 text-sm"
-                  >
-                    <div>
-                      <p className="font-semibold text-foreground">
-                        {event.action.replace(/_/g, " ")} · {event.entityType}
-                      </p>
-                      <p className="text-xs text-foreground/60">
-                        {event.actorName || "Unknown"} · {event.categorySlug || "forum"}
-                      </p>
-                    </div>
-                    <span className="text-xs text-foreground/60">
-                      {new Date(event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                  </div>
-                ))}
-                {forumEvents.length === 0 ? (
-                  <p className="text-sm text-foreground/60">No forum telemetry events yet.</p>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          {activeVoiceConnections.length ? (
-            <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
-              <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-lg font-semibold mb-4">Active voice connections</h3>
-                <div className="space-y-2">
-                  {activeVoiceConnections.slice(0, 12).map((entry, index) => {
-                    const inviteUrl = entry.guildId ? `https://discord.com/channels/${entry.guildId}/${entry.channelId || ""}` : null
-                    return (
-                      <a
-                        key={`${entry.guildId}-${entry.channelId}-${index}`}
-                        href={inviteUrl || undefined}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm btn-line"
-                      >
-                      <div className="truncate">
-                        <p className="font-semibold">
-                          Server {entry.guildName ? `${entry.guildName} (${entry.guildId || "Unknown"})` : entry.guildId || "Unknown"}
-                        </p>
-                        <p className="text-foreground/60 text-xs">
-                          Channel {entry.channelName ? `${entry.channelName} (${entry.channelId || "Unknown"})` : entry.channelId || "Unknown"}
-                        </p>
-                      </div>
-                      <span className="text-xs font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary">
-                        {entry.listeners} listeners
-                      </span>
-                      </a>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : voiceSummary && voiceSummary.channels > 0 ? (
-            <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
-              <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-lg font-semibold mb-4">Active voice connections</h3>
-                <p className="text-sm text-foreground/70">
-                  {formatNumber(voiceSummary.channels)} voice {voiceSummary.channels === 1 ? "channel" : "channels"} with{" "}
-                  {formatNumber(voiceSummary.listeners)} {voiceSummary.listeners === 1 ? "listener" : "listeners"} right now.
-                </p>
-              </div>
-            </div>
-          ) : null}
-
-          {!!botSummary.length && (
-            <div className="grid lg:grid-cols-[1.2fr_1fr] gap-6">
-              <div className="grid sm:grid-cols-2 gap-4">
-                {botSummary.map((stat, index) => (
-                  <div
-                    key={`${stat.label}-${index}`}
-                    className={`p-4 rounded-lg border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}
-                    style={{ animationDelay: `${index * 60}ms` }}
-                  >
-                    <p className="text-sm text-foreground/60 mb-1 font-medium">{stat.label}</p>
-                    <p className="text-2xl font-bold text-primary">{stat.value}</p>
-                    <p className="text-xs text-foreground/60 mt-1">{stat.detail}</p>
-                  </div>
-                ))}
-              </div>
-              <div className={`p-6 rounded-lg border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}>
-                <h3 className="text-lg font-semibold mb-4">Bot telemetry (last {botHistoryChart.length} samples)</h3>
-                {botHistoryChart.length ? (
-                  <ResponsiveContainer width="100%" height={260}>
-                    <LineChart data={botHistoryChart}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                      <XAxis dataKey="label" stroke="rgba(255,255,255,0.6)" />
-                      <YAxis yAxisId="left" stroke="rgba(255,255,255,0.6)" />
-                      <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.4)" />
-                      <Tooltip contentStyle={tooltipStyles} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} />
-                      <Legend />
-                      <Line yAxisId="left" type="monotone" dataKey="guilds" name="Servers" stroke="#4ade80" strokeWidth={3} dot={{ r: 0 }} />
-                      <Line
-                        yAxisId="left"
-                        type="monotone"
-                        dataKey="listeners"
-                        name="Active listeners"
-                        stroke="#6B46C1"
-                        strokeWidth={3}
-                        dot={{ r: 0 }}
-                      />
-                      <Line
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="response"
-                        name="Avg response (ms)"
-                        stroke="#F97316"
-                        strokeWidth={2}
-                        strokeDasharray="4 2"
-                        dot={{ r: 0 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <p className="text-sm text-foreground/60">No bot telemetry snapshots recorded yet.</p>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Charts Section */}
-      <section className="w-full py-20 px-4 space-y-12">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur ${CARD_HOVER}`}>
-            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Monthly traffic overview</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={data.userGrowthData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                <XAxis dataKey="label" stroke="rgba(255,255,255,0.6)" />
-                <YAxis stroke="rgba(255,255,255,0.6)" />
-                <Tooltip contentStyle={tooltipStyles} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} />
-                <Legend />
-                <Line type="monotone" dataKey="views" name="Page Views" stroke="#FF8C00" strokeWidth={3} dot={{ fill: "#FF8C00", r: 6 }} />
-                <Line
-                  type="monotone"
-                  dataKey="visitors"
-                  name="Unique Visitors"
-                  stroke="#6B46C1"
-                  strokeWidth={3}
-                  dot={{ fill: "#6B46C1", r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur animation-delay-200 ${CARD_HOVER}`}>
-            <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Daily traffic &amp; visitors</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={data.streamsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                <XAxis dataKey="label" stroke="rgba(255,255,255,0.6)" />
-                <YAxis stroke="rgba(255,255,255,0.6)" />
-                <Tooltip contentStyle={tooltipStyles} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} />
-                <Area type="monotone" dataKey="views" name="Page Views" stroke="#FF8C00" fill="#FF8C00" fillOpacity={0.3} />
-                <Area type="monotone" dataKey="visitors" name="Unique Visitors" stroke="#6B46C1" fill="#6B46C1" fillOpacity={0.3} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-lg font-semibold mb-4">Visits by country (top 10)</h3>
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={geoSample}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                  <XAxis dataKey="name" stroke="rgba(255,255,255,0.6)" />
-                  <YAxis stroke="rgba(255,255,255,0.6)" />
-                  <Tooltip contentStyle={tooltipStyles} />
-                  <Bar dataKey="value" name="Views" fill="#4ade80" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-lg font-semibold mb-4">Most visited pages</h3>
-              <div className="space-y-4">
-                {topRoutes.map((page) => (
-                  <div key={page.path} className="flex items-center justify-between rounded-lg border border-border/40 px-4 py-3">
-                    <div>
-                      <p className="font-medium">{page.path || "/"}</p>
-                      <p className="text-xs text-foreground/60">Page views</p>
-                    </div>
-                    <span className="text-lg font-semibold text-primary">{page.views.toLocaleString()}</span>
-                  </div>
-                ))}
-                {!topRoutes.length && <p className="text-sm text-foreground/60">No visits yet.</p>}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Detailed Metrics */}
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-extrabold sm:text-5xl mb-12">Engagement insights</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {uniqueEngagement.map((metric) => (
-              <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-                <p className="text-sm text-foreground/60 mb-2">{metric.metric}</p>
-                <p className="text-3xl font-bold text-primary mb-2">{metric.value}</p>
-                <p className="text-foreground/60 text-sm">{metric.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <StatsOverview data={data} online={online} />
     </>
   )
 }

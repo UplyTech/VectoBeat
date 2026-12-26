@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
-import { createForumPost, getUserSubscriptions, getUserRole, type SubscriptionSummary } from "@/lib/db"
+import { createForumPost, getUserSubscriptions, getUserRole, listForumThreads, type SubscriptionSummary } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
 
 const parseBody = async (request: NextRequest) => {
@@ -45,6 +45,14 @@ export async function POST(request: NextRequest) {
 
   if (!threadId || !content) {
     return NextResponse.json({ error: "threadId and body required" }, { status: 400 })
+  }
+
+  // The team may still answer in a closed thread, for example to say why it was closed.
+  if (!isTeam) {
+    const thread = (await listForumThreads()).find((entry) => entry.id === threadId)
+    if (thread && ["locked", "archived"].includes(thread.status)) {
+      return NextResponse.json({ error: "thread_closed" }, { status: 409 })
+    }
   }
 
   const storedRole = isTeam ? roleName : requestedRole

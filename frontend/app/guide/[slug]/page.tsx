@@ -1,4 +1,4 @@
-import Image from "next/image"
+import { Shot } from "@/components/site/shot"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import Footer from "@/components/footer"
@@ -14,7 +14,13 @@ type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props) {
   const article = findArticle((await params).slug)
   if (!article) return {}
-  return buildPageMetadata({ title: `${article.title.en} | VectoBeat guide`, description: article.intro.en, path: `/guide/${article.slug}` })
+  const text = await getText()
+  return buildPageMetadata({
+    title: `${text(article.title)} | ${text({ en: "VectoBeat guide", de: "VectoBeat-Anleitung" })}`,
+    description: text(article.intro),
+    path: `/guide/${article.slug}`,
+    language: text.language,
+  })
 }
 
 export default async function GuideArticlePage({ params }: Props) {
@@ -49,7 +55,7 @@ export default async function GuideArticlePage({ params }: Props) {
                   <h2 className="text-2xl font-extrabold sm:text-3xl">{text(step.title)}</h2>
                   <p className="mt-2 max-w-[60ch] text-lg leading-relaxed text-foreground/75">{text(step.body)}</p>
                   {step.command && <code className="mt-4 inline-block rounded-lg border border-border bg-card px-4 py-2.5 font-mono text-lg text-primary">{step.command}</code>}
-                  {step.image && <Image src={step.image} alt="" width={1440} height={900} className="mt-6 w-full rounded-lg border border-border" />}
+                  {step.image && <Shot name={step.image} alt="" className="mt-6 w-full rounded-lg border border-border" />}
                 </div>
               </li>
             ))}

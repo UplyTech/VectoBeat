@@ -7,11 +7,15 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS, REPOSITORY_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Roadmap | VectoBeat, the Discord music bot",
-  description: "What is being built for VectoBeat right now, what comes next and what is already live.",
-  path: "/roadmap",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Roadmap | VectoBeat, the Discord music bot", de: "Roadmap | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "What is being built for VectoBeat right now, what comes next and what is already live.", de: "Woran wir bei VectoBeat gerade arbeiten, was als Nächstes kommt und was schon fertig ist." }),
+    path: "/roadmap",
+    language: text.language,
+  })
+}
 
 type Item = { title: string; body: string; issue?: number }
 
@@ -34,13 +38,11 @@ export default async function RoadmapPage() {
     en: [
       { title: "Control the player from the browser", body: "Play, pause, sort and delete straight from the Control Panel." },
       { title: "Scheduled music", body: "Pick a playlist, a day and a time. The bot joins by itself." },
-      { title: "Skip by vote", body: "The room decides together whether a song stays." },
       { title: "Invite programme", body: "Pro days for everyone who brings a new server." },
     ],
     de: [
       { title: "Den Player vom Browser aus steuern", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
       { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
-      { title: "Überspringen per Abstimmung", body: "Die Runde entscheidet gemeinsam, ob ein Song bleibt." },
       { title: "Einladungsprogramm", body: "Pro-Tage für alle, die einen neuen Server bringen." },
     ],
   })

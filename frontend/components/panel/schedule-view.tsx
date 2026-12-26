@@ -4,19 +4,19 @@ import { useState, type FormEvent } from "react"
 import { CalendarClock, Pencil, Trash2 } from "lucide-react"
 import { Block, Empty, PlanLock, Switch, ViewHeader } from "./ui"
 import { useMusicList, type PlayerState } from "./use-music"
-import { useText, useUiLanguage } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Entry = { id: string; playlist: string; days: number[]; time: string; timezone: string; channelId: string; enabled: boolean }
 
 export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked: boolean }) {
   const text = useText()
-  const language = useUiLanguage()
+  const locale = useLocale()
   const { value, loading, reload, run, error } = useMusicList<Entry[]>(guildId, "schedule", unlocked)
   const { value: playlists } = useMusicList<Array<{ name: string }>>(guildId, "playlists", unlocked)
   const { value: state } = useMusicList<PlayerState>(guildId, "state", unlocked)
   const [draft, setDraft] = useState<Partial<Entry> | null>(null)
-  const names = Array.from({ length: 7 }, (_, day) => new Date(Date.UTC(2024, 0, 1 + day)).toLocaleDateString(language === "de" ? "de-DE" : "en-GB", { weekday: "short", timeZone: "UTC" }))
+  const names = Array.from({ length: 7 }, (_, day) => new Date(Date.UTC(2024, 0, 1 + day)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }))
   const channelName = (id: string) => state?.channels.find((channel) => channel.id === id)?.name ?? text({ en: "deleted channel", de: "gelöschter Kanal" })
 
   const open = (entry?: Entry) =>

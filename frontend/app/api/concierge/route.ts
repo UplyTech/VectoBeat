@@ -9,6 +9,9 @@ import {
   type SubscriptionSummary,
 } from "@/lib/db"
 import type { MembershipTier } from "@/lib/memberships"
+import { recipientLanguage } from "@/lib/email-language"
+import { renderDetailsEmail } from "@/lib/email-templates"
+import { pick, type Words } from "@/lib/i18n/translate"
 import { sendNotificationEmail } from "@/lib/mailer"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 
@@ -20,14 +23,6 @@ const sanitize = (value?: string, max = 500) => {
   if (!trimmed) return ""
   return trimmed.slice(0, max)
 }
-
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
 
 type RouteDeps = {
   verifyUser?: typeof verifyRequestForUser
@@ -144,23 +139,30 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       slaMinutes,
     })
 
-    const html = `
-      <p><strong>Request ID:</strong> ${record?.id ?? "pending"}</p>
-      <p><strong>Guild:</strong> ${escapeHtml(guildName)} (${escapeHtml(guildId)})</p>
-      <p><strong>Plan:</strong> ${escapeHtml(String(membership.tier))}</p>
-      <p><strong>Contact:</strong> ${contact ? escapeHtml(contact) : "Not provided"}</p>
-      <p><strong>Hours Requested:</strong> ${hours}</p>
-      <p><strong>SLA:</strong> ${slaMinutes} minutes</p>
-      <p><strong>Request:</strong></p>
-      <p>${escapeHtml(summary).replace(/\n/g, "<br/>")}</p>
-    `
+    const language = await recipientLanguage({ email: CONCIERGE_EMAIL })
+    const say = <T,>(words: Words<T>) => pick(words, language)
+    const title = say({ en: `Request for personal help: ${guildName}`, de: `Anfrage für persönliche Hilfe: ${guildName}` })
+    const html = renderDetailsEmail({
+      language,
+      title,
+      rows: [
+        [say({ en: "Request", de: "Anfrage" }), record?.id ?? say({ en: "not saved", de: "nicht gespeichert" })],
+        [say({ en: "Server", de: "Server" }), `${guildName} (${guildId})`],
+        [say({ en: "Plan", de: "Plan" }), membership.tier],
+        [say({ en: "Contact", de: "Kontakt" }), contact || say({ en: "not given", de: "nicht angegeben" })],
+        [say({ en: "Hours", de: "Stunden" }), hours],
+        [say({ en: "Reply within", de: "Antwort innerhalb von" }), say({ en: `${slaMinutes} minutes`, de: `${slaMinutes} Minuten` })],
+      ],
+      message: summary,
+      footer: say({ en: "Sent from the Control Panel.", de: "Aus dem Control Panel gesendet." }),
+    })
       const mailFrom =
         typeof (settings as any)?.mailFromAddress === "string" && (settings as any).mailFromAddress?.trim()
           ? (settings as any).mailFromAddress.trim()
           : undefined
       await notify({
         to: CONCIERGE_EMAIL,
-        subject: `[Concierge] ${guildName} (${membership.tier}) • ${record?.id ?? "new"}`,
+        subject: title,
         preview: summary.slice(0, 120),
         html,
         from: mailFrom,

@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic"
 
-import Image from "next/image"
+import { Shot } from "@/components/site/shot"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import Footer from "@/components/footer"
@@ -15,12 +15,16 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Features | VectoBeat, the Discord music bot",
-  description: "Queues, playlists, DJ roles, lyrics, 24/7 playback, a control panel in the browser, automation and an API. Everything VectoBeat does on your Discord server.",
-  path: "/features",
-  keywords: ["discord music bot features", "discord dj role", "discord playlist bot", "discord bot control panel", "discord music api"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Features | VectoBeat, the Discord music bot", de: "Funktionen | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Queues, playlists, DJ roles, lyrics, 24/7 playback, a control panel in the browser, automation and an API. Everything VectoBeat does on your server.", de: "Warteschlangen, Playlists, DJ-Rollen, Songtexte, Musik rund um die Uhr, Control Panel im Browser und API: Das kann VectoBeat auf deinem Server." }),
+    path: "/features",
+    keywords: ["discord music bot features", "discord dj role", "discord playlist bot", "discord bot control panel", "discord music api"],
+    language: text.language,
+  })
+}
 
 export default async function FeaturesPage() {
   const text = await getText()
@@ -126,7 +130,7 @@ export default async function FeaturesPage() {
 
         <section className="wrap grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <figure className="enter overflow-hidden rounded-xl border border-border bg-card">
-            <Image src="/shots/panel-queue.webp" alt={text({ en: "Queue in the Control Panel", de: "Warteschlange im Control Panel" })} width={1440} height={900} className="w-full" />
+            <Shot name="panel-queue" alt={text({ en: "Queue in the Control Panel", de: "Warteschlange im Control Panel" })} className="w-full" />
             <figcaption className="border-t border-border px-5 py-4 text-foreground/75">{text({ en: "In the browser: sort with the mouse, search, clear.", de: "Im Browser: mit der Maus sortieren, suchen, leeren." })}</figcaption>
           </figure>
           <figure className="enter">

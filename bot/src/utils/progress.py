@@ -7,6 +7,7 @@ from typing import Optional
 import discord
 
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for
 
 
 class SlashProgress:
@@ -24,7 +25,7 @@ class SlashProgress:
         self.ephemeral = ephemeral
         self.message: Optional[discord.Message] = None
         guild_id = interaction.guild.id if interaction.guild else None
-        self.factory = EmbedFactory(guild_id)
+        self.factory = EmbedFactory(guild_id, language_for(interaction, public=not ephemeral))
 
     async def start(self, description: str) -> None:
         """Send the initial progress message."""

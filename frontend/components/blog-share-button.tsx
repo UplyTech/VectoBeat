@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useRef, useState } from "react"
 import { Copy, Share2 } from "lucide-react"
 import { SiFacebook, SiLinkedin, SiX } from "react-icons/si"
@@ -72,19 +73,19 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
         className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/50 hover:bg-card hover:border-primary/30 transition-all duration-200"
       >
         <Share2 size={18} />
-        Share
+        <T>Share</T>
       </button>
 
       {open && (
         <div className="rounded-lg border border-border/50 bg-card absolute right-0 mt-2 w-64 p-4 space-y-3 z-50">
-          <p className="text-sm text-foreground/60 font-medium">Share article</p>
+          <p className="text-sm text-foreground/60 font-medium"><T>Share article</T></p>
           <button
             type="button"
             onClick={handleCopy}
             className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary font-semibold hover:bg-primary/20 transition-colors text-sm"
           >
             <Copy size={16} />
-            {copied ? "Link copied" : "Copy link"}
+            <T>{copied ? "Link copied" : "Copy link"}</T>
           </button>
           <div className="flex flex-col gap-2">
             {SHARE_TARGETS.map((target) => {
@@ -98,12 +99,12 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
                   className="btn btn-sm btn-line"
                 >
                   <Icon size={16} />
-                  <span>{target.label}</span>
+                  <span><T>{target.label}</T></span>
                 </a>
               )
             })}
           </div>
-          <div className="text-xs text-foreground/60 text-center">Links open in a new tab.</div>
+          <div className="text-xs text-foreground/60 text-center"><T>Links open in a new tab.</T></div>
         </div>
       )}
     </div>

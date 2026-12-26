@@ -19,6 +19,7 @@ import { PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
 import { detectUiLanguage, legalHref } from "@/lib/ui-language"
 import { fetchDiscordWidgetSummary } from "@/lib/discord-widget"
 import { formatLegalDate, resolveLegalLanguage } from "@/components/legal/legal-document"
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
 import Footer from "@/components/footer"
 
 const SETS: Record<string, LegalDocumentSet> = { imprint, privacy, terms, withdrawal, technology }
@@ -138,7 +139,7 @@ test("German is the default language for legal pages and the panel", () => {
 })
 
 test("footer shows role addresses, all legal links and the support button with its note", () => {
-  const html = renderToStaticMarkup(createElement(Footer))
+  const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: {} as never }, createElement(Footer)))
   assert.match(html, /mailto:support@uplytech\.de/)
   assert.match(html, /mailto:privacy@uplytech\.de/)
   for (const href of ["/imprint", "/privacy", "/terms", "/widerrufsbelehrung", "/technik"]) {

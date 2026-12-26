@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { useEffect, useState, useCallback } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -15,6 +17,7 @@ type EnterpriseSetting = {
 }
 
 export function AdminEnterpriseManager() {
+  const tr = useTr()
   const [settings, setSettings] = useState<EnterpriseSetting[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -76,12 +79,12 @@ export function AdminEnterpriseManager() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this enterprise configuration?")) return
+    if (!window.confirm(tr("Delete this enterprise configuration?"))) return
     try {
       await apiClient(`/api/admin/enterprise?id=${id}`, { method: "DELETE" })
       loadSettings()
     } catch (err) {
-      alert("Failed to delete")
+      alert(tr("Failed to delete"))
     }
   }
 
@@ -110,7 +113,7 @@ export function AdminEnterpriseManager() {
       setModalOpen(false)
       loadSettings()
     } catch (err) {
-      alert("Validation error. Ensure JSON fields are formatted correctly.")
+      alert(tr("Validation error. Ensure JSON fields are formatted correctly."))
     } finally {
       setSaving(false)
     }
@@ -121,9 +124,9 @@ export function AdminEnterpriseManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-foreground">Enterprise configurations</h3>
+            <h3 className="text-lg font-semibold text-foreground"><T>Enterprise configurations</T></h3>
             <p className="text-xs text-foreground/60">
-              Manage SSO/SAML integrations and white-label branding for Enterprise servers.
+              <T>Manage SSO/SAML integrations and white-label branding for Enterprise servers.</T>
             </p>
           </div>
           <div className="flex gap-2">
@@ -132,41 +135,41 @@ export function AdminEnterpriseManager() {
               disabled={loading}
               className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
             >
-              {loading ? "Refreshing…" : "Refresh"}
+              <T>{loading ? "Refreshing…" : "Refresh"}</T>
             </button>
             <button
               onClick={handleCreate}
               className="btn btn-sm btn-flow"
             >
-              Add configuration
+              <T>Add configuration</T>
             </button>
           </div>
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
         
         <div className="border border-border/40 rounded-lg overflow-hidden bg-card">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-foreground/70">
               <tr>
-                <th className="p-4 font-medium">Server ID</th>
-                <th className="p-4 font-medium">Domain</th>
-                <th className="p-4 font-medium">SSO</th>
-                <th className="p-4 font-medium">Branding</th>
-                <th className="p-4 font-medium text-right">Actions</th>
+                <th className="p-4 font-medium"><T>Server ID</T></th>
+                <th className="p-4 font-medium"><T>Domain</T></th>
+                <th className="p-4 font-medium"><T>SSO</T></th>
+                <th className="p-4 font-medium"><T>Branding</T></th>
+                <th className="p-4 font-medium text-right"><T>Actions</T></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
               {settings.map(setting => (
                 <tr key={setting.id} className="hover:bg-muted/30 transition-colors">
                   <td className="p-4 font-mono text-xs">{setting.guildId}</td>
-                  <td className="p-4">{setting.domain || <span className="text-foreground/60 italic">None</span>}</td>
+                  <td className="p-4">{setting.domain || <span className="text-foreground/60 italic"><T>None</T></span>}</td>
                   <td className="p-4">
                     <span className={`px-2 py-0.5 rounded-full text-sm font-semibold tracking-wide ${setting.ssoEnabled ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
-                      {setting.ssoEnabled ? setting.ssoProvider || "Enabled" : "Disabled"}
+                      <T>{setting.ssoEnabled ? setting.ssoProvider || "Enabled" : "Disabled"}</T>
                     </span>
                   </td>
                   <td className="p-4 text-xs">
-                    {setting.branding ? "Configured" : "Default"}
+                    <T>{setting.branding ? "Configured" : "Default"}</T>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex justify-end gap-2">
@@ -174,13 +177,13 @@ export function AdminEnterpriseManager() {
                         onClick={() => handleEdit(setting)}
                         className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                       >
-                        Edit
+                        <T>Edit</T>
                       </button>
                       <button 
                         onClick={() => handleDelete(setting.id)}
                         className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                       >
-                        Delete
+                        <T>Delete</T>
                       </button>
                     </div>
                   </td>
@@ -189,14 +192,14 @@ export function AdminEnterpriseManager() {
               {settings.length === 0 && !loading && (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-foreground/60">
-                    No enterprise configurations found.
+                    <T>No enterprise configurations found.</T>
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
           {loading && (
-             <p className="text-sm text-center p-8 text-foreground/60">Loading data...</p>
+             <p className="text-sm text-center p-8 text-foreground/60"><T>Loading data...</T></p>
           )}
         </div>
       </section>
@@ -205,12 +208,12 @@ export function AdminEnterpriseManager() {
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-hidden">
           <div className="w-full max-w-lg bg-background border border-border/80 shadow-2xl flex flex-col max-h-[90vh] rounded-lg">
             <div className="px-6 py-4 border-b border-border/60">
-              <h3 className="text-lg font-semibold">{formData.id ? "Edit Enterprise settings" : "New Enterprise settings"}</h3>
+              <h3 className="text-lg font-semibold"><T>{formData.id ? "Edit Enterprise settings" : "New Enterprise settings"}</T></h3>
             </div>
             
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 muted-scroll">
               <div>
-                <label className="text-sm font-semibold mb-1 block">Server ID</label>
+                <label className="text-sm font-semibold mb-1 block"><T>Server ID</T></label>
                 <input 
                   type="text" 
                   value={formData.guildId}
@@ -221,12 +224,12 @@ export function AdminEnterpriseManager() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold mb-1 block">Custom domain (optional)</label>
+                <label className="text-sm font-semibold mb-1 block"><T>Custom domain (optional)</T></label>
                 <input 
                   type="text" 
                   value={formData.domain}
                   onChange={(e) => setFormData({...formData, domain: e.target.value})}
-                  placeholder="e.g. portal.company.com"
+                  placeholder={tr("e.g. portal.company.com")}
                   className="field"
                 />
               </div>
@@ -239,27 +242,27 @@ export function AdminEnterpriseManager() {
                   onChange={(e) => setFormData({...formData, ssoEnabled: e.target.checked})}
                   className="rounded border-border text-primary focus:ring-primary/50 scale-110"
                 />
-                <label htmlFor="sso-toggle" className="text-sm font-semibold cursor-pointer select-none">Enable SSO (SAML/OIDC)</label>
+                <label htmlFor="sso-toggle" className="text-sm font-semibold cursor-pointer select-none"><T>Enable SSO (SAML/OIDC)</T></label>
               </div>
 
               {formData.ssoEnabled && (
                 <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
                   <div>
-                    <label className="text-sm font-semibold mb-1 block">Provider name</label>
+                    <label className="text-sm font-semibold mb-1 block"><T>Provider name</T></label>
                     <select
                       value={formData.ssoProvider}
                       onChange={(e) => setFormData({...formData, ssoProvider: e.target.value})}
                       className="field"
                     >
-                      <option value="Okta">Okta</option>
-                      <option value="AzureAD">Azure AD</option>
-                      <option value="Auth0">Auth0</option>
-                      <option value="GoogleWorkspace">Google Workspace</option>
-                      <option value="Custom">Custom / other</option>
+                      <option value="Okta">{tr("Okta")}</option>
+                      <option value="AzureAD">{tr("Azure AD")}</option>
+                      <option value="Auth0">{tr("Auth0")}</option>
+                      <option value="GoogleWorkspace">{tr("Google Workspace")}</option>
+                      <option value="Custom">{tr("Custom / other")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-semibold mb-1 block">SSO JSON configuration</label>
+                    <label className="text-sm font-semibold mb-1 block"><T>SSO JSON configuration</T></label>
                     <textarea 
                       value={formData.ssoConfig}
                       onChange={(e) => setFormData({...formData, ssoConfig: e.target.value})}
@@ -272,8 +275,8 @@ export function AdminEnterpriseManager() {
               )}
 
                <div>
-                <label className="text-sm font-semibold mb-1 block">Branding JSON configuration</label>
-                <p className="text-xs text-foreground/60 mb-2">Example: <code>{`{ "logo": "url", "colors": { "primary": "#ffaa00" } }`}</code></p>
+                <label className="text-sm font-semibold mb-1 block"><T>Branding JSON configuration</T></label>
+                <p className="text-xs text-foreground/60 mb-2"><T>Example:</T> <code>{`{ "logo": "url", "colors": { "primary": "#ffaa00" } }`}</code></p>
                 <textarea 
                   value={formData.branding}
                   onChange={(e) => setFormData({...formData, branding: e.target.value})}
@@ -289,14 +292,14 @@ export function AdminEnterpriseManager() {
                 onClick={() => setModalOpen(false)}
                 className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
-                Cancel
+                <T>Cancel</T>
               </button>
               <button 
                  onClick={handleSave}
                  disabled={saving}
                  className="btn btn-sm btn-flow"
                 >
-                {saving ? "Saving..." : "Save configuration"}
+                <T>{saving ? "Saving..." : "Save configuration"}</T>
               </button>
             </div>
           </div>

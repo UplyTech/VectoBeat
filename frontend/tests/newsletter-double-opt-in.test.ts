@@ -124,7 +124,7 @@ test("only confirmed addresses are listed for sending", async () => {
 })
 
 test("every newsletter mail carries an unsubscribe link and List-Unsubscribe headers", async () => {
-  await notifications.sendNewsletterEmail({ to: "a@example.org", subject: "News", markdown: "Hello", unsubscribeToken: "aaaaaaaaaaaaaaaaaaaaaaaa" })
+  await notifications.sendNewsletterEmail({ to: "a@example.org", subject: "News", markdown: "Hello", unsubscribeToken: "aaaaaaaaaaaaaaaaaaaaaaaa", language: "en" })
   const [mail] = sent
   assert.match(mail.html, /\/newsletter\?action=unsubscribe&(amp;)?token=aaaaaaaaaaaaaaaaaaaaaaaa/)
   assert.match(mail.headers?.["List-Unsubscribe"] ?? "", /^<https?:\/\/[^>]+\/api\/newsletter\/unsubscribe\?token=aaaaaaaaaaaaaaaaaaaaaaaa>/)

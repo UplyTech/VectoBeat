@@ -71,9 +71,9 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "Everything the commands can do, with buttons. Plus statistics, team and billing.", de: "Alles, was die Befehle können, mit Knöpfen. Dazu Statistik, Team und Rechnung." },
     minutes: 4,
     steps: [
-      { title: { en: "Sign in", de: "Anmelden" }, body: { en: "With your Discord account. We only see your name, your picture and your servers.", de: "Mit deinem Discord-Konto. Wir sehen nur deinen Namen, dein Bild und deine Server." }, image: "/shots/panel-servers.webp" },
+      { title: { en: "Sign in", de: "Anmelden" }, body: { en: "With your Discord account. We only see your name, your picture and your servers.", de: "Mit deinem Discord-Konto. Wir sehen nur deinen Namen, dein Bild und deine Server." }, image: "panel-servers" },
       { title: { en: "Pick a server", de: "Server wählen" }, body: { en: "You see all servers that you manage. If the bot is missing on one, you invite it from here.", de: "Du siehst alle Server, die du verwaltest. Fehlt der Bot auf einem, lädst du ihn von hier aus ein." } },
-      { title: { en: "Use the menu on the left", de: "Das Menü links nutzen" }, body: { en: "Music at the top, settings below, billing at the bottom. On a phone the menu is behind the button at the top left.", de: "Oben die Musik, darunter die Einstellungen, ganz unten die Rechnung. Am Handy steckt das Menü hinter dem Knopf oben links." }, image: "/shots/panel-player.webp" },
+      { title: { en: "Use the menu on the left", de: "Das Menü links nutzen" }, body: { en: "Music at the top, settings below, billing at the bottom. On a phone the menu is behind the button at the top left.", de: "Oben die Musik, darunter die Einstellungen, ganz unten die Rechnung. Am Handy steckt das Menü hinter dem Knopf oben links." }, image: "panel-player" },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const GUIDE: GuideArticle[] = [
     steps: [
       { title: { en: "Choose a plan", de: "Plan aussuchen" }, body: { en: "On the pricing page press the button under Starter or Pro and choose the server.", de: "Drück auf der Preisseite den Knopf unter Starter oder Pro und wähle den Server." } },
       { title: { en: "Pay", de: "Bezahlen" }, body: { en: "Stripe opens. As soon as the payment has gone through, the new functions are there.", de: "Stripe öffnet sich. Sobald die Zahlung durch ist, sind die neuen Funktionen da." } },
-      { title: { en: "Cancel", de: "Kündigen" }, body: { en: "In the Control Panel under Plan and billing. The plan then runs until the end of the period you have paid for.", de: "Im Control Panel unter Plan und Rechnung. Der Plan läuft dann bis zum Ende der bezahlten Zeit." }, image: "/shots/panel-plan.webp" },
+      { title: { en: "Cancel", de: "Kündigen" }, body: { en: "In the Control Panel under Plan and billing. The plan then runs until the end of the period you have paid for.", de: "Im Control Panel unter Plan und Rechnung. Der Plan läuft dann bis zum Ende der bezahlten Zeit." }, image: "panel-plan" },
     ],
   },
 ]

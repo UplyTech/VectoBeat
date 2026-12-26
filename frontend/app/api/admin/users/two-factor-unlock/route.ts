@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserContact, recordAccountSecurityAudit, unlockTwoFactor } from "@/lib/db"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendTwoFactorAlertEmail } from "@/lib/email-notifications"
 import { requireStaff } from "@/lib/route-guards"
 
@@ -29,7 +30,9 @@ export async function POST(request: NextRequest) {
     const unlocked = await unlockTwoFactor(targetId)
     try {
       const contact = await getUserContact(targetId)
-      if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind: "staff-unlock" })
+      if (contact.email) {
+        await sendTwoFactorAlertEmail({ to: contact.email, kind: "staff-unlock", language: await recipientLanguage({ discordId: targetId }) })
+      }
     } catch (error) {
       console.error("[VectoBeat] Failed to notify the owner about a 2FA unlock:", error)
     }

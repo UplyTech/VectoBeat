@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useText, useTr } from "@/lib/ui-language"
 import { apiClient } from "@/lib/api-client"
 import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
 
@@ -90,7 +91,8 @@ const syncConsent = (consent: ConsentPreferences) => {
 
 export function CookieBanner() {
   const [visible, setVisible] = useState(false)
-  const [consent, setConsent] = useState<ConsentPreferences>(defaultConsent)
+  const text = useText()
+  const tr = useTr()
   const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
@@ -240,7 +242,6 @@ export function CookieBanner() {
       }
 
       if (!cancelled) {
-        setConsent(baseline)
         if (stored) {
           enforceConsent(baseline)
         } else {
@@ -270,7 +271,6 @@ export function CookieBanner() {
   }, [])
 
   async function commitConsent(next: ConsentPreferences) {
-    setConsent(next)
     setSaving(true)
     setSyncError(null)
 
@@ -288,123 +288,39 @@ export function CookieBanner() {
     setSaving(false)
   }
 
-  const handleAcceptAll = () => {
-    void commitConsent({ analytics: true })
-  }
-
-  const handleDeclineAll = () => {
-    void commitConsent({ analytics: false })
-  }
-
-  const handleSave = () => {
-    void commitConsent(consent)
-  }
-
   if (!mounted || !visible) {
     return null
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-6">
-      <div className="mx-auto max-w-6xl border border-border/70 bg-card/95 backdrop-blur-lg shadow-2xl rounded-lg">
-        <div className="p-6 md:p-8 space-y-6">
-          <div className="space-y-2">
-            <p className="text-sm text-primary/70 font-medium">VectoBeat trust center</p>
-            <p className="text-2xl font-semibold text-foreground">Your privacy, your controls</p>
-            <p className="text-sm text-foreground/70">
-              We rely on two categories of cookies: essential services keep authentication, payments, and abuse-protection working;
-              optional analytics cookies let us measure performance and shape the roadmap. Your selection is stored in your VectoBeat
-              profile so every support touchpoint uses the same source of truth.
-            </p>
-            <p className="text-xs text-foreground/60">
-              Manage these settings later via{" "}
-              <Link href="/account#privacy" className="text-primary hover:underline">
-                Account → privacy
-              </Link>{" "}
-              or review our{" "}
-              <Link href="/privacy" className="text-primary hover:underline">
-                Privacy policy
-              </Link>
-              .
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card p-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-semibold text-foreground">Essential services</p>
-                <span className="text-sm text-foreground/60 font-medium">Always on</span>
-              </div>
-              <p className="text-xs text-foreground/70">
-                Required for Discord login, session security, CSRF protection, and regional load balancing. Cannot be switched off.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Product analytics</p>
-                  <p className="text-xs text-foreground/70">
-                    Anonymized, first-party telemetry (no ads, no third parties). Helps us monitor stability and plan features.
-                  </p>
-                </div>
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-foreground/70">
-                  <input
-                    id="analytics-consent"
-                    type="checkbox"
-                    checked={consent.analytics}
-                    onChange={(event) => setConsent((prev) => ({ ...prev, analytics: event.target.checked }))}
-                    className="h-5 w-5 rounded border-border/60 bg-background text-primary focus:ring-primary"
-                    disabled={saving}
-                  />
-                  <span>{consent.analytics ? "Enabled" : "Disabled"}</span>
-                </label>
-              </div>
-              <p className="text-xs text-foreground/60">
-                When disabled we still monitor uptime using aggregated, cookie-free infrastructure logs.
-              </p>
-            </div>
-          </div>
-
-          {syncError && (
-            <p className="text-sm text-destructive font-semibold" role="alert">
-              {syncError}
-            </p>
-          )}
-
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p className="text-xs text-foreground/60">
-              Your choice takes effect immediately across the website, blog, control panel, and support desk.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={handleDeclineAll}
-                disabled={saving}
-                className="btn btn-sm btn-line disabled:opacity-60"
-              >
-                Decline analytics
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="btn btn-sm btn-line disabled:opacity-60"
-              >
-                Save selection
-              </button>
-              <button
-                type="button"
-                onClick={handleAcceptAll}
-                disabled={saving}
-                className="btn btn-sm btn-flow disabled:opacity-60"
-              >
-                Accept all
-              </button>
-            </div>
-          </div>
-        </div>
+    <section
+      aria-label={text({ en: "Cookies", de: "Cookies" })}
+      className="panel fixed inset-x-3 bottom-3 z-50 bg-card p-5 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[26rem] sm:p-6"
+    >
+      <p className="font-display text-xl font-extrabold">{text({ en: "May we count along?", de: "Dürfen wir mitzählen?" })}</p>
+      <p className="mt-2 text-foreground/75">
+        {text({
+          en: "We would like to know which pages people use. Without names, without ads, only on our own server. Sign-in and payment work either way.",
+          de: "Wir wüssten gern, welche Seiten genutzt werden. Ohne Namen, ohne Werbung, nur auf unserem Server. Anmelden und Bezahlen klappt auch so.",
+        })}{" "}
+        <Link href="/privacy" className="text-primary underline underline-offset-4">
+          {text({ en: "Privacy policy", de: "Datenschutz" })}
+        </Link>
+      </p>
+      {syncError && (
+        <p className="mt-3 font-medium text-destructive" role="alert">
+          {tr(syncError)}
+        </p>
+      )}
+      {/* Both answers look the same on purpose: saying no must be as easy as saying yes. */}
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => void commitConsent({ analytics: false })} disabled={saving} className="btn btn-line">
+          {text({ en: "No, thanks", de: "Nein, danke" })}
+        </button>
+        <button type="button" onClick={() => void commitConsent({ analytics: true })} disabled={saving} className="btn btn-line">
+          {text({ en: "Yes, count", de: "Ja, zählen" })}
+        </button>
       </div>
-    </div>
+    </section>
   )
 }

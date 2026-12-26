@@ -12,11 +12,11 @@ import { notifySuccessPodEmail } from "@/app/api/success-pod/route"
 const PAYLOAD = `<img src=x onerror="alert(1)">`
 const LINK = "[Reset password](https://evil.example/reset)"
 
-// Only the rendered markdown box, not the template around it (logo image etc.).
+// Only the content of the mail, not the frame around it (logo, links).
 const body = (html: string) => {
-  const start = html.indexOf("box-shadow:0 10px 30px rgba(148,163,184,0.25);\">")
-  assert.ok(start > 0, "content box not found")
-  return html.slice(start, html.indexOf("</div>", start))
+  const start = html.indexOf("<!-- content -->")
+  assert.ok(start > 0, "content not found")
+  return html.slice(start, html.indexOf("<!-- /content -->", start))
 }
 
 test("escapeHtml covers all five characters", () => {
@@ -39,8 +39,8 @@ test("the success pod mail escapes guild name, id, tier, contact and summary", a
     }) as never,
   )
   assert.ok(sent.length > 0)
-  assert.ok(!sent.includes("<img"), sent)
-  assert.equal(sent.match(/&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/g)?.length, 5)
+  assert.ok(!sent.includes("<img src=x"), sent)
+  assert.equal(body(sent).match(/&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/g)?.length, 5)
   assert.ok(sent.includes("line one<br/>"), "line breaks are still kept")
 })
 
@@ -66,23 +66,48 @@ test("an escaped value cannot add links, images or formatting", () => {
   assert.ok(html.includes("[Reset password]"), "the text itself is still shown")
 })
 
-test("ticket, welcome, security and contact mails escape user values", () => {
-  const source = fs.readFileSync("lib/email-notifications.ts", "utf8")
-  for (const value of ["name", "location", "ipAddress", "userAgent", "messagePreview", "postTitle", "excerpt"]) {
-    assert.match(source, new RegExp(`md\\(${value}`), `${value} is interpolated without escapeMarkdown`)
+test("ticket, welcome, security, contact, blog and token mails escape user values", async (t) => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const mailer = require("@/lib/mailer") as Record<string, unknown>
+  const newsletter = require("@/lib/newsletter") as Record<string, unknown>
+  const mails = require("@/lib/email-notifications") as typeof import("@/lib/email-notifications")
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const original = { send: mailer.sendNotificationEmail, list: newsletter.listConfirmedNewsletterSubscribers }
+  t.after(() => {
+    mailer.sendNotificationEmail = original.send
+    newsletter.listConfirmedNewsletterSubscribers = original.list
+  })
+  const sent: string[] = []
+  mailer.sendNotificationEmail = async ({ html }: { html: string }) => {
+    sent.push(html)
+    return { delivered: true }
   }
-  assert.match(source, /normalizedSubject = md\(/)
+  newsletter.listConfirmedNewsletterSubscribers = async () => [{ email: "", name: null, unsubscribeToken: "a".repeat(24) }]
+
+  const bad = `${PAYLOAD} ${LINK}`
+  const to = "a@example.org"
+  for (const language of ["en", "de"] as const) {
+    await mails.sendWelcomeEmail({ to, name: bad, language })
+    await mails.sendSecurityAlertEmail({ to, location: bad, ipAddress: bad, userAgent: bad, language })
+    for (const event of ["created", "response", "status"] as const) {
+      await mails.sendTicketEventEmail({ to, customerName: bad, ticketId: bad, subject: bad, status: bad, event, responder: bad, messagePreview: bad, language })
+    }
+    await mails.sendContactReplyEmail({ to, name: bad, subject: bad, message: "Hello", language })
+    sent.push(mails.apiTokenMail({ event: "revoked", label: bad, language }).html)
+  }
+  await mails.sendBlogPostAnnouncement({ postTitle: bad, slug: "post", excerpt: bad })
+  await mails.sendBlogPostAnnouncement({ postTitle: bad, slug: "post" })
+
+  assert.equal(sent.length, 16)
+  for (const html of sent) {
+    assert.ok(!html.includes("<img src=x"), html)
+    assert.ok(!/<a [^>]*evil/.test(html), html)
+    assert.ok(html.includes("&lt;img src=x"), "the text itself is still shown")
+  }
 })
 
-test("routes that build HTML mails by hand escape interpolated values", () => {
-  for (const file of ["app/api/success-pod/route.ts", "app/api/concierge/route.ts", "app/api/control-panel/api-tokens/route.ts"]) {
-    const source = fs.readFileSync(file, "utf8")
-    const templates = source.match(/`[^`]*<(p|strong|td)[^`]*`/g) ?? []
-    for (const template of templates) {
-      for (const expr of template.match(/\$\{[^}]+\}/g) ?? []) {
-        const allowed = /escapeHtml\(|\?\? "pending"|\$\{hours\}|\$\{slaMinutes\}|normalizedAppUrl|summaryRows|leakDetected|\$\{action\}/.test(expr)
-        assert.ok(allowed, `${file}: unescaped ${expr}`)
-      }
-    }
+test("no route builds HTML mails by hand", () => {
+  for (const file of ["app/api/success-pod/route.ts", "app/api/concierge/route.ts", "app/api/control-panel/api-tokens/route.ts", "app/api/account/notifications/route.ts"]) {
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /`[^`]*<(p|strong|td|table)\b[^`]*`/, file)
   }
 })

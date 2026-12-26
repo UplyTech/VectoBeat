@@ -11,11 +11,15 @@ from discord.ext import commands
 
 from src.services.profile_service import GuildProfileManager
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for, mark, t
 
 if TYPE_CHECKING:
     from src.services.profile_service import GuildProfile
 
-MSG_GUILD_ONLY = "This command can only be used inside a guild."
+MSG_GUILD_ONLY = mark("This command only works on a server.")
+MSG_MEMBER_UNKNOWN = mark("I couldn't find you on this server. Please try again.")
+
+ANNOUNCEMENT_LABELS = {"rich": mark("Card with cover"), "minimal": mark("One line of text")}
 
 
 def _manager(bot: Any) -> GuildProfileManager:
@@ -35,7 +39,7 @@ class ProfileCommands(commands.Cog):
 
     profile = app_commands.Group(
         name="profile",
-        description="Inspect and configure the guild playback profile.",
+        description="Choose how music plays on this server.",
         guild_only=True,
     )
 
@@ -43,13 +47,14 @@ class ProfileCommands(commands.Cog):
     @staticmethod
     def _ensure_manage_guild(inter: discord.Interaction) -> Optional[str]:
         """Verify the invoker has manage_guild permissions."""
+        lang = language_for(inter)
         if not inter.guild:
-            return MSG_GUILD_ONLY
+            return t(MSG_GUILD_ONLY, lang)
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
-            return "Unable to resolve invoking member."
+            return t(MSG_MEMBER_UNKNOWN, lang)
         if not member.guild_permissions.manage_guild:
-            return "You require the `Manage Server` permission to modify playback profiles."
+            return t("You need the `Manage Server` permission for this.", lang)
         return None
 
     async def _push_bot_defaults(self, user_id: int, defaults: dict[str, int | bool | str]) -> None:
@@ -67,6 +72,7 @@ class ProfileCommands(commands.Cog):
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
                 async with session.put(url, json=payload, headers=headers) as resp:
+                    if resp.status >= 400:
                         bot_logger = getattr(self.bot, "logger", None)
                         if bot_logger:
                             body = (await resp.text())[:200]
@@ -79,53 +85,58 @@ class ProfileCommands(commands.Cog):
     @staticmethod
     def _profile_embed(inter: discord.Interaction, profile: GuildProfile) -> discord.Embed:
         """Build a concise embed representing the guild profile."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
-        embed = factory.primary("Playback Profile")
-        embed.add_field(name="Default Volume", value=f"`{profile.default_volume}%`", inline=True)
-        embed.add_field(name="Autoplay", value="✅ Enabled" if profile.autoplay else "❌ Disabled", inline=True)
-        embed.add_field(name="Announcement Style", value=f"`{profile.announcement_style}`", inline=True)
-        embed.add_field(name="Adaptive Mastering", value="✅ Enabled" if profile.adaptive_mastering else "❌ Disabled", inline=True)
-        embed.add_field(name="Compliance Mode", value="✅ Enabled" if profile.compliance_mode else "❌ Disabled", inline=True)
-        embed.set_footer(text="Use /profile commands to adjust these defaults.")
+        lang = language_for(inter)
+
+        def switch(enabled: bool) -> str:
+            return t("✅ On", lang) if enabled else t("❌ Off", lang)
+
+        style = t(ANNOUNCEMENT_LABELS[profile.announcement_style], lang)
+        embed = EmbedFactory(inter.guild.id if inter.guild else None, lang).primary(t("Music on this server", lang))
+        embed.add_field(name=t("Volume at the start", lang), value=f"`{profile.default_volume}%`", inline=True)
+        embed.add_field(name=t("Autoplay", lang), value=switch(profile.autoplay), inline=True)
+        embed.add_field(name=t("Song messages", lang), value=style, inline=True)
+        embed.add_field(name=t("Even loudness", lang), value=switch(profile.adaptive_mastering), inline=True)
+        embed.add_field(name=t("Activity log", lang), value=switch(profile.compliance_mode), inline=True)
+        embed.set_footer(text=t("You can change all of this with the /profile commands.", lang))
         return embed
 
     # ------------------------------------------------------------------ slash commands
-    @profile.command(name="show", description="Display the current playback profile for this guild.")
+    @profile.command(name="show", description="Show how music plays on this server.")
     async def show(self, inter: discord.Interaction) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         profile = _manager(self.bot).get(inter.guild.id)  # type: ignore[union-attr]
         await inter.response.send_message(embed=self._profile_embed(inter, profile), ephemeral=True)
 
-    @profile.command(name="set-volume", description="Set the default playback volume for this guild.")
-    @app_commands.describe(level="Volume percent to apply automatically (0-200).")
+    @profile.command(name="set-volume", description="Set the volume I start with on this server.")
+    @app_commands.describe(level="Volume in percent, 100 is normal")
     async def set_volume(self, inter: discord.Interaction, level: app_commands.Range[int, 0, 200]) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)
             return
         manager = _manager(self.bot)
-        profile = await manager.update(inter.guild.id, default_volume=level)  # type: ignore[union-attr]
+        profile = await manager.update(inter.guild.id, volume=level)  # type: ignore[union-attr]
 
         player = self.bot.lavalink.player_manager.get(inter.guild.id)  # type: ignore[union-attr]
         if player:
             await player.set_volume(profile.default_volume)
 
-        # Push the new default back to the control panel so UI stays in sync.
-        await self._push_bot_defaults(inter.user.id, {"defaultVolume": profile.default_volume})
-
         await inter.response.send_message(
             embed=self._profile_embed(inter, profile),
             ephemeral=True,
         )
+        # Push the new default back to the control panel so UI stays in sync. This can take longer
+        # than Discord waits for an answer.
+        await self._push_bot_defaults(inter.user.id, {"defaultVolume": profile.default_volume})
 
-    @profile.command(name="set-autoplay", description="Enable or disable autoplay when the queue finishes.")
+    @profile.command(name="set-autoplay", description="Let me add matching songs when the queue is empty.")
     async def set_autoplay(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)
@@ -133,9 +144,10 @@ class ProfileCommands(commands.Cog):
         if enabled:
             service = getattr(self.bot, "server_settings", None)
             if service and not await service.allows_ai_recommendations(inter.guild.id):
-                factory = EmbedFactory(inter.guild.id if inter.guild else None)
-                warning = factory.warning(
-                    "Autoplay requires the Pro plan. Upgrade via the control panel to enable AI recommendations."
+                lang = language_for(inter)
+                warning = EmbedFactory(inter.guild.id, lang).warning(
+                    t("Autoplay is part of the Pro plan", lang),
+                    t("You can change the plan of this server in the Control Panel.", lang),
                 )
                 await inter.response.send_message(embed=warning, ephemeral=True)
                 return
@@ -151,17 +163,17 @@ class ProfileCommands(commands.Cog):
             ephemeral=True,
         )
 
-    @profile.command(name="set-announcement", description="Choose how now-playing messages are displayed.")
-    @app_commands.describe(style="Select between rich embeds or minimal text notifications.")
+    @profile.command(name="set-announcement", description="Choose what the message for a new song looks like.")
+    @app_commands.describe(style="A card with the cover or one line of text")
     @app_commands.choices(
         style=[
-            app_commands.Choice(name="Rich Embed", value="rich"),
-            app_commands.Choice(name="Minimal Text", value="minimal"),
+            app_commands.Choice(name="Card with cover", value="rich"),
+            app_commands.Choice(name="One line of text", value="minimal"),
         ]
     )
     async def set_announcement(self, inter: discord.Interaction, style: app_commands.Choice[str]) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)
@@ -178,10 +190,10 @@ class ProfileCommands(commands.Cog):
             ephemeral=True,
         )
 
-    @profile.command(name="set-mastering", description="Enable or disable adaptive mastering (loudness normalization).")
+    @profile.command(name="set-mastering", description="Keep all songs about equally loud.")
     async def set_mastering(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)
@@ -198,10 +210,10 @@ class ProfileCommands(commands.Cog):
 
         await inter.response.send_message(embed=self._profile_embed(inter, profile), ephemeral=True)
 
-    @profile.command(name="set-compliance", description="Enable compliance mode (export-ready safety logs).")
+    @profile.command(name="set-compliance", description="Keep an activity log that you can export.")
     async def set_compliance(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)

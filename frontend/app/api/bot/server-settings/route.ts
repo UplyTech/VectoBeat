@@ -283,10 +283,13 @@ export const sanitizeSettingsForTier = (
               : ["queue.read"],
           createdBy: typeof token.createdBy === "string" ? token.createdBy : null,
           status,
+          expiresAt: typeof token.expiresAt === "string" ? token.expiresAt : null,
+          leakDetected: Boolean(token.leakDetected),
         }
       })
   }
   safe.apiTokens = normalizeTokenRecords()
+  safe.apiTokenTtlDays = Number.isInteger(incoming.apiTokenTtlDays) ? Math.min(365, Math.max(0, incoming.apiTokenTtlDays)) : 0
   const domain = sanitizeDomain((incoming as any)?.customDomain)
   safe.customDomain = domain
   safe.customDomainStatus =

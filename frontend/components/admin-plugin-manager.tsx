@@ -1,4 +1,5 @@
 
+import { T } from "@/components/site/t"
 import { useState, useEffect } from 'react'
 import { apiClient } from '@/lib/api-client'
 
@@ -192,17 +193,17 @@ export function AdminPluginManager() {
     }
   }
 
-  if (loading) return <div className="text-foreground/70">Loading plugins...</div>
+  if (loading) return <div className="text-foreground/70"><T>Loading plugins...</T></div>
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Plugin management</h2>
+        <h2 className="text-2xl font-bold"><T>Plugin management</T></h2>
         <button 
           onClick={handleCreate}
           className="btn btn-sm btn-flow"
         >
-          Add plugin
+          <T>Add plugin</T>
         </button>
       </div>
 
@@ -210,12 +211,12 @@ export function AdminPluginManager() {
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-foreground/70">
             <tr>
-              <th className="p-4 font-medium">Name</th>
-              <th className="p-4 font-medium">Version</th>
-              <th className="p-4 font-medium">Author</th>
-              <th className="p-4 font-medium">Status</th>
-              <th className="p-4 font-medium">Requirements</th>
-              <th className="p-4 font-medium text-right">Actions</th>
+              <th className="p-4 font-medium"><T>Name</T></th>
+              <th className="p-4 font-medium"><T>Version</T></th>
+              <th className="p-4 font-medium"><T>Author</T></th>
+              <th className="p-4 font-medium"><T>Status</T></th>
+              <th className="p-4 font-medium"><T>Requirements</T></th>
+              <th className="p-4 font-medium text-right"><T>Actions</T></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -230,18 +231,18 @@ export function AdminPluginManager() {
                 <td className="p-4">
                   <div className="flex gap-2">
                     {plugin.enabled ? (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-400">Enabled</span>
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-400"><T>Enabled</T></span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-500/10 text-destructive">Disabled</span>
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-500/10 text-destructive"><T>Disabled</T></span>
                     )}
                     {plugin.verified && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-400">Verified</span>
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-400"><T>Verified</T></span>
                     )}
                   </div>
                 </td>
                 <td className="p-4 text-xs text-foreground/60">
                   {plugin.configSchema?.requirements?.dedicatedShard ? (
-                    <span className="text-amber-400 font-medium">Dedicated shard</span>
+                    <span className="text-amber-400 font-medium"><T>Dedicated shard</T></span>
                   ) : (
                     "Standard"
                   )}
@@ -252,13 +253,13 @@ export function AdminPluginManager() {
                       onClick={() => handleEdit(plugin)}
                       className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                     >
-                      Edit
+                      <T>Edit</T>
                     </button>
                     <button 
                       onClick={() => setConfirmDeleteId(plugin.id)}
                       className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                     >
-                      Delete
+                      <T>Delete</T>
                     </button>
                   </div>
                 </td>
@@ -267,7 +268,7 @@ export function AdminPluginManager() {
             {plugins.length === 0 && (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-foreground/60">
-                  No plugins found. Create one to get started.
+                  <T>No plugins found. Create one to get started.</T>
                 </td>
               </tr>
             )}
@@ -278,11 +279,11 @@ export function AdminPluginManager() {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="rounded-lg border border-border/50 bg-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold mb-4">{formData.id ? 'Edit plugin' : 'Add plugin'}</h3>
+            <h3 className="text-lg font-semibold mb-4"><T>{formData.id ? 'Edit plugin' : 'Add plugin'}</T></h3>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Name</label>
+                  <label className="block text-sm font-medium mb-1"><T>Name</T></label>
                   <input 
                     type="text" 
                     value={formData.name ?? ''}
@@ -291,7 +292,7 @@ export function AdminPluginManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Version</label>
+                  <label className="block text-sm font-medium mb-1"><T>Version</T></label>
                   <input 
                     type="text" 
                     value={formData.version ?? ''}
@@ -302,7 +303,7 @@ export function AdminPluginManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium mb-1">Description</label>
+                <label className="block text-sm font-medium mb-1"><T>Description</T></label>
                 <textarea 
                   value={formData.description ?? ''}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -312,7 +313,7 @@ export function AdminPluginManager() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Author</label>
+                  <label className="block text-sm font-medium mb-1"><T>Author</T></label>
                   <input 
                     type="text" 
                     value={formData.author ?? ''}
@@ -321,7 +322,7 @@ export function AdminPluginManager() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Price</label>
+                  <label className="block text-sm font-medium mb-1"><T>Price</T></label>
                   <input 
                     type="number" 
                     step="0.01"
@@ -344,7 +345,7 @@ export function AdminPluginManager() {
                     onChange={(e) => setFormData({...formData, enabled: e.target.checked})}
                     className="rounded border-border bg-muted/50 text-primary focus:ring-primary/50"
                   />
-                  <span className="text-sm">Enabled</span>
+                  <span className="text-sm"><T>Enabled</T></span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input 
@@ -353,7 +354,7 @@ export function AdminPluginManager() {
                     onChange={(e) => setFormData({...formData, verified: e.target.checked})}
                     className="rounded border-border bg-muted/50 text-primary focus:ring-primary/50"
                   />
-                  <span className="text-sm">Verified</span>
+                  <span className="text-sm"><T>Verified</T></span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input 
@@ -362,19 +363,19 @@ export function AdminPluginManager() {
                     onChange={(e) => setFormData({...formData, requiresDedicatedInstance: e.target.checked})}
                     className="rounded border-border bg-muted/50 text-primary focus:ring-primary/50"
                   />
-                  <span className="text-sm">Requires dedicated shard/bot instance</span>
-                  <span className="text-xs text-foreground/60 ml-1">(Isolation)</span>
+                  <span className="text-sm"><T>Requires dedicated shard/bot instance</T></span>
+                  <span className="text-xs text-foreground/60 ml-1"><T>(Isolation)</T></span>
                 </label>
               </div>
 
               <div className="pt-4 border-t border-border/60">
                 <div className="flex justify-between items-center mb-4">
-                  <h4 className="text-lg font-semibold">Scripts</h4>
+                  <h4 className="text-lg font-semibold"><T>Scripts</T></h4>
                   <button
                     onClick={handleAddSource}
                     className="px-3 py-1.5 bg-secondary text-secondary-foreground rounded-md text-sm hover:bg-secondary/80 transition-colors"
                   >
-                    Add script
+                    <T>Add script</T>
                   </button>
                 </div>
                 
@@ -383,7 +384,7 @@ export function AdminPluginManager() {
                     <div key={idx} className="rounded-lg border border-border/50 bg-card p-4 bg-muted/30 space-y-3">
                       <div className="flex gap-3 items-start">
                         <div className="flex-1 space-y-1">
-                          <label className="text-xs font-medium text-foreground/70">Filename</label>
+                          <label className="text-xs font-medium text-foreground/70"><T>Filename</T></label>
                           <input
                             type="text"
                             value={source.filename}
@@ -393,7 +394,7 @@ export function AdminPluginManager() {
                           />
                         </div>
                         <div className="w-32 space-y-1">
-                          <label className="text-xs font-medium text-foreground/70">Language</label>
+                          <label className="text-xs font-medium text-foreground/70"><T>Language</T></label>
                           <select
                             value={source.language}
                             onChange={(e) => handleUpdateSource(idx, 'language', e.target.value)}
@@ -418,7 +419,7 @@ export function AdminPluginManager() {
 
                       <div className="space-y-1">
                         <div className="flex justify-between items-end">
-                          <label className="text-xs font-medium text-foreground/70">Content</label>
+                          <label className="text-xs font-medium text-foreground/70"><T>Content</T></label>
                           <div>
                             <input
                               type="file"
@@ -431,7 +432,7 @@ export function AdminPluginManager() {
                               className="text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                              Upload file
+                              <T>Upload file</T>
                             </label>
                           </div>
                         </div>
@@ -464,14 +465,14 @@ export function AdminPluginManager() {
                           className="rounded border-border bg-background text-primary focus:ring-primary/50"
                         />
                         <label htmlFor={`entry-${idx}`} className="text-sm cursor-pointer select-none">
-                          Entry point (main script)
+                          <T>Entry point (main script)</T>
                         </label>
                       </div>
                     </div>
                   ))}
                   {formData.sources.length === 0 && (
                     <div className="text-center py-8 border border-dashed border-border/60 rounded-lg text-foreground/60 text-sm">
-                      No scripts added yet. Click &quot;Add Script&quot; to get started.
+                      <T>No scripts added yet. Click &quot;Add Script&quot; to get started.</T>
                     </div>
                   )}
                 </div>
@@ -483,13 +484,13 @@ export function AdminPluginManager() {
                 onClick={() => setModalOpen(false)}
                 className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
-                Cancel
+                <T>Cancel</T>
               </button>
               <button 
                 onClick={handleSave}
                 className="btn btn-sm btn-flow"
               >
-                Save plugin
+                <T>Save plugin</T>
               </button>
             </div>
           </div>
@@ -499,20 +500,20 @@ export function AdminPluginManager() {
       {confirmDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="rounded-lg border border-border/50 bg-card w-full max-w-sm p-6">
-            <h3 className="text-lg font-semibold mb-2">Delete plugin?</h3>
-            <p className="text-foreground/70 mb-6 text-sm">Are you sure you want to delete this plugin? This cannot be undone.</p>
+            <h3 className="text-lg font-semibold mb-2"><T>Delete plugin?</T></h3>
+            <p className="text-foreground/70 mb-6 text-sm"><T>Are you sure you want to delete this plugin? This cannot be undone.</T></p>
             <div className="flex justify-end gap-3">
               <button 
                 onClick={() => setConfirmDeleteId(null)}
                 className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
-                Cancel
+                <T>Cancel</T>
               </button>
               <button 
                 onClick={() => handleDelete(confirmDeleteId)}
                 className="px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-500 transition-colors"
               >
-                Delete
+                <T>Delete</T>
               </button>
             </div>
           </div>

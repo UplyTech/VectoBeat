@@ -6,6 +6,7 @@ import {
   getUserContact,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
 
 export async function GET(request: NextRequest) {
@@ -92,6 +93,7 @@ export async function POST(request: NextRequest) {
           subject: ticket.subject,
           status: ticket.status,
           event: "created",
+          language: await recipientLanguage({ discordId, request }),
         })
       }
     }

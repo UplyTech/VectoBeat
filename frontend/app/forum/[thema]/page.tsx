@@ -1,11 +1,14 @@
-import { T } from "@/components/site/t"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { ForumComposer } from "@/components/forum-actions"
 import { listForumCategories, listForumThreads } from "@/lib/db"
+import { topicWords } from "@/lib/forum-topics"
+import type { Words } from "@/lib/i18n/translate"
+import { getText } from "@/lib/ui-language-server"
 import { siteUrl } from "@/lib/seo"
 import { getForumViewerContext, resolveForumParams } from "../utils"
 import DOMPurify from "isomorphic-dompurify"
@@ -37,6 +40,9 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
     notFound()
   }
 
+  const text = await getText()
+  const show = (value: string | Words) => (typeof value === "string" ? value : text(value))
+  const words = topicWords(category)
   const composerCategories = [category, ...categories.filter((entry) => entry.slug !== category.slug)]
   const safeCategorySlug = safeSegment(category.slug)
   const safeCategoryPath = safeCategorySlug ? `/forum/${safeCategorySlug}` : "/forum"
@@ -51,7 +57,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
       name: `${category.title} | VectoBeat Forum`,
       description:
         category.description ||
-        `VectoBeat community category for automation playbooks, sound design, and reliability threads in ${category.title}.`,
+        `Questions and answers about ${category.title} from people who use VectoBeat.`,
       url: `${siteUrl}${safeCategoryPath}`,
       isPartOf: `${siteUrl}/forum`,
       about: threads.map((thread) => ({
@@ -88,123 +94,71 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
         className="sr-only"
       />
 
-      <section className="wrap pb-12 pt-28 md:pt-36">
-        <p className="text-foreground/60">
-          <Link href="/forum" className="hover:text-primary">Forum</Link>
-        </p>
-        <h1 className="mt-3 text-4xl font-extrabold sm:text-6xl"><T>{category.title}</T></h1>
-        {category.description && <p className="mt-4 max-w-[58ch] text-lg text-foreground/70"><T>{category.description}</T></p>}
-      </section>
+      <header className="wrap pb-12 pt-28 md:pt-36">
+        <Link href="/forum" className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
+          <ArrowLeft size={18} aria-hidden /> {text({ en: "All topics", de: "Alle Themen" })}
+        </Link>
+        <h1 className="mt-4 max-w-[18ch] text-[2.6rem] font-extrabold sm:text-6xl">{show(words.title)}</h1>
+        {words.description && <p className="mt-5 max-w-[58ch] text-lg text-foreground/75 sm:text-xl">{show(words.description)}</p>}
+      </header>
 
-      <section className="w-full px-4 pb-16">
-        <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card p-4">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-              <p className="text-sm text-primary/70 font-medium">Threads</p>
-              <h2 className="text-2xl font-bold text-foreground">Discussions in this topic</h2>
-              <p className="text-sm text-foreground/60">
-                Pick a thread under {safeCategoryPath}/&lt;thread&gt; to swap setups, fixes, and ideas.
+      <div className="wrap grid items-start gap-x-14 gap-y-12 pb-24 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section>
+          {threads.length === 0 ? (
+            <p className="text-lg text-foreground/70">
+              {text({ en: "Nobody has written here yet. The first question is the hardest one.", de: "Hier hat noch niemand geschrieben. Die erste Frage ist die schwerste." })}
+            </p>
+          ) : (
+            <ul className="border-t border-border">
+              {threads.map((thread) => (
+                <li key={thread.id} className="border-b border-border">
+                  <Link href={buildThreadPath(thread.id)} className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-8 py-5">
+                    <span>
+                      <span className="block text-xl font-semibold transition-colors group-hover:text-primary">{thread.title}</span>
+                      {thread.summary && <span className="mt-1 line-clamp-2 text-foreground/70">{thread.summary}</span>}
+                    </span>
+                    <span className="text-right text-foreground/60">
+                      <span className="block">{thread.replies} {thread.replies === 1 ? text({ en: "reply", de: "Antwort" }) : text({ en: "replies", de: "Antworten" })}</span>
+                      {thread.status === "resolved" && <span className="block text-primary">{text({ en: "answered", de: "beantwortet" })}</span>}
+                      {thread.status === "pinned" && <span className="block text-primary">{text({ en: "pinned", de: "angeheftet" })}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <aside className="space-y-10">
+          {viewer.canPost ? (
+            <ForumComposer discordId={viewer.discordId ?? ""} categories={composerCategories.map((entry) => ({ slug: entry.slug, title: show(topicWords(entry).title) }))} />
+          ) : (
+            <div className="panel p-6">
+              <h2 className="text-2xl font-extrabold">{text({ en: "Write here yourself", de: "Selbst schreiben" })}</h2>
+              <p className="mt-2 text-foreground/75">
+                {text({ en: "Everyone can read. Writing comes with Pro and Enterprise. On our Discord server you can ask for free.", de: "Lesen können alle. Schreiben ist bei Pro und Enterprise dabei. Auf unserem Discord-Server fragst du kostenlos." })}
               </p>
-            </div>
-            <Link href="/forum#topics" className="text-sm font-semibold text-primary hover:text-primary/80">
-              Back to overview →
-            </Link>
-              </div>
-
-              <div className="space-y-3">
-                {threads.length === 0 ? (
-                  <p className="text-sm text-foreground/60">No threads in this category yet.</p>
-                ) : null}
-                {threads.map((thread) => (
-                  <Link
-                    key={thread.id}
-                    href={buildThreadPath(thread.id)}
-                    className="block border border-border/50 bg-card px-4 py-3 hover:border-primary/40 transition-colors rounded-lg"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">{thread.title}</p>
-                        {thread.summary ? (
-                          <p className="text-xs text-foreground/60 line-clamp-2">{thread.summary}</p>
-                        ) : null}
-                        <div className="flex flex-wrap gap-2 mt-1">
-                          {thread.tags?.slice(0, 3).map((tag) => (
-                            <span
-                              key={tag}
-                              className="text-xs rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="text-right text-xs text-foreground/60">
-                        <p>{thread.replies} replies</p>
-                        <p className="mt-1 capitalize">Status: {thread.status || "open"}</p>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a href="https://discord.gg/RkZWWHW9hk" target="_blank" rel="noopener noreferrer" className="btn btn-flow">{text({ en: "Ask on Discord", de: "Auf Discord fragen" })}</a>
+                <Link href={viewer.discordId ? "/pricing" : "/login"} className="btn btn-line">{viewer.discordId ? text({ en: "See plans", de: "Pläne ansehen" }) : text({ en: "Sign in", de: "Anmelden" })}</Link>
               </div>
             </div>
-
-              <div className="rounded-lg border border-border/50 bg-card p-4">
-                <h3 className="text-lg font-semibold text-foreground mb-2">More topics</h3>
-                <div className="flex flex-wrap gap-2">
-                  {categories.map((cat) => (
-                    (() => {
-                      const safeSlug = safeSegment(cat.slug)
-                      const href = safeSlug ? `/forum/${safeSlug}` : "/forum"
-                      return (
-                        <Link
-                          key={cat.slug}
-                          href={href}
-                          className={`px-3 py-2 rounded-lg text-sm font-semibold border transition-colors ${
-                            cat.slug === category.slug
-                              ? "bg-primary text-primary-foreground border-primary/60"
-                              : "bg-card text-foreground/80 border-border hover:border-primary/40"
-                          }`}
-                        >
-                          {cat.title}
-                        </Link>
-                      )
-                    })()
-                  ))}
-                </div>
-              </div>
-          </div>
-
-          <div className="space-y-4">
-            {viewer.canPost ? (
-              <ForumComposer discordId={viewer.discordId ?? ""} categories={composerCategories} />
-            ) : (
-              <div className="rounded-lg border border-border/50 bg-card p-5 space-y-3">
-                <h3 className="text-lg font-semibold text-foreground">Start your own threads</h3>
-                <p className="text-sm text-foreground/60">
-                  Sign in and upgrade to Pro+ to open threads directly in {safeCategoryPath}. Admins/operators already have posting
-                  rights.
-                </p>
-                <div className="flex items-center gap-3 text-sm">
-                  <Link href="/account" className="text-primary font-semibold hover:text-primary/80">
-                    Sign in
-                  </Link>
-                  <span className="text-foreground/60">·</span>
-                  <Link href="/pricing" className="text-primary font-semibold hover:text-primary/80">
-                    View plans
-                  </Link>
-                </div>
-              </div>
-            )}
-            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2 text-sm text-foreground/70">
-              <p>• All readers: read-only access</p>
-              <p>• Pro+ & team: create threads and topics</p>
-              <p>• Team: curate, moderate, and step in anytime</p>
-            </div>
-          </div>
-        </div>
-      </section>
+          )}
+          <nav aria-label={text({ en: "Other topics", de: "Andere Themen" })}>
+            <h2 className="text-xl font-extrabold">{text({ en: "Other topics", de: "Andere Themen" })}</h2>
+            <ul className="mt-3 space-y-1">
+              {categories.filter((entry) => entry.slug !== category.slug).map((entry) => {
+                const safeSlug = safeSegment(entry.slug)
+                return (
+                  <li key={entry.slug}>
+                    <Link href={safeSlug ? `/forum/${safeSlug}` : "/forum"} className="block py-1.5 text-foreground/75 hover:text-primary">{show(topicWords(entry).title)}</Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        </aside>
+      </div>
 
       <Footer />
     </div>

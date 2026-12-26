@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useState } from "react"
 import { Users, UserCheck, ExternalLink } from "lucide-react"
 import { DISCORD_SERVER_URL } from "@/lib/config"
@@ -59,15 +60,15 @@ export default function DiscordWidget() {
   if (!widget) {
     return (
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-6">
-        <h3 className="text-lg font-semibold mb-2">VectoBeat on Discord</h3>
-        <p className="text-sm text-foreground/70 mb-4">Questions, release news, and other server teams.</p>
+        <h3 className="text-lg font-semibold mb-2"><T>VectoBeat on Discord</T></h3>
+        <p className="text-sm text-foreground/70 mb-4"><T>Questions, release news, and other server teams.</T></p>
         <a
           href={DISCORD_SERVER_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-sm btn-flow"
         >
-          Join the server
+          <T>Join the server</T>
         </a>
       </div>
     )
@@ -85,7 +86,7 @@ export default function DiscordWidget() {
           <h3 className="text-lg font-semibold text-primary mb-1 group-hover:text-primary/80 transition-colors">
             {widget.name}
           </h3>
-          <p className="text-sm text-foreground/60">Join our Discord community.</p>
+          <p className="text-sm text-foreground/60"><T>Join our Discord community.</T></p>
         </div>
         <ExternalLink className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
       </div>
@@ -94,7 +95,7 @@ export default function DiscordWidget() {
         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
           <div className="flex items-center gap-2 mb-1">
             <UserCheck className="w-4 h-4 text-primary" />
-            <span className="text-xs text-foreground/60">Online now</span>
+            <span className="text-xs text-foreground/60"><T>Online now</T></span>
           </div>
           <div className="text-2xl font-bold text-primary">{widget.onlineMembers.toLocaleString()}</div>
         </div>
@@ -102,7 +103,7 @@ export default function DiscordWidget() {
         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
           <div className="flex items-center gap-2 mb-1">
             <Users className="w-4 h-4 text-primary" />
-            <span className="text-xs text-foreground/60">Total members</span>
+            <span className="text-xs text-foreground/60"><T>Total members</T></span>
           </div>
           <div className="text-2xl font-bold text-primary">{widget.totalMembers.toLocaleString()}</div>
         </div>
@@ -110,7 +111,7 @@ export default function DiscordWidget() {
 
       <div className="mt-4 pt-4 border-t border-primary/20 text-center">
         <span className="inline-flex items-center gap-2 text-sm text-primary font-semibold group-hover:gap-3 transition-all">
-          Join server
+          <T>Join server</T>
           <ExternalLink className="w-4 h-4" />
         </span>
       </div>

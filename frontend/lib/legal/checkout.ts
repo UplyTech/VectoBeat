@@ -26,4 +26,4 @@ export const AGE_CONFIRMATION_COPY = {
     withdrawal: "Withdrawal notice",
     required: "Please confirm that you are at least 18 years old. Paid plans are only available from 18.",
   },
-} as const
+}

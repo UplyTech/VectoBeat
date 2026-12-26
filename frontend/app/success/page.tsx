@@ -1,12 +1,17 @@
 "use client"
 
+import { PageHeader } from "@/components/site/page-header"
+import { SmartLink } from "@/components/site/smart-link"
+import { LINKS } from "@/lib/site-links"
+import { useLocale, useText } from "@/lib/ui-language"
+import { T } from "@/components/site/t"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { CheckCircle, ArrowRight, Download, FileText, ShieldCheck, Clock } from "lucide-react"
+import { Check, Download } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useState, Suspense } from "react"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
+import { useEffect, useState, Suspense } from "react"
+import { MEMBERSHIP_TIERS, isMembershipTier } from "@/lib/memberships"
 import { apiClient } from "@/lib/api-client"
 import { logError } from "@/lib/utils/error-handling"
 
@@ -26,8 +31,8 @@ interface CheckoutSummary {
   guildName: string | null
 }
 
-const currencyFormatter = (currency: string) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() })
+const currencyFormatter = (currency: string, locale: string) =>
+  new Intl.NumberFormat(locale, { style: "currency", currency: currency.toUpperCase() })
 
 const maskSessionId = (value: string | null) => {
   if (!value) return "unknown"
@@ -45,6 +50,8 @@ export default function SuccessPage() {
 }
 
 function SuccessContent() {
+  const locale = useLocale()
+  const text = useText()
   const searchParams = useSearchParams()
   const router = useRouter()
   const sessionId = searchParams?.get("session_id") ?? null
@@ -81,38 +88,26 @@ function SuccessContent() {
     }
   }, [sessionId, router, isDonation])
 
-  const planPerks = useMemo(
-    () => [
-      "Priority routing across all Lavalink clusters",
-      "Advanced analytics dashboards refreshed every minute",
-      "Incident escalation through the on-call engineering desk",
-      "White-glove onboarding session for your moderation team",
-    ],
-    [],
-  )
 
   if (isDonation) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div>
         <Navigation />
-        <div className="flex-1 flex items-center justify-center px-4 py-20">
-          <div className="max-w-xl text-center space-y-4">
-            <CheckCircle className="h-12 w-12 text-green-400 mx-auto" />
-            <h1 className="text-4xl font-extrabold sm:text-5xl">Thanks for your donation!</h1>
-            <p className="text-foreground/70 text-sm">
-              Your payment was marked as a donation in Stripe. We use it to keep infrastructure, moderation, and new
-              VectoBeat features running.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/pricing" className="btn btn-sm btn-flow">
-                View memberships <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/stats" className="btn btn-sm btn-line">
-                Status & telemetry
-              </Link>
-            </div>
-          </div>
-        </div>
+        <main>
+          <PageHeader
+            object="record"
+            title={text({ en: "Thank you. Really.", de: "Danke. Wirklich." })}
+            intro={text({ en: "Your support pays for the servers the music runs on. Stripe sends you a confirmation by email.", de: "Deine Unterstützung bezahlt die Server, auf denen die Musik läuft. Stripe schickt dir eine Bestätigung per E-Mail." })}
+            actions={
+              <>
+                <Link href="/" className="btn btn-flow">
+                  {text({ en: "To the home page", de: "Zur Startseite" })}
+                </Link>
+                <SmartLink link={LINKS.discord} className="btn btn-line" />
+              </>
+            }
+          />
+        </main>
         <Footer />
       </div>
     )
@@ -123,7 +118,7 @@ function SuccessContent() {
       <div className="min-h-screen flex flex-col">
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4 py-20">
-          <p className="text-foreground/70 text-sm">Redirecting to pricing…</p>
+          <p className="text-foreground/70 text-sm"><T>Redirecting to pricing…</T></p>
         </div>
         <Footer />
       </div>
@@ -132,213 +127,86 @@ function SuccessContent() {
 
   const tierId = summary?.tierId ?? undefined
   const tierLabel = tierId && MEMBERSHIP_TIERS[tierId as keyof typeof MEMBERSHIP_TIERS]?.name
+  const planPerks = isMembershipTier(tierId) ? MEMBERSHIP_TIERS[tierId].value : MEMBERSHIP_TIERS.pro.value
   const planName = tierLabel || tierId?.replace(/_/g, " ") || "Premium"
   const billingEmail = summary?.customerEmail || "support@uplytech.de"
   const amountCents = typeof summary?.amountTotal === "number" ? summary.amountTotal : 0
   const currency = (summary?.currency || "EUR").toUpperCase()
   const normalizedAmount = amountCents / 100
-  const amountDisplay = currencyFormatter(currency).format(normalizedAmount)
+  const amountDisplay = currencyFormatter(currency, locale).format(normalizedAmount)
   const nextBilling =
     summary?.nextBilling && !Number.isNaN(Date.parse(summary.nextBilling))
-      ? new Date(summary.nextBilling).toLocaleDateString("en-US")
+      ? new Date(summary.nextBilling).toLocaleDateString(locale)
       : "30 days from now"
   const invoiceAvailable = summary?.paymentStatus === "paid"
 
   const invoiceLink = summary?.id ? `/api/billing/invoice?sessionId=${encodeURIComponent(summary.id)}` : null
 
+  const facts = [
+    { label: text({ en: "Server", de: "Server" }), value: summary?.guildName ?? "–" },
+    { label: text({ en: "Amount", de: "Betrag" }), value: amountDisplay },
+    { label: text({ en: "Next payment", de: "Nächste Zahlung" }), value: nextBilling },
+    { label: text({ en: "Invoice goes to", de: "Rechnung geht an" }), value: billingEmail },
+    { label: text({ en: "Reference", de: "Referenz" }), value: maskSessionId(summary?.id ?? null) },
+  ]
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="overflow-x-clip">
       <Navigation />
-
-      <div className="flex-1 flex items-center justify-center px-4 py-28">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <div className="text-center space-y-4">
-            <div className="mb-4 flex justify-center">
-              <CheckCircle size={64} className="text-green-400" />
-            </div>
-            <h1 className="text-4xl font-extrabold sm:text-5xl">Payment successful!</h1>
-            <p className="text-lg text-foreground/70 max-w-2xl mx-auto">
-              Thank you for upgrading to VectoBeat. Your control panel now reflects the new plan and every premium feature
-              listed below is ready to use across your servers.
-            </p>
-            {loading && <p className="text-sm text-foreground/60">Verifying your Stripe session…</p>}
-            {error && <p className="text-sm text-destructive">{error}</p>}
+      <main>
+        <PageHeader
+          object="badge"
+          title={text({ en: `${planName} is on.`, de: `${planName} läuft.` })}
+          intro={text({ en: "The payment has gone through. Everything new is already waiting in the Control Panel.", de: "Die Zahlung ist durch. Alles Neue wartet schon im Control Panel." })}
+          actions={
+            <>
+              <Link href={summary?.guildId ? `/control-panel?guild=${encodeURIComponent(summary.guildId)}&view=start` : "/control-panel"} className="btn btn-lg btn-flow">
+                {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })}
+              </Link>
+              {invoiceAvailable && invoiceLink && (
+                <a href={invoiceLink} className="btn btn-lg btn-line">
+                  <Download size={19} /> {text({ en: "Invoice (PDF)", de: "Rechnung (PDF)" })}
+                </a>
+              )}
+            </>
+          }
+        />
+        <section className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "New for you", de: "Neu für dich" })}</h2>
+            <ul className="mt-6 space-y-3 text-lg">
+              {planPerks.map((perk) => (
+                <li key={perk} className="flex gap-3">
+                  <Check size={22} className="mt-0.5 shrink-0 text-primary" />
+                  <span>
+                    <T>{perk}</T>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-foreground/60 font-medium">Subscription summary</p>
-                  <p className="text-2xl font-bold">{planName}</p>
-                </div>
-                <span className="text-3xl font-semibold text-primary">{amountDisplay}</span>
-              </div>
-              <div className="space-y-3 text-sm text-foreground/70">
-                <div className="flex justify-between">
-                  <span>Billing contact</span>
-                  <span className="font-semibold">{billingEmail}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Stripe session</span>
-                  <span className="font-semibold">{maskSessionId(summary?.id ?? null)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Next cycle</span>
-                  <span className="font-semibold">{nextBilling}</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/control-panel"
-                  className="btn btn-sm btn-flow flex-1"
-                >
-                  Go to Control Panel
-                  <ArrowRight size={18} />
-                </Link>
-                {invoiceAvailable && invoiceLink ? (
-                  <a
-                    href={invoiceLink}
-                    className="btn btn-sm btn-line"
-                  >
-                    <Download size={16} />
-                    Download invoice
-                  </a>
-                ) : (
-                  <button
-                    disabled
-                    className="btn btn-sm btn-line"
-                  >
-                    <Download size={16} />
-                    Invoice available after payment
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border/50 bg-card p-6">
-              <div className="flex items-center gap-3 mb-3">
-                <FileText size={24} className="text-primary" />
-                <div>
-                  <p className="text-lg font-semibold">What you just unlocked</p>
-                  <p className="text-sm text-foreground/70">
-                    These premium capabilities are now available within your control panel.
-                  </p>
-                </div>
-              </div>
-              <ul className="space-y-2 text-sm text-foreground/80">
-                {planPerks.map((perk) => (
-                  <li key={perk} className="flex items-start gap-2">
-                    <ShieldCheck size={16} className="text-primary mt-0.5" />
-                    <span>{perk}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
-            <div className="flex items-center gap-2">
-              <Clock size={18} className="text-primary" />
-              <h3 className="text-sm text-foreground/60 font-medium">Billing timeline</h3>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3 text-sm">
-              <div className="rounded-lg border border-border/50 bg-card p-4">
-                <p className="text-sm text-foreground/60 font-medium">Activation</p>
-                <p className="font-semibold">{new Date().toLocaleDateString("en-US")}</p>
-                <p className="text-xs text-foreground/60">Premium features enabled immediately.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card p-4">
-                <p className="text-sm text-foreground/60 font-medium">Next invoice</p>
-                <p className="font-semibold">{nextBilling}</p>
-                <p className="text-xs text-foreground/60">Cancel or change anytime from the control panel.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card p-4">
-                <p className="text-sm text-foreground/60 font-medium">Download</p>
-                <p className="font-semibold">{summary?.paymentStatus === "paid" ? "PDF available" : "Pending payment confirmation"}</p>
-                <p className="text-xs text-foreground/60">Every payment generates a VAT-compliant PDF.</p>
-              </div>
-            </div>
-          </div>
-
-          {summary && (
-            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4 text-sm text-foreground/80">
-              <p className="text-sm text-foreground/60 font-medium">Stripe session details</p>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <p className="text-foreground/60">Session ID</p>
-                  <p className="font-semibold break-all">{summary.id}</p>
-                </div>
-                <div>
-                  <p className="text-foreground/60">Payment status</p>
-                  <p className="font-semibold">{summary.paymentStatus ?? summary.status ?? "unknown"}</p>
-                </div>
-                <div>
-                  <p className="text-foreground/60">Customer name</p>
-                  <p className="font-semibold break-all">{summary.customerName || "—"}</p>
-                </div>
-                <div>
-                  <p className="text-foreground/60">Customer email</p>
-                  <p className="font-semibold break-all">{billingEmail}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card p-6">
-              <h3 className="text-lg font-semibold mb-3">Next steps</h3>
-              <ul className="space-y-2 text-foreground/80 text-sm">
-                <li>✓ Invite VectoBeat to each production server</li>
-                <li>✓ Use `/premium` to verify the upgrade in Discord</li>
-                <li>✓ Configure per-server automation inside Settings</li>
-                <li>✓ Share the invoice with your finance or procurement team</li>
-              </ul>
-            </div>
-            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-3">
-              <h3 className="text-lg font-semibold">Need help with onboarding?</h3>
-              <p className="text-sm text-foreground/70">
-                Our Support Desk guides moderators through analytics, automation, and safety tooling. We usually reply within 2 working days; requests about paid plans are answered first.
+          <div>
+            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "Your order", de: "Deine Buchung" })}</h2>
+            {loading && <p className="mt-4 text-foreground/60">{text({ en: "Asking Stripe …", de: "Stripe wird gefragt …" })}</p>}
+            {error && (
+              <p role="alert" className="mt-4 text-amber-300">
+                <T>{error}</T>
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/support-desk"
-                  className="inline-flex px-4 py-2 bg-primary/10 text-primary rounded-lg font-semibold hover:bg-primary/20 transition-colors text-sm"
-                >
-                  Open Support Desk
-                </Link>
-                <Link href="mailto:support@uplytech.de" className="text-sm text-foreground/70 hover:text-primary">
-                  or email support@uplytech.de
-                </Link>
-              </div>
-            </div>
+            )}
+            <dl className="mt-6 border-t border-border">
+              {facts.map((fact) => (
+                <div key={fact.label} className="flex flex-wrap justify-between gap-x-6 border-b border-border py-3.5 text-lg">
+                  <dt className="text-foreground/65">{fact.label}</dt>
+                  <dd className="min-w-0 break-words font-semibold">
+                    <T>{fact.value}</T>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-foreground/60">{text({ en: "You can cancel at any time under Plan and billing.", de: "Kündigen kannst du jederzeit unter Plan und Rechnung." })}</p>
           </div>
-
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 space-y-4 text-center">
-            <h3 className="text-2xl font-bold">Continue building with VectoBeat</h3>
-            <p className="text-foreground/70 max-w-3xl mx-auto">
-              Jump back into the control panel to configure automation, invite teammates, and monitor analytics, or review the roadmap to
-              see what’s rolling out next.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/control-panel"
-                className="btn btn-flow"
-              >
-                Open Control Panel
-                <ArrowRight size={18} />
-              </Link>
-              <Link
-                href="/roadmap"
-                className="btn btn-line"
-              >
-                View roadmap
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
+        </section>
+      </main>
       <Footer />
     </div>
   )

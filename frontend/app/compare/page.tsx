@@ -6,12 +6,16 @@ import { PageHeader } from "@/components/site/page-header"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Compare music bots | VectoBeat",
-  description: "Nine questions that show whether a Discord music bot suits your server. Answer them for your current bot and compare.",
-  path: "/compare",
-  keywords: ["best discord music bot", "compare discord music bots", "discord music bot alternative"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Compare music bots | VectoBeat", de: "Musikbots vergleichen | VectoBeat" }),
+    description: text({ en: "Nine questions that show whether a Discord music bot suits your server. Answer them for your current bot and compare.", de: "Neun Fragen zeigen dir, ob ein Musikbot zu deinem Discord-Server passt. Beantworte sie für deinen jetzigen Bot und vergleiche." }),
+    path: "/compare",
+    keywords: ["best discord music bot", "compare discord music bots", "discord music bot alternative"],
+    language: text.language,
+  })
+}
 
 export default async function ComparePage() {
   const text = await getText()

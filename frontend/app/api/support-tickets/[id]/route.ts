@@ -13,6 +13,7 @@ import {
   type SerializedContactMessageThread,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
 import { normalizeTierId } from "@/lib/memberships"
 import { memberMaySetTicketStatus } from "@/lib/ticket-status"
@@ -177,7 +178,6 @@ export async function POST(
   // The "reply from support" mail is decided by the caller's DB role, not by
   // anything in the form: only staff replies send it.
   if (entry && ticket.email && caller.isStaff) {
-    const preview = normalizedMessage || (attachments.length ? "New attachments shared via Support Desk." : "")
     void sendTicketEventEmail({
       to: ticket.email,
       customerName: ticket.name,
@@ -186,7 +186,8 @@ export async function POST(
       status: ticket.status,
       event: "response",
       responder: authorName || "VectoBeat Support",
-      messagePreview: preview.slice(0, 400),
+      messagePreview: normalizedMessage.slice(0, 400) || null,
+      language: await recipientLanguage({ email: ticket.email }),
     })
   }
 
@@ -213,6 +214,8 @@ export async function POST(
         subject: ticket.subject,
         status: statusUpdate,
         event: "status",
+        // Members change only their own tickets, so their request tells the language.
+        language: await recipientLanguage(caller.isStaff ? { email: ticket.email } : { discordId, request }),
       })
     }
   }

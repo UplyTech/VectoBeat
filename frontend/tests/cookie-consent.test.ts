@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { OPEN_CONSENT_EVENT, openConsentSettings, resolveConsentConflict } from "@/lib/consent"
 import { createPrivacyHandlers } from "@/app/api/account/privacy/route"
 import { PrivacyNotSavedError, updateUserPrivacy } from "@/lib/db"
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
 import Footer from "@/components/footer"
 import { CookieBanner } from "@/components/cookie-banner"
 
@@ -68,7 +69,7 @@ test("openConsentSettings dispatches the event the banner listens for", () => {
 
 test("footer shows the privacy settings control without a session", () => {
   // Server render: no session check has run, so this is the signed-out footer.
-  const html = renderToStaticMarkup(createElement(Footer))
+  const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: {} as never }, createElement(Footer)))
   // German first (issue #55); the label switches after the language is read.
   assert.match(html, /<button type="button"[^>]*>Datenschutz-Einstellungen<\/button>/)
 })

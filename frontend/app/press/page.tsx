@@ -7,11 +7,15 @@ import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Press and logos | VectoBeat",
-  description: "Logo, pictures, colours and short texts about VectoBeat for articles, videos and bot lists.",
-  path: "/press",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Press and logos | VectoBeat", de: "Presse und Logos | VectoBeat" }),
+    description: text({ en: "Logo, pictures, colours and short texts about VectoBeat for articles, videos and bot lists.", de: "Logo, Bilder, Farben und kurze Texte über VectoBeat für Artikel, Videos und Botlisten." }),
+    path: "/press",
+    language: text.language,
+  })
+}
 
 const FILES = [
   { file: "/logo.png", name: { en: "Logo", de: "Logo" }, contain: true },

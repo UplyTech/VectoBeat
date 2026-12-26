@@ -16,6 +16,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Our routes answer with `{ error, details? }` or `{ error: { code, message } }`. People should see the words, not the JSON. */
+export const errorMessage = (body: string) => {
+  try {
+    const payload = JSON.parse(body)
+    const error = typeof payload?.error === "object" ? payload.error?.message : payload?.error
+    if (typeof error !== "string") return typeof payload?.message === "string" ? payload.message : body
+    return typeof payload.details === "string" ? `${error}: ${payload.details}` : error
+  } catch {
+    return body
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (response.ok) {
     const contentType = response.headers.get("content-type")
@@ -27,7 +39,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   }
 
   const errorText = await response.text()
-  throw new ApiError(errorText || "API request failed", response.status, response.statusText)
+  throw new ApiError(errorMessage(errorText) || "API request failed", response.status, response.statusText)
 }
 
 /**

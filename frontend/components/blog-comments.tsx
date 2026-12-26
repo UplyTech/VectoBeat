@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { useEffect, useState } from "react"
 import type { BlogComment } from "@/lib/db"
 import { useBlogSession } from "@/hooks/use-blog-session"
@@ -12,6 +14,7 @@ interface BlogCommentsProps {
 }
 
 export function BlogComments({ postIdentifier, initialComments }: BlogCommentsProps) {
+  const tr = useTr()
   const session = useBlogSession()
   // The token is optional: without one the request carries the HttpOnly session cookie (R6-3).
   const isAuthenticated = session.status === "authenticated" && !!session.discordId
@@ -75,19 +78,19 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
 
   return (
     <div className="rounded-lg border border-border/50 bg-card p-6 mt-16">
-      <h2 className="text-2xl font-bold mb-2">Comments</h2>
+      <h2 className="text-2xl font-bold mb-2"><T>Comments</T></h2>
       <p className="text-sm text-foreground/60 mb-6">
-        Share your thoughts—questions, requests, and feedback are all welcome.
+        <T>Share your thoughts—questions, requests, and feedback are all welcome.</T>
       </p>
 
       {isAuthenticated ? (
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-sm text-foreground/60">
-            Signed in as <span className="font-semibold text-foreground">{session.username}</span>
+            <T>Signed in as</T> <span className="font-semibold text-foreground">{session.username}</span>
           </p>
           <div>
             <label htmlFor="comment-message" className="block text-sm font-medium text-foreground/80 mb-1">
-              Comment
+              <T>Comment</T>
             </label>
             <textarea
               id="comment-message"
@@ -95,7 +98,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
               onChange={(event) => setMessage(event.target.value)}
               className="field min-h-[120px]"
               maxLength={2000}
-              placeholder="What would you like to share?"
+              placeholder={tr("What would you like to share?")}
               required
             />
           </div>
@@ -105,28 +108,28 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
             disabled={submitting}
             className="btn btn-sm btn-flow disabled:opacity-60"
           >
-            {submitting ? "Sending..." : "Post comment"}
+            <T>{submitting ? "Sending..." : "Post comment"}</T>
           </button>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
           {success && <p className="text-sm text-primary">{success}</p>}
         </form>
       ) : (
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-4 text-sm text-foreground/70">
-          <p className="mb-3">You need to be signed in to write a comment.</p>
+          <p className="mb-3"><T>You need to be signed in to write a comment.</T></p>
           {loginUrl && (
             <a
               href={loginUrl}
               className="btn btn-sm btn-flow"
             >
-              Sign in with Discord
+              <T>Sign in with Discord</T>
             </a>
           )}
         </div>
       )}
 
       <div className="mt-8 space-y-4">
-        {comments.length === 0 && <p className="text-foreground/60 text-sm">No comments yet.</p>}
+        {comments.length === 0 && <p className="text-foreground/60 text-sm"><T>No comments yet.</T></p>}
         {comments.map((comment) => (
           <div key={comment.id} className="rounded-lg border border-border/50 bg-card p-4">
             <div className="flex items-center justify-between mb-2">

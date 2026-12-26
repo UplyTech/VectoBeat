@@ -24,18 +24,18 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File;
     
     if (!file) {
-      return NextResponse.json({ error: 'Keine Datei hochgeladen' }, { status: 400 });
+      return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
     // Validiere Dateityp
     if (!EXTENSION_BY_TYPE.has(file.type)) {
-      return NextResponse.json({ error: 'Nur Bilder sind erlaubt' }, { status: 400 });
+      return NextResponse.json({ error: 'Only images are allowed.' }, { status: 400 });
     }
 
     // Validiere Dateigröße (max 5MB)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
-      return NextResponse.json({ error: 'Datei zu groß (max 5MB)' }, { status: 400 });
+      return NextResponse.json({ error: 'The file is too large (5 MB at most).' }, { status: 400 });
     }
 
     // Der MIME-Typ kommt vom Client. Die Magic Bytes des Inhalts müssen
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const detected = await fileTypeFromBuffer(buffer);
     const fileExtension = detected && detected.mime === file.type ? EXTENSION_BY_TYPE.get(detected.mime) : undefined;
     if (!fileExtension) {
-      return NextResponse.json({ error: 'Dateiinhalt passt nicht zum Bildtyp' }, { status: 400 });
+      return NextResponse.json({ error: 'The content of the file does not match its image type.' }, { status: 400 });
     }
 
     // Erstelle Upload-Verzeichnis
@@ -62,13 +62,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ 
       success: true, 
       url: imageUrl,
-      message: 'Bild erfolgreich hochgeladen'
+      message: 'Image uploaded.'
     });
 
   } catch (error) {
     console.error('Upload-Fehler:', error);
     return NextResponse.json({ 
-      error: 'Fehler beim Hochladen des Bildes' 
+      error: 'The image could not be uploaded.' 
     }, { status: 500 });
   }
 }

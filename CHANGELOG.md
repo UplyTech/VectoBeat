@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `/voteskip`: listeners vote to skip the current song, by command or with the button "Skip too". More than half of the listeners are needed, DJs and admins skip at once. Free on every plan.
+
 ### Changed
 
 - Four plans instead of six: Free (€0), Starter (€6.99), Pro (€14.99) and Enterprise on request. Pro now includes full automation, predictive analytics and audit exports from the former Growth plan; Enterprise includes everything from the former Scale plan. Stored `growth` subscriptions count as Pro, `scale` as Enterprise; Stripe subscriptions and stored rows are not changed.
@@ -20,6 +24,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `/profile set-volume` works again. Before, it always failed.
+- `/timeshift` jumps to the given position instead of the beginning.
+- `/membership checkout`, `/playlist sync` and `/timeshift` stop after an error message instead of carrying on.
+- Unexpected errors in slash commands are logged, and the user gets a short private message. Before, there was no answer at all.
 - `/success` commands work for Enterprise servers. Before, only the exact plan id `scale` was accepted.
 - The bot image now contains `plan-capabilities.json`, and the bot finds it there. Before, every server fell back to the free plan inside the container.
 - Copyright notice: `NOTICE` and the footer read "UplyTech", the footer year range is computed at runtime.

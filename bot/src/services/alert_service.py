@@ -64,10 +64,12 @@ class AlertService:
         flag = "priorityCare" if priority else "incidentEscalation"
         enabled = await self._flag(guild_id, flag)
         endpoint = self.config.priority_endpoint if priority else self.config.incident_endpoint
-        if not enabled or not endpoint:
+        if not enabled:
             return
         payload = self._base_payload(guild_id, {"message": message, **extras, "priority": priority})
-        await self._post(endpoint, payload)
+        if endpoint:
+            await self._post(endpoint, payload)
+        # The webhook of the server does not depend on our own alert address.
         await self._mirror_to_telemetry(guild_id, "incident_created", payload)
 
     async def record_compliance(self, guild_id: int, event: str, details: Dict[str, Any]) -> None:

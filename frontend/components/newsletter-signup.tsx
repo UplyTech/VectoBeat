@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useState } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -61,8 +62,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
 
   return (
     <div className="rounded-lg border border-border/50 bg-card p-8">
-      <h2 className="text-4xl font-extrabold sm:text-5xl mb-2">{resolvedCopy.title}</h2>
-      <p className="text-foreground/70 mb-6">{resolvedCopy.description}</p>
+      <h2 className="text-4xl font-extrabold sm:text-5xl mb-2"><T>{resolvedCopy.title}</T></h2>
+      <p className="text-foreground/70 mb-6"><T>{resolvedCopy.description}</T></p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
         <input
           type="text"
@@ -88,14 +89,14 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         </button>
       </form>
       <p className="text-xs text-foreground/60 mt-3">
-        We send a confirmation mail first, and every issue has an unsubscribe link. Details are in the{" "}
+        <T>We send a confirmation mail first, and every issue has an unsubscribe link. Details are in the{" "}</T>
         <a href="/privacy#emails" className="underline hover:text-foreground">
-          privacy policy
+          <T>privacy policy</T>
         </a>
         .
       </p>
       {message && (
-        <p className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>{message}</p>
+        <p className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}><T>{message}</T></p>
       )}
     </div>
   )

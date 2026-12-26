@@ -1,5 +1,5 @@
 import { Redis } from "ioredis"
-import { RateLimiterRedis } from "rate-limiter-flexible"
+import { RateLimiterMemory, RateLimiterRedis } from "rate-limiter-flexible"
 
 const redisClient = new Redis({
   host: process.env.REDIS_HOST || "redis",
@@ -7,6 +7,8 @@ const redisClient = new Redis({
   password: process.env.REDIS_PASSWORD || undefined,
   enableOfflineQueue: false,
 })
+// The connection retries by itself. Without a listener every attempt fills the log.
+redisClient.on("error", () => undefined)
 
 export const rateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
@@ -20,4 +22,6 @@ export const apiRateLimiter = new RateLimiterRedis({
   keyPrefix: "api_limit",
   points: 100, // 100 requests
   duration: 60, // per 60 seconds by Token/IP
+  // Counts in this process while Redis is away.
+  insuranceLimiter: new RateLimiterMemory({ points: 100, duration: 60 }),
 })

@@ -1,10 +1,10 @@
 import { DISCORD_BOT_INVITE_URL } from "./config"
-import type { UiLanguage } from "./ui-language-detect"
+import type { Words } from "./i18n/translate"
 
 export const DISCORD_SERVER_URL = "https://discord.gg/RkZWWHW9hk"
 export const REPOSITORY_URL = "https://github.com/UplyTech/VectoBeat"
 
-type Label = Record<UiLanguage, string>
+type Label = Words
 export type SiteLink = { href: string; label: Label; hint?: Label; external?: boolean; legal?: boolean }
 
 const link = (href: string, en: string, de: string, hint?: [string, string], extra?: Partial<SiteLink>): SiteLink => ({

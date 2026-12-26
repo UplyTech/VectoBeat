@@ -7,6 +7,7 @@ import {
   recordBotActivityEvent,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendNewsletterEmail } from "@/lib/email-notifications"
 import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
 
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
 
     const sampleResults: Array<{ email: string; delivered: boolean }> = []
     for (const email of sampleTargets) {
-      const result = await sendNewsletterEmail({ to: email, subject: safeSubject, markdown: safeBody, sample: true })
+      const result = await sendNewsletterEmail({ to: email, subject: safeSubject, markdown: safeBody, sample: true, language: await recipientLanguage({ email }) })
       sampleResults.push({ email, delivered: result.delivered })
     }
 
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
         subject: safeSubject,
         markdown: safeBody,
         unsubscribeToken: subscriber.unsubscribeToken,
+        language: await recipientLanguage({ email: subscriber.email }),
       })
       if (result.delivered) {
         delivered++

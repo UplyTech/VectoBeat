@@ -1,20 +1,24 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { ForumStatus } from "@/components/forum-status"
 import { ForumReplyBox } from "@/components/forum-actions"
-import { ForumTopicStarter } from "@/components/forum-topic-starter"
 import { listForumCategories, listForumPosts, listForumThreads } from "@/lib/db"
+import { topicWords } from "@/lib/forum-topics"
+import type { Words } from "@/lib/i18n/translate"
+import { getText } from "@/lib/ui-language-server"
 import { siteUrl } from "@/lib/seo"
 import { getForumViewerContext, resolveForumParams } from "../../utils"
 import DOMPurify from "isomorphic-dompurify"
 
 type Params = { thema: string; thread: string }
 
-const formatDate = (value: string) => {
+const formatDate = (value: string, locale: string) => {
   try {
-    return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
   } catch {
     return value
   }
@@ -51,6 +55,8 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
     notFound()
   }
 
+  const text = await getText()
+  const show = (value: string | Words) => (typeof value === "string" ? value : text(value))
   const posts = await listForumPosts(currentThread.id)
 
   const otherThreads = threads.filter((entry) => entry.id !== currentThread.id).slice(0, 6)
@@ -107,122 +113,72 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
         className="sr-only"
       />
 
-      <section className="w-full px-4 bg-linear-to-b from-primary/5 via-background to-background pt-32 pb-20">
-        <div className="max-w-6xl mx-auto space-y-3">
-          <div className="text-xs text-foreground/60 flex items-center gap-2">
-            <Link href="/forum" className="hover:text-primary font-semibold">
-              Forum
-            </Link>
-            <span>/</span>
-            <Link href={safeCategoryPath} className="hover:text-primary font-semibold">
-              {category.title}
-            </Link>
-            <span>/</span>
-            <span className="text-foreground">Thread</span>
-          </div>
-          <p className="text-sm text-primary/70 font-medium">{safeThreadPath}</p>
-          <div className="flex flex-col gap-2">
-            <h1 className="text-5xl md:text-6xl font-bold text-foreground">{currentThread.title}</h1>
-            {currentThread.summary ? <p className="text-foreground/70 text-base md:text-lg">{currentThread.summary}</p> : null}
-            <div className="flex items-center flex-wrap gap-3 text-sm">
-              <span className="rounded-full bg-green-500/10 text-green-400 px-3 py-1 border border-green-500/30">
-                {currentThread.replies} replies
-              </span>
-              <span className="rounded-full bg-slate-500/10 text-slate-200 px-3 py-1 border border-slate-500/30 capitalize">
-                Status: {currentThread.status || "open"}
-              </span>
-              {currentThread.tags?.slice(0, 3).map((tag) => (
-                <span
-                  key={tag}
-                  className="text-xs rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
-                >
-                  {tag}
+      <main className="wrap grid items-start gap-x-14 gap-y-12 pb-24 pt-28 md:pt-36 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <article>
+          <Link href={safeCategoryPath} className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
+            <ArrowLeft size={18} aria-hidden /> {show(topicWords(category).title)}
+          </Link>
+          <h1 className="mt-4 text-4xl font-extrabold sm:text-5xl">{currentThread.title}</h1>
+          {currentThread.summary && <p className="mt-4 text-lg text-foreground/75 sm:text-xl">{currentThread.summary}</p>}
+          {["locked", "archived"].includes(currentThread.status) && (
+            <p className="mt-4 text-foreground/70">{text({ en: "This thread is closed. You can still read it.", de: "Dieser Beitrag ist geschlossen. Lesen kannst du ihn weiter." })}</p>
+          )}
+
+          {viewer.canModerate && viewer.discordId && <ForumStatus discordId={viewer.discordId} threadId={currentThread.id} status={currentThread.status || "open"} />}
+
+          <ol className="mt-10 space-y-8">
+            {posts.map((post) => (
+              <li key={post.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4">
+                <span aria-hidden className="grid size-11 place-items-center rounded-full bg-secondary font-display text-lg font-extrabold text-secondary-foreground">
+                  {(post.authorName || "?").slice(0, 1).toUpperCase()}
                 </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full px-4 pb-16">
-        <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card p-4">
-              <div className="flex items-center justify-between gap-3 mb-4">
                 <div>
-                  <p className="text-sm text-primary/70 font-medium">Posts</p>
-                  <h2 className="text-2xl font-bold text-foreground">Inside this thread</h2>
+                  <p className="flex flex-wrap items-baseline gap-x-3">
+                    <span className="font-semibold">{post.authorName || text({ en: "Member", de: "Mitglied" })}</span>
+                    {["admin", "operator"].includes(post.role ?? "") && <span className="text-primary">{text({ en: "Team", de: "Team" })}</span>}
+                    <time dateTime={new Date(post.createdAt).toISOString()} className="text-foreground/55">{formatDate(post.createdAt, text.locale)}</time>
+                  </p>
+                  <p className="mt-1.5 whitespace-pre-line text-lg leading-relaxed text-foreground/85">{post.body}</p>
                 </div>
-                {viewer.canPost ? (
-                  <ForumTopicStarter
-                    discordId={viewer.discordId}
-                    threadId={currentThread.id}
-                    triggerLabel="New topic"
-                    buttonClassName="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
-                  />
-                ) : null}
-              </div>
-              <div className="space-y-3">
-                {posts.length === 0 ? (
-                  <p className="text-sm text-foreground/60">No replies yet. Start the conversation.</p>
-                ) : null}
-                {posts.map((post) => (
-                  <div key={post.id} className="rounded-lg border border-border/40 bg-card p-3">
-                    <div className="flex items-center justify-between text-xs text-foreground/60">
-                      <span>
-                        {post.authorName || "Member"} · {post.role || "member"}
-                      </span>
-                      <span>{formatDate(post.createdAt)}</span>
-                    </div>
-                    <p className="mt-2 text-sm text-foreground/80 whitespace-pre-line">{post.body}</p>
-                  </div>
-                ))}
-              </div>
-              {viewer.canComment ? (
-                <div className="mt-4">
-                  <ForumReplyBox discordId={viewer.discordId ?? ""} threadId={currentThread.id} />
-                </div>
-              ) : (
-                <div className="rounded-lg border border-border/60 bg-card px-3 py-2 text-xs text-foreground/60 mt-4">
-                  {viewer.discordId
-                    ? "Replies are limited to Pro+ members and operators/admins."
-                    : "Sign in with Discord and upgrade to Pro+ to reply."}
-                </div>
-              )}
-            </div>
-          </div>
+              </li>
+            ))}
+          </ol>
+          {posts.length === 0 && <p className="text-lg text-foreground/70">{text({ en: "No answer yet.", de: "Noch keine Antwort." })}</p>}
 
-          <aside className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-              <h3 className="text-lg font-semibold text-foreground">More from {category.title}</h3>
-              {otherThreads.length === 0 ? <p className="text-sm text-foreground/60">No more threads.</p> : null}
-              <div className="space-y-2">
-                {otherThreads.map((entry) => (
-                  <Link
-                    key={entry.id}
-                    href={buildThreadPath(entry.id)}
-                    className="block rounded-lg border border-border/40 bg-card px-3 py-2 hover:border-primary/40 transition-colors"
-                  >
-                    <p className="text-sm font-semibold text-foreground line-clamp-1">{entry.title}</p>
-                    {entry.summary ? <p className="text-xs text-foreground/60 line-clamp-2">{entry.summary}</p> : null}
-                  </Link>
-                ))}
+          <div className="mt-12">
+            {viewer.canComment ? (
+              <ForumReplyBox discordId={viewer.discordId ?? ""} threadId={currentThread.id} />
+            ) : (
+              <div className="panel p-6">
+                <h2 className="text-2xl font-extrabold">{text({ en: "Do you know the answer?", de: "Weißt du die Antwort?" })}</h2>
+                <p className="mt-2 max-w-[56ch] text-foreground/75">
+                  {text({ en: "Replying comes with Pro and Enterprise. On our Discord server everyone can join in.", de: "Antworten ist bei Pro und Enterprise dabei. Auf unserem Discord-Server können alle mitreden." })}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <a href="https://discord.gg/RkZWWHW9hk" target="_blank" rel="noopener noreferrer" className="btn btn-flow">{text({ en: "Join on Discord", de: "Auf Discord mitreden" })}</a>
+                  <Link href={viewer.discordId ? "/pricing" : "/login"} className="btn btn-line">{viewer.discordId ? text({ en: "See plans", de: "Pläne ansehen" }) : text({ en: "Sign in", de: "Anmelden" })}</Link>
+                </div>
               </div>
-              <Link
-                href={safeCategoryPath}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80"
-              >
-                Back to {safeCategoryPath} →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-border/50 bg-card p-4 text-sm text-foreground/70 space-y-2">
-              <p>• Public readers see everything; replies require sign-in.</p>
-              <p>• Pro+ & VectoBeat team can start topics; the team moderates for VectoBeat quality and safety.</p>
-              <p>• Every reply lives at /forum/{category.slug}/{currentThread.id} so you can link discussions easily.</p>
-            </div>
+            )}
+          </div>
+        </article>
+
+        {otherThreads.length > 0 && (
+          <aside className="lg:pt-10">
+            <h2 className="text-xl font-extrabold">{text({ en: "Also in this topic", de: "Auch in diesem Thema" })}</h2>
+            <ul className="mt-3 space-y-4">
+              {otherThreads.map((entry) => (
+                <li key={entry.id}>
+                  <Link href={buildThreadPath(entry.id)} className="group block">
+                    <span className="block font-semibold transition-colors group-hover:text-primary">{entry.title}</span>
+                    {entry.summary && <span className="line-clamp-2 text-foreground/65">{entry.summary}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </aside>
-        </div>
-      </section>
+        )}
+      </main>
 
       <Footer />
     </div>

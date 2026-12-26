@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -10,6 +12,7 @@ import { apiClient } from "@/lib/api-client"
 import { totpQrDataUrl } from "@/lib/totp-qr"
 
 function TwoFactorSetupContent() {
+  const tr = useTr()
   const searchParams = useSearchParams()
   const router = useRouter()
   const modeParam = (searchParams?.get("mode") || "verify").toLowerCase()
@@ -87,37 +90,37 @@ function TwoFactorSetupContent() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navigation />
-      <div className="flex-1 w-full pt-24 pb-12 px-4">
-        <div className="rounded-lg border border-border/50 bg-card max-w-3xl mx-auto p-8">
-          <h1 className="text-4xl font-extrabold sm:text-5xl mb-2">
-            {isSetupMode ? "Set up Two-Factor Authentication" : "Two-Factor challenge"}
+      <main className="wrap flex-1 pb-12 pt-28 md:pt-36">
+        <div className="mx-auto max-w-2xl">
+          <h1 className="mb-4 text-4xl font-extrabold sm:text-6xl">
+            <T>{isSetupMode ? "A second lock for your account" : "Your code, please"}</T>
           </h1>
-          <p className="text-foreground/70 mb-8">
-            {isSetupMode
-              ? "Secure your account by linking VectoBeat to an authenticator app. Scan the QR code or use the secret key below, then enter the 6-digit code to finish setup."
-              : "Enter the code from your authenticator app to complete this login. This keeps your VectoBeat session secure."}
+          <p className="mb-8 text-lg text-foreground/75">
+            <T>{isSetupMode
+              ? "Scan the QR code with your authenticator app, or type in the key. Then enter the 6-digit code it shows."
+              : "Open your authenticator app and enter the 6-digit code."}</T>
           </p>
 
-          {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
+          {error && <p className="mb-4 text-sm text-destructive"><T>{error}</T></p>}
 
           {isSetupMode ? (
             !secret ? (
-              <p className="text-sm text-foreground/60">Preparing your 2FA secret...</p>
+              <p className="text-sm text-foreground/60"><T>Preparing your 2FA secret...</T></p>
             ) : (
               <div className="grid md:grid-cols-2 gap-6 mb-8">
                 <div className="rounded-lg border border-border/50 bg-card flex flex-col items-center p-4">
                   {qrImage ? (
-                    <Image src={qrImage} alt="2FA QR" width={220} height={220} className="w-48 h-48" unoptimized />
+                    <Image src={qrImage} alt={tr("2FA QR")} width={220} height={220} className="w-48 h-48" unoptimized />
                   ) : (
-                    <p className="text-sm text-foreground/60">QR code unavailable</p>
+                    <p className="text-sm text-foreground/60"><T>QR code unavailable</T></p>
                   )}
                   <p className="mt-3 text-xs text-foreground/60 text-center">
-                    Scan with Google authenticator, Authy, or 1Password
+                    <T>Scan with Google authenticator, Authy, or 1Password</T>
                   </p>
                 </div>
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm font-semibold mb-2">Secret key</p>
+                    <p className="text-sm font-semibold mb-2"><T>Secret key</T></p>
                     <code className="block w-full bg-background border border-border rounded-lg p-3 text-sm break-all">
                       {secret}
                     </code>
@@ -126,18 +129,13 @@ function TwoFactorSetupContent() {
               </div>
             )
           ) : (
-            <div className="rounded-lg border border-border/50 bg-card mb-8 p-4">
-              <p className="text-sm text-foreground/70">
-                Two-factor authentication is enabled on your account. Enter the current code from your authenticator app to
-                continue logging in.
-              </p>
-            </div>
+            null
           )}
 
           {showCodeInput ? (
             <div className="space-y-4 mb-8">
               <div>
-                <p className="text-sm font-semibold mb-2">Enter verification code</p>
+                <p className="text-sm font-semibold mb-2"><T>Enter verification code</T></p>
                 <input
                   type="text"
                   value={code}
@@ -148,42 +146,42 @@ function TwoFactorSetupContent() {
                         : e.target.value.replace(/[^0-9a-fA-F-]/g, "").toUpperCase().slice(0, 11),
                     )
                   }
-                  className="field"
+                  className="field max-w-xs text-center font-mono text-2xl tracking-[0.3em]"
                   inputMode={isSetupMode ? "numeric" : "text"}
                   autoComplete="one-time-code"
                   placeholder="000000"
                 />
                 {!isSetupMode && (
                   <p className="mt-2 text-xs text-foreground/60">
-                    No access to your app? Enter one of your 10-character backup codes instead. Each works once.
+                    <T>No access to your app? Enter one of your 10-character backup codes instead. Each works once.</T>
                   </p>
                 )}
               </div>
               <button
                 onClick={handleVerify}
                 disabled={status === "verifying"}
-                className="btn btn-flow w-full disabled:opacity-60"
+                className="btn btn-lg btn-flow disabled:opacity-60"
               >
-                {status === "verifying"
+                <T>{status === "verifying"
                   ? "Verifying..."
                   : isSetupMode
                     ? "Verify & enable 2FA"
-                    : "Verify & continue"}
+                    : "Verify & continue"}</T>
               </button>
             </div>
           ) : (
             <div className="rounded-lg border border-border/50 bg-card mb-8 p-4">
               <p className="text-sm text-foreground/70">
-                This session is already verified. Return to your previous screen to continue.
+                <T>This session is already verified. Return to your previous screen to continue.</T>
               </p>
             </div>
           )}
 
           <p className="text-xs text-foreground/60">
-            Lost access to your authenticator? Contact support with your Discord ID to reset two-factor authentication.
+            <T>Lost access to your authenticator? Contact support with your Discord ID to reset two-factor authentication.</T>
           </p>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   )
@@ -196,7 +194,7 @@ export default function TwoFactorSetupPage() {
         <div className="min-h-screen flex flex-col">
           <Navigation />
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-foreground/60">Preparing two-factor setup...</p>
+            <p className="text-foreground/60"><T>Preparing two-factor setup...</T></p>
           </div>
           <Footer />
         </div>

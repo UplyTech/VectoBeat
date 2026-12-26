@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { FORUM_TOPICS } from "./forum-topics"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
 import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
@@ -1705,7 +1706,7 @@ const mapPreferences = (row: any): UserPreferences => ({
   productUpdates: row.productUpdates ?? true,
   weeklyDigest: row.weeklyDigest ?? false,
   smsAlerts: row.smsAlerts ?? false,
-  preferredLanguage: row.preferredLanguage || "en",
+  preferredLanguage: row.preferredLanguage || "",
   fullName: row.fullName ?? row.full_name ?? null,
   birthDate: row.birthDate ?? row.birth_date ?? null,
   addressCountry: row.addressCountry ?? row.address_country ?? null,
@@ -1722,7 +1723,7 @@ export const getUserPreferences = async (discordId: string): Promise<UserPrefere
     productUpdates: true,
     weeklyDigest: false,
     smsAlerts: false,
-    preferredLanguage: "en",
+    preferredLanguage: "",
     fullName: null,
     birthDate: null,
     addressCountry: null,
@@ -6094,38 +6095,11 @@ export type ForumStats = {
   topCategories: Array<{ title: string; slug: string; threads: number }>
 }
 
-const DEFAULT_FORUM_CATEGORIES: Array<{ title: string; slug: string; description: string }> = [
-  {
-    title: "Playbooks & Onboarding",
-    slug: "playbooks",
-    description: "Step-by-step playbooks for rolling out automation, onboarding soundpacks, and mod rituals.",
-  },
-  {
-    title: "Automation Recipes",
-    slug: "automation",
-    description: "Automation snippets, triggers, and workflows that save your mods time every week.",
-  },
-  {
-    title: "Status & Resilience",
-    slug: "resilience",
-    description: "Incident drills, failover configs, and lessons learned from the Self-Healing Voice Grid.",
-  },
-  {
-    title: "Compliance & Safety",
-    slug: "compliance",
-    description: "Policy, consent, and safety guardrails for regulated or trust-sensitive communities.",
-  },
-  {
-    title: "Release Previews",
-    slug: "previews",
-    description: "Closed preview threads for alpha/beta drops, feedback surveys, and rollout guides.",
-  },
-  {
-    title: "Moderator Lounge",
-    slug: "moderator-lounge",
-    description: "Role-gated space for leads to compare templates, macros, and incident retros.",
-  },
-]
+const DEFAULT_FORUM_CATEGORIES: Array<{ title: string; slug: string; description: string }> = FORUM_TOPICS.map((topic) => ({
+  title: topic.title.en,
+  slug: topic.slug,
+  description: topic.description.en,
+}))
 
 const seedForumCategories = async () => {
   try {

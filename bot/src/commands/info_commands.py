@@ -16,12 +16,50 @@ from discord.ext import commands
 
 from src.services.health_service import HealthState
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for, mark, t, tn
+from src.utils.permissions import permission_label, permission_lines
 from src.configs.settings import VERSION
 
 try:  # Optional dependency for richer process metrics
     import psutil  # type: ignore
 except ImportError:  # pragma: no cover - psutil not installed
     psutil = None
+
+MSG_GUILD_ONLY = mark("This command only works on a server.")
+
+VERIFICATION_LABELS = {
+    "none": mark("None"),
+    "low": mark("Low"),
+    "medium": mark("Medium"),
+    "high": mark("High"),
+    "highest": mark("Highest"),
+}
+AGE_LABELS = {
+    "default": mark("Not rated"),
+    "explicit": mark("Explicit"),
+    "safe": mark("Safe"),
+    "age_restricted": mark("Adults only"),
+}
+# Discord reports many more internal features, these are the ones people know.
+FEATURE_LABELS = {
+    "ANIMATED_BANNER": mark("Animated banner"),
+    "ANIMATED_ICON": mark("Animated icon"),
+    "BANNER": mark("Banner"),
+    "COMMUNITY": mark("Community"),
+    "DISCOVERABLE": mark("Listed in server discovery"),
+    "FEATURES_HUB": mark("Student hub"),
+    "INVITE_SPLASH": mark("Invite background"),
+    "MEMBER_VERIFICATION_GATE_ENABLED": mark("Rules screening"),
+    "NEWS": mark("Announcement channels"),
+    "PARTNERED": mark("Discord partner"),
+    "PREVIEW_ENABLED": mark("Preview"),
+    "PRIVATE_THREADS": mark("Private threads"),
+    "ROLE_ICONS": mark("Role icons"),
+    "TICKETED_EVENTS_ENABLED": mark("Events with tickets"),
+    "VANITY_URL": mark("Own invite link"),
+    "VERIFIED": mark("Verified"),
+    "VIP_REGIONS": mark("Better voice quality"),
+}
 
 
 class InfoCommands(commands.Cog):
@@ -118,7 +156,7 @@ class InfoCommands(commands.Cog):
                 {
                     "name": node.name,
                     "region": node.region,
-                    "endpoint": endpoint_str or "unknown",
+                    "endpoint": endpoint_str or "–",
                     "ssl": ssl_flag,
                     "players": getattr(stats, "players", 0),
                     "playing": getattr(stats, "playing_players", 0),
@@ -152,7 +190,7 @@ class InfoCommands(commands.Cog):
     def _format_bytes(num: Optional[int]) -> str:
         """Format a byte value into a human readable string."""
         if num is None:
-            return "n/a"
+            return "–"
         num_f = float(num)
         step_unit = 1024
         for unit in ["B", "KB", "MB", "GB", "TB"]:
@@ -165,10 +203,16 @@ class InfoCommands(commands.Cog):
     def _format_datetime(dt: Optional[datetime.datetime]) -> str:
         """Format a datetime value using Discord relative timestamps."""
         if not dt:
-            return "n/a"
+            return "–"
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=datetime.timezone.utc)
         return f"{discord.utils.format_dt(dt, style='F')} ({discord.utils.format_dt(dt, style='R')})"
+
+    @staticmethod
+    def _label(labels: dict[str, str], value: Any, lang: str) -> str:
+        """Translate a level that Discord reports, such as ``guild.verification_level``."""
+        name = getattr(value, "name", None)
+        return t(labels[name], lang) if name in labels else "–"
 
     @staticmethod
     def _bool_icon(value: bool) -> str:
@@ -191,7 +235,7 @@ class InfoCommands(commands.Cog):
         return gateway_best, gateway_avg, gateway_p95, shard_pairs, None
 
     @staticmethod
-    def _format_owner(app_info: discord.AppInfo) -> str:
+    def _format_owner(app_info: discord.AppInfo, lang: str) -> str:
         """Return a human-friendly owner/team label for the application."""
         team = getattr(app_info, "team", None)
         if team:
@@ -207,25 +251,39 @@ class InfoCommands(commands.Cog):
                 or getattr(owner_user, "name", None)
                 or getattr(owner_member, "name", None)
             )
-            return f"{team_name} (Owner: {owner_display})" if owner_display else team_name
+            return f"{team_name} ({owner_display})" if owner_display else team_name
 
         owner = getattr(app_info, "owner", None)
         if owner:
             return getattr(owner, "global_name", None) or getattr(owner, "display_name", None) or getattr(owner, "name", None) or str(owner)
-        return "Unknown"
+        return t("Unknown", lang)
+
+    def _footer(self) -> str:
+        return f"VectoBeat v{VERSION} | {self.bot.user.name if self.bot.user else 'Bot'}"
+
+    @staticmethod
+    def _delay_text(best: float, average: float, p95: float, lang: str) -> str:
+        return t(
+            "Fastest {best} ms • average {average} ms • 95% are below {p95} ms",
+            lang,
+            best=f"{best:.1f}",
+            average=f"{average:.1f}",
+            p95=f"{p95:.1f}",
+        )
 
     # ------------------------------------------------------------------ commands
-    @app_commands.command(name="ping", description="Quick latency & uptime snapshot for VectoBeat.")
+    @app_commands.command(name="ping", description="Check how fast I answer.")
     async def ping(self, inter: discord.Interaction) -> None:
         """Provide a quick glance at latency, uptime and shard information."""
         started_at = time.perf_counter()
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter, public=True)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         uptime_seconds = int(HealthState.uptime())
-        embed = factory.primary("🏓 VectoBeat Ping")
-        embed.set_footer(text=f"VectoBeat v{VERSION} | {self.bot.user.name if self.bot.user else 'Bot'}")
+        embed = factory.primary(t("How fast I answer", lang))
+        embed.set_footer(text=self._footer())
 
         shard_total = self.bot.shard_count or max(1, len(getattr(self.bot, "shards", {})) or 1)
-        shard_id = inter.guild.shard_id + 1 if inter.guild else "N/A"
+        shard_id = inter.guild.shard_id + 1 if inter.guild else "–"
 
         gateway_best, gateway_avg, gateway_p95, shard_latencies, loop_lag_ms = self._latency_snapshot()
 
@@ -235,9 +293,9 @@ class InfoCommands(commands.Cog):
         autoplay_service = getattr(self.bot, "autoplay_service", None)
         tasks = []
         if playlist_service and hasattr(playlist_service, "ping"):
-            tasks.append(asyncio.create_task(self._timed_ping("Playlist (Redis)", playlist_service.ping())))
+            tasks.append(asyncio.create_task(self._timed_ping(t("Playlists", lang), playlist_service.ping())))
         if autoplay_service and hasattr(autoplay_service, "ping"):
-            tasks.append(asyncio.create_task(self._timed_ping("Autoplay (Redis)", autoplay_service.ping())))
+            tasks.append(asyncio.create_task(self._timed_ping(t("Autoplay", lang), autoplay_service.ping())))
 
         if tasks:
             done, pending = await asyncio.wait(tasks, timeout=0.75)
@@ -252,15 +310,15 @@ class InfoCommands(commands.Cog):
         processing_ms = max(0.0, (time.perf_counter() - started_at) * 1000)
 
         embed.add_field(
-            name="Gateway Latency",
-            value=f"`best {gateway_best:.1f} ms • avg {gateway_avg:.1f} ms • p95 {gateway_p95:.1f} ms`",
+            name=t("Delay to Discord", lang),
+            value=self._delay_text(gateway_best, gateway_avg, gateway_p95, lang),
             inline=False,
         )
-        embed.add_field(name="Command Handling", value=f"`{processing_ms:.1f} ms`", inline=True)
-        embed.add_field(name="Uptime", value=f"`{self._format_duration(uptime_seconds)}`", inline=True)
+        embed.add_field(name=t("This command took", lang), value=f"`{processing_ms:.1f} ms`", inline=True)
+        embed.add_field(name=t("Online for", lang), value=f"`{self._format_duration(uptime_seconds)}`", inline=True)
         embed.add_field(name="Shard", value=f"`{shard_id}/{shard_total}`", inline=True)
         if loop_lag_ms is not None:
-            embed.add_field(name="Loop Lag", value=f"`{loop_lag_ms:.1f} ms`", inline=True)
+            embed.add_field(name=t("Internal delay", lang), value=f"`{loop_lag_ms:.1f} ms`", inline=True)
 
         # Lavalink node visibility to highlight transport health.
         nodes = self._lavalink_nodes()
@@ -268,8 +326,9 @@ class InfoCommands(commands.Cog):
             lines = []
             for node in nodes:
                 status = "🟢" if node["players"] or node["playing"] is not None else "🟡"
-                lines.append(f"{status} {node['name']} (`{node['region']}`) — {node['playing']}/{node['players']} active")
-            embed.add_field(name="Lavalink", value="\n".join(lines), inline=False)
+                playing = t("{playing} of {total} players active", lang, playing=node["playing"], total=node["players"])
+                lines.append(f"{status} {node['name']} (`{node['region']}`) — {playing}")
+            embed.add_field(name=t("Music servers", lang), value="\n".join(lines), inline=False)
 
         if pings:
             ping_lines = []
@@ -277,15 +336,16 @@ class InfoCommands(commands.Cog):
                 if ok and duration is not None:
                     ping_lines.append(f"✅ {label}: `{duration:.1f} ms`")
                 else:
-                    ping_lines.append(f"⚠️ {label}: failed/timeout")
-            embed.add_field(name="Backends", value="\n".join(ping_lines), inline=False)
+                    ping_lines.append(f"⚠️ {label}: {t('no answer', lang)}")
+            embed.add_field(name=t("Storage", lang), value="\n".join(ping_lines), inline=False)
 
         await inter.response.send_message(embed=embed)
 
-    @app_commands.command(name="status", description="Show detailed diagnostics for VectoBeat.")
+    @app_commands.command(name="status", description="Show in detail how the bot is running.")
     async def status(self, inter: discord.Interaction) -> None:
         """Provide deep diagnostics including latencies, guild footprint and process metrics."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter, public=True)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
 
         async with self._status_lock:
             uptime_seconds = HealthState.uptime()
@@ -308,9 +368,9 @@ class InfoCommands(commands.Cog):
             backends: list[str] = []
             backend_tasks = []
             if playlist_service and hasattr(playlist_service, "ping"):
-                backend_tasks.append(asyncio.create_task(self._timed_ping("Playlist (Redis)", playlist_service.ping())))
+                backend_tasks.append(asyncio.create_task(self._timed_ping(t("Playlists", lang), playlist_service.ping())))
             if autoplay_service and hasattr(autoplay_service, "ping"):
-                backend_tasks.append(asyncio.create_task(self._timed_ping("Autoplay (Redis)", autoplay_service.ping())))
+                backend_tasks.append(asyncio.create_task(self._timed_ping(t("Autoplay", lang), autoplay_service.ping())))
             if backend_tasks:
                 done, pending = await asyncio.wait(backend_tasks, timeout=0.75)
                 for task in pending:
@@ -323,57 +383,52 @@ class InfoCommands(commands.Cog):
                     if ok and duration is not None:
                         backends.append(f"✅ {label} `{duration:.1f} ms`")
                     else:
-                        backends.append(f"⚠️ {label} timeout/failed")
+                        backends.append(f"⚠️ {label}: {t('no answer', lang)}")
 
-            embed = factory.primary("📊 VectoBeat Diagnostics")
-            embed.set_footer(text=f"VectoBeat v{VERSION} | {self.bot.user.name if self.bot.user else 'Bot'}")
-            embed.description = "Comprehensive runtime metrics for monitoring and support."
+            embed = factory.primary(t("How the bot is running", lang))
+            embed.set_footer(text=self._footer())
 
-            shard_lines = [f"`#{sid}` {lat:.1f} ms" for sid, lat in shard_latencies] or ["`#1` n/a"]
+            shard_lines = [f"`#{sid}` {lat:.1f} ms" for sid, lat in shard_latencies] or ["`#1` –"]
             embed.add_field(
-                name="Latency",
-                value=f"`best {best_latency:.1f} • avg {avg_latency:.1f} • p95 {p95_latency:.1f} ms`\n"
-                + "\n".join(shard_lines),
+                name=t("Delay to Discord", lang),
+                value=self._delay_text(best_latency, avg_latency, p95_latency, lang) + "\n" + "\n".join(shard_lines),
                 inline=False,
             )
 
             embed.add_field(
-                name="Uptime",
+                name=t("Online for", lang),
                 value=f"`{self._format_duration(uptime_seconds)}`",
                 inline=True,
             )
             embed.add_field(
-                name="Voice Connections",
-                value=f"`{voice_connections}` active",
+                name=t("Voice channels", lang),
+                value=f"`{voice_connections}`",
                 inline=True,
             )
             embed.add_field(
-                name="Shard Allocation",
-                value=f"`{shard_total}` shard(s) • current `{inter.guild.shard_id + 1 if inter.guild else 'N/A'}`",
+                name="Shard",
+                value=f"`{inter.guild.shard_id + 1 if inter.guild else '–'}/{shard_total}`",
                 inline=True,
             )
 
             embed.add_field(
-                name="Guild Footprint",
+                name=t("Where I am", lang),
                 value="\n".join(
                     [
-                        f"`{self._format_number(guild_count)}` guilds",
-                        f"`{self._format_number(member_count)}` members",
-                        (
-                            f"`{self._format_number(text_channels)}` text / "
-                            f"`{self._format_number(voice_channels)}` voice channels"
-                        ),
+                        t("Servers: {number}", lang, number=self._format_number(guild_count)),
+                        t("Members: {number}", lang, number=self._format_number(member_count)),
+                        t("Text channels: {number}", lang, number=self._format_number(text_channels)),
+                        t("Voice channels: {number}", lang, number=self._format_number(voice_channels)),
                     ]
                 ),
                 inline=False,
             )
 
             embed.add_field(
-                name="Lavalink",
-                value=(
-                    f"`{players}` players ({active_players} active)\n"
-                    f"`{queued_tracks}` queued tracks"
-                ),
+                name=t("Music", lang),
+                value=t("{playing} of {total} players active", lang, playing=active_players, total=players)
+                + "\n"
+                + tn("{count} song in the queues", "{count} songs in the queues", queued_tracks, lang),
                 inline=True,
             )
             nodes = self._lavalink_nodes()
@@ -386,21 +441,27 @@ class InfoCommands(commands.Cog):
                     mem_alloc = node.get("memory_allocated")
                     playing = node.get("playing") or 0
                     players_count = node.get("players") or 0
-                    node_lines.append(
-                        f"{node['name']} (`{node['region']}`) — players {playing}/{players_count} | "
-                        f"CPU {cpu_ll*100:.1f}% LL / {cpu_sys*100:.1f}% SYS | "
-                        f"Mem {self._format_bytes(mem_used)} / {self._format_bytes(mem_alloc)}"
+                    active = t("{playing} of {total} players active", lang, playing=playing, total=players_count)
+                    memory = t(
+                        "Memory: {used} of {total}",
+                        lang,
+                        used=self._format_bytes(mem_used),
+                        total=self._format_bytes(mem_alloc),
                     )
-                embed.add_field(name="Lavalink Nodes", value="\n".join(node_lines), inline=False)
+                    node_lines.append(
+                        f"{node['name']} (`{node['region']}`) — {active} | "
+                        f"CPU: {cpu_ll*100:.1f}% Lavalink / {cpu_sys*100:.1f}% System | {memory}"
+                    )
+                embed.add_field(name=t("Music servers", lang), value="\n".join(node_lines), inline=False)
 
             runtime_info = "\n".join(
                 [
                     f"Python `{platform.python_version()}`",
                     f"discord.py `{discord.__version__}`",
-                    f"Host `{platform.system()} {platform.release()}`",
+                    f"`{platform.system()} {platform.release()}`",
                 ]
             )
-            embed.add_field(name="Runtime", value=runtime_info, inline=True)
+            embed.add_field(name=t("Runs on", lang), value=runtime_info, inline=True)
 
             process_lines = []
             if cpu_percent is not None:
@@ -408,44 +469,43 @@ class InfoCommands(commands.Cog):
             if memory_mb is not None:
                 process_lines.append(f"RAM `{memory_mb:.1f} MB`")
             if process_lines:
-                embed.add_field(name="Process", value="\n".join(process_lines), inline=True)
+                embed.add_field(name=t("Uses", lang), value="\n".join(process_lines), inline=True)
             if loop_lag_ms is not None:
-                embed.add_field(name="Loop Lag", value=f"`{loop_lag_ms:.1f} ms`", inline=True)
+                embed.add_field(name=t("Internal delay", lang), value=f"`{loop_lag_ms:.1f} ms`", inline=True)
 
             if backends:
-                embed.add_field(name="Backends", value="\n".join(backends), inline=False)
+                embed.add_field(name=t("Storage", lang), value="\n".join(backends), inline=False)
 
             await inter.response.send_message(embed=embed)
 
-    @app_commands.command(name="uptime", description="Show bot uptime with start timestamp.")
+    @app_commands.command(name="uptime", description="Show how long I have been online.")
     async def uptime(self, inter: discord.Interaction) -> None:
         """Display bot uptime along with the start timestamp."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         uptime_seconds = HealthState.uptime()
         started_at = datetime.datetime.fromtimestamp(
             HealthState.started_at, tz=datetime.timezone.utc
         )
         uptime_hms = self._format_duration(uptime_seconds)
-        uptime_days = f"{uptime_seconds/86400:.2f} days"
-        embed = factory.primary("⏱️ Uptime")
-        embed.description = "Bot uptime and start time."
-        embed.add_field(name="Uptime", value=f"`{uptime_hms}`\n`{uptime_days}`", inline=False)
-        embed.add_field(name="Started", value=self._format_datetime(started_at), inline=False)
+        embed = factory.primary(t("Online for", lang), f"`{uptime_hms}`")
+        embed.add_field(name=t("Started", lang), value=self._format_datetime(started_at), inline=False)
         embed.add_field(
-            name="Uptime %",
-            value=f"`{HealthState.uptime_percent():.2f}%` since first start",
+            name=t("Reachable", lang),
+            value=t("{percent}% of the time since the first start", lang, percent=f"{HealthState.uptime_percent():.2f}"),
             inline=True,
         )
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
         await inter.response.send_message(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="botinfo", description="Comprehensive information about the running bot.")
+    @app_commands.command(name="botinfo", description="Show who runs the bot and where it is used.")
     async def botinfo(self, inter: discord.Interaction) -> None:
         """Present application metadata, reach and runtime environment information."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter, public=True)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         app_info = await self.bot.application_info()
-        owner_label = self._format_owner(app_info)
+        owner_label = self._format_owner(app_info, lang)
         guild_count = len(self.bot.guilds)
         total_members = sum(g.member_count or 0 for g in self.bot.guilds)
         if inter.guild:
@@ -465,31 +525,39 @@ class InfoCommands(commands.Cog):
         lifetime_percent = HealthState.uptime_percent()
         first_seen = datetime.datetime.fromtimestamp(HealthState.first_seen, tz=datetime.timezone.utc)
 
-        embed = factory.primary("🤖 Bot Information")
-        embed.add_field(name="Application", value=f"`{app_info.name}`", inline=True)
+        embed = factory.primary(t("About the bot", lang))
+        embed.add_field(name=t("Name", lang), value=f"`{app_info.name}`", inline=True)
         if owner_label:
-            embed.add_field(name="Owner", value=owner_label, inline=True)
-        embed.add_field(name="Command Count", value=f"`{len(self.bot.tree.get_commands())}`", inline=True)
+            embed.add_field(name=t("Run by", lang), value=owner_label, inline=True)
+        embed.add_field(name=t("Commands", lang), value=f"`{len(self.bot.tree.get_commands())}`", inline=True)
         reach_lines = [
-            f"`{self._format_number(guild_count)}` guilds",
-            f"`{self._format_number(total_members)}` total members",
-            f"`{self._format_number(unique_users)}` unique users",
+            t("Servers: {number}", lang, number=self._format_number(guild_count)),
+            t("Members: {number}", lang, number=self._format_number(total_members)),
+            t("Different people: {number}", lang, number=self._format_number(unique_users)),
         ]
-        embed.add_field(name="Reach", value="\n".join(reach_lines), inline=False)
+        embed.add_field(name=t("Where I am", lang), value="\n".join(reach_lines), inline=False)
         embed.add_field(
-            name="Shards & Latency",
-            value=(
-                f"`{shard_total}` shard(s)\n"
-                f"`best {gateway_best:.1f} ms • avg {gateway_avg:.1f} ms`"
-            ),
+            name=t("Delay to Discord", lang),
+            value=t(
+                "Fastest {best} ms • average {average} ms",
+                lang,
+                best=f"{gateway_best:.1f}",
+                average=f"{gateway_avg:.1f}",
+            )
+            + f"\nShards: {shard_total}",
             inline=True,
         )
         embed.add_field(
-            name="Uptime",
+            name=t("Online for", lang),
             value="\n".join(
                 [
-                    f"`{self._format_duration(uptime_seconds)}` current",
-                    f"`{lifetime_percent:.2f}%` since {discord.utils.format_dt(first_seen, style='R')}",
+                    f"`{self._format_duration(uptime_seconds)}`",
+                    t(
+                        "{percent}% of the time, first start {time}",
+                        lang,
+                        percent=f"{lifetime_percent:.2f}",
+                        time=discord.utils.format_dt(first_seen, style="R"),
+                    ),
                 ]
             ),
             inline=True,
@@ -498,17 +566,17 @@ class InfoCommands(commands.Cog):
             [
                 f"Python `{platform.python_version()}`",
                 f"discord.py `{discord.__version__}`",
-                f"Host `{platform.system()} {platform.release()}`",
+                f"`{platform.system()} {platform.release()}`",
             ]
         )
-        embed.add_field(name="Runtime", value=runtime_meta, inline=True)
+        embed.add_field(name=t("Runs on", lang), value=runtime_meta, inline=True)
         if cpu_percent is not None or memory_mb is not None:
             process_lines = []
             if cpu_percent is not None:
                 process_lines.append(f"CPU `{cpu_percent:.1f}%`")
             if memory_mb is not None:
                 process_lines.append(f"RAM `{memory_mb:.1f} MB`")
-            embed.add_field(name="Process", value="\n".join(process_lines), inline=True)
+            embed.add_field(name=t("Uses", lang), value="\n".join(process_lines), inline=True)
 
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
@@ -518,86 +586,89 @@ class InfoCommands(commands.Cog):
             f"https://discord.com/api/oauth2/authorize?client_id={app_info.id}"
             "&permissions=36768832&scope=bot%20applications.commands%20identify"
         )
-        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label="Website"))
-        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label="Invite Bot"))
+        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label=t("Website", lang)))
+        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite the bot", lang)))
         await inter.response.send_message(embed=embed, view=view)
 
-    @app_commands.command(name="guildinfo", description="Detailed information about this guild.")
+    @app_commands.command(name="guildinfo", description="Show details about this server.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def guildinfo(self, inter: discord.Interaction) -> None:
         """Show information about the guild the command is run in."""
         if not inter.guild:
-            await inter.response.send_message("This command can only be used inside a guild.", ephemeral=True)
+            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
             return
 
         guild = inter.guild
-        factory = EmbedFactory(guild.id)
-        embed = factory.primary(f"🏠 Guild Information — {guild.name}")
-        embed.description = self._format_datetime(guild.created_at)
+        lang = language_for(inter, public=True)
+        factory = EmbedFactory(guild.id, lang)
+        embed = factory.primary(guild.name)
+        embed.description = t("Created {time}", lang, time=self._format_datetime(guild.created_at))
 
         owner = guild.owner or (await self.bot.fetch_user(guild.owner_id) if guild.owner_id else None)
-        owner_value = getattr(owner, "name", "Unknown") + f" (`||{getattr(owner, 'id', 'N/A')}||`)"
-        embed.add_field(name="Owner", value=owner_value, inline=True)
+        owner_value = getattr(owner, "name", t("Unknown", lang)) + f" (`||{getattr(owner, 'id', '–')}||`)"
+        embed.add_field(name=t("Owner", lang), value=owner_value, inline=True)
 
         total_members = guild.member_count or len(guild.members) or 0
-        embed.add_field(name="Members", value=f"`{total_members}`", inline=True)
+        embed.add_field(name=t("Members", lang), value=f"`{total_members}`", inline=True)
 
         bot_count = sum(1 for member in guild.members if getattr(member, "bot", False)) if guild.members else 0
         human_count = max(total_members - bot_count, 0)
-        embed.add_field(name="Humans / Bots", value=f"`{human_count}` / `{bot_count}`", inline=True)
+        embed.add_field(name=t("People / bots", lang), value=f"`{human_count}` / `{bot_count}`", inline=True)
 
         embed.add_field(
-            name="Channels",
-            value=(
-                f"Text `{len(guild.text_channels)}`\n"
-                f"Voice `{len(guild.voice_channels)}`\n"
-                f"Stage `{len(guild.stage_channels)}`"
+            name=t("Channels", lang),
+            value="\n".join(
+                [
+                    t("Text channels: {number}", lang, number=len(guild.text_channels)),
+                    t("Voice channels: {number}", lang, number=len(guild.voice_channels)),
+                    t("Stage channels: {number}", lang, number=len(guild.stage_channels)),
+                ]
             ),
             inline=True,
         )
         sorted_roles = sorted(guild.roles, key=lambda role: role.position, reverse=True)
         top_roles = [role.mention for role in sorted_roles if role != guild.default_role][:5]
-        top_roles_display = ", ".join(top_roles) if top_roles else "None"
+        top_roles_display = ", ".join(top_roles) if top_roles else "–"
         embed.add_field(
-            name="Roles",
-            value=f"`{len(guild.roles)}` total\nTop: {top_roles_display}",
+            name=t("Roles", lang),
+            value=t("{number} in total, at the top: {roles}", lang, number=len(guild.roles), roles=top_roles_display),
             inline=True,
         )
 
         boosts = guild.premium_subscription_count or 0
         boost_tier = getattr(guild, "premium_tier", None)
         embed.add_field(
-            name="Boosts",
-            value=f"`{boosts}` boosts • Tier `{boost_tier}`",
+            name=t("Boosts", lang),
+            value=t("{number} • level {level}", lang, number=boosts, level=boost_tier),
             inline=True,
         )
 
         verification = getattr(guild, "verification_level", None)
         nsfw_level = getattr(guild, "nsfw_level", None)
-        locale = getattr(guild, "preferred_locale", "n/a")
+        locale = getattr(guild, "preferred_locale", "–")
         embed.add_field(
-            name="Safety",
+            name=t("Safety", lang),
             value="\n".join(
                 [
-                    f"Verification: `{verification.name if verification else 'n/a'}`",
-                    f"NSFW Level: `{nsfw_level.name if nsfw_level else 'n/a'}`",
-                    f"Locale: `{locale}`",
+                    t("Verification: {level}", lang, level=self._label(VERIFICATION_LABELS, verification, lang)),
+                    t("Age rating: {level}", lang, level=self._label(AGE_LABELS, nsfw_level, lang)),
+                    t("Language: {locale}", lang, locale=locale),
                 ]
             ),
             inline=True,
         )
 
-        afk_channel = guild.afk_channel.mention if guild.afk_channel else "None"
-        afk_timeout = f"{guild.afk_timeout}s" if guild.afk_timeout else "n/a"
-        system_channel = guild.system_channel.mention if guild.system_channel else "None"
-        widget_status = "Enabled" if guild.widget_enabled else "Disabled"
+        afk_channel = guild.afk_channel.mention if guild.afk_channel else "–"
+        afk_timeout = f"{guild.afk_timeout} s" if guild.afk_timeout else "–"
+        system_channel = guild.system_channel.mention if guild.system_channel else "–"
+        widget_status = t("✅ On", lang) if guild.widget_enabled else t("❌ Off", lang)
         embed.add_field(
-            name="System",
+            name=t("Special channels", lang),
             value="\n".join(
                 [
-                    f"AFK: {afk_channel} ({afk_timeout})",
-                    f"System: {system_channel}",
-                    f"Widget: `{widget_status}`",
+                    t("Inactive people: {channel} (after {time})", lang, channel=afk_channel, time=afk_timeout),
+                    t("Messages from Discord: {channel}", lang, channel=system_channel),
+                    f"Widget: {widget_status}",
                 ]
             ),
             inline=True,
@@ -606,91 +677,80 @@ class InfoCommands(commands.Cog):
         emojis_count = len(guild.emojis)
         stickers_count = len(guild.stickers)
         embed.add_field(
-            name="Assets",
-            value=f"Emojis `{emojis_count}`\nStickers `{stickers_count}`",
+            name=t("Emojis and stickers", lang),
+            value=f"{emojis_count} / {stickers_count}",
             inline=True,
         )
 
-        feature_labels = {
-            "ANIMATED_BANNER": "Animated Banner",
-            "ANIMATED_ICON": "Animated Icon",
-            "BANNER": "Banner",
-            "COMMUNITY": "Community",
-            "DISCOVERABLE": "Discoverable",
-            "FEATURES_HUB": "Features Hub",
-            "INVITE_SPLASH": "Invite Splash",
-            "MEMBER_VERIFICATION_GATE_ENABLED": "Membership Screening",
-            "NEWS": "News Channels",
-            "PARTNERED": "Partnered",
-            "PREVIEW_ENABLED": "Preview",
-            "PRIVATE_THREADS": "Private Threads",
-            "ROLE_ICONS": "Role Icons",
-            "TICKETED_EVENTS_ENABLED": "Ticketed Events",
-            "VANITY_URL": "Vanity URL",
-            "VERIFIED": "Verified",
-            "VIP_REGIONS": "VIP Regions",
-        }
-        features = ", ".join(feature_labels.get(feat, feat.replace("_", " ").title()) for feat in sorted(guild.features)) or "_None_"
-        embed.add_field(name="Features", value=features, inline=False)
+        known = [t(FEATURE_LABELS[feature], lang) for feature in sorted(guild.features) if feature in FEATURE_LABELS]
+        features = ", ".join(known) or "–"
+        embed.add_field(name=t("Extras of this server", lang), value=features, inline=False)
 
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
 
         view = discord.ui.View()
         if guild.icon:
-            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.icon.url, label="Open Icon"))
+            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.icon.url, label=t("Icon", lang)))
         if guild.banner:
-            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.banner.url, label="Open Banner"))
+            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.banner.url, label=t("Banner", lang)))
         if guild.splash:
-            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.splash.url, label="Open Splash"))
+            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.splash.url, label=t("Invite background", lang)))
         if guild.vanity_url_code:
             vanity_url = f"https://discord.gg/{guild.vanity_url_code}"
-            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=vanity_url, label="Vanity URL"))
+            view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=vanity_url, label=t("Own invite link", lang)))
 
         await inter.response.send_message(embed=embed, view=view)
 
-    @app_commands.command(name="lavalink", description="Inspect Lavalink node performance.")
+    @app_commands.command(name="lavalink", description="Show how the music servers are doing.")
     async def lavalink(self, inter: discord.Interaction) -> None:
         """Display per-node Lavalink metrics such as CPU and memory usage."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter, public=True)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         nodes = self._lavalink_nodes()
         if not nodes:
-            warning_embed = factory.warning("Lavalink is not connected.")
+            lang = language_for(inter)
+            warning_embed = EmbedFactory(inter.guild.id if inter.guild else None, lang).warning(
+                t("I'm not connected to any music server right now.", lang)
+            )
             await inter.response.send_message(embed=warning_embed, ephemeral=True)
             return
 
-        embed = factory.primary("🎛️ Lavalink Nodes")
+        embed = factory.primary(t("Music servers", lang))
         for node in nodes:
             cpu_ll = node.get("cpu_lavalink")
             cpu_sys = node.get("cpu_system")
-            cpu_line = (
-                f"CPU `{cpu_ll * 100:.1f}%` LL / `{cpu_sys * 100:.1f}%` SYS"
-                if cpu_ll is not None and cpu_sys is not None
-                else f"CPU `{cpu_ll * 100:.1f}%` LL" if cpu_ll is not None else "CPU `n/a`"
-            )
-            if cpu_sys is not None and cpu_ll is None:
-                cpu_line = f"CPU `{cpu_sys * 100:.1f}%` SYS"
+            loads = [(cpu_ll, "Lavalink"), (cpu_sys, "System")]
+            cpu_line = "CPU: " + (" / ".join(f"{load * 100:.1f}% {name}" for load, name in loads if load is not None) or "–")
             if node.get("cpu_cores") is not None:
-                cpu_line += f" • cores `{node['cpu_cores']}`"
-            memory_line = (
-                f"Memory used `{self._format_bytes(node['memory_used'])}` / "
-                f"`{self._format_bytes(node['memory_allocated'])}`"
+                cpu_line += " • " + tn("{count} core", "{count} cores", node["cpu_cores"], lang)
+            memory_line = t(
+                "Memory: {used} of {total}",
+                lang,
+                used=self._format_bytes(node["memory_used"]),
+                total=self._format_bytes(node["memory_allocated"]),
             )
             mem_free = node.get("memory_free")
             mem_res = node.get("memory_reservable")
             if mem_free is not None or mem_res is not None:
-                memory_line += f"\nFree `{self._format_bytes(mem_free)}` • Reservable `{self._format_bytes(mem_res)}`"
+                memory_line += "\n" + t(
+                    "Free: {free} • at most {limit}",
+                    lang,
+                    free=self._format_bytes(mem_free),
+                    limit=self._format_bytes(mem_res),
+                )
 
             uptime_line = ""
             if node.get("uptime_ms") is not None:
-                uptime_line = f"Uptime `{self._format_duration(node['uptime_ms'] / 1000)}`"
+                uptime_line = t("Online for {time}", lang, time=self._format_duration(node["uptime_ms"] / 1000))
 
-            endpoint_line = f"Endpoint `||{node['endpoint']}||` (SSL {self._bool_icon(bool(node['ssl']))})"
+            ssl_icon = self._bool_icon(bool(node["ssl"]))
+            endpoint_line = f"{t('Address', lang)}: `||{node['endpoint']}||` (SSL {ssl_icon})"
 
             lines = [
-                f"Region `{node['region']}`",
+                t("Region: {region}", lang, region=node["region"]),
                 endpoint_line,
-                f"Players `{node['playing']}/{node['players']}`",
+                t("{playing} of {total} players active", lang, playing=node["playing"], total=node["players"]),
                 cpu_line,
                 memory_line,
             ]
@@ -698,77 +758,65 @@ class InfoCommands(commands.Cog):
                 lines.append(uptime_line)
 
             if node["frames"] is not None:
-                frame_line = (
-                    f"Frames sent `{node['frames']}`, deficit `{node['deficit']}`, "
-                    f"nulled `{node['nulled']}`"
+                lines.append(
+                    t(
+                        "Audio packets: {sent} sent, {missing} missing, {empty} empty",
+                        lang,
+                        sent=node["frames"],
+                        missing=node["deficit"],
+                        empty=node["nulled"],
+                    )
                 )
-                lines.append(frame_line)
             if node.get("penalties") is not None:
-                lines.append(f"Penalties `{node['penalties']}`")
+                lines.append(t("Load score: {score}", lang, score=node["penalties"]))
             embed.add_field(name=node["name"], value="\n".join(lines), inline=False)
 
         await inter.response.send_message(embed=embed)
 
-    @app_commands.command(name="permissions", description="Show the bot's permissions in this channel.")
+    @app_commands.command(name="permissions", description="Show what I may do in this channel and what is missing.")
     async def permissions(self, inter: discord.Interaction) -> None:
         """Display the bot's effective permissions for the current channel."""
+        lang = language_for(inter)
         if not inter.guild or not isinstance(inter.channel, discord.abc.GuildChannel):
-            message = "This command must be invoked inside a guild channel."
-            await inter.response.send_message(message, ephemeral=True)
+            await inter.response.send_message(t("This command only works in a channel on a server.", lang), ephemeral=True)
             return
 
         guild = inter.guild
         me = guild.me or guild.get_member(self.bot.user.id)  # type: ignore
         if not me:
-            await inter.response.send_message("Unable to identify myself in this guild.", ephemeral=True)
+            await inter.response.send_message(
+                t("I couldn't check my permissions on this server. Please try again.", lang), ephemeral=True
+            )
             return
 
         perms = inter.channel.permissions_for(me)
-        factory = EmbedFactory(guild.id)
-        embed = factory.primary(f"🔐 Permissions — {inter.channel.name}")
+        factory = EmbedFactory(guild.id, lang)
+        embed = factory.primary(t("My permissions in {channel}", lang, channel=inter.channel.name))
 
-        recommended = {
-            "view_channel": "View Channel",
-            "send_messages": "Send Messages",
-            "embed_links": "Embed Links",
-            "attach_files": "Attach Files",
-            "add_reactions": "Add Reactions",
-            "use_external_emojis": "Use External Emojis",
-            "read_message_history": "Read Message History",
-            "use_slash_commands": "Use Application Commands",
-        }
-        voice = {
-            "connect": "Connect",
-            "speak": "Speak",
-            "use_voice_activation": "Use Voice Activity",
-            "stream": "Video/Stream",
-            "priority_speaker": "Priority Speaker",
-        }
-        moderation = {
-            "manage_messages": "Manage Messages",
-            "move_members": "Move Members",
-            "mute_members": "Mute Members",
-            "deafen_members": "Deafen Members",
-        }
-
-        def render(section: dict[str, str]) -> list[str]:
-            return [f"{self._bool_icon(getattr(perms, key, False))} {label}" for key, label in section.items()]
-
-        missing = [label for key, label in recommended.items() if not getattr(perms, key, False)]
-
-        embed.add_field(name="Channel", value="\n".join(render(recommended)), inline=False)
-        embed.add_field(name="Voice", value="\n".join(render(voice)), inline=True)
-        embed.add_field(name="Moderation", value="\n".join(render(moderation)), inline=True)
-
+        recommended = (
+            "view_channel",
+            "send_messages",
+            "embed_links",
+            "attach_files",
+            "add_reactions",
+            "use_external_emojis",
+            "read_message_history",
+            "use_slash_commands",
+        )
+        voice = ("connect", "speak", "use_voice_activation", "stream", "priority_speaker")
+        moderation = ("manage_messages", "move_members", "mute_members", "deafen_members")
+        elevated = ("administrator", "manage_guild", "manage_roles")
+        missing = [permission_label(name, lang) for name in recommended if not getattr(perms, name, False)]
         guild_perms = guild.me.guild_permissions  # type: ignore
-        elevated = []
-        for attr, label in [("administrator", "Administrator"), ("manage_guild", "Manage Guild"), ("manage_roles", "Manage Roles")]:
-            elevated.append(f"{self._bool_icon(getattr(guild_perms, attr, False))} {label}")
-        embed.add_field(name="Guild Level", value="\n".join(elevated), inline=False)
+
+        embed.add_field(name=t("Channel", lang), value=permission_lines(perms, recommended, lang), inline=False)
+        embed.add_field(name=t("Voice", lang), value=permission_lines(perms, voice, lang), inline=True)
+        embed.add_field(name=t("Moderation", lang), value=permission_lines(perms, moderation, lang), inline=True)
+        embed.add_field(name=t("Whole server", lang), value=permission_lines(guild_perms, elevated, lang), inline=False)
 
         if missing:
-            embed.add_field(name="Missing (recommended)", value=", ".join(missing), inline=False)
-        embed.add_field(name="Permission Integer", value=f"`{me.guild_permissions.value}`", inline=True)
+            embed.add_field(name=t("Missing", lang), value=", ".join(missing), inline=False)
+        embed.add_field(name=t("Permission number", lang), value=f"`{me.guild_permissions.value}`", inline=True)
 
         bot_id = self.bot.user.id if self.bot.user else 0
         invite_url = (
@@ -776,12 +824,12 @@ class InfoCommands(commands.Cog):
             "&permissions=36768832&scope=bot%20applications.commands%20identify"
         )
         view = discord.ui.View()
-        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label="Invite (recommended)"))
+        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite again with all permissions", lang)))
         view.add_item(
             discord.ui.Button(
                 style=discord.ButtonStyle.link,
                 url="https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ",
-                label="Permissions FAQ",
+                label=t("Help with permissions", lang),
             )
         )
 

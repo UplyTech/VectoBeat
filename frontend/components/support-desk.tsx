@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import type { TicketDetail, TicketMessage } from "@/lib/types/support"
@@ -151,6 +153,7 @@ type TicketConversationEntry = TicketMessage & {
 }
 
 export function SupportDeskPanel() {
+  const tr = useTr()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [subject, setSubject] = useState("")
@@ -257,13 +260,13 @@ export function SupportDeskPanel() {
           setSessionError(data.email ? null : "Add a contact email so we can reach you about your ticket.")
         } else if (!cancelled) {
           setSessionInfo(null)
-          setSessionError("Please sign in with Discord to open support tickets.")
+          setSessionError(null)
         }
       } catch (err) {
         if (!cancelled) {
           console.error("[VectoBeat] Support desk session error:", err)
           setSessionInfo(null)
-          setSessionError("Please sign in with Discord to open support tickets.")
+          setSessionError(null)
         }
       } finally {
         if (!cancelled) {
@@ -640,7 +643,7 @@ export function SupportDeskPanel() {
   if (!hydrated || !sessionChecked) {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-8 text-center text-foreground/70">
-        Loading support desk...
+        <T>Loading support desk...</T>
       </div>
     )
   }
@@ -648,19 +651,18 @@ export function SupportDeskPanel() {
   if (!sessionInfo) {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-6 text-center text-foreground/70 space-y-4">
-        <p className="text-lg font-semibold">Please sign in with Discord to access the Support Desk.</p>
+        <p className="text-lg font-semibold"><T>Please sign in with Discord to access the Support Desk.</T></p>
         <p className="text-sm text-foreground/60">
-          Tickets are tied to your Discord identity so our team can verify ownership and keep your data secure.
+          <T>Tickets are tied to your Discord identity so our team can verify ownership and keep your data secure.</T>
         </p>
         <div className="flex justify-center">
           <a
             href={loginUrl ?? "/api/auth/discord/login"}
             className="btn btn-flow"
           >
-            Sign in with Discord
+            <T>Sign in with Discord</T>
           </a>
         </div>
-        {sessionError && <p className="text-sm text-destructive">{sessionError}</p>}
       </div>
     )
   }
@@ -669,23 +671,23 @@ export function SupportDeskPanel() {
     <div className="grid gap-8 lg:grid-cols-2">
       <form onSubmit={handleSubmit} className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <h2 className="text-2xl font-bold">Submit a ticket</h2>
+          <h2 className="text-2xl font-bold"><T>Submit a ticket</T></h2>
           <p className="text-sm text-foreground/60">
-            We usually reply within 2 working days; requests about paid plans are answered first.
+            <T>We usually reply within 2 working days; requests about paid plans are answered first.</T>
           </p>
         </div>
         <div className="grid gap-4">
           {sessionError && (
-            <p className="text-sm text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg">{sessionError}</p>
+            <p className="text-sm text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg"><T>{sessionError}</T></p>
           )}
           <div className="rounded-lg border border-border/60 bg-card px-3 py-3 text-sm text-left space-y-1">
-            <p className="text-foreground/60">Signed in as</p>
+            <p className="text-foreground/60"><T>Signed in as</T></p>
             <p className="font-semibold text-foreground">{name}</p>
             {sessionInfo.email ? (
               <p className="text-foreground/70 text-sm">{sessionInfo.email}</p>
             ) : (
               <div className="space-y-1">
-                <p className="text-sm text-foreground/60">Provide an email so we can follow up about your ticket.</p>
+                <p className="text-sm text-foreground/60"><T>Provide an email so we can follow up about your ticket.</T></p>
                 <input
                   type="email"
                   placeholder="your@email.com"
@@ -702,16 +704,14 @@ export function SupportDeskPanel() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm font-medium text-foreground/80">
-              <span>Reason</span>
+              <span><T>Reason</T></span>
               <select
                 className="field mt-1"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 required
               >
-                <option value="" disabled>
-                  Select a reason
-                </option>
+                <option value="" disabled>{tr("Select a reason")}</option>
                 {CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -720,16 +720,14 @@ export function SupportDeskPanel() {
               </select>
             </label>
             <label className="space-y-1 text-sm font-medium text-foreground/80">
-              <span>Priority</span>
+              <span><T>Priority</T></span>
               <select
                 className="field mt-1"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
                 required
               >
-                <option value="" disabled>
-                  Select priority
-                </option>
+                <option value="" disabled>{tr("Select priority")}</option>
                 {PRIORITY_OPTIONS.map((prio) => (
                   <option key={prio} value={prio}>
                     {prio.charAt(0).toUpperCase() + prio.slice(1)}
@@ -740,13 +738,13 @@ export function SupportDeskPanel() {
           </div>
           <input
             type="text"
-            placeholder="Ticket title (optional)"
+            placeholder={tr("Ticket title (optional)")}
             className="w-full rounded-lg border border-border/60 bg-card px-3 py-2"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
           />
           <textarea
-            placeholder="Describe your question or issue"
+            placeholder={tr("Describe your question or issue")}
             className="w-full rounded-lg border border-border/60 bg-card px-3 py-2 min-h-[150px]"
             value={message}
             onChange={(event) => setMessage(event.target.value)}
@@ -762,13 +760,13 @@ export function SupportDeskPanel() {
             required
           />
           <span>
-            I agree to the{" "}
+            <T>I agree to the{" "}</T>
             <a href="/terms" className="text-primary underline-offset-2 hover:underline">
-              Terms of service
-            </a>{" "}
-            and{" "}
+              <T>Terms of service</T>
+            </a><T>{" "}
+            and{" "}</T>
             <a href="/privacy" className="text-primary underline-offset-2 hover:underline">
-              Privacy policy
+              <T>Privacy policy</T>
             </a>
             .
           </span>
@@ -778,37 +776,37 @@ export function SupportDeskPanel() {
           disabled={!canSubmit || submitting}
           className="btn btn-sm btn-flow disabled:opacity-60"
         >
-          {submitting ? "Submitting..." : "Create ticket"}
+          <T>{submitting ? "Submitting..." : "Create ticket"}</T>
         </button>
         {feedback && <p className="text-sm text-primary">{feedback}</p>}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
       </form>
 
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
         <div>
-          <h2 className="text-2xl font-bold">Track existing tickets</h2>
+          <h2 className="text-2xl font-bold"><T>Track existing tickets</T></h2>
           <p className="text-sm text-foreground/60">
-            Select a ticket to review the full conversation, add attachments, and reply directly to our support team.
+            <T>Select a ticket to review the full conversation, add attachments, and reply directly to our support team.</T>
           </p>
         </div>
         <div className="grid gap-5 lg:grid-cols-[260px,1fr]">
           <div className="space-y-4">
             <div className="rounded-lg border border-border/60 bg-card px-3 py-3 text-sm text-left">
-              <p className="text-foreground/60">Tickets linked to</p>
-              <p className="font-semibold text-foreground break-all">{ticketEmail || "No email available"}</p>
+              <p className="text-foreground/60"><T>Tickets linked to</T></p>
+              <p className="font-semibold text-foreground break-all"><T>{ticketEmail || "No email available"}</T></p>
             </div>
             <button
               type="button"
               onClick={() => loadTickets()}
               className="btn btn-sm btn-line w-full"
             >
-              {ticketsLoading ? "Loading..." : "Refresh tickets"}
+              <T>{ticketsLoading ? "Loading..." : "Refresh tickets"}</T>
             </button>
-            {ticketError && <p className="text-sm text-destructive">{ticketError}</p>}
+            {ticketError && <p className="text-sm text-destructive"><T>{ticketError}</T></p>}
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {ticketsLoading && !tickets.length && <p className="text-sm text-foreground/60">Loading tickets...</p>}
+              {ticketsLoading && !tickets.length && <p className="text-sm text-foreground/60"><T>Loading tickets...</T></p>}
               {!ticketsLoading && !tickets.length && (
-                <p className="text-sm text-foreground/60">No tickets found for this email yet.</p>
+                <p className="text-sm text-foreground/60"><T>No tickets found for this email yet.</T></p>
               )}
               {tickets.map((ticket) => {
                 const isSelected = selectedTicketId === ticket.id
@@ -830,7 +828,7 @@ export function SupportDeskPanel() {
                       }
                       className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-foreground"
                     >
-                      <span>{ticket.subject || "Support Ticket"}</span>
+                      <span><T>{ticket.subject || "Support Ticket"}</T></span>
                       <span
                         className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
                         aria-hidden="true"
@@ -860,7 +858,7 @@ export function SupportDeskPanel() {
                             }}
                             className="btn btn-sm btn-line flex-1"
                           >
-                            {isSelected ? "Close thread view" : "Open thread view"}
+                            <T>{isSelected ? "Close thread view" : "Open thread view"}</T>
                           </button>
                           <button
                             type="button"
@@ -872,7 +870,7 @@ export function SupportDeskPanel() {
                             }
                             className="btn btn-sm btn-line"
                           >
-                            Collapse
+                            <T>Collapse</T>
                           </button>
                         </div>
                       </div>
@@ -886,19 +884,19 @@ export function SupportDeskPanel() {
           <div className="rounded-lg border border-border/50 bg-card p-5 flex flex-col gap-4 min-h-[360px]">
             {!selectedTicket ? (
               <div className="flex flex-1 items-center justify-center text-center text-sm text-foreground/60">
-                Select a ticket from the list to view the conversation.
+                <T>Select a ticket from the list to view the conversation.</T>
               </div>
             ) : threadLoading ? (
-              <div className="flex flex-1 items-center justify-center text-sm text-foreground/60">Loading thread…</div>
+              <div className="flex flex-1 items-center justify-center text-sm text-foreground/60"><T>Loading thread…</T></div>
             ) : threadError ? (
               <div className="flex flex-col gap-3 text-center text-sm text-destructive">
-                <p>{threadError}</p>
+                <p><T>{threadError}</T></p>
                 <button
                   type="button"
                   onClick={() => fetchThread(selectedTicket.id)}
                   className="mx-auto border border-destructive/40 px-4 py-1 text-destructive hover:bg-destructive/10 rounded-lg"
                 >
-                  Retry
+                  <T>Retry</T>
                 </button>
               </div>
             ) : (
@@ -906,15 +904,15 @@ export function SupportDeskPanel() {
                 <div className="border-b border-border/40 pb-4 space-y-2">
                   <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                      <p className="text-lg font-semibold">{selectedTicket.subject || "Support Ticket"}</p>
-                      <p className="text-sm text-foreground/60">Opened {formatDate(selectedTicket.createdAt)}</p>
+                      <p className="text-lg font-semibold"><T>{selectedTicket.subject || "Support Ticket"}</T></p>
+                      <p className="text-sm text-foreground/60"><T>Opened {formatDate(selectedTicket.createdAt)}</T></p>
                     </div>
                     <span className={`px-3 py-1 text-sm font-semibold rounded-full ${statusBadgeClass(replyStatus)}`}>
-                      {replyStatus}
+                      <T>{replyStatus}</T>
                     </span>
                   </div>
                   <p className="text-sm text-foreground/60">
-                    Last updated {formatDate(thread?.updatedAt ?? selectedTicket.updatedAt)}
+                    <T>Last updated {formatDate(thread?.updatedAt ?? selectedTicket.updatedAt)}</T>
                   </p>
                 </div>
 
@@ -947,7 +945,7 @@ export function SupportDeskPanel() {
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground">{label}</span>
+                          <span className="font-semibold text-foreground"><T>{label}</T></span>
                           {!isMember && (
                             <span className="rounded-full bg-primary/15 px-2 py-0.5 text-sm font-semibold text-primary">
                               {formatRoleLabel(entry.role)}
@@ -955,7 +953,7 @@ export function SupportDeskPanel() {
                           )}
                           {isMember && (
                             <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-sm font-semibold text-green-400 capitalize">
-                              {tierLabel || "free"} plan
+                              <T>{tierLabel || "free"} plan</T>
                             </span>
                           )}
                         </div>
@@ -970,7 +968,7 @@ export function SupportDeskPanel() {
                           </p>
                           {!!attachments.length && (
                             <div className={`space-y-1 ${isMember ? "pl-4" : "pr-4"}`}>
-                              <p className="text-sm text-foreground/60 font-medium">Attachments</p>
+                              <p className="text-sm text-foreground/60 font-medium"><T>Attachments</T></p>
                               <div className="grid gap-3 sm:grid-cols-2">
                                 {attachments.map((file, index) => {
                                   const type = file.type || "application/octet-stream"
@@ -989,7 +987,7 @@ export function SupportDeskPanel() {
                                       <div className="border border-border/30 bg-card p-2 rounded-lg">
                                         {image ? (
                                           // eslint-disable-next-line @next/next/no-img-element
-                                          <img src={dataUrl} alt={file.name || "Attachment"} className="h-32 w-full rounded-md object-cover" />
+                                          <img src={dataUrl} alt={tr(file.name || "Attachment")} className="h-32 w-full rounded-md object-cover" />
                                         ) : video ? (
                                           <video controls src={dataUrl} className="h-32 w-full rounded-md bg-black/40" />
                                         ) : audio ? (
@@ -997,19 +995,19 @@ export function SupportDeskPanel() {
                                             <source src={dataUrl} type={type} />
                                           </audio>
                                         ) : pdf ? (
-                                          <iframe src={dataUrl} title={file.name || "PDF attachment"} className="h-32 w-full rounded-md bg-white" />
+                                          <iframe src={dataUrl} title={tr(file.name || "PDF attachment")} className="h-32 w-full rounded-md bg-white" />
                                         ) : text ? (
                                           <pre className="h-32 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
                                             {textContent || "Attachment content unavailable."}
                                           </pre>
                                         ) : (
                                           <p className="text-center text-sm text-foreground/60">
-                                            Preview unavailable. Use the buttons below to open the file.
+                                            <T>Preview unavailable. Use the buttons below to open the file.</T>
                                           </p>
                                         )}
                                       </div>
                                       <div className="flex items-center justify-between text-sm text-foreground/60">
-                                        <span className="font-semibold text-foreground">{file.name || `Attachment ${index + 1}`}</span>
+                                        <span className="font-semibold text-foreground"><T>{file.name || `Attachment ${index + 1}`}</T></span>
                                         {file.size ? <span>{formatFileSize(file.size)}</span> : null}
                                       </div>
                                       <div className="flex gap-2">
@@ -1019,14 +1017,14 @@ export function SupportDeskPanel() {
                                           rel="noreferrer"
                                           className="btn btn-sm btn-line flex-1"
                                         >
-                                          View
+                                          <T>View</T>
                                         </a>
                                         <a
                                           href={dataUrl}
                                           download={file.name || `attachment-${index + 1}`}
                                           className="btn btn-sm btn-line"
                                         >
-                                          Save
+                                          <T>Save</T>
                                         </a>
                                       </div>
                                     </div>
@@ -1040,7 +1038,7 @@ export function SupportDeskPanel() {
                     )
                   })}
                   {!conversation.length && (
-                    <p className="text-sm text-foreground/60">No replies have been added to this ticket yet.</p>
+                    <p className="text-sm text-foreground/60"><T>No replies have been added to this ticket yet.</T></p>
                   )}
                 </div>
 
@@ -1048,7 +1046,7 @@ export function SupportDeskPanel() {
                   {toolkitMacros.length > 0 && (
                     <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-card p-3 text-sm text-foreground/70">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-foreground font-semibold">Moderator toolkit</span>
+                        <span className="text-foreground font-semibold"><T>Moderator toolkit</T></span>
                         {toolkitStage ? (
                           <span
                             className={`rounded-full px-2 py-1 text-sm font-semibold ${
@@ -1057,7 +1055,7 @@ export function SupportDeskPanel() {
                                 : "bg-sky-500/10 text-sky-400 border border-sky-500/30"
                             }`}
                           >
-                            {toolkitStage === "alpha" ? "Alpha" : "Beta"}
+                            <T>{toolkitStage === "alpha" ? "Alpha" : "Beta"}</T>
                           </span>
                         ) : null}
                       </div>
@@ -1067,10 +1065,10 @@ export function SupportDeskPanel() {
                           onChange={(e) => setSelectedMacroId(e.target.value)}
                           className="field"
                         >
-                          <option value="">Select a macro</option>
+                          <option value="">{tr("Select a macro")}</option>
                           {toolkitMacros.map((macro) => (
                             <option key={macro.id} value={macro.id}>
-                              {macro.label}
+                              {tr(macro.label)}
                             </option>
                           ))}
                         </select>
@@ -1080,7 +1078,7 @@ export function SupportDeskPanel() {
                           className="btn btn-sm btn-line"
                           disabled={!selectedMacroId}
                         >
-                          Insert macro
+                          <T>Insert macro</T>
                         </button>
                       </div>
                       {toolkitBadges.length > 0 && (
@@ -1091,7 +1089,7 @@ export function SupportDeskPanel() {
                               className="rounded-full bg-green-500/10 px-2 py-1 text-sm font-semibold text-green-400 border border-green-500/30"
                               title={badge.description}
                             >
-                              {badge.label}
+                              <T>{badge.label}</T>
                             </span>
                           ))}
                         </div>
@@ -1101,7 +1099,7 @@ export function SupportDeskPanel() {
                   <textarea
                     value={replyMessage}
                     onChange={(event) => setReplyMessage(event.target.value)}
-                    placeholder="Send an update or share additional details"
+                    placeholder={tr("Send an update or share additional details")}
                     className="w-full rounded-lg border border-border/60 bg-card px-3 py-2 text-sm min-h-[100px]"
                   />
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -1110,7 +1108,7 @@ export function SupportDeskPanel() {
                         htmlFor="ticket-attachments"
                         className="btn btn-sm btn-line"
                       >
-                        Attach files
+                        <T>Attach files</T>
                       </label>
                       <input
                         key={attachmentInputKey}
@@ -1121,7 +1119,7 @@ export function SupportDeskPanel() {
                         onChange={handleAttachmentChange}
                       />
                       <p className="text-sm text-foreground/60">
-                        Attachments run through an automated malware scan before they reach support.
+                        <T>Attachments run through an automated malware scan before they reach support.</T>
                       </p>
                       <select
                         value={replyStatus}
@@ -1130,7 +1128,7 @@ export function SupportDeskPanel() {
                       >
                         {memberTicketStatusOptions(currentTicketStatus).map((option) => (
                           <option key={option.value} value={option.value}>
-                            {option.label}
+                            {tr(option.label)}
                           </option>
                         ))}
                       </select>
@@ -1140,7 +1138,7 @@ export function SupportDeskPanel() {
                       disabled={!canReply}
                       className="btn btn-sm btn-flow disabled:opacity-60"
                     >
-                      {replying ? "Sending..." : "Send reply"}
+                      <T>{replying ? "Sending..." : "Send reply"}</T>
                     </button>
                   </div>
                   {attachmentPreviews.length > 0 && (
@@ -1188,19 +1186,19 @@ export function SupportDeskPanel() {
                                   </pre>
                                 ) : (
                                   <p className="text-center text-sm text-foreground/60">
-                                    Preview unavailable. The file will still be delivered to support.
+                                    <T>Preview unavailable. The file will still be delivered to support.</T>
                                   </p>
                                 )
                               ) : preview.status === "blocked" ? (
                                 <p className="text-center text-sm text-destructive">
-                                  {preview.error || "Blocked by security policy."}
+                                  <T>{preview.error || "Blocked by security policy."}</T>
                                 </p>
                               ) : (
-                                <p className="text-center text-sm text-foreground/60">Scanning attachment…</p>
+                                <p className="text-center text-sm text-foreground/60"><T>Scanning attachment…</T></p>
                               )}
                               {preview.status === "scanning" && (
                                 <div className="absolute inset-0 rounded-lg bg-background/70 backdrop-blur-sm flex items-center justify-center text-sm font-semibold text-foreground">
-                                  Running security scan…
+                                  <T>Running security scan…</T>
                                 </div>
                               )}
                             </div>
@@ -1209,7 +1207,7 @@ export function SupportDeskPanel() {
                                 <p className="text-sm font-semibold text-foreground">{preview.name}</p>
                                 <p>{formatFileSize(preview.size)}</p>
                                 <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-sm font-semibold ${statusTone}`}>
-                                  {statusLabel}
+                                  <T>{statusLabel}</T>
                                 </span>
                                 {preview.warnings && preview.warnings.length > 0 && (
                                   <ul className="list-disc space-y-1 pl-5 text-sm text-amber-400">
@@ -1224,18 +1222,18 @@ export function SupportDeskPanel() {
                                 onClick={() => handleRemoveAttachment(preview.id)}
                                 className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                               >
-                                Remove
+                                <T>Remove</T>
                               </button>
                             </div>
                           </div>
                         )
                       })}
                       {scanInProgress && (
-                        <p className="text-sm text-foreground/60">Hold tight—attachments are finishing their security scan.</p>
+                        <p className="text-sm text-foreground/60"><T>Hold tight—attachments are finishing their security scan.</T></p>
                       )}
                       {hasBlockedAttachment && (
                         <p className="text-sm text-destructive">
-                          Remove blocked files before sending your update.
+                          <T>Remove blocked files before sending your update.</T>
                         </p>
                       )}
                     </div>

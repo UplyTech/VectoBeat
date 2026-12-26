@@ -9,12 +9,16 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Guide | VectoBeat, the Discord music bot",
-  description: "Step by step: invite the bot, play the first song, set up DJ roles, save playlists and find out why there is no sound.",
-  path: "/guide",
-  keywords: ["discord music bot setup", "discord bot no sound", "how to add a music bot to discord"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Guide | VectoBeat, the Discord music bot", de: "Anleitung | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Step by step: invite the bot, play the first song, set up DJ roles, save playlists and find out why there is no sound.", de: "Schritt für Schritt: Bot einladen, ersten Song spielen, DJ-Rollen einrichten, Playlists speichern und herausfinden, warum nichts zu hören ist." }),
+    path: "/guide",
+    keywords: ["discord music bot setup", "discord bot no sound", "how to add a music bot to discord"],
+    language: text.language,
+  })
+}
 
 export default async function GuidePage() {
   const text = await getText()

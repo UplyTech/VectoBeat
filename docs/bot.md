@@ -20,6 +20,21 @@ python -m src.main
 ```
 Requires Lavalink, Redis, and MySQL (use `docker compose up` from the repo root to start dependencies).
 
+## Languages
+Every text a user sees is written in English in the code, as `t("Nothing is playing right now.", lang)`. The English text is the key, `bot/src/locales/<language>.json` maps it to the translation. English is used wherever a translation is missing.
+
+- Which language: the one chosen with `/settings language`, otherwise the user's Discord language for private answers and the server's for public messages, otherwise English. Command names stay English.
+- New language: `python -m src.utils.i18n template fr` (run in `bot/`) writes `src/locales/fr.json` with every text and empty values. Fill them in, put the name of the language into `@language` and restart the bot. No code changes.
+- After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.i18n check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
+- Texts kept in a constant are wrapped in `mark("…")` and passed to `t` later. For numbers use `tn("{count} song", "{count} songs", number, lang)`.
+
+## Skip by vote
+`/voteskip` is free for every server. The song is skipped once more than half of the listeners in the bot's voice channel have voted, bots excluded; others join in with the button "Skip too".
+
+- People with a DJ role or the `Manage Server` or `Administrator` permission skip at once. On a server without DJ roles everyone may use `/skip`, but `/voteskip` still holds a vote.
+- Votes count for the current song only, and only while the voter stays in the voice channel.
+- The bot keeps no members in memory, so it asks Discord which listeners are bots. If Discord does not answer in time, an unknown account counts as a listener.
+
 ## Tests & quality
 - Type check: `scripts/typecheck.sh` (pyright strict)
 - Pytest sanity checks live under `bot/tests/`

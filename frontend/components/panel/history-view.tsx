@@ -5,15 +5,14 @@ import { RotateCcw } from "lucide-react"
 import { Cover } from "./cover"
 import { Empty, ViewHeader } from "./ui"
 import { useMusicList, type Track } from "./use-music"
-import { useText, useUiLanguage } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 
 export function HistoryView({ guildId }: { guildId: string }) {
   const text = useText()
-  const language = useUiLanguage()
   const { value, loading, run, error } = useMusicList<Track[]>(guildId, "history")
   const [filter, setFilter] = useState("")
   const [again, setAgain] = useState<string | null>(null)
-  const locale = language === "de" ? "de-DE" : "en-GB"
+  const locale = useLocale()
 
   const days = useMemo(() => {
     const needle = filter.trim().toLowerCase()

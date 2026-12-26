@@ -9,6 +9,8 @@ from typing import Any
 
 import aiofiles
 
+from src.utils.i18n import AUTOMATIC
+
 DEFAULT_PROFILE_PATH = Path("data/guild_profiles.json")
 ANNOUNCEMENT_STYLES = ("rich", "minimal")
 
@@ -22,6 +24,7 @@ class GuildProfile:
     announcement_style: str = "rich"
     adaptive_mastering: bool = False
     compliance_mode: bool = False
+    language: str = AUTOMATIC
 
     def validate(self) -> None:
         """Normalise values to safe bounds."""
@@ -84,6 +87,7 @@ class GuildProfileManager:
         announcement_style: str | None = None,
         adaptive_mastering: bool | None = None,
         compliance_mode: bool | None = None,
+        language: str | None = None,
     ) -> GuildProfile:
         """Mutate the stored profile and return the latest state."""
         profile = self.get(guild_id)
@@ -97,6 +101,8 @@ class GuildProfileManager:
             profile.adaptive_mastering = adaptive_mastering
         if compliance_mode is not None:
             profile.compliance_mode = compliance_mode
+        if language is not None:
+            profile.language = language
         profile.validate()
         await self.save()
         return profile

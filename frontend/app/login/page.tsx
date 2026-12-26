@@ -7,7 +7,16 @@ import { buildPageMetadata } from "@/lib/seo"
 import { legalHref } from "@/lib/ui-language-detect"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({ title: "Sign in | VectoBeat", description: "Sign in to the VectoBeat Control Panel with Discord.", path: "/login", noindex: true })
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Sign in | VectoBeat", de: "Anmelden | VectoBeat" }),
+    description: text({ en: "Sign in to the VectoBeat Control Panel with Discord.", de: "Melde dich mit Discord im Control Panel von VectoBeat an." }),
+    path: "/login",
+    noindex: true,
+    language: text.language,
+  })
+}
 
 const safePath = (value: string | string[] | undefined) => {
   const path = Array.isArray(value) ? value[0] : value

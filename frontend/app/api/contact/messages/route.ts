@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserRole, listContactMessages, updateContactMessage } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendContactReplyEmail } from "@/lib/email-notifications"
 
 export async function GET(request: NextRequest) {
@@ -53,6 +54,8 @@ export async function PUT(request: NextRequest) {
         name: updated.name,
         subject: updated.subject,
         message: response,
+        // Staff sends this request, so its language says nothing about the reader.
+        language: await recipientLanguage({ email: updated.email }),
       })
     }
     return NextResponse.json({ message: updated })

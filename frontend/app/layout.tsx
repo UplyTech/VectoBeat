@@ -7,6 +7,7 @@ import { CookieBanner } from "@/components/cookie-banner"
 import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { Backdrop } from "@/components/site/backdrop"
 import { UiLanguageProvider } from "@/lib/ui-language"
+import { LANGUAGES } from "@/lib/i18n/languages"
 import { getUiLanguage } from "@/lib/ui-language-server"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
@@ -77,7 +78,7 @@ export default async function RootLayout({
 }>) {
   const language = await getUiLanguage()
   return (
-    <html
+    <html dir={LANGUAGES[language].dir}
       lang={language}
       suppressHydrationWarning
       data-language={language}

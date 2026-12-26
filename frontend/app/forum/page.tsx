@@ -1,38 +1,29 @@
 export const dynamic = "force-dynamic"
+export { generateMetadata } from "./metadata"
 
 import { getText } from "@/lib/ui-language-server"
-import { T } from "@/components/site/t"
 import { PageHeader } from "@/components/site/page-header"
 import Link from "next/link"
 
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
-import { ForumThreadBrowser } from "@/components/forum-thread-browser"
-import { listForumCategories, listForumPosts, listForumThreads } from "@/lib/db"
+import { ForumComposer } from "@/components/forum-actions"
+import { listForumCategories, listForumThreads } from "@/lib/db"
 import { siteUrl } from "@/lib/seo"
 import { getForumViewerContext } from "./utils"
 import DOMPurify from "isomorphic-dompurify"
+import { topicWords } from "@/lib/forum-topics"
+import type { Words } from "@/lib/i18n/translate"
 
-const SUPPORT_DESK_LINK = "/support-desk"
-const ROADMAP_LINK = "/roadmap"
 
 
 export default async function ForumPage() {
   const text = await getText()
+  const show = (value: string | Words) => (typeof value === "string" ? value : text(value))
   const viewer = await getForumViewerContext()
   const categories = await listForumCategories()
   const allThreads = await listForumThreads()
 
-  const defaultCategory =
-    categories.find((cat) => allThreads.some((thread) => thread.categorySlug === cat.slug))?.slug ||
-    categories[0]?.slug ||
-    allThreads[0]?.categorySlug ||
-    ""
-
-  const initialThreads = defaultCategory
-    ? allThreads.filter((thread) => thread.categorySlug === defaultCategory)
-    : allThreads
-  const initialPosts = initialThreads[0] ? await listForumPosts(initialThreads[0].id) : []
   const latestThreads = allThreads.slice(0, 6)
   const structuredData = [
     {
@@ -40,7 +31,7 @@ export default async function ForumPage() {
       "@type": "CollectionPage",
       name: "VectoBeat Forum",
       description:
-        "Community discussions for VectoBeat users covering Discord music automation, telemetry, reliability, and support.",
+        "Questions and answers from people who run VectoBeat on their Discord server.",
       url: `${siteUrl}/forum`,
       about: categories.map((cat) => ({
         "@type": "Thing",
@@ -96,8 +87,8 @@ export default async function ForumPage() {
               <li key={cat.slug} className="border-b border-border">
                 <Link href={/^[A-Za-z0-9-_]+$/.test(slug) ? `/forum/${slug}` : "/forum"} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 py-5">
                   <span>
-                    <span className="block text-2xl font-semibold transition-colors group-hover:text-primary"><T>{cat.title}</T></span>
-                    {cat.description && <span className="mt-1 block text-lg text-foreground/65"><T>{cat.description}</T></span>}
+                    <span className="block text-2xl font-semibold transition-colors group-hover:text-primary">{show(topicWords(cat).title)}</span>
+                    {topicWords(cat).description && <span className="mt-1 block text-lg text-foreground/65">{show(topicWords(cat).description ?? "")}</span>}
                   </span>
                   <span className="text-foreground/60">{cat.threadCount} {cat.threadCount === 1 ? text({ en: "thread", de: "Beitrag" }) : text({ en: "threads", de: "Beiträge" })}</span>
                 </Link>
@@ -119,7 +110,7 @@ export default async function ForumPage() {
                     <span className="block text-xl font-semibold transition-colors group-hover:text-primary">{thread.title}</span>
                     {thread.summary && <span className="mt-1 block text-lg text-foreground/65">{thread.summary}</span>}
                     <span className="mt-1.5 block text-foreground/55">
-                      <T>{thread.categoryTitle ?? "Forum"}</T> · {thread.replies} {thread.replies === 1 ? text({ en: "reply", de: "Antwort" }) : text({ en: "replies", de: "Antworten" })}
+                      {show(topicWords({ slug: thread.categorySlug ?? "", title: thread.categoryTitle ?? "Forum" }).title)}, {thread.replies} {thread.replies === 1 ? text({ en: "reply", de: "Antwort" }) : text({ en: "replies", de: "Antworten" })}
                     </span>
                   </Link>
                 </li>
@@ -129,24 +120,11 @@ export default async function ForumPage() {
         </section>
       )}
 
-      {categories.length > 0 ? (
-        <section className="w-full px-4 pb-16">
-          <div className="rounded-lg border border-border/50 bg-card max-w-6xl mx-auto space-y-6 p-6">
-            <h2 className="text-3xl font-extrabold">{text({ en: "Read and reply here", de: "Hier lesen und antworten" })}</h2>
-
-            <ForumThreadBrowser
-              discordId={viewer.discordId}
-              canPost={viewer.canPost}
-              canComment={viewer.canComment}
-              canModerate={viewer.canModerate}
-              categories={categories.map((cat) => ({ slug: cat.slug, title: cat.title }))}
-              initialThreads={initialThreads}
-              initialPosts={initialPosts}
-              defaultCategory={defaultCategory}
-            />
-          </div>
+      {viewer.canPost && categories.length > 0 && (
+        <section className="wrap max-w-3xl pb-24">
+          <ForumComposer discordId={viewer.discordId ?? ""} categories={categories.map((cat) => ({ slug: cat.slug, title: show(topicWords(cat).title) }))} />
         </section>
-      ) : null}
+      )}
 
       <Footer />
     </div>

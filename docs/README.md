@@ -53,7 +53,7 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/local_sandbox.md`](./local_sandbox.md): Running a fully local stack (bot + control panel + Lavalink + MySQL/Redis).
 
 ### Runtime Overviews
-- [`docs/frontend.md`](./frontend.md): Next.js control panel stack, dev workflow, tests, and deployment.
+- [`docs/frontend.md`](./frontend.md): Next.js control panel stack, public API v1, dev workflow, tests, and deployment.
 - [`docs/bot.md`](./bot.md): discord.py bot runtime, scenarios, metrics, and deployment.
 
 ### Operations

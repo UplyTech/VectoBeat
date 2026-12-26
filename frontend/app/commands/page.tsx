@@ -9,12 +9,16 @@ import { getBotCommands } from "@/lib/commands"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Commands | VectoBeat, the Discord music bot",
-  description: "Every slash command of VectoBeat with a short explanation: /play, /queue, /loop, /playlist, DJ roles, settings and more.",
-  path: "/commands",
-  keywords: ["discord music bot commands", "vectobeat commands", "discord slash commands music"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Commands | VectoBeat, the Discord music bot", de: "Befehle | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Every slash command of VectoBeat with a short explanation: /play, /queue, /loop, /playlist, DJ roles, settings and more.", de: "Alle Slash-Befehle von VectoBeat kurz erklärt: /play, /queue, /loop, /playlist, DJ-Rollen, Einstellungen und mehr." }),
+    path: "/commands",
+    keywords: ["discord music bot commands", "vectobeat commands", "discord slash commands music"],
+    language: text.language,
+  })
+}
 
 export default async function CommandsPage() {
   const [text, groups] = await Promise.all([getText(), getBotCommands()])

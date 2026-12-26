@@ -8,17 +8,12 @@ import {
 } from "@/lib/db"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
+import { recipientLanguage } from "@/lib/email-language"
+import { renderDetailsEmail } from "@/lib/email-templates"
+import { pick, type Words } from "@/lib/i18n/translate"
 import { sendNotificationEmail } from "@/lib/mailer"
 
 const SUCCESS_POD_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "support@uplytech.de"
-
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
 
 const sanitize = (value?: string | null, max = 255) => {
   if (typeof value !== "string") return ""
@@ -125,16 +120,23 @@ export const notifySuccessPodEmail = async (
   mailer: typeof sendNotificationEmail = sendNotificationEmail,
 ) => {
   try {
-    const html = `
-      <p><strong>Guild:</strong> ${escapeHtml(metadata.guildName)} (${escapeHtml(request.guildId)})</p>
-      <p><strong>Plan:</strong> ${escapeHtml(String(request.tier ?? "enterprise"))}</p>
-      <p><strong>Contact:</strong> ${escapeHtml(metadata.contact || request.contact || "Not provided")}</p>
-      <p><strong>Summary:</strong></p>
-      <p>${escapeHtml(request.summary).replace(/\n/g, "<br/>")}</p>
-    `
+    const language = await recipientLanguage({ email: SUCCESS_POD_EMAIL })
+    const say = <T,>(words: Words<T>) => pick(words, language)
+    const title = say({ en: `Request to the success pod: ${metadata.guildName}`, de: `Anfrage an das Betreuungsteam: ${metadata.guildName}` })
+    const html = renderDetailsEmail({
+      language,
+      title,
+      rows: [
+        [say({ en: "Server", de: "Server" }), `${metadata.guildName} (${request.guildId})`],
+        [say({ en: "Plan", de: "Plan" }), request.tier ?? "enterprise"],
+        [say({ en: "Contact", de: "Kontakt" }), metadata.contact || request.contact || say({ en: "not given", de: "nicht angegeben" })],
+      ],
+      message: request.summary,
+      footer: say({ en: "Sent from the Control Panel.", de: "Aus dem Control Panel gesendet." }),
+    })
     await mailer({
       to: SUCCESS_POD_EMAIL,
-      subject: `[Success Pod] ${metadata.guildName} (${request.tier ?? "enterprise"})`,
+      subject: title,
       preview: request.summary.slice(0, 120),
       html,
     })

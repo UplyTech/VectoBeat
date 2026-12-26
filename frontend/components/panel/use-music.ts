@@ -42,11 +42,7 @@ const WORDS: Record<string, { en: string; de: string }> = {
 
 const codeOf = (error: unknown) => {
   if (!(error instanceof ApiError)) return "bot_unreachable"
-  try {
-    return String(JSON.parse(error.message).error ?? "bot_unreachable")
-  } catch {
-    return error.message
-  }
+  return error.message
 }
 
 /** `run("skip")` sends one action to the bot. Errors come back as a readable sentence. */

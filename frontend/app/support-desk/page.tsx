@@ -7,6 +7,8 @@ import { ContactSections } from "@/components/contact-sections"
 import { SupportDeskPanel } from "@/components/support-desk"
 import { FAQ_GROUPS } from "@/lib/faq"
 
+export { generateMetadata } from "./metadata"
+
 export default async function SupportDeskPage() {
   const text = await getText()
   return (

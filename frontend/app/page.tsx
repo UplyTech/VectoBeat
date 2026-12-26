@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic"
 
-import Image from "next/image"
+import { Shot } from "@/components/site/shot"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import DiscordWidget from "@/components/discord-widget"
@@ -22,13 +22,17 @@ import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "VectoBeat | Free music bot for your Discord server",
-  description: "Invite the bot, join a voice channel, type /play. VectoBeat brings music, queues, playlists and a browser control panel to your Discord server. Free to start.",
-  path: "/",
-  keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "24/7 discord music", "vectobeat"],
-  image: { url: "/logo.png", width: 1200, height: 630, alt: "VectoBeat, music bot for Discord" },
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "VectoBeat | Free music bot for your Discord server", de: "VectoBeat | Kostenloser Musikbot für deinen Discord-Server" }),
+    description: text({ en: "Invite the bot, join a voice channel, type /play. Music, queues, playlists and a control panel in the browser for your Discord server.", de: "Bot einladen, Sprachkanal betreten, /play tippen. Musik, Warteschlangen, Playlists und ein Control Panel im Browser für deinen Discord-Server." }),
+    path: "/",
+    keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "24/7 discord music", "vectobeat"],
+    image: { url: "/logo.png", width: 1200, height: 630, alt: "VectoBeat, music bot for Discord" },
+    language: text.language,
+  })
+}
 
 const structuredData = [
   { "@context": "https://schema.org", "@type": "Organization", name: "VectoBeat", url: siteUrl, logo: `${siteUrl}/logo.png`, sameAs: [REPOSITORY_URL, DISCORD_SERVER_URL] },
@@ -137,8 +141,8 @@ export default async function Home() {
             </p>
           </div>
           <div className="enter relative mt-10">
-            <Image src="/shots/panel-player.webp" alt={text({ en: "Player and queue in the Control Panel", de: "Player und Warteschlange im Control Panel" })} width={1440} height={900} className="w-full rounded-xl border border-border shadow-2xl shadow-black/60" />
-            <Image src="/shots/panel-player-phone.webp" alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} width={390} height={844} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
+            <Shot name="panel-player" alt={text({ en: "Player and queue in the Control Panel", de: "Player und Warteschlange im Control Panel" })} className="w-full rounded-xl border border-border shadow-2xl shadow-black/60" />
+            <Shot name="panel-player-phone" phone alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
           </div>
           <Link href="/control-panel" className="btn btn-line mt-16 sm:mt-10">
             {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })} <ArrowRight size={18} />

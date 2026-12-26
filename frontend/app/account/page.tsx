@@ -1,5 +1,7 @@
 "use client"
 
+import { useLocale, useSetUiLanguage, useTr, useUiLanguage } from "@/lib/ui-language"
+import { LANGUAGES, LANGUAGE_CODES, isUiLanguage } from "@/lib/i18n/languages"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
@@ -44,7 +46,7 @@ import { RoleBadge } from "@/components/role-badge"
 import { logError } from "@/lib/utils/error-handling"
 
 const PREFERENCE_DEFAULTS = {
-  preferredLanguage: "en",
+  preferredLanguage: "",
   fullName: "",
   birthDate: "",
   addressCountry: "",
@@ -308,7 +310,11 @@ const ACCOUNT_INTRO: Record<string, string> = {
 }
 
 export default function AccountPage() {
+  const tr = useTr()
+  const uiLanguage = useUiLanguage()
+  const setUiLanguage = useSetUiLanguage()
   const appRouter = useRouter()
+  const locale = useLocale()
   const [activeTab, setActiveTab] = useState("profile")
   const [loading, setLoading] = useState(true)
   const [isAuthorized, setIsAuthorized] = useState(false)
@@ -385,9 +391,9 @@ const [subscriptions, setSubscriptions] = useState<AccountSubscription[]>([])
   const [renewingSubscriptionId, setRenewingSubscriptionId] = useState<string | null>(null)
 const [subscriptionPreview, setSubscriptionPreview] = useState<AccountSubscription | null>(null)
   const subscriptionOwnerName = profileMeta.displayName || profileMeta.username || formData.username || "You"
-  const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("en-US") : "—")
+  const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString(locale) : "—")
   const formatEuros = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(amount)
+    new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
   const handleSubscriptionPayment = useCallback(
     async (subscription: AccountSubscription) => {
       if (!formData.discordId) return
@@ -718,13 +724,6 @@ const profileShareUrl = profileShareSlug
         ...PREFERENCE_DEFAULTS,
         ...data,
       })
-      if (typeof window !== "undefined" && data?.preferredLanguage) {
-        try {
-          window.localStorage.setItem("preferred_language", data.preferredLanguage)
-        } catch (error) {
-          logError("Failed to persist language preference locally", error)
-        }
-      }
     } catch (error) {
       logError("Failed to load preferences", error)
     }
@@ -749,13 +748,7 @@ const profileShareUrl = profileShareSlug
           throw new Error(payload.error || "Failed to update language preference")
         }
         setPreferences((prev) => ({ ...prev, preferredLanguage: value }))
-        if (typeof window !== "undefined") {
-          try {
-            window.localStorage.setItem("preferred_language", value)
-          } catch (error) {
-            logError("Failed to persist language preference locally", error)
-          }
-        }
+        if (isUiLanguage(value)) setUiLanguage(value)
       } catch (error) {
         logError("Failed to update language preference", error)
         setLanguageError("Failed to update language")
@@ -763,7 +756,7 @@ const profileShareUrl = profileShareSlug
         setLanguageSaving(false)
       }
     },
-    [formData.discordId],
+    [formData.discordId, setUiLanguage],
   )
 
   const handleBillingPreferenceSave = useCallback(async () => {
@@ -1114,7 +1107,7 @@ const profileShareUrl = profileShareSlug
       setBackupCodesError("Unable to regenerate backup codes right now.")
       return
     }
-    if (!window.confirm("Generate new backup codes? Existing codes will immediately stop working.")) {
+    if (!window.confirm(tr("Generate new backup codes? Existing codes will immediately stop working."))) {
       return
     }
     const code = window.prompt("Enter the current 6-digit code from your authenticator app to generate new backup codes.")
@@ -1369,7 +1362,7 @@ const profileShareUrl = profileShareSlug
         onLogout={handleLogout}
         links={[{ href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard }]}
       >
-        <ViewHeader title={current?.label ?? "Account"} intro={ACCOUNT_INTRO[activeTab]} actions={userRole !== "member" && <RoleBadge role={userRole} />} />
+        <ViewHeader title={tr(current?.label ?? "Account")} intro={ACCOUNT_INTRO[activeTab]} actions={userRole !== "member" && <RoleBadge role={userRole} />} />
         <div className="account-views">
               {/* Profile Tab */}
               {activeTab === "profile" && (
@@ -1391,11 +1384,11 @@ const profileShareUrl = profileShareSlug
                         )}
                       </div>
                       <div>
-                        <p className="text-sm text-foreground/60">Display name</p>
+                        <p className="text-sm text-foreground/60"><T>Display name</T></p>
                         <p className="text-2xl font-bold text-foreground">
-                          {profileMeta.displayName || profileMeta.username || "Community Member"}
+                          <T>{profileMeta.displayName || profileMeta.username || "Community Member"}</T>
                         </p>
-                        <p className="text-sm text-foreground/60">{formData.email || "No email attached"}</p>
+                        <p className="text-sm text-foreground/60"><T>{formData.email || "No email attached"}</T></p>
                       </div>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
@@ -1405,33 +1398,33 @@ const profileShareUrl = profileShareSlug
                         className="btn btn-sm btn-line flex-1 disabled:opacity-60"
                       >
                         <LinkIcon size={16} />
-                        Copy profile link
+                        <T>Copy profile link</T>
                       </button>
                       <Link
                         href="/support-desk"
                         className="btn btn-sm btn-flow flex-1"
                       >
-                        Contact support
+                        <T>Contact support</T>
                       </Link>
                     </div>
                   </div>
 
                   {profileMessage && (
                     <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-2 text-sm text-green-400">
-                      {profileMessage}
+                      <T>{profileMessage}</T>
                     </div>
                   )}
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold">Profile details</h3>
+                      <h3 className="text-lg font-semibold"><T>Profile details</T></h3>
                       <p className="text-sm text-foreground/60">
-                        Customize the information shown on your public profile at /profile/{profileSettings.handle || profileMeta.username || formData.discordId}
+                        <T>Customize the information shown on your public profile at /profile/{profileSettings.handle || profileMeta.username || formData.discordId}</T>
                       </p>
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold">Display name</label>
+                        <label className="block text-sm font-semibold"><T>Display name</T></label>
                         <input
                           type="text"
                           value={profileSettings.displayName ?? ""}
@@ -1440,11 +1433,11 @@ const profileShareUrl = profileShareSlug
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
                           className="field disabled:opacity-60"
-                          placeholder={profileMeta.displayName || "Community Member"}
+                          placeholder={tr(profileMeta.displayName || "Community Member")}
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold">Headline</label>
+                        <label className="block text-sm font-semibold"><T>Headline</T></label>
                         <input
                           type="text"
                           value={profileSettings.headline ?? ""}
@@ -1453,12 +1446,12 @@ const profileShareUrl = profileShareSlug
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
                           className="field disabled:opacity-60"
-                          placeholder="Automation lead @ OrbitLab"
+                          placeholder={tr("Automation lead @ OrbitLab")}
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold">Bio</label>
+                      <label className="block text-sm font-semibold"><T>Bio</T></label>
                       <textarea
                         value={profileSettings.bio ?? ""}
                         onChange={(e) =>
@@ -1466,12 +1459,12 @@ const profileShareUrl = profileShareSlug
                         }
                         disabled={profileSettingsLoading || profileSettingsSaving}
                         className="field disabled:opacity-60 min-h-[140px]"
-                        placeholder="Share what you build with VectoBeat."
+                        placeholder={tr("Share what you build with VectoBeat.")}
                       />
                     </div>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold">Location</label>
+                        <label className="block text-sm font-semibold"><T>Location</T></label>
                         <input
                           type="text"
                           value={profileSettings.location ?? ""}
@@ -1480,11 +1473,11 @@ const profileShareUrl = profileShareSlug
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
                           className="field disabled:opacity-60"
-                          placeholder="Berlin, Germany"
+                          placeholder={tr("Berlin, Germany")}
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold">Website</label>
+                        <label className="block text-sm font-semibold"><T>Website</T></label>
                         <input
                           type="text"
                           value={profileSettings.website ?? ""}
@@ -1498,9 +1491,9 @@ const profileShareUrl = profileShareSlug
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold">Profile handle</label>
+                      <label className="block text-sm font-semibold"><T>Profile handle</T></label>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm text-foreground/60">/profile/</span>
+                        <span className="text-sm text-foreground/60"><T>/profile/</T></span>
                         <input
                           type="text"
                           value={profileSettings.handle ?? ""}
@@ -1516,33 +1509,33 @@ const profileShareUrl = profileShareSlug
                           placeholder={profileMeta.username || formData.discordId}
                         />
                       </div>
-                      <p className="text-sm text-foreground/60">Only lowercase letters, numbers, and hyphens are allowed.</p>
+                      <p className="text-sm text-foreground/60"><T>Only lowercase letters, numbers, and hyphens are allowed.</T></p>
                     </div>
                     {profileSettingsError && (
-                      <p className="text-sm text-destructive">{profileSettingsError}</p>
+                      <p className="text-sm text-destructive"><T>{profileSettingsError}</T></p>
                     )}
                     <button
                       onClick={handleSaveProfileSettings}
                       disabled={profileSettingsSaving || profileSettingsLoading}
                       className="btn btn-sm btn-flow disabled:opacity-60"
                     >
-                      {profileSettingsSaving ? "Saving…" : "Save profile"}
+                      <T>{profileSettingsSaving ? "Saving…" : "Save profile"}</T>
                     </button>
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-semibold">Server overview</h3>
+                        <h3 className="text-lg font-semibold"><T>Server overview</T></h3>
                         <p className="text-sm text-foreground/60">
-                          Live counts sourced directly from your Discord session and billing records.
+                          <T>Live counts sourced directly from your Discord session and billing records.</T>
                         </p>
                       </div>
                       <Link
                         href="/control-panel"
                         className="btn btn-sm btn-line"
                       >
-                        Open Control Panel
+                        <T>Open Control Panel</T>
                       </Link>
                     </div>
                     <div className="grid gap-4 md:grid-cols-3">
@@ -1552,23 +1545,23 @@ const profileShareUrl = profileShareSlug
                         { label: "Bot installations", value: guildMetrics.botGuildCount },
                       ].map((stat) => (
                         <div key={stat.label} className="rounded-lg border border-border/50 bg-card p-4 text-center">
-                          <p className="text-sm text-foreground/60 font-medium">{stat.label}</p>
+                          <p className="text-sm text-foreground/60 font-medium"><T>{stat.label}</T></p>
                           <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
                         </div>
                       ))}
                     </div>
                     <p className="text-sm text-foreground/60">
-                      Data refreshes whenever you sign in or reload this page. Invite the bot to additional servers from the control
-                      panel for immediate tracking.
+                      <T>Data refreshes whenever you sign in or reload this page. Invite the bot to additional servers from the control
+                      panel for immediate tracking.</T>
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-lg font-semibold">Visibility</h3>
+                        <h3 className="text-lg font-semibold"><T>Visibility</T></h3>
                         <p className="text-sm text-foreground/60">
-                          Control how other community members can discover your VectoBeat profile.
+                          <T>Control how other community members can discover your VectoBeat profile.</T>
                         </p>
                       </div>
                     </div>
@@ -1580,9 +1573,9 @@ const profileShareUrl = profileShareSlug
                         onChange={(e) => handlePrivacyToggle("profilePublic", e.target.checked)}
                       />
                       <div>
-                        <p className="font-semibold">Public profile</p>
+                        <p className="font-semibold"><T>Public profile</T></p>
                         <p className="text-sm text-foreground/70">
-                          Allow others to view your VectoBeat profile via shareable link.
+                          <T>Allow others to view your VectoBeat profile via shareable link.</T>
                         </p>
                       </div>
                     </label>
@@ -1594,8 +1587,8 @@ const profileShareUrl = profileShareSlug
                         onChange={(e) => handlePrivacyToggle("searchVisibility", e.target.checked)}
                       />
                       <div>
-                        <p className="font-semibold">Search visibility</p>
-                        <p className="text-sm text-foreground/70">Show up in community search and leaderboards.</p>
+                        <p className="font-semibold"><T>Search visibility</T></p>
+                        <p className="text-sm text-foreground/70"><T>Show up in community search and leaderboards.</T></p>
                       </div>
                     </label>
                   </div>
@@ -1608,24 +1601,24 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
                     <div>
-                      <h2 className="text-2xl font-bold mb-2">Preferences</h2>
+                      <h2 className="text-2xl font-bold mb-2"><T>Preferences</T></h2>
                       <p className="text-sm text-foreground/60">
-                        Update the information VectoBeat uses to reach you outside of Discord.
+                        <T>Update the information VectoBeat uses to reach you outside of Discord.</T>
                       </p>
                     </div>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold mb-1">Email address</label>
+                        <label className="block text-sm font-semibold mb-1"><T>Email address</T></label>
                         <input
                           type="email"
                           value={formData.email ?? ""}
                           disabled
                           className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 opacity-60 cursor-not-allowed text-sm"
                         />
-                        <p className="text-sm text-foreground/60">Synced automatically from Discord OAuth.</p>
+                        <p className="text-sm text-foreground/60"><T>Synced automatically from Discord OAuth.</T></p>
                       </div>
                       <div className="space-y-2">
-                        <label className="block text-sm font-semibold mb-1">Phone number</label>
+                        <label className="block text-sm font-semibold mb-1"><T>Phone number</T></label>
                         <input
                           type="tel"
                           value={formData.phone ?? ""}
@@ -1634,32 +1627,32 @@ const profileShareUrl = profileShareSlug
                           placeholder="+49 160 00000000"
                         />
                         <p className="text-sm text-foreground/60">
-                          Optional. Helps us send SMS alerts if you enable them.
+                          <T>Optional. Helps us send SMS alerts if you enable them.</T>
                         </p>
-                        {contactError && <p className="text-sm text-destructive">{contactError}</p>}
-                        {contactMessage && <p className="text-sm text-green-400">{contactMessage}</p>}
+                        {contactError && <p className="text-sm text-destructive"><T>{contactError}</T></p>}
+                        {contactMessage && <p className="text-sm text-green-400"><T>{contactMessage}</T></p>}
                         <button
                           onClick={handleSaveContact}
                           disabled={contactSaving || contactLoading}
                           className="btn btn-sm btn-flow disabled:opacity-60"
                         >
-                          {contactSaving ? "Saving…" : "Save phone"}
+                          <T>{contactSaving ? "Saving…" : "Save phone"}</T>
                         </button>
                       </div>
 
                       <div className="grid md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">Full name</label>
+                          <label className="block text-sm font-semibold mb-1"><T>Full name</T></label>
                           <input
                             type="text"
                             value={preferences.fullName ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, fullName: e.target.value }))}
                             className="field"
-                            placeholder="Jane Doe"
+                            placeholder={tr("Jane Doe")}
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">Birthday</label>
+                          <label className="block text-sm font-semibold mb-1"><T>Birthday</T></label>
                           <div className="flex gap-2">
                             <input
                               type="date"
@@ -1671,56 +1664,56 @@ const profileShareUrl = profileShareSlug
                               type="text"
                               inputMode="numeric"
                               pattern="\d{4}-\d{2}-\d{2}"
-                              placeholder="YYYY-MM-DD"
+                              placeholder={tr("YYYY-MM-DD")}
                               value={preferences.birthDate || ""}
                               onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
                               className="field w-36"
                             />
                           </div>
-                          <p className="text-sm text-foreground/60">Pick a date or type it manually (YYYY-MM-DD).</p>
+                          <p className="text-sm text-foreground/60"><T>Pick a date or type it manually (YYYY-MM-DD).</T></p>
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">Country</label>
+                          <label className="block text-sm font-semibold mb-1"><T>Country</T></label>
                           <input
                             type="text"
                             value={preferences.addressCountry ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCountry: e.target.value }))}
                             className="field"
-                            placeholder="Germany"
+                            placeholder={tr("Germany")}
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">State / region</label>
+                          <label className="block text-sm font-semibold mb-1"><T>State / region</T></label>
                           <input
                             type="text"
                             value={preferences.addressState ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressState: e.target.value }))}
                             className="field"
-                            placeholder="Schleswig-Holstein"
+                            placeholder={tr("Schleswig-Holstein")}
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">City</label>
+                          <label className="block text-sm font-semibold mb-1"><T>City</T></label>
                           <input
                             type="text"
                             value={preferences.addressCity ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCity: e.target.value }))}
                             className="field"
-                            placeholder="Musterstadt"
+                            placeholder={tr("Musterstadt")}
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">Street</label>
+                          <label className="block text-sm font-semibold mb-1"><T>Street</T></label>
                           <input
                             type="text"
                             value={preferences.addressStreet ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressStreet: e.target.value }))}
                             className="field"
-                            placeholder="Musterstraße"
+                            placeholder={tr("Musterstraße")}
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">House number</label>
+                          <label className="block text-sm font-semibold mb-1"><T>House number</T></label>
                           <input
                             type="text"
                             value={preferences.addressHouseNumber ?? ""}
@@ -1730,7 +1723,7 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-sm font-semibold mb-1">Postal code</label>
+                          <label className="block text-sm font-semibold mb-1"><T>Postal code</T></label>
                           <input
                             type="text"
                             value={preferences.addressPostalCode ?? ""}
@@ -1740,40 +1733,37 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                       </div>
-                      {billingError && <p className="text-sm text-destructive">{billingError}</p>}
-                      {billingMessage && <p className="text-sm text-green-400">{billingMessage}</p>}
+                      {billingError && <p className="text-sm text-destructive"><T>{billingError}</T></p>}
+                      {billingMessage && <p className="text-sm text-green-400"><T>{billingMessage}</T></p>}
                       <button
                         onClick={handleBillingPreferenceSave}
                         disabled={billingSaving}
                         className="btn btn-sm btn-flow disabled:opacity-60"
                       >
-                        {billingSaving ? "Saving…" : "Save billing details"}
+                        <T>{billingSaving ? "Saving…" : "Save billing details"}</T>
                       </button>
                     </div>
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold">Language</h3>
+                      <h3 className="text-lg font-semibold"><T>Language</T></h3>
                       <p className="text-sm text-foreground/60">
-                        Pick the language you prefer across the dashboard and public profile.
+                        <T>Pick the language you prefer across the dashboard and public profile.</T>
                       </p>
                     </div>
                     <div className="space-y-2">
-                      <label className="block text-sm font-semibold mb-1">Language</label>
+                      <label className="block text-sm font-semibold mb-1"><T>Language</T></label>
                       <select
-                        value={preferences.preferredLanguage ?? "en"}
+                        value={preferences.preferredLanguage || uiLanguage}
                         onChange={(e) => handleLanguageChange(e.target.value)}
                         disabled={languageSaving}
                         className="field"
                       >
-                        <option value="en">English</option>
-                        <option value="de">German</option>
-                        <option value="fr">French</option>
-                        <option value="es">Spanish</option>
+                        {LANGUAGE_CODES.map((code) => <option key={code} value={code}>{LANGUAGES[code].name}</option>)}
                       </select>
-                      {languageError && <p className="text-sm text-destructive">{languageError}</p>}
-                      {languageSaving && <p className="text-sm text-foreground/60">Saving…</p>}
+                      {languageError && <p className="text-sm text-destructive"><T>{languageError}</T></p>}
+                      {languageSaving && <p className="text-sm text-foreground/60"><T>Saving…</T></p>}
                     </div>
                   </div>
                 </div>
@@ -1784,27 +1774,27 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                      <h2 className="text-2xl font-bold">Billing & plans</h2>
+                      <h2 className="text-2xl font-bold"><T>Billing & plans</T></h2>
                       <p className="text-foreground/60 text-sm">
-                        Every server currently assigned to a paid VectoBeat plan.
+                        <T>Every server currently assigned to a paid VectoBeat plan.</T>
                       </p>
                     </div>
                     <Link
                       href="/pricing"
                       className="btn btn-sm btn-line"
                     >
-                      Upgrade / add plan
+                      <T>Upgrade / add plan</T>
                     </Link>
                   </div>
 
                   {subscriptionsError && (
                     <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                      {subscriptionsError}
+                      <T>{subscriptionsError}</T>
                     </div>
                   )}
 
                   {subscriptionsLoading ? (
-                    <div className="py-12 text-center text-foreground/60 text-sm">Loading subscriptions…</div>
+                    <div className="py-12 text-center text-foreground/60 text-sm"><T>Loading subscriptions…</T></div>
                   ) : subscriptions.length > 0 ? (
                     <div className="space-y-4">
                       {subscriptions.map((sub) => {
@@ -1821,7 +1811,7 @@ const profileShareUrl = profileShareSlug
                           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
                             <div>
                               <div className="flex items-center gap-3 mb-2">
-                                <h3 className="text-lg font-semibold capitalize">{sub.tier} plan</h3>
+                                <h3 className="text-lg font-semibold capitalize"><T>{sub.tier} plan</T></h3>
                                 <span
                                   className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold border ${getTierBadgeColor(sub.tier)}`}
                                 >
@@ -1830,29 +1820,29 @@ const profileShareUrl = profileShareSlug
                                 <span
                                   className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadgeColor(sub.status)}`}
                                 >
-                                  {sub.status}
+                                  <T>{sub.status}</T>
                                 </span>
                               </div>
                           <p className="text-sm text-foreground/70">
-                            Server: <span className="font-semibold">{sub.name}</span> ({sub.discordServerId})
+                            <T>Server:</T> <span className="font-semibold">{sub.name}</span> ({sub.discordServerId})
                           </p>
-                          <p className="text-sm text-foreground/60">Owner: {subscriptionOwnerName}</p>
+                          <p className="text-sm text-foreground/60"><T>Owner: {subscriptionOwnerName}</T></p>
                         </div>
                             <div className="text-right">
                               <p className="text-2xl font-bold">${sub.pricePerMonth.toFixed(2)}</p>
-                              <p className="text-sm text-foreground/60">per month</p>
+                              <p className="text-sm text-foreground/60"><T>per month</T></p>
                             </div>
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-border/30 pt-4 mb-6 text-sm">
                             <div>
-                              <p className="text-foreground/60">Billing window</p>
+                              <p className="text-foreground/60"><T>Billing window</T></p>
                               <p className="font-semibold">
-                                {periodStartLabel} – {periodEndLabel}
+                                <T>{periodStartLabel} – {periodEndLabel}</T>
                               </p>
                             </div>
                             <div>
-                              <p className="text-foreground/60">Stripe subscription ID</p>
+                              <p className="text-foreground/60"><T>Stripe subscription ID</T></p>
                               <p className="font-semibold">{sub.id}</p>
                             </div>
                           </div>
@@ -1863,13 +1853,13 @@ const profileShareUrl = profileShareSlug
                               onClick={() => setSubscriptionPreview(sub)}
                               className="btn btn-sm btn-line"
                             >
-                              View details
+                              <T>View details</T>
                             </button>
                             <Link
                               href={buildGuildManageHref(sub.discordServerId)}
                               className="btn btn-sm btn-flow flex-1"
                             >
-                              Manage in Control Panel
+                              <T>Manage in Control Panel</T>
                             </Link>
                             <a
                               href={
@@ -1879,7 +1869,7 @@ const profileShareUrl = profileShareSlug
                               }
                               className="btn btn-sm btn-line"
                             >
-                              PDF invoice
+                              <T>PDF invoice</T>
                             </a>
                             {showRenewButton && (
                               <button
@@ -1888,20 +1878,20 @@ const profileShareUrl = profileShareSlug
                                 disabled={renewingSubscriptionId === sub.id}
                                 className="btn btn-sm btn-line flex-1 disabled:opacity-60"
                               >
-                                {renewingSubscriptionId === sub.id ? "Opening…" : "Pay membership"}
+                                <T>{renewingSubscriptionId === sub.id ? "Opening…" : "Pay membership"}</T>
                               </button>
                             )}
                             <Link
                               href="/support-desk"
                               className="btn btn-sm btn-line"
                             >
-                              Contact support
+                              <T>Contact support</T>
                             </Link>
                           </div>
                           <p className="text-sm text-foreground/60 mt-4">
-                            {showRenewButton
+                            <T>{showRenewButton
                               ? `Pay before ${periodEndLabel} to keep this plan active. Otherwise it will automatically end on the final day if no payment is made.`
-                              : `If you skip payment, this membership automatically expires on ${periodEndLabel}.`}
+                              : `If you skip payment, this membership automatically expires on ${periodEndLabel}.`}</T>
                           </p>
                         </div>
                         )
@@ -1909,12 +1899,12 @@ const profileShareUrl = profileShareSlug
                     </div>
                   ) : (
                     <div className="text-center py-12 rounded-lg border border-border/50 bg-card">
-                      <p className="text-foreground/70 mb-4">You don’t have an active plan yet.</p>
+                      <p className="text-foreground/70 mb-4"><T>You don’t have an active plan yet.</T></p>
                       <Link
                         href="/pricing"
                         className="btn btn-sm btn-flow"
                       >
-                        View plans
+                        <T>View plans</T>
                       </Link>
                     </div>
                   )}
@@ -1926,13 +1916,13 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Security settings</h2>
-                      {securitySaving && <span className="text-sm text-foreground/60">Saving...</span>}
+                      <h2 className="text-2xl font-bold"><T>Security settings</T></h2>
+                      {securitySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {securityError && <p className="text-sm text-destructive mb-3">{securityError}</p>}
+                    {securityError && <p className="text-sm text-destructive mb-3"><T>{securityError}</T></p>}
 
                     {securityLoading ? (
-                      <p className="text-sm text-foreground/60">Loading security data...</p>
+                      <p className="text-sm text-foreground/60"><T>Loading security data...</T></p>
                     ) : (
                       <div className="space-y-4">
                         <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
@@ -1943,14 +1933,14 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => void handleTwoFactorToggle(e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Two-factor authentication</p>
+                            <p className="font-semibold"><T>Two-factor authentication</T></p>
                             <p className="text-sm text-foreground/70">
-                              Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
-                              and enter the generated passcode on the next screen.
+                              <T>Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
+                              and enter the generated passcode on the next screen.</T>
                             </p>
                             {security.twoFactorSetupRequired && !security.twoFactorEnabled && (
                               <p className="mt-2 text-sm text-destructive">
-                                Your 2FA was switched off because its setup was incomplete. Set it up again to protect your account.
+                                <T>Your 2FA was switched off because its setup was incomplete. Set it up again to protect your account.</T>
                               </p>
                             )}
                           </div>
@@ -1960,7 +1950,7 @@ const profileShareUrl = profileShareSlug
                             }
                             className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card transition-colors"
                           >
-                            Set up 2FA
+                            <T>Set up 2FA</T>
                           </button>
                         </label>
 
@@ -1972,9 +1962,9 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handleSecurityUpdate({ loginAlerts: e.target.checked })}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Login alerts</p>
+                            <p className="font-semibold"><T>Login alerts</T></p>
                             <p className="text-sm text-foreground/70">
-                              Receive instant alerts via email/Discord whenever a new device signs in.
+                              <T>Receive instant alerts via email/Discord whenever a new device signs in.</T>
                             </p>
                           </div>
                         </label>
@@ -1982,9 +1972,9 @@ const profileShareUrl = profileShareSlug
                         <div className="p-4 bg-background rounded-lg space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                              <p className="font-semibold">Backup codes</p>
+                              <p className="font-semibold"><T>Backup codes</T></p>
                               <p className="text-sm text-foreground/70">
-                                {security.backupCodesRemaining} codes available for offline recovery.
+                                <T>{security.backupCodesRemaining} codes available for offline recovery.</T>
                               </p>
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -1992,25 +1982,25 @@ const profileShareUrl = profileShareSlug
                                 onClick={handleRevealBackupCodes}
                                 className="btn btn-sm btn-line"
                               >
-                                {backupCodesVisible ? "Hide codes" : "Reveal codes"}
+                                <T>{backupCodesVisible ? "Hide codes" : "Reveal codes"}</T>
                               </button>
                               <button
                                 onClick={handleRegenerateBackupCodes}
                                 disabled={backupCodesLoading}
                                 className="btn btn-sm btn-line disabled:opacity-60"
                               >
-                                {backupCodesLoading ? "Regenerating..." : "Regenerate"}
+                                <T>{backupCodesLoading ? "Regenerating..." : "Regenerate"}</T>
                               </button>
                               <button
                                 onClick={handleDownloadBackupCodes}
                                 disabled={!backupCodes.length}
                                 className="btn btn-sm btn-line disabled:opacity-60"
                               >
-                                Download
+                                <T>Download</T>
                               </button>
                             </div>
                           </div>
-                          {backupCodesError && <p className="text-sm text-destructive">{backupCodesError}</p>}
+                          {backupCodesError && <p className="text-sm text-destructive"><T>{backupCodesError}</T></p>}
                           {backupCodesVisible && (
                             <div className="grid sm:grid-cols-2 gap-2">
                               {backupCodes.length > 0 ? (
@@ -2024,11 +2014,11 @@ const profileShareUrl = profileShareSlug
                                 ))
                               ) : (
                                 <p className="text-sm text-foreground/60">
-                                  {backupCodesLoading
+                                  <T>{backupCodesLoading
                                     ? "Loading codes..."
                                     : security.backupCodesRemaining > 0
                                       ? "Backup codes are shown only once, right after you generate them. Regenerate to get a new set."
-                                      : "No backup codes available yet."}
+                                      : "No backup codes available yet."}</T>
                                 </p>
                               )}
                             </div>
@@ -2038,24 +2028,21 @@ const profileShareUrl = profileShareSlug
                         <div className="p-4 bg-background rounded-lg space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                              <p className="font-semibold">Active sessions</p>
+                              <p className="font-semibold"><T>Active sessions</T></p>
                               <p className="text-sm text-foreground/70">
-                                {sessions.length} device{sessions.length === 1 ? "" : "s"} currently signed in
-                                {otherDeviceCount > 0
-                                  ? ` - ${otherDeviceCount} other device${otherDeviceCount === 1 ? "" : "s"}`
-                                  : ""}.
+                                <T>{sessions.length === 1 ? "Signed in on this device only." : `Signed in on ${sessions.length} devices.`}</T>
                               </p>
                             </div>
                             <button
                               onClick={() => formData.discordId && authToken && fetchSessions(formData.discordId, authToken)}
                               className="btn btn-sm btn-line"
                             >
-                              Refresh
+                              <T>Refresh</T>
                             </button>
                           </div>
-                          {sessionsError && <p className="text-sm text-destructive">{sessionsError}</p>}
+                          {sessionsError && <p className="text-sm text-destructive"><T>{sessionsError}</T></p>}
                           {sessionsLoading ? (
-                            <p className="text-sm text-foreground/60">Loading sessions...</p>
+                            <p className="text-sm text-foreground/60"><T>Loading sessions...</T></p>
                           ) : sessions.length ? (
                             <div className="space-y-3">
                               {sessions.map((session) => {
@@ -2111,11 +2098,11 @@ const profileShareUrl = profileShareSlug
                                       <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                           <p className="font-bold text-foreground">
-                                            {browser} on {device}
+                                            <T>{browser} on {device}</T>
                                           </p>
                                           {isCurrent && (
                                             <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-sm font-bold">
-                                              Current
+                                              <T>Current</T>
                                             </span>
                                           )}
                                         </div>
@@ -2123,13 +2110,13 @@ const profileShareUrl = profileShareSlug
                                           <div className="flex items-center gap-1.5 text-sm text-foreground/60">
                                             <MapPin size={12} className="shrink-0" />
                                             <span>
-                                              {session.location || "Unknown Location"} • {session.ipAddress || "No IP logged"}
+                                              <T>{session.location || "Unknown Location"} • {session.ipAddress || "No IP logged"}</T>
                                             </span>
                                           </div>
                                           <div className="flex items-center gap-1.5 text-sm text-foreground/60">
                                             <Clock size={12} className="shrink-0" />
                                             <span>
-                                              Accessed: {new Date(session.lastActive).toLocaleString()}
+                                              <T>Accessed: {new Date(session.lastActive).toLocaleString()}</T>
                                             </span>
                                           </div>
                                         </div>
@@ -2143,14 +2130,14 @@ const profileShareUrl = profileShareSlug
                                           : "text-foreground/70 hover:text-foreground border border-border/50 hover:bg-card/50"
                                       }`}
                                     >
-                                      {isCurrent ? "Log out" : "Revoke session"}
+                                      <T>{isCurrent ? "Log out" : "Revoke session"}</T>
                                     </button>
                                   </div>
                                 )
                               })}
                             </div>
                           ) : (
-                            <p className="text-sm text-foreground/60">No other devices are currently signed in.</p>
+                            <p className="text-sm text-foreground/60"><T>No other devices are currently signed in.</T></p>
                           )}
                         </div>
                       </div>
@@ -2164,13 +2151,13 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Notification preferences</h2>
-                      {notificationsSaving && <span className="text-sm text-foreground/60">Saving...</span>}
+                      <h2 className="text-2xl font-bold"><T>Notification preferences</T></h2>
+                      {notificationsSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {notificationsError && <p className="text-sm text-destructive mb-3">{notificationsError}</p>}
+                    {notificationsError && <p className="text-sm text-destructive mb-3"><T>{notificationsError}</T></p>}
 
                     {notificationsLoading ? (
-                      <p className="text-sm text-foreground/60">Loading notifications...</p>
+                      <p className="text-sm text-foreground/60"><T>Loading notifications...</T></p>
                     ) : (
                       <div className="space-y-4">
                         {(
@@ -2218,8 +2205,8 @@ const profileShareUrl = profileShareSlug
                               onChange={(e) => handleNotificationToggle(item.key, e.target.checked)}
                             />
                             <div className="flex-1">
-                              <p className="font-semibold">{item.title}</p>
-                              <p className="text-sm text-foreground/70">{item.description}</p>
+                              <p className="font-semibold"><T>{item.title}</T></p>
+                              <p className="text-sm text-foreground/70"><T>{item.description}</T></p>
                             </div>
                           </label>
                         ))}
@@ -2234,13 +2221,13 @@ const profileShareUrl = profileShareSlug
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold">Privacy settings</h2>
-                      {privacySaving && <span className="text-sm text-foreground/60">Saving...</span>}
+                      <h2 className="text-2xl font-bold"><T>Privacy settings</T></h2>
+                      {privacySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {privacyError && <p className="text-sm text-destructive mb-3">{privacyError}</p>}
+                    {privacyError && <p className="text-sm text-destructive mb-3"><T>{privacyError}</T></p>}
 
                     {privacyLoading ? (
-                      <p className="text-sm text-foreground/60">Loading privacy settings...</p>
+                      <p className="text-sm text-foreground/60"><T>Loading privacy settings...</T></p>
                     ) : (
                       <div className="space-y-4">
                         <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
@@ -2251,8 +2238,8 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("profilePublic", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Public profile</p>
-                            <p className="text-sm text-foreground/70">Allow others to see your public stats</p>
+                            <p className="font-semibold"><T>Public profile</T></p>
+                            <p className="text-sm text-foreground/70"><T>Allow others to see your public stats</T></p>
                           </div>
                         </label>
 
@@ -2264,8 +2251,8 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("searchVisibility", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Search visibility</p>
-                            <p className="text-sm text-foreground/70">Make your server discoverable</p>
+                            <p className="font-semibold"><T>Search visibility</T></p>
+                            <p className="text-sm text-foreground/70"><T>Make your server discoverable</T></p>
                           </div>
                         </label>
 
@@ -2277,8 +2264,8 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("analyticsOptIn", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Analytics opt-in</p>
-                            <p className="text-sm text-foreground/70">Help improve the bot with anonymous data</p>
+                            <p className="font-semibold"><T>Analytics opt-in</T></p>
+                            <p className="text-sm text-foreground/70"><T>Help improve the bot with anonymous data</T></p>
                           </div>
                         </label>
 
@@ -2290,22 +2277,22 @@ const profileShareUrl = profileShareSlug
                             onChange={(e) => handlePrivacyToggle("dataSharing", e.target.checked)}
                           />
                           <div className="flex-1">
-                            <p className="font-semibold">Data sharing</p>
-                            <p className="text-sm text-foreground/70">Share anonymized stats with partners</p>
+                            <p className="font-semibold"><T>Data sharing</T></p>
+                            <p className="text-sm text-foreground/70"><T>Share anonymized stats with partners</T></p>
                           </div>
                         </label>
 
                         <div className="pt-4 border-t border-border/30 space-y-2">
-                          <p className="text-sm text-foreground/60">Data & privacy</p>
+                          <p className="text-sm text-foreground/60"><T>Data & privacy</T></p>
                           <button
                             onClick={handleDownloadData}
                             disabled={downloadingData}
                             className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card transition-colors text-left disabled:opacity-60"
                           >
-                            {downloadingData ? "Preparing PDF export..." : "Download my data (PDF)"}
+                            <T>{downloadingData ? "Preparing PDF export..." : "Download my data (PDF)"}</T>
                           </button>
                           <button className="w-full px-4 py-3 border border-red-500/30 text-destructive rounded-lg hover:bg-red-500/10 transition-colors text-left">
-                            Delete my account
+                            <T>Delete my account</T>
                           </button>
                         </div>
                       </div>
@@ -2318,24 +2305,24 @@ const profileShareUrl = profileShareSlug
               {activeTab === "linked" && (
                 <div className="space-y-6">
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <h2 className="text-2xl font-bold">Primary Discord account</h2>
+                    <h2 className="text-2xl font-bold"><T>Primary Discord account</T></h2>
                     <div className="grid sm:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <p className="text-foreground/60">Email</p>
-                        <p className="font-semibold text-foreground">{formData.email || "Not provided"}</p>
+                        <p className="text-foreground/60"><T>Email</T></p>
+                        <p className="font-semibold text-foreground"><T>{formData.email || "Not provided"}</T></p>
                       </div>
                       <div>
-                        <p className="text-foreground/60">Phone</p>
-                        <p className="font-semibold text-foreground">{formData.phone || "Not provided"}</p>
+                        <p className="text-foreground/60"><T>Phone</T></p>
+                        <p className="font-semibold text-foreground"><T>{formData.phone || "Not provided"}</T></p>
                       </div>
                       <div className="sm:col-span-2">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-foreground/60">Discord user ID</p>
+                            <p className="text-foreground/60"><T>Discord user ID</T></p>
                             <p className="font-semibold text-foreground">
-                              {showPrimaryDiscordId && formData.discordId
+                              <T>{showPrimaryDiscordId && formData.discordId
                                 ? formData.discordId
-                                : maskDiscordId(formData.discordId ?? "") || "Not provided"}
+                                : maskDiscordId(formData.discordId ?? "") || "Not provided"}</T>
                             </p>
                           </div>
                           <button
@@ -2344,7 +2331,7 @@ const profileShareUrl = profileShareSlug
                             disabled={!formData.discordId}
                             className="text-sm text-primary hover:text-primary/80 transition-colors"
                           >
-                            {showPrimaryDiscordId ? "Hide" : "Reveal"}
+                            <T>{showPrimaryDiscordId ? "Hide" : "Reveal"}</T>
                           </button>
                         </div>
                       </div>
@@ -2354,16 +2341,16 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-2xl font-bold">Additional linked accounts</h2>
+                        <h2 className="text-2xl font-bold"><T>Additional linked accounts</T></h2>
                         <p className="text-sm text-foreground/70">
-                          Connect creator profiles, social platforms, and tooling accounts so teammates and communities can verify it&rsquo;s really you.
+                          <T>Connect creator profiles, social platforms, and tooling accounts so teammates and communities can verify it&rsquo;s really you.</T>
                         </p>
                       </div>
-                      {linkedAccountSaving && <span className="text-sm text-foreground/60">Saving...</span>}
+                      {linkedAccountSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
                     </div>
-                    {linkedAccountsError && <p className="text-sm text-destructive">{linkedAccountsError}</p>}
+                    {linkedAccountsError && <p className="text-sm text-destructive"><T>{linkedAccountsError}</T></p>}
                     {linkedAccountsLoading ? (
-                      <p className="text-sm text-foreground/60">Loading linked accounts...</p>
+                      <p className="text-sm text-foreground/60"><T>Loading linked accounts...</T></p>
                     ) : linkedAccounts.length ? (
                       <div className="space-y-3">
                         {linkedAccounts.map((account) => {
@@ -2380,7 +2367,7 @@ const profileShareUrl = profileShareSlug
                               <div>
                                 <div className="flex items-center gap-2 mb-1">
                                   <ProviderIcon className="w-4 h-4 text-primary" />
-                                  <p className="font-semibold">{providerLabel}</p>
+                                  <p className="font-semibold"><T>{providerLabel}</T></p>
                                 </div>
                                 {isUrlHandle ? (
                                   <a
@@ -2395,7 +2382,7 @@ const profileShareUrl = profileShareSlug
                                   <p className="text-sm text-foreground/60 break-all">@{account.handle}</p>
                                 )}
                                 <p className="text-sm text-foreground/60">
-                                  Linked {new Date(account.createdAt).toLocaleDateString()}
+                                  <T>Linked {new Date(account.createdAt).toLocaleDateString()}</T>
                                 </p>
                               </div>
                               <button
@@ -2403,14 +2390,14 @@ const profileShareUrl = profileShareSlug
                                 onClick={() => handleRemoveLinkedAccount(account.id)}
                                 className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                               >
-                                Remove
+                                <T>Remove</T>
                               </button>
                             </div>
                           )
                         })}
                       </div>
                     ) : (
-                      <p className="text-sm text-foreground/60">No additional accounts linked yet.</p>
+                      <p className="text-sm text-foreground/60"><T>No additional accounts linked yet.</T></p>
                     )}
 
                     <form onSubmit={handleAddLinkedAccount} className="grid gap-3 md:grid-cols-[1fr_2fr_auto]">
@@ -2424,7 +2411,7 @@ const profileShareUrl = profileShareSlug
                         >
                           {LINKED_ACCOUNT_PROVIDERS.map((provider) => (
                             <option key={provider.value} value={provider.value}>
-                              {provider.label}
+                              {tr(provider.label)}
                             </option>
                           ))}
                         </select>
@@ -2436,11 +2423,11 @@ const profileShareUrl = profileShareSlug
                           onChange={(event) =>
                             setLinkedAccountForm((prev) => ({ ...prev, handle: event.target.value }))
                           }
-                          placeholder={activeLinkedProvider?.placeholder ?? "Profile URL or handle"}
+                          placeholder={tr(activeLinkedProvider?.placeholder ?? "Profile URL or handle")}
                           className="field"
                         />
                         {activeLinkedProvider?.helper && (
-                          <p className="text-sm text-foreground/60">{activeLinkedProvider.helper}</p>
+                          <p className="text-sm text-foreground/60"><T>{activeLinkedProvider.helper}</T></p>
                         )}
                       </div>
                       <button
@@ -2448,7 +2435,7 @@ const profileShareUrl = profileShareSlug
                         disabled={linkedAccountSaving || !linkedAccountForm.handle.trim()}
                         className="btn btn-sm btn-flow disabled:opacity-60"
                       >
-                        Link account
+                        <T>Link account</T>
                       </button>
                     </form>
                   </div>
@@ -2462,13 +2449,13 @@ const profileShareUrl = profileShareSlug
           <div className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4">
               <div>
-                <p className="text-sm text-foreground/60 font-medium">Subscription</p>
+                <p className="text-sm text-foreground/60 font-medium"><T>Subscription</T></p>
                 <p className="text-xl font-semibold">{subscriptionPreview.tier} • {subscriptionPreview.name}</p>
               </div>
               <button
                 onClick={() => setSubscriptionPreview(null)}
                 className="text-foreground/60 hover:text-foreground text-2xl leading-none px-2"
-                aria-label="Close subscription details"
+                aria-label={tr("Close subscription details")}
               >
                 ×
               </button>
@@ -2476,23 +2463,23 @@ const profileShareUrl = profileShareSlug
             <div className="px-6 py-5 space-y-4 text-sm text-foreground/80">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-foreground/60 font-medium">Server</p>
+                  <p className="text-sm text-foreground/60 font-medium"><T>Server</T></p>
                   <p className="font-semibold">{subscriptionPreview.name}</p>
-                  <p className="text-sm text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
+                  <p className="text-sm text-foreground/60"><T>ID: {subscriptionPreview.discordServerId}</T></p>
                 </div>
                 <div>
-                  <p className="text-sm text-foreground/60 font-medium">Owner</p>
+                  <p className="text-sm text-foreground/60 font-medium"><T>Owner</T></p>
                   <p className="font-semibold">{subscriptionOwnerName}</p>
-                  <p className="text-sm text-foreground/60">Status: {subscriptionPreview.status}</p>
+                  <p className="text-sm text-foreground/60"><T>Status: {subscriptionPreview.status}</T></p>
                 </div>
                 <div>
-                  <p className="text-sm text-foreground/60 font-medium">Current period</p>
+                  <p className="text-sm text-foreground/60 font-medium"><T>Current period</T></p>
                   <p className="font-semibold">
                     {formatDate(subscriptionPreview.currentPeriodStart)} → {formatDate(subscriptionPreview.currentPeriodEnd)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm text-foreground/60 font-medium">Monthly price</p>
+                  <p className="text-sm text-foreground/60 font-medium"><T>Monthly price</T></p>
                   <p className="font-semibold">{formatEuros(subscriptionPreview.pricePerMonth)}</p>
                 </div>
               </div>
@@ -2505,7 +2492,7 @@ const profileShareUrl = profileShareSlug
                   }
                   className="btn btn-sm btn-line"
                 >
-                  Download PDF
+                  <T>Download PDF</T>
                 </a>
                 <button
                   type="button"
@@ -2518,7 +2505,7 @@ const profileShareUrl = profileShareSlug
                   }}
                   className="btn btn-sm btn-flow"
                 >
-                  Open billing portal
+                  <T>Open billing portal</T>
                 </button>
               </div>
             </div>

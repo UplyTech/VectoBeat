@@ -3,7 +3,16 @@ import { buildPageMetadata } from "@/lib/seo"
 import { DISCORD_SERVER_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({ title: "Maintenance | VectoBeat", description: "VectoBeat is being updated.", path: "/maintenance", noindex: true })
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Maintenance | VectoBeat", de: "Wartung | VectoBeat" }),
+    description: text({ en: "VectoBeat is being updated.", de: "VectoBeat wird gerade aktualisiert." }),
+    path: "/maintenance",
+    noindex: true,
+    language: text.language,
+  })
+}
 
 /** Shown instead of every page while MAINTENANCE_MODE=1 is set (see proxy.ts). */
 export default async function MaintenancePage() {

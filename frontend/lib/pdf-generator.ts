@@ -1,5 +1,9 @@
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage, PDFImage } from "pdf-lib"
 import fs from "fs/promises"
+import { localeOf } from "./i18n/languages"
+import { pick } from "./i18n/translate"
+import { PRIVACY_EMAIL } from "./legal/company"
+import type { UiLanguage } from "./ui-language-detect"
 import { logError } from "./utils/error-handling"
 
 // --- Constants & Config ---
@@ -65,12 +69,13 @@ const sanitizePdfText = (value: unknown) => {
   return output
 }
 
-const formatDate = (date: Date | string | null | undefined) => {
+/** Date and time for tables and labels, "-" when there is none. */
+export const formatPdfDate = (date: Date | string | null | undefined, language: UiLanguage) => {
   if (!date) return "-"
   try {
-    return new Date(date).toLocaleString("en-US", {
+    return new Date(date).toLocaleString(localeOf(language), {
       year: "numeric",
-      month: "long",
+      month: "short",
       day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
@@ -88,11 +93,13 @@ export class PdfGenerator {
   page!: PDFPage
   cursorY: number
   logoPath?: string
+  language: UiLanguage
 
-  constructor(doc: PDFDocument, logoPath?: string) {
+  constructor(doc: PDFDocument, logoPath?: string, language: UiLanguage = "en") {
     this.doc = doc
     this.cursorY = PAGE_HEIGHT - MARGIN
     this.logoPath = logoPath
+    this.language = language
   }
 
   async init() {
@@ -155,16 +162,19 @@ export class PdfGenerator {
     })
 
     // Right side header info
-    this.page.drawText("DATA EXPORT", {
-      x: PAGE_WIDTH - MARGIN - 120,
+    const heading = sanitizePdfText(pick({ en: "DATA EXPORT", de: "DATENEXPORT" }, this.language))
+    this.page.drawText(heading, {
+      x: PAGE_WIDTH - MARGIN - this.boldFont.widthOfTextAtSize(heading, 18),
       y: headerY,
       size: 18,
       font: this.boldFont,
       color: COLOR_SECONDARY,
     })
 
-    this.page.drawText(`Generated: ${formatDate(new Date())}`, {
-      x: PAGE_WIDTH - MARGIN - 120,
+    const now = formatPdfDate(new Date(), this.language)
+    const created = sanitizePdfText(pick({ en: `Created: ${now}`, de: `Erstellt: ${now}` }, this.language))
+    this.page.drawText(created, {
+      x: PAGE_WIDTH - MARGIN - this.font.widthOfTextAtSize(created, 8),
       y: headerY - 15,
       size: 8,
       font: this.font,
@@ -192,7 +202,7 @@ export class PdfGenerator {
     })
 
     // Left: Branding
-    this.page.drawText("Powered by UplyTech | VectoBeat", {
+    this.page.drawText("UplyTech | VectoBeat", {
       x: MARGIN,
       y: footerY,
       size: 8,
@@ -201,7 +211,9 @@ export class PdfGenerator {
     })
 
     // Center: Legal Disclaimer
-    const legalText = "Confidential. For personal use only. Contains sensitive data."
+    const legalText = sanitizePdfText(
+      pick({ en: "Confidential. Contains personal data.", de: "Vertraulich. Enthält persönliche Daten." }, this.language),
+    )
     const legalWidth = this.font.widthOfTextAtSize(legalText, 7)
     this.page.drawText(legalText, {
       x: (PAGE_WIDTH - legalWidth) / 2,
@@ -216,8 +228,9 @@ export class PdfGenerator {
     // Note: This is tricky because we don't know total pages yet during stream. 
     // We will revisit pages at the end to fill numbers if we want "Page X of Y".
     // For now, just "Page X"
-    this.page.drawText(`Page ${pageCount}`, {
-      x: PAGE_WIDTH - MARGIN - 30,
+    const pageLabel = sanitizePdfText(pick({ en: `Page ${pageCount}`, de: `Seite ${pageCount}` }, this.language))
+    this.page.drawText(pageLabel, {
+      x: PAGE_WIDTH - MARGIN - this.font.widthOfTextAtSize(pageLabel, 8),
       y: footerY,
       size: 8,
       font: this.font,
@@ -238,7 +251,7 @@ export class PdfGenerator {
       color: COLOR_SECONDARY,
     })
 
-    this.page.drawText(title.toUpperCase(), {
+    this.page.drawText(sanitizePdfText(title.toUpperCase()), {
       x: MARGIN,
       y: this.cursorY + 2,
       size: 12,
@@ -351,34 +364,57 @@ export class PdfGenerator {
   // Helper to add legal text page
   addLegalPage() {
     this.addPage()
-    this.drawSectionTitle("Legal Information & Data Privacy")
+    this.drawSectionTitle(pick({ en: "Legal information and privacy", de: "Rechtliches und Datenschutz" }, this.language))
 
-    const lines = [
-      "This document contains a complete export of your personal data stored by VectoBeat, operated by UplyTech.",
-      "",
-      "Data Controller:",
-      "UplyTech",
-      "privacy@uplytech.de",
-      "",
-      "Purpose of Processing:",
-      "Your data is processed to provide the VectoBeat service, including music streaming, bot management,",
-      "and community features. This export is provided in compliance with GDPR Article 15 (Right of Access).",
-      "",
-      "Data Retention:",
-      "We retain your data only as long as necessary to provide our services or as required by law.",
-      "You have the right to request rectification or deletion of this data.",
-      "",
-      "Security:",
-      "This document contains sensitive personal information (PII). Please store it securely.",
-    ]
+    const lines = pick(
+      {
+        en: [
+          "This document contains a copy of your personal data stored by VectoBeat, operated by UplyTech.",
+          "",
+          "Data controller:",
+          "UplyTech",
+          PRIVACY_EMAIL,
+          "",
+          "Purpose of processing:",
+          "We process your data to provide VectoBeat, including music playback, bot management",
+          "and community features. You receive this copy under Article 15 GDPR (right of access).",
+          "",
+          "How long we keep it:",
+          "We keep your data only as long as we need it for our services or the law requires it.",
+          "You have the right to have this data corrected or deleted.",
+          "",
+          "Security:",
+          "This document contains sensitive personal data. Please keep it in a safe place.",
+        ],
+        de: [
+          "Dieses Dokument enthält eine Kopie deiner persönlichen Daten bei VectoBeat, betrieben von UplyTech.",
+          "",
+          "Verantwortlicher:",
+          "UplyTech",
+          PRIVACY_EMAIL,
+          "",
+          "Zweck der Verarbeitung:",
+          "Wir verarbeiten deine Daten, um VectoBeat anzubieten, also Musikwiedergabe, Verwaltung des Bots",
+          "und Community-Funktionen. Du bekommst diese Kopie nach Artikel 15 DSGVO (Auskunftsrecht).",
+          "",
+          "Speicherdauer:",
+          "Wir speichern deine Daten nur so lange, wie wir sie für unsere Dienste brauchen oder das Gesetz",
+          "es verlangt. Du hast das Recht, diese Daten berichtigen oder löschen zu lassen.",
+          "",
+          "Sicherheit:",
+          "Dieses Dokument enthält sensible persönliche Daten. Bitte bewahre es sicher auf.",
+        ],
+      },
+      this.language,
+    )
 
     let y = this.cursorY
     for (const line of lines) {
-      this.page.drawText(line, {
+      this.page.drawText(sanitizePdfText(line), {
         x: MARGIN,
         y: y,
         size: 10,
-        font: line.includes(":") ? this.boldFont : this.font,
+        font: line.endsWith(":") ? this.boldFont : this.font,
         color: COLOR_TEXT,
       })
       y -= 15

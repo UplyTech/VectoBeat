@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/site/page-header"
 import { getText } from "@/lib/ui-language-server"
-import { buildBlogOverviewMetadata } from "./metadata"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import Link from "next/link"
@@ -11,7 +10,7 @@ import Script from "next/script"
 import { apiClient } from "@/lib/api-client"
 
 export const dynamic = "force-dynamic"
-export const metadata = buildBlogOverviewMetadata()
+export { generateMetadata } from "./metadata"
 
 
 const getBaseUrl = (runtimeOrigin?: string | null) => {
@@ -64,7 +63,7 @@ export default async function BlogPage() {
   const [latest, ...older] = posts
   const slugOf = (post: (typeof posts)[number]) => encodeURIComponent(post.slug?.trim() || String(post.id ?? ""))
   const dateOf = (post: (typeof posts)[number]) =>
-    new Date(post.publishedAt).toLocaleDateString(text.language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
+    new Date(post.publishedAt).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
 
   return (
     <div className="overflow-x-clip">

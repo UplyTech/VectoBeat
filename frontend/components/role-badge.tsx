@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { T } from "@/components/site/t"
 import type { UserRole } from "@/lib/db"
 
 const roleStyles: Record<UserRole, { label: string; className: string }> = {
@@ -20,7 +21,7 @@ export function RoleBadge({ role, className }: { role?: string | null; className
         className,
       )}
     >
-      {style.label}
+      <T>{style.label}</T>
     </span>
   )
 }

@@ -7,6 +7,9 @@ import type Stripe from "stripe"
 import { readFile } from "fs/promises"
 import { join } from "path"
 import { PROVIDER, SUPPORT_EMAIL } from "@/lib/legal/company"
+import { requestLanguage } from "@/lib/email-language"
+import { localeOf } from "@/lib/i18n/languages"
+import { pick, type Words } from "@/lib/i18n/translate"
 
 // Issue #55: same provider data as the legal notice (address from NOTICE,
 // owner decision F2), no phone (F3), role address (F4). No VAT ID until the
@@ -16,15 +19,25 @@ const COMPANY = {
   line1: "VectoBeat",
   line2: PROVIDER.street,
   city: PROVIDER.postalCity,
-  country: PROVIDER.countryEn,
+  country: { en: PROVIDER.countryEn, de: PROVIDER.countryDe },
   email: SUPPORT_EMAIL,
 }
 
-const formatCurrency = (amount: number, currency: string) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amount / 100)
+/** Payment states of Stripe checkouts, invoices and subscriptions. Others are printed as they come. */
+const PAYMENT_STATUS: Record<string, Words> = {
+  paid: { en: "PAID", de: "BEZAHLT" },
+  unpaid: { en: "UNPAID", de: "UNBEZAHLT" },
+  no_payment_required: { en: "NOTHING DUE", de: "NICHTS OFFEN" },
+  open: { en: "OPEN", de: "OFFEN" },
+  draft: { en: "DRAFT", de: "ENTWURF" },
+  void: { en: "VOID", de: "STORNIERT" },
+  uncollectible: { en: "UNPAID", de: "UNBEZAHLT" },
+  active: { en: "ACTIVE", de: "AKTIV" },
+  trialing: { en: "TRIAL", de: "TESTPHASE" },
+  past_due: { en: "OVERDUE", de: "ÜBERFÄLLIG" },
+  canceled: { en: "CANCELLED", de: "GEKÜNDIGT" },
+  incomplete: { en: "INCOMPLETE", de: "OFFEN" },
+}
 
 const stripIdentifierPrefix = (value?: string | null) => {
   if (!value) return null
@@ -45,7 +58,7 @@ const retrieveFromCheckout = async (sessionId: string) => {
     invoiceNumber: session.id,
     issueDate: new Date().toISOString(),
     dueDate: periodEnd,
-    customerName: session.customer_details?.name || "VectoBeat Subscriber",
+    customerName: session.customer_details?.name || null,
     customerEmail: session.customer_details?.email || "",
     customerAddress: session.customer_details?.address,
     currency: session.currency || "eur",
@@ -56,7 +69,7 @@ const retrieveFromCheckout = async (sessionId: string) => {
           (typeof item.price?.product === "object" && item.price?.product
             ? (item.price.product as Stripe.Product).name
             : null) ||
-          "Subscription",
+          null,
         quantity: item.quantity || 1,
         unitAmount: item.price?.unit_amount ?? item.amount_subtotal ?? 0,
         totalAmount: item.amount_total ?? (item.price?.unit_amount ?? 0) * (item.quantity || 1),
@@ -84,7 +97,7 @@ const retrieveFromSubscription = async (subscriptionId: string) => {
     invoiceNumber: invoice?.id || subscription.id,
     issueDate: invoice?.created ? new Date(invoice.created * 1000).toISOString() : new Date().toISOString(),
     dueDate: invoice?.due_date ? new Date(invoice.due_date * 1000).toISOString() : new Date().toISOString(),
-    customerName: customer?.name || invoice?.customer_name || "VectoBeat Subscriber",
+    customerName: customer?.name || invoice?.customer_name || null,
     customerEmail: customer?.email || invoice?.customer_email || "",
     customerAddress: customer?.address || invoice?.customer_address,
     currency: invoice?.currency || subscription.currency || "eur",
@@ -95,7 +108,7 @@ const retrieveFromSubscription = async (subscriptionId: string) => {
       const amountExTax = typeof item?.amount_excluding_tax === "number" ? item.amount_excluding_tax : null
       const unitAmount = typeof item?.price?.unit_amount === "number" ? item.price.unit_amount : undefined
       return {
-        description: item.description || planNickname || "Subscription",
+        description: item.description || planNickname || null,
         quantity: item.quantity || 1,
         unitAmount: unitAmount ?? amountSubtotal ?? 0,
         totalAmount: item.amount ?? amountExTax ?? 0,
@@ -151,6 +164,13 @@ export async function GET(request: NextRequest) {
       paymentStatus,
       customerId,
     } = invoiceData
+
+    const language = requestLanguage(request)
+    const say = <T,>(words: Words<T>) => pick(words, language)
+    const country = say(COMPANY.country)
+    const formatDay = (value: string) => new Date(value).toLocaleDateString(localeOf(language), { day: "2-digit", month: "2-digit", year: "numeric" })
+    const formatCurrency = (amount: number) =>
+      new Intl.NumberFormat(localeOf(language), { style: "currency", currency: currency.toUpperCase() }).format(amount / 100)
 
     const displayInvoiceNumber = stripIdentifierPrefix(invoiceNumber) || invoiceNumber
     const displayCustomerId = stripIdentifierPrefix(customerId) || customerId
@@ -255,17 +275,17 @@ export async function GET(request: NextRequest) {
     page.drawRectangle({ x: 0, y: pageHeight - headerHeight + 18, width: pageWidth, height: 2, color: palette.accent })
 
     if (logoImage) {
-      const scaled = logoImage.scale(0.18)
+      const scaled = logoImage.scaleToFit(60, 60)
       page.drawImage(logoImage, {
         x: marginX,
-        y: pageHeight - 40 - scaled.height,
+        y: pageHeight - 24 - scaled.height,
         width: scaled.width,
         height: scaled.height,
       })
     }
 
     drawText("VectoBeat", marginX + (logoImage ? 70 : 0), pageHeight - 50, { size: 26, font: "bold", color: palette.accent })
-    drawText("Enterprise Music Automation Suite", marginX + (logoImage ? 70 : 0), pageHeight - 70, {
+    drawText(say({ en: "Music bot for Discord", de: "Musikbot für Discord" }), marginX + (logoImage ? 70 : 0), pageHeight - 70, {
       size: 11,
       color: rgb(0.8, 0.83, 0.9),
     })
@@ -278,7 +298,7 @@ export async function GET(request: NextRequest) {
       height: 68,
       color: palette.accent,
     })
-    drawText("Invoice", pageWidth - marginX - invoiceLabelBoxWidth + 18, pageHeight - 40, {
+    drawText(say({ en: "Invoice", de: "Rechnung" }), pageWidth - marginX - invoiceLabelBoxWidth + 18, pageHeight - 40, {
       size: 16,
       font: "bold",
       color: palette.header,
@@ -292,18 +312,18 @@ export async function GET(request: NextRequest) {
     const addressTop = pageHeight - headerHeight - 30
     const columnWidth = (pageWidth - marginX * 2 - 40) / 2
 
-    drawText("Billing address", marginX, addressTop, { font: "bold", size: 12 })
+    drawText(say({ en: "Issued by", de: "Rechnungssteller" }), marginX, addressTop, { font: "bold", size: 12 })
     const billingHeight = drawWrappedText(
-      [COMPANY.name, COMPANY.line1, COMPANY.line2, COMPANY.city, COMPANY.country].filter(Boolean).join("\n"),
+      [COMPANY.name, COMPANY.line1, COMPANY.line2, COMPANY.city, country].filter(Boolean).join("\n"),
       marginX,
       addressTop - 18,
       columnWidth,
       11,
     )
 
-    drawText("Recipient address", marginX + columnWidth + 40, addressTop, { font: "bold", size: 12 })
+    drawText(say({ en: "Billed to", de: "Rechnungsempfänger" }), marginX + columnWidth + 40, addressTop, { font: "bold", size: 12 })
     const customerAddressLines = [
-      customerName,
+      customerName || say({ en: "VectoBeat customer", de: "VectoBeat-Kunde" }),
       customerAddress?.line1,
       customerAddress?.line2,
       [customerAddress?.postal_code, customerAddress?.city].filter(Boolean).join(" "),
@@ -322,12 +342,16 @@ export async function GET(request: NextRequest) {
 
     // Summary chips
     const summaryTop = addressTop - addressBlockHeight
-    drawText("Summary", marginX, summaryTop, { font: "bold", size: 14 })
+    drawText(say({ en: "Summary", de: "Übersicht" }), marginX, summaryTop, { font: "bold", size: 14 })
     const summaryCards = [
-      { label: "Invoice date", value: new Date(issueDate).toLocaleDateString("en-US") },
-      { label: "Due date", value: new Date(dueDate).toLocaleDateString("en-US") },
-      { label: "Customer ID", value: displayCustomerId || "—" },
-      { label: "Status", value: paymentStatus ? paymentStatus.toUpperCase() : "OPEN" },
+      { label: say({ en: "Invoice date", de: "Rechnungsdatum" }), value: formatDay(issueDate) },
+      { label: say({ en: "Due date", de: "Fällig am" }), value: formatDay(dueDate) },
+      { label: say({ en: "Customer ID", de: "Kundennummer" }), value: displayCustomerId || "-" },
+      {
+        label: say({ en: "Status", de: "Status" }),
+        value: PAYMENT_STATUS[paymentStatus || "open"] ? say(PAYMENT_STATUS[paymentStatus || "open"]) : String(paymentStatus).toUpperCase(),
+        highlight: paymentStatus === "paid",
+      },
     ]
     const cardWidth = (pageWidth - marginX * 2 - 30) / 4
     summaryCards.forEach((card, index) => {
@@ -335,19 +359,19 @@ export async function GET(request: NextRequest) {
       page.drawRectangle({ x, y: summaryTop - 60, width: cardWidth, height: 55, color: palette.background })
       page.drawRectangle({ x, y: summaryTop - 60, width: cardWidth, height: 55, borderColor: palette.border, borderWidth: 0.5 })
       drawText(card.label, x + 10, summaryTop - 25, { size: 9, color: palette.muted })
-      const colorOverride = card.label === "Status" && paymentStatus === "paid" ? palette.secondaryAccent : palette.text
+      const colorOverride = card.highlight ? palette.secondaryAccent : palette.text
       drawText(card.value, x + 10, summaryTop - 40, { font: "bold", size: 12, color: colorOverride })
     })
 
     // Line items table
     const tableTop = summaryTop - 90
-    drawText("Statement of services", marginX, tableTop + 10, { font: "bold", size: 14 })
+    drawText(say({ en: "Services", de: "Leistungen" }), marginX, tableTop + 10, { font: "bold", size: 14 })
     const tableHeaders = [
-      { label: "Description", width: 240 },
-      { label: "Quantity", width: 60, align: "right" as const },
-      { label: "Unit price", width: 90, align: "right" as const },
-      { label: "VAT", width: 60, align: "right" as const },
-      { label: "Total", width: 95, align: "right" as const },
+      { label: say({ en: "Description", de: "Beschreibung" }), width: 199 },
+      { label: say({ en: "Quantity", de: "Menge" }), width: 60, align: "right" as const },
+      { label: say({ en: "Unit price", de: "Einzelpreis" }), width: 85, align: "right" as const },
+      { label: say({ en: "VAT", de: "USt." }), width: 60, align: "right" as const },
+      { label: say({ en: "Total", de: "Gesamt" }), width: 95, align: "right" as const },
     ]
     const tableWidth = tableHeaders.reduce((sum, col) => sum + col.width, 0)
     const tableStartX = marginX
@@ -361,7 +385,7 @@ export async function GET(request: NextRequest) {
     })
     let columnCursor = tableStartX
     tableHeaders.forEach((col) => {
-      const padding = col.align === "right" ? col.width - 6 : 6
+      const padding = col.align === "right" ? col.width - 6 - boldFont.widthOfTextAtSize(col.label, 10) : 6
       drawText(col.label, columnCursor + padding, tableTop - 5, {
         size: 10,
         font: "bold",
@@ -370,11 +394,12 @@ export async function GET(request: NextRequest) {
       columnCursor += col.width
     })
 
+    const defaultDescription = say({ en: "VectoBeat subscription", de: "VectoBeat-Abo" })
     const items = lineItems.length
-      ? lineItems
+      ? lineItems.map((item) => ({ ...item, description: item.description || defaultDescription }))
       : [
           {
-            description: "VectoBeat Subscription",
+            description: defaultDescription,
             quantity: 1,
             unitAmount: total,
             totalAmount: total,
@@ -383,7 +408,9 @@ export async function GET(request: NextRequest) {
 
     const vatRate =
       subtotal > 0 && taxAmount > 0 ? Math.round((taxAmount / subtotal) * 1000) / 10 : taxAmount > 0 ? 19 : 0
-    const vatLabel = vatRate ? `${vatRate.toFixed(1)} %` : "—"
+    const vatLabel = vatRate
+      ? `${vatRate.toLocaleString(localeOf(language), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+      : "-"
 
     let currentY = tableTop - 42
     items.forEach((item, index) => {
@@ -403,9 +430,9 @@ export async function GET(request: NextRequest) {
 
       const rowValues = [
         String(item.quantity ?? 1),
-        formatCurrency(item.unitAmount ?? 0, currency),
+        formatCurrency(item.unitAmount ?? 0),
         vatLabel,
-        formatCurrency(item.totalAmount ?? 0, currency),
+        formatCurrency(item.totalAmount ?? 0),
       ]
 
       rowValues.forEach((value, idx) => {
@@ -433,9 +460,9 @@ export async function GET(request: NextRequest) {
     })
 
     const totalRows = [
-      { label: "Subtotal", value: formatCurrency(subtotal, currency) },
-      { label: `VAT (${vatLabel})`, value: formatCurrency(taxAmount, currency) },
-      { label: "Total amount", value: formatCurrency(total, currency), bold: true },
+      { label: say({ en: "Subtotal", de: "Zwischensumme" }), value: formatCurrency(subtotal) },
+      { label: say({ en: `VAT (${vatLabel})`, de: `USt. (${vatLabel})` }), value: formatCurrency(taxAmount) },
+      { label: say({ en: "Total amount", de: "Gesamtbetrag" }), value: formatCurrency(total), bold: true },
     ]
     totalRows.forEach((row, idx) => {
       const y = totalsY - idx * 24 - 12
@@ -450,12 +477,20 @@ export async function GET(request: NextRequest) {
 
     // Payment instructions
     const noteY = totalsY - 130
-    drawText("Payment & Notes", marginX, noteY, { font: "bold", size: 13 })
-    const noteLines = [
-      "Please settle the invoice amount within 30 days using the registered business account.",
-      `Use invoice ${displayInvoiceNumber} and your customer ID ${displayCustomerId || "—"} as the payment reference.`,
-      "For questions, contact support@uplytech.de.",
-    ]
+    drawText(say({ en: "Payment and notes", de: "Zahlung und Hinweise" }), marginX, noteY, { font: "bold", size: 13 })
+    const customerReference = displayCustomerId || "-"
+    const noteLines = say({
+      en: [
+        "Please settle the invoice amount within 30 days using the registered business account.",
+        `Use invoice ${displayInvoiceNumber} and your customer ID ${customerReference} as the payment reference.`,
+        `For questions, contact ${COMPANY.email}.`,
+      ],
+      de: [
+        "Bitte begleiche den Rechnungsbetrag innerhalb von 30 Tagen über das hinterlegte Geschäftskonto.",
+        `Gib als Verwendungszweck die Rechnung ${displayInvoiceNumber} und deine Kundennummer ${customerReference} an.`,
+        `Bei Fragen schreib an ${COMPANY.email}.`,
+      ],
+    })
     let offset = 0
     noteLines.forEach((line) => {
       offset += drawWrappedText(line, marginX, noteY - 18 - offset, pageWidth - marginX * 2, 10)
@@ -464,7 +499,7 @@ export async function GET(request: NextRequest) {
     // Footer
     page.drawRectangle({ x: 0, y: 40, width: pageWidth, height: 50, color: palette.header })
     drawText(
-      `${COMPANY.name} · ${COMPANY.line2} · ${COMPANY.city} · ${COMPANY.country}`,
+      `${COMPANY.name} · ${COMPANY.line2} · ${COMPANY.city} · ${country}`,
       marginX,
       68,
       {
@@ -472,7 +507,7 @@ export async function GET(request: NextRequest) {
         color: rgb(0.82, 0.83, 0.87),
       },
     )
-    drawText(`Email: ${COMPANY.email}`, marginX, 54, {
+    drawText(say({ en: `Email: ${COMPANY.email}`, de: `E-Mail: ${COMPANY.email}` }), marginX, 54, {
       size: 9,
       color: rgb(0.82, 0.83, 0.87),
     })

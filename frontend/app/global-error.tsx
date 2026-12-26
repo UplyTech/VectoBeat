@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { correlationIdFromError } from "@/lib/error-utils"
@@ -40,29 +41,29 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         <div className="flex min-h-screen items-center justify-center px-4 py-12">
           <div className="w-full max-w-xl border border-border/50 bg-card/80 px-6 py-8 shadow-2xl backdrop-blur rounded-lg">
             <div className="space-y-1 text-center">
-              <p className="text-sm text-primary/70 font-medium">Unexpected error</p>
-              <h1 className="text-4xl font-extrabold sm:text-5xl">We hit turbulence</h1>
+              <p className="text-sm text-primary/70 font-medium"><T>Unexpected error</T></p>
+              <h1 className="text-4xl font-extrabold sm:text-5xl"><T>We hit turbulence</T></h1>
               <p className="text-sm text-foreground/70">
-                Something went wrong while rendering the control panel. The incident below was logged so we can trace it.
+                <T>Something went wrong while rendering the control panel. The incident below was logged so we can trace it.</T>
               </p>
             </div>
 
             <div className="rounded-lg border border-border/50 bg-card mt-6 p-4 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-sm text-foreground/60 font-medium">Correlation ID</p>
+                <p className="text-sm text-foreground/60 font-medium"><T>Correlation ID</T></p>
                 <button
                   type="button"
                   onClick={handleCopy}
                   className="text-xs font-semibold text-primary hover:underline disabled:opacity-60"
                   disabled={copied}
                 >
-                  {copied ? "Copied" : "Copy"}
+                  <T>{copied ? "Copied" : "Copy"}</T>
                 </button>
               </div>
               <code className="block rounded bg-card px-3 py-2 text-sm text-primary break-all">{correlationId}</code>
               {error?.message && (
                 <p className="text-xs text-foreground/60">
-                  {error.message.length > 160 ? `${error.message.slice(0, 160)}…` : error.message}
+                  <T>{error.message.length > 160 ? `${error.message.slice(0, 160)}…` : error.message}</T>
                 </p>
               )}
             </div>
@@ -73,20 +74,20 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 onClick={() => reset()}
                 className="btn btn-flow w-full"
               >
-                Retry loading
+                <T>Retry loading</T>
               </button>
               <Link
                 href={{ pathname: "/support-desk", query: { incident: incidentQuery } }}
                 className="btn btn-line w-full"
               >
-                Contact support
+                <T>Contact support</T>
               </Link>
             </div>
 
             <p className="mt-4 text-center text-xs text-foreground/60">
-              Need help fast? Send the correlation ID to{" "}
+              <T>Need help fast? Send the correlation ID to{" "}</T>
               <a href="mailto:support@uplytech.de" className="font-semibold text-primary hover:underline">
-                support@uplytech.de
+                <T>support@uplytech.de</T>
               </a>
               .
             </p>

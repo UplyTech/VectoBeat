@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { useEffect, useState, useCallback } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -13,6 +15,7 @@ type BotInstance = {
 }
 
 export function AdminFederationManager() {
+  const tr = useTr()
   const [instances, setInstances] = useState<BotInstance[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -35,12 +38,12 @@ export function AdminFederationManager() {
   }, [loadInstances])
 
   const handleDelete = async (id: string, instanceId: string) => {
-    if (!window.confirm(`Delete detached instance tracking for ${instanceId}?`)) return
+    if (!window.confirm(tr(`Delete detached instance tracking for ${instanceId}?`))) return
     try {
       await apiClient(`/api/admin/federation?id=${id}`, { method: "DELETE" })
       loadInstances()
     } catch (err) {
-      alert("Failed to delete instance")
+      alert(tr("Failed to delete instance"))
     }
   }
 
@@ -57,9 +60,9 @@ export function AdminFederationManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-foreground">Bot federation network</h3>
+            <h3 className="text-lg font-semibold text-foreground"><T>Bot federation network</T></h3>
             <p className="text-xs text-foreground/60">
-              View active Bot Instances connected across the federated network.
+              <T>View active Bot Instances connected across the federated network.</T>
             </p>
           </div>
           <button
@@ -67,47 +70,47 @@ export function AdminFederationManager() {
             disabled={loading}
             className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
           >
-            {loading ? "Refreshing…" : "Refresh list"}
+            <T>{loading ? "Refreshing…" : "Refresh list"}</T>
           </button>
         </div>
         
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
         
         <div className="grid gap-4 mt-6">
           {instances.map(instance => (
             <div key={instance.id} className="rounded-lg border border-border/50 bg-card p-5 flex flex-col md:flex-row md:items-center gap-6 justify-between transition-colors hover:border-border/60">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-6 flex-1 text-sm">
                 <div>
-                  <p className="text-xs text-foreground/60 mb-1">Instance ID</p>
+                  <p className="text-xs text-foreground/60 mb-1"><T>Instance ID</T></p>
                   <p className="font-mono font-medium truncate" title={instance.instanceId}>{instance.instanceId.slice(0, 8)}...</p>
                 </div>
                 <div>
-                  <p className="text-xs text-foreground/60 mb-1">Type</p>
+                  <p className="text-xs text-foreground/60 mb-1"><T>Type</T></p>
                   <p className="font-medium">
-                    {instance.meta?.shardId !== undefined || instance.meta?.shards !== undefined 
+                    <T>{instance.meta?.shardId !== undefined || instance.meta?.shards !== undefined 
                       ? `Shard ${instance.meta?.shardId ?? 'N/A'}`
-                      : "Standalone"}
+                      : "Standalone"}</T>
                   </p>
                   {instance.meta?.clusterId !== undefined && (
-                    <p className="text-xs text-foreground/60">Cluster {instance.meta.clusterId}</p>
+                    <p className="text-xs text-foreground/60"><T>Cluster {instance.meta.clusterId}</T></p>
                   )}
                 </div>
                 <div>
-                  <p className="text-xs text-foreground/60 mb-1">Region</p>
+                  <p className="text-xs text-foreground/60 mb-1"><T>Region</T></p>
                   <p className="font-medium flex items-center gap-2">
                     <span className="opacity-80">🌍</span> {instance.region}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-foreground/60 mb-1">Heartbeat</p>
+                  <p className="text-xs text-foreground/60 mb-1"><T>Heartbeat</T></p>
                   <p className="font-medium" title={new Date(instance.lastHeartbeat).toLocaleString()}>
                     {new Date(instance.lastHeartbeat).toLocaleTimeString()}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-foreground/60 mb-1">State</p>
+                  <p className="text-xs text-foreground/60 mb-1"><T>State</T></p>
                   <span className={`px-2 py-0.5 rounded text-sm font-bold inline-flex ${getStatusColor(instance.status, instance.lastHeartbeat)}`}>
-                    {Date.now() - new Date(instance.lastHeartbeat).getTime() > 5 * 60 * 1000 ? "OFFLINE" : instance.status}
+                    <T>{Date.now() - new Date(instance.lastHeartbeat).getTime() > 5 * 60 * 1000 ? "OFFLINE" : instance.status}</T>
                   </span>
                 </div>
               </div>
@@ -116,14 +119,14 @@ export function AdminFederationManager() {
                   onClick={() => handleDelete(instance.id, instance.instanceId)}
                   className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors w-full md:w-auto"
                 >
-                  Detach
+                  <T>Detach</T>
                 </button>
               </div>
             </div>
           ))}
           {instances.length === 0 && !loading && (
             <div className="rounded-lg border border-border/50 bg-card text-center p-8">
-              <p className="text-foreground/60">No instances found in the federation network.</p>
+              <p className="text-foreground/60"><T>No instances found in the federation network.</T></p>
             </div>
           )}
         </div>

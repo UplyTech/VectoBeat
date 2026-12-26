@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { useTr } from "@/lib/ui-language"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -26,6 +28,7 @@ interface PluginMarketplaceProps {
 }
 
 export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
+  const tr = useTr()
   const [plugins, setPlugins] = useState<Plugin[]>([])
   const [loading, setLoading] = useState(true)
   const [processing, setProcessing] = useState<string | null>(null)
@@ -82,7 +85,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search plugins..."
+            placeholder={tr("Search plugins...")}
             className="pl-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -93,7 +96,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
       {!guildId && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 text-primary p-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5" />
-          <span>Select a server from the settings tab to manage installations.</span>
+          <span><T>Select a server from the settings tab to manage installations.</T></span>
         </div>
       )}
 
@@ -117,14 +120,14 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                   </div>
                   {plugin.verified && (
                     <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-sm h-5">
-                      <ShieldCheck className="h-3 w-3 mr-1" /> Verified
+                      <ShieldCheck className="h-3 w-3 mr-1" /> <T>Verified</T>
                     </Badge>
                   )}
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                  {plugin.description || "No description available."}
+                  <T>{plugin.description || "No description available."}</T>
                 </p>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center">
@@ -154,7 +157,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                     ) : (
                       <Trash2 className="h-3 w-3 mr-2" />
                     )}
-                    Uninstall
+                    <T>Uninstall</T>
                   </Button>
                 ) : (
                   <Button
@@ -168,7 +171,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                     ) : (
                       <Download className="h-3 w-3 mr-2" />
                     )}
-                    Install
+                    <T>Install</T>
                   </Button>
                 )}
               </CardFooter>
@@ -176,7 +179,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
           ))}
           {filteredPlugins.length === 0 && (
             <div className="col-span-full text-center py-12 text-muted-foreground">
-              No plugins found matching your search.
+              <T>No plugins found matching your search.</T>
             </div>
           )}
         </div>

@@ -12,12 +12,16 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "About | VectoBeat, the Discord music bot",
-  description: "Who builds VectoBeat, why it exists and what it runs on. An open project by UplyTech.",
-  path: "/about",
-  keywords: ["about vectobeat", "uplytech", "discord music bot open source"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "About | VectoBeat, the Discord music bot", de: "Über uns | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Who builds VectoBeat, why it exists and what it runs on. An open project by UplyTech.", de: "Wer VectoBeat entwickelt, warum es den Bot gibt und worauf er läuft. Ein offenes Projekt von UplyTech." }),
+    path: "/about",
+    keywords: ["about vectobeat", "uplytech", "discord music bot open source"],
+    language: text.language,
+  })
+}
 
 export default async function AboutPage() {
   const [text, metrics] = await Promise.all([getText(), fetchHomeMetrics()])

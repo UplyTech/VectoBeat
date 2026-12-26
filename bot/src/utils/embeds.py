@@ -3,6 +3,7 @@
 import discord
 from typing import Optional, Iterable, Callable, Dict, Any
 from src.configs.settings import CONFIG
+from src.utils.i18n import ENGLISH, t
 
 _branding_resolver: Optional[Callable[[Optional[int]], Optional[Dict[str, Any]]]] = None
 
@@ -15,8 +16,9 @@ def set_branding_resolver(resolver: Callable[[Optional[int]], Optional[Dict[str,
 
 class EmbedFactory:
     """Centralized, branded embed factory for VectoBeat."""
-    def __init__(self, guild_id: Optional[int] = None) -> None:
+    def __init__(self, guild_id: Optional[int] = None, lang: str = ENGLISH) -> None:
         self.theme = CONFIG.theme
+        self.lang = lang
         self.guild_id = str(guild_id) if guild_id else None
         branding = self._resolve_branding()
         self._accent_color = branding.get("accent")
@@ -47,7 +49,7 @@ class EmbedFactory:
             e.set_thumbnail(url=self._embed_logo)
         if self._embed_cta_label and self._embed_cta_url:
             e.add_field(
-                name="Action",
+                name=t("Link", self.lang),
                 value=f"[{self._embed_cta_label}]({self._embed_cta_url})",
                 inline=False,
             )
@@ -95,8 +97,8 @@ class EmbedFactory:
     def warning(self, title: str, description: Optional[str] = None) -> discord.Embed:
         return self._base(title, description, self.theme.color_warning)
 
-    def error(self, description: str, title: str = "Error") -> discord.Embed:
-        return self._base(title, description, self.theme.color_error)
+    def error(self, description: str, title: Optional[str] = None) -> discord.Embed:
+        return self._base(title or t("That didn't work", self.lang), description, self.theme.color_error)
 
     # Rich cards
     def track_card(
@@ -113,9 +115,9 @@ class EmbedFactory:
         e = self.primary(title=title, description=f"*{author}*")
         if url:
             e.url = url
-        e.add_field(name="Duration", value=f"`{duration}`", inline=True)
+        e.add_field(name=t("Length", self.lang), value=f"`{duration}`", inline=True)
         if requester:
-            e.add_field(name="Requested by", value=requester, inline=True)
+            e.add_field(name=t("Requested by", self.lang), value=requester, inline=True)
         if thumbnail:
             e.set_thumbnail(url=thumbnail)
         if footer_extra and e.footer and e.footer.text:
@@ -126,8 +128,9 @@ class EmbedFactory:
         return e
 
     def queue_page(self, *, items: Iterable[str], page: int, pages: int) -> discord.Embed:
-        e = self.primary("Queue")
-        e.description = "\n".join(items) or "_empty_"
+        e = self.primary(t("Queue", self.lang))
+        e.description = "\n".join(items) or t("The queue is empty.", self.lang)
         footer_icon = self.theme.footer_icon_url or None
-        e.set_footer(text=f"Page {page}/{pages} • {self.theme.footer_text}", icon_url=footer_icon)
+        page_text = t("Page {page} of {pages}", self.lang, page=page, pages=pages)
+        e.set_footer(text=f"{page_text} • {self.theme.footer_text}", icon_url=footer_icon)
         return e

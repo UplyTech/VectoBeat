@@ -3,24 +3,10 @@ import { PDFDocument } from "pdf-lib"
 import path from "path"
 import { getFullUserData, getStoredUserProfile, getPool } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
-import { PdfGenerator } from "@/lib/pdf-generator"
+import { requestLanguage } from "@/lib/email-language"
+import { pick, type Words } from "@/lib/i18n/translate"
+import { PdfGenerator, formatPdfDate } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
-
-// Helper to format dates for the report
-const formatDate = (date: Date | string | null | undefined) => {
-  if (!date) return "-"
-  try {
-    return new Date(date).toLocaleString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
-  } catch {
-    return "-"
-  }
-}
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -43,40 +29,46 @@ export async function GET(request: NextRequest) {
   }
 
   // --- Generate PDF ---
+  const language = requestLanguage(request)
+  const say = (en: string, de: string) => pick({ en, de } satisfies Words, language)
+  const formatDate = (date: Date | string | null | undefined) => formatPdfDate(date, language)
+  const yesNo = (value: unknown) => (value ? say("Yes", "Ja") : say("No", "Nein"))
+  const onOff = (value: unknown) => (value ? say("On", "An") : say("Off", "Aus"))
+
   const doc = await PDFDocument.create()
 
   // Attempt to resolve logo path
   const logoPath = path.join(process.cwd(), "public", "logo.png")
 
-  const gen = new PdfGenerator(doc, logoPath)
+  const gen = new PdfGenerator(doc, logoPath, language)
   await gen.init()
 
   // 1. User Profile
-  gen.drawSectionTitle("User Profile")
+  gen.drawSectionTitle(say("Profile", "Profil"))
   gen.drawKeyValue("Discord ID", userData.profile?.discordId)
-  gen.drawKeyValue("Username", userData.profile?.username)
-  gen.drawKeyValue("Display Name", userData.profile?.displayName)
-  gen.drawKeyValue("Role", userData.role?.role)
-  gen.drawKeyValue("Joined", formatDate(userData.profile?.lastSeen)) // Using lastSeen as proxy if createdAt missing
-  gen.drawKeyValue("Last Seen", formatDate(userData.profile?.lastSeen))
-  gen.drawKeyValue("Avatar URL", userData.profile?.avatarUrl ?? storedProfile?.avatarUrl ?? "-")
-  gen.drawKeyValue("Guild Count", userData.profile?.guildCount?.toString() ?? "0")
-  gen.drawKeyValue("Welcome Email Sent", userData.profile?.welcomeSentAt ? formatDate(userData.profile.welcomeSentAt) : "No")
+  gen.drawKeyValue(say("Username", "Benutzername"), userData.profile?.username)
+  gen.drawKeyValue(say("Display name", "Anzeigename"), userData.profile?.displayName)
+  gen.drawKeyValue(say("Role", "Rolle"), userData.role?.role)
+  gen.drawKeyValue(say("Joined", "Beigetreten"), formatDate(userData.profile?.lastSeen)) // Using lastSeen as proxy if createdAt missing
+  gen.drawKeyValue(say("Last seen", "Zuletzt gesehen"), formatDate(userData.profile?.lastSeen))
+  gen.drawKeyValue(say("Avatar URL", "Profilbild (URL)"), userData.profile?.avatarUrl ?? storedProfile?.avatarUrl ?? "-")
+  gen.drawKeyValue(say("Servers", "Server"), userData.profile?.guildCount?.toString() ?? "0")
+  gen.drawKeyValue(say("Welcome mail sent", "Willkommensmail"), userData.profile?.welcomeSentAt ? formatDate(userData.profile.welcomeSentAt) : say("No", "Nein"))
 
   // 1b. Discord Guilds
   if (storedProfile?.guilds && storedProfile.guilds.length > 0) {
-    gen.drawSectionTitle("Discord Guilds (Cached)")
+    gen.drawSectionTitle(say("Discord servers (saved copy)", "Discord-Server (gespeicherte Kopie)"))
     const rows = storedProfile.guilds.map(g => [
       g.name.substring(0, 30) + (g.name.length > 30 ? "..." : ""),
       g.id,
-      g.isAdmin ? "Admin" : "Member",
-      g.hasBot ? "Yes" : "No"
+      g.isAdmin ? "Admin" : say("Member", "Mitglied"),
+      yesNo(g.hasBot)
     ])
-    gen.drawTable(["Name", "ID", "Role", "Bot Present"], rows, [200, 150, 100, 80])
+    gen.drawTable(["Name", "ID", say("Role", "Rolle"), say("Bot present", "Bot da")], rows, [175, 150, 90, 80])
   }
 
   // 2. Contact Information
-  gen.drawSectionTitle("Contact Information")
+  gen.drawSectionTitle(say("Contact details", "Kontaktdaten"))
 
   const email = storedProfile?.email ?? userData.contact?.email ?? "-"
   const phone = storedProfile?.phone ?? userData.contact?.phone ?? "-"
@@ -87,71 +79,71 @@ export async function GET(request: NextRequest) {
 
 
 
-  gen.drawKeyValue("Email", email)
-  gen.drawKeyValue("Phone", phone)
-  gen.drawKeyValue("Stripe Customer ID", stripeId)
+  gen.drawKeyValue(say("Email", "E-Mail"), email)
+  gen.drawKeyValue(say("Phone", "Telefon"), phone)
+  gen.drawKeyValue(say("Stripe customer ID", "Stripe-Kundennummer"), stripeId)
 
   // 2b. Address (from Preferences)
   if (userData.preferences && (userData.preferences.addressStreet || userData.preferences.addressCountry)) {
-    gen.drawSectionTitle("Address")
+    gen.drawSectionTitle(say("Address", "Adresse"))
     const street = [userData.preferences.addressStreet, userData.preferences.addressHouseNumber].filter(Boolean).join(" ")
     const city = [userData.preferences.addressPostalCode, userData.preferences.addressCity].filter(Boolean).join(" ")
 
-    gen.drawKeyValue("Street", street)
-    gen.drawKeyValue("City", city)
-    gen.drawKeyValue("State", userData.preferences.addressState)
-    gen.drawKeyValue("Country", userData.preferences.addressCountry)
+    gen.drawKeyValue(say("Street", "Straße"), street)
+    gen.drawKeyValue(say("City", "Ort"), city)
+    gen.drawKeyValue(say("State", "Bundesland"), userData.preferences.addressState)
+    gen.drawKeyValue(say("Country", "Land"), userData.preferences.addressCountry)
   }
 
   // 3. Profile Details
   if (userData.settings) {
-    gen.drawSectionTitle("Profile Settings")
-    gen.drawKeyValue("Handle", userData.settings.handle)
-    gen.drawKeyValue("Profile Name", userData.settings.profileName)
-    gen.drawKeyValue("Headline", userData.settings.headline)
-    gen.drawKeyValue("Location", userData.settings.location)
+    gen.drawSectionTitle(say("Profile settings", "Profileinstellungen"))
+    gen.drawKeyValue(say("Handle", "Profiladresse"), userData.settings.handle)
+    gen.drawKeyValue(say("Profile name", "Profilname"), userData.settings.profileName)
+    gen.drawKeyValue(say("Headline", "Kurzbeschreibung"), userData.settings.headline)
+    gen.drawKeyValue(say("Location", "Standort"), userData.settings.location)
     gen.drawKeyValue("Website", userData.settings.website)
 
     if (userData.settings.bio) {
       gen.checkPageBreak(40)
-      gen.drawKeyValue("Bio", userData.settings.bio.substring(0, 100) + (userData.settings.bio.length > 100 ? "..." : ""))
+      gen.drawKeyValue(say("Bio", "Über mich"), userData.settings.bio.substring(0, 100) + (userData.settings.bio.length > 100 ? "..." : ""))
     }
   }
 
   // 4. Linked Accounts
   if (userData.linkedAccounts.length > 0) {
-    gen.drawSectionTitle("Linked Accounts")
+    gen.drawSectionTitle(say("Linked accounts", "Verknüpfte Konten"))
     const rows = userData.linkedAccounts.map(acc => [
       acc.provider,
       acc.handle,
       formatDate(acc.createdAt)
     ])
-    gen.drawTable(["Provider", "Handle", "Linked Date"], rows, [100, 250, 140])
+    gen.drawTable([say("Provider", "Anbieter"), "Name", say("Linked on", "Verknüpft am")], rows, [100, 250, 140])
   }
 
   // 5. Subscriptions
   if (userData.subscriptions.length > 0) {
-    gen.drawSectionTitle("Subscriptions")
+    gen.drawSectionTitle(say("Subscriptions", "Abos"))
     const rows = userData.subscriptions.map(sub => [
       sub.tier,
       sub.status,
       sub.monthlyPrice.toString(),
       formatDate(sub.currentPeriodEnd)
     ])
-    gen.drawTable(["Plan", "Status", "Price", "Renews/Expires"], rows, [100, 100, 100, 190])
+    gen.drawTable(["Plan", "Status", say("Price", "Preis"), say("Renews or ends on", "Verlängerung oder Ende")], rows, [100, 100, 100, 190])
   }
 
   // 6. Security & Privacy
-  gen.drawSectionTitle("Security & Privacy")
-  gen.drawKeyValue("Current Password", "********")
-  gen.drawKeyValue("2FA Enabled", userData.security?.twoFactorEnabled ? "Yes" : "No")
-  gen.drawKeyValue("Login Alerts", userData.security?.loginAlerts ? "Enabled" : "Disabled")
-  gen.drawKeyValue("Backup Codes Remaining", userData.security?.backupCodesRemaining?.toString() ?? "0")
-  gen.drawKeyValue("Last Password Change", formatDate(userData.security?.lastPasswordChange))
-  gen.drawKeyValue("Public Profile", userData.privacy?.profilePublic ? "Yes" : "No")
-  gen.drawKeyValue("Search Visibility", userData.privacy?.searchVisibility ? "Yes" : "No")
-  gen.drawKeyValue("Data Sharing", userData.privacy?.dataSharing ? "Yes" : "No")
-  gen.drawKeyValue("Analytics Opt-In", userData.privacy?.analyticsOptIn ? "Yes" : "No")
+  gen.drawSectionTitle(say("Security and privacy", "Sicherheit und Privatsphäre"))
+  gen.drawKeyValue(say("Current password", "Aktuelles Passwort"), "********")
+  gen.drawKeyValue(say("2FA turned on", "2FA eingeschaltet"), yesNo(userData.security?.twoFactorEnabled))
+  gen.drawKeyValue(say("Login alerts", "Anmeldehinweise"), onOff(userData.security?.loginAlerts))
+  gen.drawKeyValue(say("Backup codes left", "Übrige Backup-Codes"), userData.security?.backupCodesRemaining?.toString() ?? "0")
+  gen.drawKeyValue(say("Password changed", "Passwort geändert"), formatDate(userData.security?.lastPasswordChange))
+  gen.drawKeyValue(say("Public profile", "Öffentliches Profil"), yesNo(userData.privacy?.profilePublic))
+  gen.drawKeyValue(say("Visible in search", "In Suche sichtbar"), yesNo(userData.privacy?.searchVisibility))
+  gen.drawKeyValue(say("Data sharing", "Daten teilen"), yesNo(userData.privacy?.dataSharing))
+  gen.drawKeyValue(say("Analytics allowed", "Analyse erlaubt"), yesNo(userData.privacy?.analyticsOptIn))
 
   if (userData.userBackupCodes && userData.userBackupCodes.length > 0) {
     gen.checkPageBreak(40)
@@ -159,130 +151,130 @@ export async function GET(request: NextRequest) {
     const rows = userData.userBackupCodes.map(code => [
       "****" + code.id.slice(-4), // Mask ID
       formatDate(code.createdAt),
-      code.usedAt ? formatDate(code.usedAt) : "Unused"
+      code.usedAt ? formatDate(code.usedAt) : say("Unused", "Unbenutzt")
     ])
-    gen.drawTable(["Backup Code (Masked)", "Created", "Status"], rows, [150, 150, 150])
+    gen.drawTable([say("Backup code (masked)", "Backup-Code (verdeckt)"), say("Created", "Erstellt"), "Status"], rows, [150, 150, 150])
   }
 
   // 6b. Password History
   if (userData.passwordHistory && userData.passwordHistory.length > 0) {
     gen.checkPageBreak(40)
-    gen.drawSectionTitle("Password History")
+    gen.drawSectionTitle(say("Password history", "Frühere Passwörter"))
     const rows = userData.passwordHistory.map((h: any) => [
       formatDate(h.createdAt),
       h.password
     ])
-    gen.drawTable(["Date", "Password (Hash/Encrypted)"], rows, [150, 300])
+    gen.drawTable([say("Date", "Datum"), say("Password (hash or encrypted)", "Passwort (Hash oder verschlüsselt)")], rows, [150, 300])
   }
 
   // 7. Preferences
   if (userData.preferences) {
-    gen.drawSectionTitle("Preferences")
-    gen.drawKeyValue("Full Name", userData.preferences.fullName)
-    gen.drawKeyValue("Birth Date", userData.preferences.birthDate)
-    gen.drawKeyValue("Language", userData.preferences.preferredLanguage)
-    gen.drawKeyValue("Email Updates", userData.preferences.emailUpdates ? "Yes" : "No")
-    gen.drawKeyValue("Product Updates", userData.preferences.productUpdates ? "Yes" : "No")
-    gen.drawKeyValue("Weekly Digest", userData.preferences.weeklyDigest ? "Yes" : "No")
-    gen.drawKeyValue("SMS Alerts", userData.preferences.smsAlerts ? "Yes" : "No")
+    gen.drawSectionTitle(say("Preferences", "Einstellungen"))
+    gen.drawKeyValue(say("Full name", "Vollständiger Name"), userData.preferences.fullName)
+    gen.drawKeyValue(say("Date of birth", "Geburtsdatum"), userData.preferences.birthDate)
+    gen.drawKeyValue(say("Language", "Sprache"), userData.preferences.preferredLanguage)
+    gen.drawKeyValue(say("Email updates", "Neues per E-Mail"), yesNo(userData.preferences.emailUpdates))
+    gen.drawKeyValue(say("Product updates", "Produktneuheiten"), yesNo(userData.preferences.productUpdates))
+    gen.drawKeyValue(say("Weekly digest", "Wochenübersicht"), yesNo(userData.preferences.weeklyDigest))
+    gen.drawKeyValue(say("SMS alerts", "Hinweise per SMS"), yesNo(userData.preferences.smsAlerts))
   }
 
   // 8. Notification Settings
   if (userData.notifications) {
-    gen.drawSectionTitle("Notification Settings")
-    gen.drawKeyValue("Maintenance Alerts", userData.notifications.maintenanceAlerts ? "On" : "Off")
-    gen.drawKeyValue("Downtime Alerts", userData.notifications.downtimeAlerts ? "On" : "Off")
-    gen.drawKeyValue("Release Notes", userData.notifications.releaseNotes ? "On" : "Off")
-    gen.drawKeyValue("Security Alerts", userData.notifications.securityNotifications ? "On" : "Off")
-    gen.drawKeyValue("Beta Program", userData.notifications.betaProgram ? "Joined" : "Not Joined")
-    gen.drawKeyValue("Community Events", userData.notifications.communityEvents ? "On" : "Off")
+    gen.drawSectionTitle(say("Notifications", "Benachrichtigungen"))
+    gen.drawKeyValue(say("Maintenance alerts", "Wartungshinweise"), onOff(userData.notifications.maintenanceAlerts))
+    gen.drawKeyValue(say("Downtime alerts", "Ausfallhinweise"), onOff(userData.notifications.downtimeAlerts))
+    gen.drawKeyValue(say("Release notes", "Neuerungen"), onOff(userData.notifications.releaseNotes))
+    gen.drawKeyValue(say("Security alerts", "Sicherheitshinweise"), onOff(userData.notifications.securityNotifications))
+    gen.drawKeyValue(say("Beta program", "Beta-Programm"), userData.notifications.betaProgram ? say("Joined", "Dabei") : say("Not joined", "Nicht dabei"))
+    gen.drawKeyValue(say("Community events", "Community-Events"), onOff(userData.notifications.communityEvents))
   }
 
   // 9. Bot Settings
   if (userData.botSettings) {
-    gen.drawSectionTitle("Bot Settings")
-    gen.drawKeyValue("Default Volume", userData.botSettings.defaultVolume?.toString())
-    gen.drawKeyValue("Auto Join Voice", userData.botSettings.autoJoinVoice ? "Yes" : "No")
-    gen.drawKeyValue("DJ Mode", userData.botSettings.djMode ? "Yes" : "No")
-    gen.drawKeyValue("Normalize Volume", userData.botSettings.normalizeVolume ? "Yes" : "No")
-    gen.drawKeyValue("Announce Tracks", userData.botSettings.announceTracks ? "Yes" : "No")
+    gen.drawSectionTitle(say("Bot settings", "Bot-Einstellungen"))
+    gen.drawKeyValue(say("Default volume", "Standardlautstärke"), userData.botSettings.defaultVolume?.toString())
+    gen.drawKeyValue(say("Auto join voice", "Auto-Beitritt"), yesNo(userData.botSettings.autoJoinVoice))
+    gen.drawKeyValue(say("DJ mode", "DJ-Modus"), yesNo(userData.botSettings.djMode))
+    gen.drawKeyValue(say("Even volume", "Gleiche Lautstärke"), yesNo(userData.botSettings.normalizeVolume))
+    gen.drawKeyValue(say("Announce tracks", "Songs ansagen"), yesNo(userData.botSettings.announceTracks))
   }
 
   // 10. Owned Servers
   if (userData.serverSettings && userData.serverSettings.length > 0) {
-    gen.drawSectionTitle("Owned Servers (Settings)")
+    gen.drawSectionTitle(say("Own servers (settings)", "Eigene Server (Einstellungen)"))
     const rows = userData.serverSettings.map(s => [
       s.guildId,
       formatDate(s.createdAt),
       formatDate(s.updatedAt)
     ])
-    gen.drawTable(["Guild ID", "Created At", "Last Updated"], rows, [150, 170, 170])
+    gen.drawTable([say("Server ID", "Server-ID"), say("Created", "Erstellt"), say("Last changed", "Zuletzt geändert")], rows, [150, 170, 170])
   }
 
   // 11. Recent Sessions
   if (userData.sessions.length > 0) {
-    gen.drawSectionTitle("Active Sessions")
+    gen.drawSectionTitle(say("Active sessions", "Aktive Sitzungen"))
     const rows = userData.sessions.map(s => [
       s.ipAddress || "-",
       s.location || "-",
       formatDate(s.lastActive)
     ])
-    gen.drawTable(["IP Address", "Location", "Last Active"], rows, [150, 200, 140])
+    gen.drawTable([say("IP address", "IP-Adresse"), say("Place", "Ort"), say("Last active", "Zuletzt aktiv")], rows, [150, 200, 140])
   }
 
   // 12. Login History
   if (userData.loginEvents.length > 0) {
-    gen.drawSectionTitle("Recent Login History (Last 50)")
+    gen.drawSectionTitle(say("Last 50 sign-ins", "Letzte 50 Anmeldungen"))
     const rows = userData.loginEvents.map(e => [
       e.ipAddress || "-",
       e.location || "-",
       formatDate(e.createdAt)
     ])
-    gen.drawTable(["IP Address", "Location", "Date"], rows, [150, 200, 140])
+    gen.drawTable([say("IP address", "IP-Adresse"), say("Place", "Ort"), say("Date", "Datum")], rows, [150, 200, 140])
   }
 
   // 13. Blog Comments
   if (userData.blogComments.length > 0) {
-    gen.drawSectionTitle("Blog Comments")
+    gen.drawSectionTitle(say("Blog comments", "Blog-Kommentare"))
     const rows = userData.blogComments.map(c => [
       c.postIdentifier,
       c.body.substring(0, 50) + (c.body.length > 50 ? "..." : ""),
       formatDate(c.createdAt)
     ])
-    gen.drawTable(["Post ID", "Comment", "Date"], rows, [150, 200, 140])
+    gen.drawTable([say("Post", "Beitrag"), say("Comment", "Kommentar"), say("Date", "Datum")], rows, [150, 200, 140])
   }
 
   // 14. Blog Reactions
   if (userData.blogReactionVotes.length > 0) {
-    gen.drawSectionTitle("Blog Reactions")
+    gen.drawSectionTitle(say("Blog reactions", "Blog-Reaktionen"))
     const rows = userData.blogReactionVotes.map(r => [
       r.postIdentifier,
       r.reaction,
       formatDate(r.createdAt)
     ])
-    gen.drawTable(["Post ID", "Reaction", "Date"], rows, [200, 100, 190])
+    gen.drawTable([say("Post", "Beitrag"), say("Reaction", "Reaktion"), say("Date", "Datum")], rows, [200, 100, 190])
   }
 
   // 15. Support Messages
   if (userData.supportThreads.length > 0) {
-    gen.drawSectionTitle("Support Messages")
+    gen.drawSectionTitle(say("Support messages", "Support-Nachrichten"))
     const rows = userData.supportThreads.map(t => [
       t.ticketId,
       t.body.substring(0, 50) + (t.body.length > 50 ? "..." : ""),
       formatDate(t.createdAt)
     ])
-    gen.drawTable(["Ticket ID", "Message", "Date"], rows, [150, 200, 140])
+    gen.drawTable([say("Ticket ID", "Ticketnummer"), say("Message", "Nachricht"), say("Date", "Datum")], rows, [150, 200, 140])
   }
 
   // 16. Success Pod Requests
   if (userData.successPodRequests && userData.successPodRequests.length > 0) {
-    gen.drawSectionTitle("Success Pod Requests")
+    gen.drawSectionTitle(say("Success pod requests", "Anfragen ans Betreuungsteam"))
     const rows = userData.successPodRequests.map(req => [
       req.summary.substring(0, 50) + (req.summary.length > 50 ? "..." : ""),
       req.status,
       formatDate(req.submittedAt)
     ])
-    gen.drawTable(["Summary", "Status", "Submitted"], rows, [200, 100, 190])
+    gen.drawTable([say("Summary", "Zusammenfassung"), "Status", say("Submitted", "Gesendet")], rows, [200, 100, 190])
   }
 
   // 17. Legal Information Page

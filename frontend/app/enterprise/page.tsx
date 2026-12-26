@@ -7,11 +7,15 @@ import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Enterprise | VectoBeat, the Discord music bot",
-  description: "A plan for networks with several servers: your own name and logo, servers in your region, personal help. Price on request.",
-  path: "/enterprise",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Enterprise | VectoBeat, the Discord music bot", de: "Enterprise | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "A plan for networks with several servers: your own name and logo, servers in your region, personal help. Price on request.", de: "Ein Plan für Netzwerke mit mehreren Servern: eigener Name, eigenes Logo, Server in deiner Region und persönliche Hilfe. Preis auf Anfrage." }),
+    path: "/enterprise",
+    language: text.language,
+  })
+}
 
 export default async function EnterprisePage() {
   const text = await getText()

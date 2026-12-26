@@ -1,4 +1,6 @@
 import { marked } from "marked"
+import { legalHref, type UiLanguage } from "./ui-language-detect"
+import { pick, type Words } from "./i18n/translate"
 
 marked.setOptions({
   gfm: true,
@@ -38,10 +40,15 @@ marked.use({
   },
 })
 
-interface EmailTemplateOptions {
+type MailButton = { label: string; url: string }
+
+interface MailLayoutOptions {
+  /** Language of the frame (footer, links); the content comes translated. */
+  language?: UiLanguage
   title: string
   intro?: string
-  markdown: string
+  button?: MailButton
+  /** Why the recipient gets this mail. Plain text. */
   footer?: string
 }
 
@@ -50,81 +57,117 @@ const appUrl =
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
 const normalizedAppUrl = appUrl.replace(/\/$/, "")
 
-export const renderMarkdownEmail = ({ title, intro, markdown, footer }: EmailTemplateOptions) => {
-  const rendered = marked.parse(markdown)
-  const safeIntro = intro
-    ? `<p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#475569;">${escapeHtml(
-        intro
-      )}</p>`
-    : ""
-  const safeFooter =
-    footer ||
-    `You’re receiving this message because your Discord account is linked to VectoBeat or you subscribed to updates. If this looks unfamiliar, contact support and revoke access in Account → Privacy.`
+const LOGO_URL = "https://vectobeat.uplytech.de/logo.png"
+const FONT = "font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+const MUTED = "#a9a3b3"
+const LINE = "#2a2730"
 
-  const safeTitle = escapeHtml(title)
+/** Mail programs ignore style sheets, so every element carries its style. */
+const ELEMENT_STYLES: Record<string, string> = {
+  p: "margin:0 0 16px;",
+  a: "color:#ffa04d;word-break:break-word;",
+  ul: "margin:0 0 16px;padding-left:22px;",
+  ol: "margin:0 0 16px;padding-left:22px;",
+  li: "margin:0 0 6px;",
+  h1: "margin:24px 0 12px;font-size:22px;line-height:1.3;",
+  h2: "margin:24px 0 12px;font-size:20px;line-height:1.3;",
+  h3: "margin:20px 0 10px;font-size:17px;line-height:1.4;",
+  blockquote: "margin:0 0 16px;padding:2px 0 2px 16px;border-left:3px solid #9d70ff;",
+  hr: `margin:24px 0;border:0;border-top:1px solid ${LINE};`,
+  code: "padding:2px 6px;background:#1a181f;border-radius:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;",
+  pre: "margin:0 0 16px;padding:12px;background:#1a181f;border-radius:10px;white-space:pre-wrap;",
+  img: "max-width:100%;height:auto;",
+  table: "width:100%;margin:0 0 16px;border-collapse:collapse;",
+  th: `padding:10px 12px 10px 0;border-bottom:1px solid ${LINE};text-align:left;vertical-align:top;`,
+  td: `padding:10px 12px 10px 0;border-bottom:1px solid ${LINE};text-align:left;vertical-align:top;word-break:break-word;`,
+}
 
-  return `
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#e2e8f0;padding:32px 0;font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="720" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.18);">
-          <tr>
-            <td style="padding:20px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border-bottom:1px solid #0f172a;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="vertical-align:middle;">
-                    <div style="display:flex;align-items:center;gap:14px;">
-                      <div style="width:48px;height:48px;border-radius:14px;background:#0b1224;border:1px solid #1f2937;display:flex;align-items:center;justify-content:center;">
-                        <img src="${normalizedAppUrl}/favicon.ico" alt="VectoBeat" width="28" height="28" style="display:block;" />
-                      </div>
-                      <div>
-                        <div style="color:#e2e8f0;font-size:18px;font-weight:800;">VectoBeat</div>
-                        <div style="color:#cbd5f5;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;">Invoice template styling</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td style="text-align:right;vertical-align:middle;">
-                    <div style="display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;">
-                      <div style="text-align:right;">
-                        <p style="margin:0;color:#cbd5f5;font-size:11px;letter-spacing:0.32em;text-transform:uppercase;">Notice</p>
-                        <p style="margin:4px 0 0;color:#e2e8f0;font-size:20px;font-weight:700;">${safeTitle}</p>
-                      </div>
-                      <span style="display:inline-block;padding:8px 12px;border-radius:9999px;background:#0b1224;border:1px solid #1f2937;color:#e5e7eb;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
-                        Update
-                      </span>
-                    </div>
-                    <div style="margin-top:10px;">
-                      <a href="${normalizedAppUrl}" style="color:#93c5fd;font-size:13px;text-decoration:none;font-weight:600;">Open dashboard ↗</a>
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:32px;background:#ffffff;">
-              <div style="border-left:4px solid #111827;background:linear-gradient(120deg,#f8fafc,#eef2ff);border-radius:16px;padding:20px 22px 18px;">
-                <h1 style="margin:0 0 10px;font-size:24px;color:#0f172a;line-height:1.3;">${safeTitle}</h1>
-                ${safeIntro}
-                <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;color:#0f172a;font-size:15px;line-height:1.8;box-shadow:0 10px 30px rgba(148,163,184,0.25);">
-                  ${rendered}
-                </div>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 32px 28px;background:#f8fafc;border-top:1px solid #e5e7eb;">
-              <p style="margin:0 0 10px;font-size:12px;color:#6b7280;line-height:1.7;">${safeFooter}</p>
-              <p style="margin:6px 0 0;font-size:11px;color:#9ca3af;line-height:1.6;">
-                VectoBeat • UplyTech • Worldwide operations<br/>
-                Support: <a href="${normalizedAppUrl}/support-desk" style="color:#2563eb;text-decoration:none;">support-desk</a> • Terms: <a href="${normalizedAppUrl}/terms" style="color:#2563eb;text-decoration:none;">terms</a> • Privacy: <a href="${normalizedAppUrl}/privacy" style="color:#2563eb;text-decoration:none;">privacy</a><br/>
-                If you prefer not to receive these messages, adjust preferences in Account → Privacy or contact support to unsubscribe.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-  `
+// Only the renderer's own tags are left at this point: "<" from users is escaped.
+const styleElements = (html: string) =>
+  html.replace(/<([a-z][a-z0-9]*)(?=[\s>])/g, (tag, name: string) => (ELEMENT_STYLES[name] ? `${tag} style="${ELEMENT_STYLES[name]}"` : tag))
+
+const FRAME: Words<{ account: string; support: string; terms: string; privacy: string; imprint: string }> = {
+  en: {
+    account: "You get this mail because it is about your VectoBeat account.",
+    support: "Get help",
+    terms: "Terms",
+    privacy: "Privacy",
+    imprint: "Legal notice",
+  },
+  de: {
+    account: "Du bekommst diese Mail, weil es um dein VectoBeat-Konto geht.",
+    support: "Hilfe",
+    terms: "AGB",
+    privacy: "Datenschutz",
+    imprint: "Impressum",
+  },
+}
+
+/** The frame of every mail. `body` is finished HTML; whoever builds it escapes user values. */
+const renderLayout = ({ language = "de", title, intro, button, footer, body }: MailLayoutOptions & { body: string }) => {
+  const frame = pick(FRAME, language)
+  const links: Array<[string, string]> = [
+    [frame.support, "/support-desk"],
+    [frame.terms, legalHref("/terms", language)],
+    [frame.privacy, legalHref("/privacy", language)],
+    [frame.imprint, legalHref("/imprint", language)],
+  ]
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background:#0a0a0c;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#0a0a0c" style="background:#0a0a0c;color:#f4f1f6;${FONT}">
+  <tr>
+    <td align="center" style="padding:32px 20px;">
+      <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;text-align:left;">
+        <tr>
+          <td style="padding-bottom:28px;">
+            <a href="${normalizedAppUrl}" style="color:#f4f1f6;font-size:18px;font-weight:800;text-decoration:none;"><img src="${LOGO_URL}" alt="" width="40" height="40" style="border:0;vertical-align:middle;margin-right:10px;" />VectoBeat</a>
+          </td>
+        </tr>
+        <tr>
+          <td style="color:#f4f1f6;font-size:16px;line-height:1.6;">
+            <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;color:#f4f1f6;">${escapeHtml(title)}</h1>
+            ${intro ? `<p style="margin:0 0 16px;color:${MUTED};">${escapeHtml(intro)}</p>` : ""}
+            <!-- content -->${body}<!-- /content -->
+            ${
+              button
+                ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:8px 0 0;"><tr><td bgcolor="#ff8a1e" style="background-color:#ff8a1e;background-image:linear-gradient(100deg,#ff8a1e,#9d70ff);border-radius:10px;"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:13px 22px;color:#1a0b02;font-size:16px;font-weight:700;text-decoration:none;">${escapeHtml(button.label)}</a></td></tr></table>`
+                : ""
+            }
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-top:36px;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid ${LINE};color:${MUTED};font-size:13px;line-height:1.6;">
+              ${escapeHtml(footer ?? frame.account)}<br />
+              ${links.map(([label, path]) => `<a href="${normalizedAppUrl}${path}" style="color:${MUTED};">${escapeHtml(label)}</a>`).join(" · ")}
+            </p>
+          </td>
+        </tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
+</table>
+</body>
+</html>`
+}
+
+export const renderMarkdownEmail = ({ markdown, ...layout }: MailLayoutOptions & { markdown: string }) =>
+  renderLayout({ ...layout, body: styleElements(marked.parse(markdown) as string) })
+
+/** A mail that lists facts: label and value per row, then an optional free text. All values are escaped here. */
+export const renderDetailsEmail = ({ rows, message, ...layout }: MailLayoutOptions & { rows: Array<[string, unknown]>; message?: string }) => {
+  const table = rows
+    .map(([label, value]) => `<tr><td width="40%"><span style="color:${MUTED};">${escapeHtml(label)}</span></td><td>${escapeHtml(String(value ?? ""))}</td></tr>`)
+    .join("")
+  const text = message ? `<p>${escapeHtml(message).replace(/\n/g, "<br/>")}</p>` : ""
+  return renderLayout({ ...layout, body: styleElements(`<table>${table}</table>${text}`) })
 }

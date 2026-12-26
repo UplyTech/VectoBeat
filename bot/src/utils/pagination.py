@@ -4,17 +4,25 @@ import math
 import discord
 from typing import List, Optional
 from .embeds import EmbedFactory
+from .i18n import ENGLISH
 
 
 class EmbedPaginator(discord.ui.View):
-    def __init__(self, entries: List[str], per_page: int = 10, guild_id: Optional[int] = None, timeout: float = 60.0) -> None:
+    def __init__(
+        self,
+        entries: List[str],
+        per_page: int = 10,
+        guild_id: Optional[int] = None,
+        timeout: float = 60.0,
+        lang: str = ENGLISH,
+    ) -> None:
         """Create a pagination view for the provided entries."""
         super().__init__(timeout=timeout)
         self.entries = entries
         self.per_page = per_page
         self.page = 1
         self.pages = max(math.ceil(len(entries) / per_page), 1)
-        self.factory = EmbedFactory(guild_id)
+        self.factory = EmbedFactory(guild_id, lang)
 
         if self.pages == 1:
             for child in self.children:

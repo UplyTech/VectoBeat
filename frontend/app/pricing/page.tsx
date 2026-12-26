@@ -15,12 +15,16 @@ import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 import { cn } from "@/lib/utils"
 
-export const metadata = buildPageMetadata({
-  title: "Pricing | VectoBeat, the Discord music bot",
-  description: "Free for €0, Starter for €6.99, Pro for €14.99 a month and Enterprise on request. Compare what each plan brings to your Discord server.",
-  path: "/pricing",
-  keywords: ["vectobeat pricing", "discord music bot price", "free discord music bot", "discord bot premium"],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Pricing | VectoBeat, the Discord music bot", de: "Preise | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Free for €0, Starter for €6.99, Pro for €14.99 a month and Enterprise on request. Compare what each plan brings to your Discord server.", de: "Free für 0 €, Starter für 6,99 €, Pro für 14,99 € im Monat, Enterprise auf Anfrage. Vergleiche, was jeder Plan deinem Discord-Server bringt." }),
+    path: "/pricing",
+    keywords: ["vectobeat pricing", "discord music bot price", "free discord music bot", "discord bot premium"],
+    language: text.language,
+  })
+}
 
 const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 

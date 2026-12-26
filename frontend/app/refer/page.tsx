@@ -5,11 +5,15 @@ import { PageHeader } from "@/components/site/page-header"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "Invite and earn | VectoBeat, the Discord music bot",
-  description: "Bring VectoBeat to other servers and get Pro time for yours. Partner programme for creators, bot lists and communities.",
-  path: "/refer",
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Invite and earn | VectoBeat, the Discord music bot", de: "Einladen und Pro bekommen | VectoBeat" }),
+    description: text({ en: "Bring VectoBeat to other servers and get Pro time for yours. Partner programme for creators, bot lists and communities.", de: "Bring VectoBeat auf andere Server und bekomm Pro-Zeit für deinen. Partnerprogramm für Creator, Botlisten und Communitys." }),
+    path: "/refer",
+    language: text.language,
+  })
+}
 
 export default async function ReferPage() {
   const text = await getText()

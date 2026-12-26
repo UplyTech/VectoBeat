@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import Image from "next/image"
+import { Shot } from "@/components/site/shot"
 import {
   BarChart3,
   CalendarClock,
@@ -65,7 +66,7 @@ import { TeamView } from "@/components/panel/team-view"
 import { Block, PlanLock, Switch, ViewHeader } from "@/components/panel/ui"
 import { PageHeader } from "@/components/site/page-header"
 import { T } from "@/components/site/t"
-import { useText } from "@/lib/ui-language"
+import { useText, useTr } from "@/lib/ui-language"
 import { API_SCOPE_DEFINITIONS, DEFAULT_API_SCOPES } from "@/lib/api-scopes"
 
 import { PluginMarketplace } from "@/components/plugin-marketplace"
@@ -342,6 +343,7 @@ const ACCESS_FILTER_DEFAULTS: SecurityAccessFilters = {
 const SETTINGS_CARD_CLASS = "rounded-xl border border-border/50 bg-card/40 shadow-sm backdrop-blur-sm"
 
 export default function ControlPanelPage() {
+  const tr = useTr()
   const router = useRouter()
   const text = useText()
   const [user, setUser] = useState<any>(null)
@@ -1682,7 +1684,7 @@ export default function ControlPanelPage() {
       setApiTokenPolicyMessage(
         applied === 0
           ? "Tokens will no longer expire automatically."
-          : `New tokens will expire after ${applied} day${applied === 1 ? "" : "s"}.`,
+          : applied === 1 ? "New tokens will expire after 1 day." : `New tokens will expire after ${applied} days.`,
       )
     } catch (error) {
       setApiTokenPolicyError(error instanceof Error ? error.message : "Unable to update policy")
@@ -1966,14 +1968,14 @@ export default function ControlPanelPage() {
               <Sparkles className="text-primary" size={18} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">Automation engine audit</p>
+              <p className="text-sm font-semibold text-foreground"><T>Automation engine audit</T></p>
               <p className="text-sm text-foreground/60">
-                Marketing promises around queue automation map here. Upgrade to unlock live throttling, queue trims, and restart history in the panel.
+                <T>Marketing promises around queue automation map here. Upgrade to unlock live throttling, queue trims, and restart history in the panel.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Explore automation plans
+            <T>Explore automation plans</T>
           </Link>
         </div>
       )
@@ -1982,25 +1984,25 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-primary">Automation engine audit</p>
-            <p className="text-sm text-foreground/60">Eligible plans log queue trims, auto restarts, and throttled commands per shard.</p>
+            <p className="text-sm font-semibold text-primary"><T>Automation engine audit</T></p>
+            <p className="text-sm text-foreground/60"><T>Eligible plans log queue trims, auto restarts, and throttled commands per shard.</T></p>
           </div>
           <span className="text-sm text-foreground/60">
-            {automationActionsLoading ? "Loading…" : "Last 25 actions"}
+            <T>{automationActionsLoading ? "Loading…" : "Last 25 actions"}</T>
           </span>
         </div>
         {automationActionsError && (
           <p className="text-sm text-destructive" role="alert">
-            {automationActionsError}
+            <T>{automationActionsError}</T>
           </p>
         )}
         {!automationActionsError && (
           <>
             {automationActionsLoading ? (
-              <p className="text-sm text-foreground/60">Fetching recent automation activity…</p>
+              <p className="text-sm text-foreground/60"><T>Fetching recent automation activity…</T></p>
             ) : automationActions.length === 0 ? (
               <p className="text-sm text-foreground/60">
-                No automation events recorded yet. Once automation manages your queue, actions will appear here.
+                <T>No automation events recorded yet. Once automation manages your queue, actions will appear here.</T>
               </p>
             ) : (
               <ul className="space-y-2">
@@ -2012,7 +2014,7 @@ export default function ControlPanelPage() {
                     <div>
                       <p className="text-sm font-semibold">{automationActionLabel(action.action)}</p>
                       <p className="text-sm text-foreground/60">
-                        {action.description ?? "Automation engine applied adjustments."}
+                        <T>{action.description ?? "Automation engine applied adjustments."}</T>
                       </p>
                     </div>
                     <span className="text-sm text-foreground/60">
@@ -2040,14 +2042,14 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Concierge desk</p>
+              <p className="font-semibold text-foreground"><T>Concierge desk</T></p>
               <p className="text-sm text-foreground/60">
-                With Enterprise you can request concierge hours here, for example for migrations or health reviews.
+                <T>With Enterprise you can request concierge hours here, for example for migrations or health reviews.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Unlock concierge access
+            <T>Unlock concierge access</T>
           </Link>
         </div>
       )
@@ -2074,16 +2076,16 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm font-semibold text-primary">{conciergeLabel}</p>
+            <p className="text-sm font-semibold text-primary"><T>{conciergeLabel}</T></p>
             <p className="text-sm text-foreground/70">{conciergeDetail}</p>
             <p className="text-sm text-foreground/60">
-              We reply within 2 business days, paid plans first. No guaranteed response time. {remainingCopy}
+              <T>We reply within 2 business days, paid plans first. No guaranteed response time. {remainingCopy}</T>
             </p>
           </div>
         </div>
         <form className="space-y-3" onSubmit={handleConciergeRequest}>
           <label className="text-sm font-semibold text-foreground/80">
-            Contact email
+            <T>Contact email</T>
             <input
               type="email"
               value={conciergeContact}
@@ -2095,7 +2097,7 @@ export default function ControlPanelPage() {
           </label>
           {!unlimitedConcierge && (
             <label className="text-sm font-semibold text-foreground/80">
-              Hours needed
+              <T>Hours needed</T>
               <input
                 type="number"
                 min={1}
@@ -2110,28 +2112,28 @@ export default function ControlPanelPage() {
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
               />
               <span className="text-sm text-foreground/60">
-                Requests reset every 30 days.
+                <T>Requests reset every 30 days.</T>
               </span>
             </label>
           )}
           <label className="text-sm font-semibold text-foreground/80">
-            What do you need?
+            <T>What do you need?</T>
             <textarea
               value={conciergeSummary}
               onChange={(e) => setConciergeSummary(e.target.value)}
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm min-h-[100px] rounded-lg"
-              placeholder="Share context, timelines, and desired outcomes."
+              placeholder={tr("Share context, timelines, and desired outcomes.")}
               required
             />
           </label>
           {conciergeError && (
             <p className="text-sm text-destructive" role="alert">
-              {conciergeError}
+              <T>{conciergeError}</T>
             </p>
           )}
           {conciergeStatus === "success" && (
             <p className="text-sm text-green-400" role="status">
-              Request received. We reply within 2 business days.
+              <T>Request received. We reply within 2 business days.</T>
             </p>
           )}
           <button
@@ -2139,11 +2141,11 @@ export default function ControlPanelPage() {
             className="btn btn-sm btn-flow disabled:opacity-60"
             disabled={conciergeStatus === "submitting" || quotaDepleted}
           >
-            {conciergeStatus === "submitting" ? "Sending..." : "Submit concierge request"}
+            <T>{conciergeStatus === "submitting" ? "Sending..." : "Submit concierge request"}</T>
           </button>
           {quotaDepleted && (
             <p className="text-sm text-foreground/70">
-              Concierge quota reached. It resets with the next cycle.
+              <T>Concierge quota reached. It resets with the next cycle.</T>
             </p>
           )}
         </form>
@@ -2163,9 +2165,9 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold">Escalation & coverage</h3>
+            <h3 className="text-lg font-semibold"><T>Escalation & coverage</T></h3>
             <p className="text-sm text-foreground/60">
-              Reach your account team anytime and follow the documented escalation path for urgent incidents.
+              <T>Reach your account team anytime and follow the documented escalation path for urgent incidents.</T>
             </p>
           </div>
           <button
@@ -2177,17 +2179,17 @@ export default function ControlPanelPage() {
             className="text-sm font-semibold text-primary hover:underline disabled:opacity-60"
             disabled={scaleContactLoading}
           >
-            {scaleContactLoading ? "Refreshing…" : "Refresh"}
+            <T>{scaleContactLoading ? "Refreshing…" : "Refresh"}</T>
           </button>
         </div>
         {scaleContactError && (
           <p className="text-sm text-destructive" role="alert">
-            {scaleContactError}
+            <T>{scaleContactError}</T>
           </p>
         )}
         {!hasContact && !scaleContactLoading && (
           <p className="text-sm text-foreground/65">
-            Your account manager details are being provisioned. Ops will share direct contacts shortly.
+            <T>Your account manager details are being provisioned. Ops will share direct contacts shortly.</T>
           </p>
         )}
         {hasContact && (
@@ -2207,11 +2209,11 @@ export default function ControlPanelPage() {
                 </a>
               )}
               {scaleContact?.managerDiscord && (
-                <p className="text-sm text-foreground/60">Discord: {scaleContact.managerDiscord}</p>
+                <p className="text-sm text-foreground/60"><T>Discord: {scaleContact.managerDiscord}</T></p>
               )}
             </div>
             {scaleContact?.escalationChannel && (
-              <p className="text-sm text-foreground/65">Primary escalation: {scaleContact.escalationChannel}</p>
+              <p className="text-sm text-foreground/65"><T>Primary escalation: {scaleContact.escalationChannel}</T></p>
             )}
             <p className="text-sm text-foreground/80 whitespace-pre-wrap">{escalationNotes}</p>
           </div>
@@ -2232,14 +2234,14 @@ export default function ControlPanelPage() {
               <Globe size={18} className="text-primary" />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Regional routing</p>
+              <p className="font-semibold text-foreground"><T>Regional routing</T></p>
               <p className="text-sm text-foreground/60">
-                With Enterprise you can pin Lavalink nodes to a region from this control panel.
+                <T>With Enterprise you can pin Lavalink nodes to a region from this control panel.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Upgrade for routing controls
+            <T>Upgrade for routing controls</T>
           </Link>
         </div>
       )
@@ -2266,9 +2268,9 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold">Pin playback to your preferred region</h3>
+            <h3 className="text-lg font-semibold"><T>Pin playback to your preferred region</T></h3>
             <p className="text-sm text-foreground/60">
-              When you change the region or a node fails, we seamlessly move players without interrupting tracks.
+              <T>When you change the region or a node fails, we seamlessly move players without interrupting tracks.</T>
             </p>
           </div>
           <button
@@ -2281,24 +2283,24 @@ export default function ControlPanelPage() {
             }}
           >
             <RefreshCw className={routingStatusLoading ? "animate-spin" : ""} size={14} />
-            {routingStatusLoading ? "Syncing…" : "Refresh"}
+            <T>{routingStatusLoading ? "Syncing…" : "Refresh"}</T>
           </button>
         </div>
         {routingStatusError && (
           <p className="text-sm text-destructive" role="alert">
-            {routingStatusError}
+            <T>{routingStatusError}</T>
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="border border-border/40 bg-card p-4 space-y-1 rounded-lg">
-            <p className="text-sm font-semibold text-foreground/80">Preferred region</p>
-            <p className="text-lg font-bold text-primary">{desiredLabel}</p>
+            <p className="text-sm font-semibold text-foreground/80"><T>Preferred region</T></p>
+            <p className="text-lg font-bold text-primary"><T>{desiredLabel}</T></p>
             <p className="text-sm text-foreground/60">
-              Last sync {lastSyncLabel}. We poll the bot every few seconds to keep routing aligned.
+              <T>Last sync {lastSyncLabel}. We poll the bot every few seconds to keep routing aligned.</T>
             </p>
           </div>
           <div className="border border-border/40 bg-card p-4 space-y-1 rounded-lg">
-            <p className="text-sm font-semibold text-foreground/80">Active node</p>
+            <p className="text-sm font-semibold text-foreground/80"><T>Active node</T></p>
             {currentNodeName ? (
               <p className="text-lg font-semibold">
                 {currentNodeName}{" "}
@@ -2308,24 +2310,24 @@ export default function ControlPanelPage() {
               </p>
             ) : (
               <p className="text-sm text-foreground/60">
-                No active session. Once playback resumes we will route to {desiredLabel}.
+                <T>No active session. Once playback resumes we will route to {desiredLabel}.</T>
               </p>
             )}
             {usingFallback && (
               <p className="text-sm text-amber-400">
-                Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
-                {desiredRegion.toUpperCase()} capacity.
+                <T>Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
+                {desiredRegion.toUpperCase()} capacity.</T>
               </p>
             )}
           </div>
         </div>
         <div>
           <p className="text-sm text-foreground/60 mb-2 flex items-center gap-2 font-medium">
-            <Server size={14} /> Cluster health
+            <Server size={14} /> <T>Cluster health</T>
           </p>
           {routingNodes.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              Node metrics are unavailable right now. Refresh in a moment to verify regional status.
+              <T>Node metrics are unavailable right now. Refresh in a moment to verify regional status.</T>
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2337,12 +2339,12 @@ export default function ControlPanelPage() {
                   <div className="flex items-center justify-between font-semibold">
                     <span>{node.name}</span>
                     <span className={node.available ? "text-green-400 text-sm" : "text-destructive text-sm"}>
-                      {node.available ? "Online" : "Offline"}
+                      <T>{node.available ? "Online" : "Offline"}</T>
                     </span>
                   </div>
                   <p className="text-sm text-foreground/60">
-                    Region {(node.region || "auto").toString().toUpperCase()} • Players{" "}
-                    {node.playingPlayers ?? node.players ?? 0}
+                    <T>Region {(node.region || "auto").toString().toUpperCase()} • Players{" "}
+                    {node.playingPlayers ?? node.players ?? 0}</T>
                   </p>
                 </div>
               ))}
@@ -2353,7 +2355,7 @@ export default function ControlPanelPage() {
           <div className="space-y-2">
             <label className="text-sm font-semibold text-foreground/80 flex items-center gap-2" htmlFor={REGION_SELECT_ID}>
               <Globe size={16} />
-              Preferred region
+              <T>Preferred region</T>
             </label>
             <select
               id={REGION_SELECT_ID}
@@ -2370,16 +2372,16 @@ export default function ControlPanelPage() {
             >
               {regionOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {tr(option.label)}
                 </option>
               ))}
             </select>
             <p id={REGION_SELECT_HELP_ID} className="text-sm text-foreground/60">
-              Changes are pushed instantly to the bot and any active player will switch without dropping tracks.
+              <T>Changes are pushed instantly to the bot and any active player will switch without dropping tracks.</T>
             </p>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-foreground/80">Force a rebalance</label>
+            <label className="text-sm font-semibold text-foreground/80"><T>Force a rebalance</T></label>
             <button
               type="button"
               className="btn btn-sm btn-flow disabled:opacity-60"
@@ -2389,16 +2391,16 @@ export default function ControlPanelPage() {
                 void handleRoutingRebalance()
               }}
             >
-              {routingRebalanceStatus === "running" ? "Rebalancing..." : "Rebalance now"}
+              <T>{routingRebalanceStatus === "running" ? "Rebalancing..." : "Rebalance now"}</T>
             </button>
             {routingRebalanceStatus === "success" && (
               <p className="text-sm text-green-400" role="status">
-                Routing signal sent. Players will migrate within a few seconds.
+                <T>Routing signal sent. Players will migrate within a few seconds.</T>
               </p>
             )}
             {routingRebalanceStatus === "error" && routingRebalanceError && (
               <p className="text-sm text-destructive" role="alert">
-                {routingRebalanceError}
+                <T>{routingRebalanceError}</T>
               </p>
             )}
           </div>
@@ -2419,14 +2421,14 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Success pod</p>
+              <p className="font-semibold text-foreground"><T>Success pod</T></p>
               <p className="text-sm text-foreground/60">
-                With Enterprise you coordinate migrations and escalations with your success pod right here in the panel.
+                <T>With Enterprise you coordinate migrations and escalations with your success pod right here in the panel.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            Meet the success pod
+            <T>Meet the success pod</T>
           </Link>
         </div>
       )
@@ -2434,14 +2436,14 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <h3 className="text-lg font-semibold">Coordinate with your success pod</h3>
+          <h3 className="text-lg font-semibold"><T>Coordinate with your success pod</T></h3>
           <p className="text-sm text-foreground/70">
-            Submit a request and your success pod will reach out with a migration plan or escalation bridge.
+            <T>Submit a request and your success pod will reach out with a migration plan or escalation bridge.</T>
           </p>
         </div>
         <form className="space-y-3" onSubmit={handleSuccessPodRequest}>
           <label className="text-sm font-semibold text-foreground/80">
-            Contact email
+            <T>Contact email</T>
             <input
               type="email"
               value={successContact}
@@ -2451,23 +2453,23 @@ export default function ControlPanelPage() {
             />
           </label>
           <label className="text-sm font-semibold text-foreground/80">
-            What do you need?
+            <T>What do you need?</T>
             <textarea
               value={successSummary}
               onChange={(e) => setSuccessSummary(e.target.value)}
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm min-h-[120px] rounded-lg"
-              placeholder="Share context, timelines, and desired outcomes."
+              placeholder={tr("Share context, timelines, and desired outcomes.")}
               required
             />
           </label>
           {successError && (
             <p className="text-sm text-destructive" role="alert">
-              {successError}
+              <T>{successError}</T>
             </p>
           )}
           {successStatus === "success" && (
             <p className="text-sm text-green-400" role="status">
-              Request received. Your success pod will reach out shortly.
+              <T>Request received. Your success pod will reach out shortly.</T>
             </p>
           )}
           <button
@@ -2475,15 +2477,15 @@ export default function ControlPanelPage() {
             className="btn btn-sm btn-flow disabled:opacity-60"
             disabled={successStatus === "submitting"}
           >
-            {successStatus === "submitting" ? "Sending..." : "Send request"}
+            <T>{successStatus === "submitting" ? "Sending..." : "Send request"}</T>
           </button>
         </form>
         <div className="border-t border-border/30 pt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-sm font-semibold text-foreground/80">Lifecycle</p>
+              <p className="text-sm font-semibold text-foreground/80"><T>Lifecycle</T></p>
               <p className="text-sm text-foreground/60">
-                Track acknowledgement, scheduling, and resolution updates for your pod requests.
+                <T>Track acknowledgement, scheduling, and resolution updates for your pod requests.</T>
               </p>
             </div>
             <button
@@ -2494,19 +2496,19 @@ export default function ControlPanelPage() {
                 void fetchSuccessPodRequests()
               }}
             >
-              {successPodLoading ? "Syncing…" : "Refresh"}
+              <T>{successPodLoading ? "Syncing…" : "Refresh"}</T>
             </button>
           </div>
           {successPodError && (
             <p className="text-sm text-destructive" role="alert">
-              {successPodError}
+              <T>{successPodError}</T>
             </p>
           )}
           {successPodLoading ? (
-            <p className="text-sm text-foreground/60">Syncing success pod workflow…</p>
+            <p className="text-sm text-foreground/60"><T>Syncing success pod workflow…</T></p>
           ) : successPodRequests.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              No active success pod requests yet. Submit the form above to get started.
+              <T>No active success pod requests yet. Submit the form above to get started.</T>
             </p>
           ) : (
             <div className="space-y-3">
@@ -2519,7 +2521,7 @@ export default function ControlPanelPage() {
                     <div>
                       <p className="text-sm font-semibold text-foreground/90">{successStatusLabel(request.status)}</p>
                       <p className="text-sm text-foreground/60">
-                        Submitted {formatSuccessTimestamp(request.submittedAt) ?? "recently"}
+                        <T>Submitted {formatSuccessTimestamp(request.submittedAt) ?? "recently"}</T>
                       </p>
                     </div>
                     <span
@@ -2529,17 +2531,17 @@ export default function ControlPanelPage() {
                     </span>
                   </div>
                   <p className="text-sm text-foreground/80">
-                    {request.summary.length > 400 ? `${request.summary.slice(0, 400)}…` : request.summary}
+                    <T>{request.summary.length > 400 ? `${request.summary.slice(0, 400)}…` : request.summary}</T>
                   </p>
                   <div className="flex flex-wrap gap-3 text-sm text-foreground/65">
-                    {request.assignedTo && <span>Assigned to {request.assignedTo}</span>}
-                    {request.assignedContact && <span>Contact {request.assignedContact}</span>}
-                    {request.contact && <span>Requester: {request.contact}</span>}
+                    {request.assignedTo && <span><T>Assigned to {request.assignedTo}</T></span>}
+                    {request.assignedContact && <span><T>Contact {request.assignedContact}</T></span>}
+                    {request.contact && <span><T>Requester: {request.contact}</T></span>}
                     {request.scheduledFor && (
-                      <span>Scheduled for {formatSuccessTimestamp(request.scheduledFor) ?? "TBD"}</span>
+                      <span><T>Scheduled for {formatSuccessTimestamp(request.scheduledFor) ?? "TBD"}</T></span>
                     )}
                     {request.resolvedAt && (
-                      <span>Resolved {formatSuccessTimestamp(request.resolvedAt) ?? "recently"}</span>
+                      <span><T>Resolved {formatSuccessTimestamp(request.resolvedAt) ?? "recently"}</T></span>
                     )}
                   </div>
                   <ul className="space-y-2 border-t border-border/30 pt-2">
@@ -2554,7 +2556,7 @@ export default function ControlPanelPage() {
                             </span>
                           </p>
                           {entry.note && <p>{entry.note}</p>}
-                          {entry.actor && <p className="text-sm text-foreground/60">By {entry.actor}</p>}
+                          {entry.actor && <p className="text-sm text-foreground/60"><T>By {entry.actor}</T></p>}
                         </div>
                       </li>
                     ))}
@@ -2575,10 +2577,10 @@ export default function ControlPanelPage() {
     if (!planAllowsApiTokens) {
       return (
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
-          <p className="font-semibold">API access</p>
-          <p>Your current plan does not include API tokens. Upgrade to unlock programmatic access for automation.</p>
+          <p className="font-semibold"><T>API access</T></p>
+          <p><T>Your current plan does not include API tokens. Upgrade to unlock programmatic access for automation.</T></p>
           <Link href="/pricing" className="inline-flex text-primary text-sm font-semibold hover:underline">
-            View plans
+            <T>View plans</T>
           </Link>
         </div>
       )
@@ -2587,25 +2589,25 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h3 className="text-lg font-semibold">API tokens</h3>
+            <h3 className="text-lg font-semibold"><T>API tokens</T></h3>
             <p className="text-sm text-foreground/70">
-              Starter and higher plans can generate scoped API tokens for automation, queue sync, and integrations.
+              <T>Starter and higher plans can generate scoped API tokens for automation, queue sync, and integrations.</T>
             </p>
           </div>
           <span className="text-sm text-foreground/60">
-            {apiTokenLoading ? "Loading tokens..." : `${apiTokens.length}/10 tokens`}
+            <T>{apiTokenLoading ? "Loading tokens..." : `${apiTokens.length}/10 tokens`}</T>
           </span>
         </div>
         <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
           <div>
-            <p className="text-sm font-semibold">Token lifecycle policy</p>
+            <p className="text-sm font-semibold"><T>Token lifecycle policy</T></p>
             <p className="text-sm text-foreground/60">
-              Require all newly generated tokens to expire automatically after a set number of days.
+              <T>Require all newly generated tokens to expire automatically after a set number of days.</T>
             </p>
           </div>
           <form className="flex flex-col gap-3 sm:flex-row sm:items-center" onSubmit={handleSaveTokenPolicy}>
             <label className="flex flex-col text-sm font-semibold text-foreground/70">
-              Default TTL (days)
+              <T>Default TTL (days)</T>
               <input
                 type="number"
                 min={0}
@@ -2621,20 +2623,20 @@ export default function ControlPanelPage() {
               disabled={apiTokenPolicySaving}
               className="btn btn-sm btn-flow disabled:opacity-60"
             >
-              {apiTokenPolicySaving ? "Saving…" : "Save policy"}
+              <T>{apiTokenPolicySaving ? "Saving…" : "Save policy"}</T>
             </button>
             <p id="token-ttl-hint" className="text-sm text-foreground/60">
-              Use 0 for no automatic expiration. Max 365 days.
+              <T>Use 0 for no automatic expiration. Max 365 days.</T>
             </p>
           </form>
           {apiTokenPolicyMessage && (
             <p className="text-sm text-green-400" role="status">
-              {apiTokenPolicyMessage}
+              <T>{apiTokenPolicyMessage}</T>
             </p>
           )}
           {apiTokenPolicyError && (
             <p className="text-sm text-destructive" role="alert">
-              {apiTokenPolicyError}
+              <T>{apiTokenPolicyError}</T>
             </p>
           )}
         </div>
@@ -2645,9 +2647,9 @@ export default function ControlPanelPage() {
               value={apiTokenLabel}
               onChange={(e) => setApiTokenLabel(e.target.value)}
               className="flex-1 border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
-              placeholder="Token label (e.g. Production)"
+              placeholder={tr("Token label (e.g. Production)")}
               maxLength={48}
-              aria-label="API token label"
+              aria-label={tr("API token label")}
               required
             />
             <button
@@ -2655,11 +2657,11 @@ export default function ControlPanelPage() {
               disabled={apiTokenLoading}
               className="btn btn-sm btn-flow disabled:opacity-60"
             >
-              {apiTokenLoading ? "Working..." : "Generate token"}
+              <T>{apiTokenLoading ? "Working..." : "Generate token"}</T>
             </button>
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-foreground/70">Scopes</p>
+            <p className="text-sm font-semibold text-foreground/70"><T>Scopes</T></p>
             <div className="grid gap-2 md:grid-cols-2">
               {API_SCOPE_DEFINITIONS.map((scope) => {
                 const checked = apiTokenScopes.includes(scope.value)
@@ -2676,8 +2678,8 @@ export default function ControlPanelPage() {
                       onChange={(e) => toggleApiScope(scope.value, e.target.checked)}
                     />
                     <div>
-                      <p className="text-sm font-semibold">{scope.label}</p>
-                      <p className="text-sm text-foreground/60">{scope.description}</p>
+                      <p className="text-sm font-semibold"><T>{scope.label}</T></p>
+                      <p className="text-sm text-foreground/60"><T>{scope.description}</T></p>
                     </div>
                   </label>
                 )
@@ -2688,22 +2690,22 @@ export default function ControlPanelPage() {
         {apiTokenSecret && (
           <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 space-y-1">
             <p className="text-sm font-semibold text-green-400">
-              {apiTokenSecretSource === "rotate" ? "Token rotated" : "New token"}
+              <T>{apiTokenSecretSource === "rotate" ? "Token rotated" : "New token"}</T>
             </p>
             <code className="text-sm break-all text-green-400">{apiTokenSecret}</code>
             <p className="text-sm text-green-400">
-              Copy this token now. For security reasons it won&apos;t be shown again.
+              <T>Copy this token now. For security reasons it won&apos;t be shown again.</T>
             </p>
           </div>
         )}
         {apiTokenError && (
           <p className="text-sm text-destructive" role="alert">
-            {apiTokenError}
+            <T>{apiTokenError}</T>
           </p>
         )}
         <div className="space-y-3">
           {apiTokens.length === 0 ? (
-            <p className="text-sm text-foreground/60">No tokens yet.</p>
+            <p className="text-sm text-foreground/60"><T>No tokens yet.</T></p>
           ) : (
             apiTokens.map((token) => {
               const lifecycleBusy = apiTokenAction?.tokenId === token.id
@@ -2715,18 +2717,18 @@ export default function ControlPanelPage() {
                 >
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-sm">{token.label}</p>
+                      <p className="font-semibold text-sm"><T>{token.label}</T></p>
                       <p className="text-sm text-foreground/60">
-                        Created {new Date(token.createdAt).toLocaleString()} · ends with {token.lastFour}
+                        <T>Created {new Date(token.createdAt).toLocaleString()} · ends with {token.lastFour}</T>
                       </p>
                       {token.rotatedAt && (
                         <p className="text-sm text-foreground/60">
-                          Rotated {new Date(token.rotatedAt).toLocaleString()}
+                          <T>Rotated {new Date(token.rotatedAt).toLocaleString()}</T>
                         </p>
                       )}
                       {token.lastUsedAt && (
                         <p className="text-sm text-foreground/60">
-                          Last used {new Date(token.lastUsedAt).toLocaleString()}
+                          <T>Last used {new Date(token.lastUsedAt).toLocaleString()}</T>
                         </p>
                       )}
                       <p className="text-sm text-foreground/60 mt-1">{formatExpiryLabel(token.expiresAt)}</p>
@@ -2738,7 +2740,7 @@ export default function ControlPanelPage() {
                         className="text-primary hover:underline disabled:opacity-50"
                         disabled={apiTokenRotating === token.id}
                       >
-                        {apiTokenRotating === token.id ? "Rotating…" : "Rotate"}
+                        <T>{apiTokenRotating === token.id ? "Rotating…" : "Rotate"}</T>
                       </button>
                       <button
                         type="button"
@@ -2746,13 +2748,13 @@ export default function ControlPanelPage() {
                         className="text-primary hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
-                        {token.status === "active"
+                        <T>{token.status === "active"
                           ? lifecycleBusy && lifecycleAction === "disable"
                             ? "Disabling…"
                             : "Disable"
                           : lifecycleBusy && lifecycleAction === "enable"
                             ? "Enabling…"
-                            : "Enable"}
+                            : "Enable"}</T>
                       </button>
                       <button
                         type="button"
@@ -2760,13 +2762,13 @@ export default function ControlPanelPage() {
                         className="text-primary hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
-                        {token.leakDetected
+                        <T>{token.leakDetected
                           ? lifecycleBusy && lifecycleAction === "clear_leak"
                             ? "Clearing…"
                             : "Clear leak"
                           : lifecycleBusy && lifecycleAction === "mark_leak"
                             ? "Flagging…"
-                            : "Mark leak"}
+                            : "Mark leak"}</T>
                       </button>
                       <button
                         type="button"
@@ -2774,7 +2776,7 @@ export default function ControlPanelPage() {
                         className="text-destructive hover:underline disabled:opacity-50"
                         disabled={lifecycleBusy}
                       >
-                        Revoke
+                        <T>Revoke</T>
                       </button>
                     </div>
                   </div>
@@ -2785,16 +2787,16 @@ export default function ControlPanelPage() {
                         : "border-border/50 text-foreground/70 bg-background/20"
                         }`}
                     >
-                      {token.status === "active" ? "Active" : "Disabled"}
+                      <T>{token.status === "active" ? "Active" : "Disabled"}</T>
                     </span>
                     {token.leakDetected && (
                       <span className="px-2 py-1 rounded-full border border-amber-500/30 text-amber-400 bg-amber-500/10">
-                        Leak flagged
+                        <T>Leak flagged</T>
                       </span>
                     )}
                     {token.expiresAt && (
                       <span className="px-2 py-1 rounded-full border border-primary/40 text-primary bg-primary/5">
-                        TTL enforced
+                        <T>TTL enforced</T>
                       </span>
                     )}
                   </div>
@@ -2803,14 +2805,14 @@ export default function ControlPanelPage() {
                       const scopeDef = API_SCOPE_DEFINITIONS.find((definition) => definition.value === scope)
                       return (
                         <span key={`${token.id}-${scope}`} className="px-2 py-1 rounded-full border border-border/40">
-                          {scopeDef?.label ?? scope}
+                          <T>{scopeDef?.label ?? scope}</T>
                         </span>
                       )
                     })}
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-semibold text-foreground/70" htmlFor={`token-expiry-${token.id}`}>
-                      Expiration override (local time)
+                      <T>Expiration override (local time)</T>
                     </label>
                     <div className="flex flex-col gap-2 md:flex-row md:items-center">
                       <input
@@ -2829,7 +2831,7 @@ export default function ControlPanelPage() {
                           className="btn btn-sm btn-line disabled:opacity-50"
                           disabled={lifecycleBusy && lifecycleAction === "set_expiry"}
                         >
-                          {lifecycleBusy && lifecycleAction === "set_expiry" ? "Saving…" : "Save expiry"}
+                          <T>{lifecycleBusy && lifecycleAction === "set_expiry" ? "Saving…" : "Save expiry"}</T>
                         </button>
                         <button
                           type="button"
@@ -2837,7 +2839,7 @@ export default function ControlPanelPage() {
                           className="btn btn-sm btn-line disabled:opacity-50"
                           disabled={lifecycleBusy && lifecycleAction === "set_expiry"}
                         >
-                          Clear
+                          <T>Clear</T>
                         </button>
                       </div>
                     </div>
@@ -2850,8 +2852,8 @@ export default function ControlPanelPage() {
         <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-sm font-semibold">Audit log</p>
-              <p className="text-sm text-foreground/60">Rotation, deletion, and usage events appear here.</p>
+              <p className="text-sm font-semibold"><T>Audit log</T></p>
+              <p className="text-sm text-foreground/60"><T>Rotation, deletion, and usage events appear here.</T></p>
             </div>
             <button
               type="button"
@@ -2859,18 +2861,18 @@ export default function ControlPanelPage() {
               disabled={apiTokenAuditLoading}
               onClick={() => void fetchApiTokenAudit()}
             >
-              {apiTokenAuditLoading ? "Syncing…" : "Refresh"}
+              <T>{apiTokenAuditLoading ? "Syncing…" : "Refresh"}</T>
             </button>
           </div>
           {apiTokenAuditError && (
             <p className="text-sm text-destructive" role="alert">
-              {apiTokenAuditError}
+              <T>{apiTokenAuditError}</T>
             </p>
           )}
           {apiTokenAuditLoading ? (
-            <p className="text-sm text-foreground/60">Loading audit events…</p>
+            <p className="text-sm text-foreground/60"><T>Loading audit events…</T></p>
           ) : apiTokenAudit.length === 0 ? (
-            <p className="text-sm text-foreground/60">No audit events recorded yet.</p>
+            <p className="text-sm text-foreground/60"><T>No audit events recorded yet.</T></p>
           ) : (
             <ul className="space-y-2">
               {apiTokenAudit.map((event) => (
@@ -2880,8 +2882,8 @@ export default function ControlPanelPage() {
                     <span className="text-foreground/60">{new Date(event.createdAt).toLocaleString()}</span>
                   </div>
                   <p className="text-foreground/70">
-                    {event.actorName ? `By ${event.actorName}` : "System"}{" "}
-                    {event.metadata?.label ? `· ${event.metadata.label}` : ""}
+                    <T>{event.actorName ? `By ${event.actorName}` : "System"}{" "}
+                    {event.metadata?.label ? `· ${event.metadata.label}` : ""}</T>
                   </p>
                 </li>
               ))}
@@ -2904,14 +2906,14 @@ export default function ControlPanelPage() {
               <ShieldAlert className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground">Security &amp; compliance desk</p>
+              <p className="font-semibold text-foreground"><T>Security &amp; compliance desk</T></p>
               <p className="text-sm text-foreground/60">
-                Pro and Enterprise unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
+                <T>Pro and Enterprise unlock audit-ready exports for commands, API calls, and administrative changes with filtering.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary text-sm font-semibold hover:underline">
-            Compare plans
+            <T>Compare plans</T>
           </Link>
         </div>
       )
@@ -2921,9 +2923,9 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-lg font-semibold">Audit log exports</h3>
+            <h3 className="text-lg font-semibold"><T>Audit log exports</T></h3>
             <p className="text-sm text-foreground/70">
-              Filter commands, API calls, and admin actions by actor or date range. Export JSONL or CSV for investigations.
+              <T>Filter commands, API calls, and admin actions by actor or date range. Export JSONL or CSV for investigations.</T>
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -2934,7 +2936,7 @@ export default function ControlPanelPage() {
               disabled={securityExporting !== null}
             >
               <FileDown size={14} />
-              {securityExporting === "csv" ? "Exporting…" : "Export CSV"}
+              <T>{securityExporting === "csv" ? "Exporting…" : "Export CSV"}</T>
             </button>
             <button
               type="button"
@@ -2943,13 +2945,13 @@ export default function ControlPanelPage() {
               disabled={securityExporting !== null}
             >
               <FileDown size={14} />
-              {securityExporting === "jsonl" ? "Exporting…" : "Export JSONL"}
+              <T>{securityExporting === "jsonl" ? "Exporting…" : "Export JSONL"}</T>
             </button>
           </div>
         </div>
         <div className="grid gap-3 md:grid-cols-4">
           <label className="text-sm font-semibold text-foreground/70">
-            From
+            <T>From</T>
             <input
               type="date"
               value={securityFilterDraft.from}
@@ -2958,7 +2960,7 @@ export default function ControlPanelPage() {
             />
           </label>
           <label className="text-sm font-semibold text-foreground/70">
-            To
+            <T>To</T>
             <input
               type="date"
               value={securityFilterDraft.to}
@@ -2967,17 +2969,17 @@ export default function ControlPanelPage() {
             />
           </label>
           <label className="text-sm font-semibold text-foreground/70">
-            Actor
+            <T>Actor</T>
             <input
               type="text"
               value={securityFilterDraft.actor}
               onChange={(event) => setSecurityFilterDraft((prev) => ({ ...prev, actor: event.target.value }))}
-              placeholder="email, Discord ID, or name"
+              placeholder={tr("email, Discord ID, or name")}
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
             />
           </label>
           <label className="text-sm font-semibold text-foreground/70">
-            Event type
+            <T>Event type</T>
             <select
               value={securityFilterDraft.type}
               onChange={(event) =>
@@ -2985,10 +2987,10 @@ export default function ControlPanelPage() {
               }
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
             >
-              <option value="all">All events</option>
-              <option value="command">Commands</option>
-              <option value="api">API calls</option>
-              <option value="admin">Admin actions</option>
+              <option value="all">{tr("All events")}</option>
+              <option value="command">{tr("Commands")}</option>
+              <option value="api">{tr("API calls")}</option>
+              <option value="admin">{tr("Admin actions")}</option>
             </select>
           </label>
         </div>
@@ -2998,14 +3000,14 @@ export default function ControlPanelPage() {
             onClick={handleApplySecurityFilters}
             className="btn btn-sm btn-flow"
           >
-            Apply filters
+            <T>Apply filters</T>
           </button>
           <button
             type="button"
             onClick={handleResetSecurityFilters}
             className="btn btn-sm btn-line"
           >
-            Reset
+            <T>Reset</T>
           </button>
           <button
             type="button"
@@ -3013,28 +3015,28 @@ export default function ControlPanelPage() {
             disabled={securityLoading}
             onClick={() => void fetchSecurityAuditEvents()}
           >
-            {securityLoading ? "Syncing…" : "Refresh"}
+            <T>{securityLoading ? "Syncing…" : "Refresh"}</T>
           </button>
         </div>
         {securityError && (
           <p className="text-sm text-destructive" role="alert">
-            {securityError}
+            <T>{securityError}</T>
           </p>
         )}
         {securityLoading ? (
-          <p className="text-sm text-foreground/60">Syncing audit events…</p>
+          <p className="text-sm text-foreground/60"><T>Syncing audit events…</T></p>
         ) : !hasEvents ? (
-          <p className="text-sm text-foreground/60">No audit events match the selected filters.</p>
+          <p className="text-sm text-foreground/60"><T>No audit events match the selected filters.</T></p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border/40 bg-card">
             <table className="min-w-full divide-y divide-border/40 text-sm">
               <thead className="text-sm text-foreground/60 bg-background/40 font-medium">
                 <tr>
-                  <th className="px-3 py-2 text-left">Type</th>
-                  <th className="px-3 py-2 text-left">Source</th>
-                  <th className="px-3 py-2 text-left">Actor</th>
-                  <th className="px-3 py-2 text-left">Description</th>
-                  <th className="px-3 py-2 text-left">Timestamp</th>
+                  <th className="px-3 py-2 text-left"><T>Type</T></th>
+                  <th className="px-3 py-2 text-left"><T>Source</T></th>
+                  <th className="px-3 py-2 text-left"><T>Actor</T></th>
+                  <th className="px-3 py-2 text-left"><T>Description</T></th>
+                  <th className="px-3 py-2 text-left"><T>Timestamp</T></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -3050,13 +3052,13 @@ export default function ControlPanelPage() {
                               : "bg-green-500/10 text-green-400"
                         }`}
                       >
-                        {event.type === "api" ? "API call" : event.type === "command" ? "Command" : "Admin"}
+                        <T>{event.type === "api" ? "API call" : event.type === "command" ? "Command" : "Admin"}</T>
                       </span>
                     </td>
                     <td className="px-3 py-2">
                       <p className="font-semibold">{event.source}</p>
                       {event.metadata?.origin && (
-                        <p className="text-sm text-foreground/60">Origin: {String(event.metadata.origin)}</p>
+                        <p className="text-sm text-foreground/60"><T>Origin: {String(event.metadata.origin)}</T></p>
                       )}
                     </td>
                     <td className="px-3 py-2">
@@ -3066,11 +3068,11 @@ export default function ControlPanelPage() {
                           {event.actorId && <p className="text-sm text-foreground/60">{event.actorId}</p>}
                         </>
                       ) : (
-                        <p className="text-sm text-foreground/60">System</p>
+                        <p className="text-sm text-foreground/60"><T>System</T></p>
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <p className="text-foreground/80">{event.description || "No description"}</p>
+                      <p className="text-foreground/80"><T>{event.description || "No description"}</T></p>
                       {event.metadata && Object.keys(event.metadata).length > 0 && (
                         <pre className="mt-2 rounded bg-background/70 p-2 text-sm text-foreground/70 overflow-x-auto">
                           {JSON.stringify(event.metadata, null, 2)}
@@ -3086,14 +3088,14 @@ export default function ControlPanelPage() {
         )}
         <div className="space-y-3 border-t border-border/30 pt-4">
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-semibold text-foreground">Access logs</p>
+            <p className="text-sm font-semibold text-foreground"><T>Access logs</T></p>
             <p className="text-sm text-foreground/60">
-              Panel logins and API token usage including IP + geolocation data.
+              <T>Panel logins and API token usage including IP + geolocation data.</T>
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="text-sm font-semibold text-foreground/70">
-              From
+              <T>From</T>
               <input
                 type="date"
                 value={securityAccessFilterDraft.from}
@@ -3104,7 +3106,7 @@ export default function ControlPanelPage() {
               />
             </label>
             <label className="text-sm font-semibold text-foreground/70">
-              To
+              <T>To</T>
               <input
                 type="date"
                 value={securityAccessFilterDraft.to}
@@ -3115,14 +3117,14 @@ export default function ControlPanelPage() {
               />
             </label>
             <label className="text-sm font-semibold text-foreground/70">
-              Actor / token
+              <T>Actor / token</T>
               <input
                 type="text"
                 value={securityAccessFilterDraft.actor}
                 onChange={(event) =>
                   setSecurityAccessFilterDraft((prev) => ({ ...prev, actor: event.target.value }))
                 }
-                placeholder="User email, Discord ID, or token label"
+                placeholder={tr("User email, Discord ID, or token label")}
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
               />
             </label>
@@ -3133,14 +3135,14 @@ export default function ControlPanelPage() {
               onClick={handleApplyAccessFilters}
               className="btn btn-sm btn-flow"
             >
-              Apply filters
+              <T>Apply filters</T>
             </button>
             <button
               type="button"
               onClick={handleResetAccessFilters}
               className="btn btn-sm btn-line"
             >
-              Reset
+              <T>Reset</T>
             </button>
             <button
               type="button"
@@ -3148,29 +3150,29 @@ export default function ControlPanelPage() {
               disabled={securityAccessLoading}
               onClick={() => void fetchSecurityAccessLogs()}
             >
-              {securityAccessLoading ? "Syncing…" : "Refresh"}
+              <T>{securityAccessLoading ? "Syncing…" : "Refresh"}</T>
             </button>
           </div>
           {securityAccessError && (
             <p className="text-sm text-destructive" role="alert">
-              {securityAccessError}
+              <T>{securityAccessError}</T>
             </p>
           )}
         {securityAccessLoading ? (
-          <p className="text-sm text-foreground/60">Syncing access logs…</p>
+          <p className="text-sm text-foreground/60"><T>Syncing access logs…</T></p>
         ) : securityAccessLogs.length === 0 ? (
-          <p className="text-sm text-foreground/60">No access events recorded for the selected window.</p>
+          <p className="text-sm text-foreground/60"><T>No access events recorded for the selected window.</T></p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border/40 bg-card">
             <table className="min-w-full divide-y divide-border/40 text-sm">
               <thead className="text-sm text-foreground/60 bg-background/40 font-medium">
                 <tr>
-                  <th className="px-3 py-2 text-left">Event</th>
-                  <th className="px-3 py-2 text-left">Actor</th>
-                  <th className="px-3 py-2 text-left">Location</th>
-                  <th className="px-3 py-2 text-left">IP address</th>
-                  <th className="px-3 py-2 text-left">Source</th>
-                  <th className="px-3 py-2 text-left">Timestamp</th>
+                  <th className="px-3 py-2 text-left"><T>Event</T></th>
+                  <th className="px-3 py-2 text-left"><T>Actor</T></th>
+                  <th className="px-3 py-2 text-left"><T>Location</T></th>
+                  <th className="px-3 py-2 text-left"><T>IP address</T></th>
+                  <th className="px-3 py-2 text-left"><T>Source</T></th>
+                  <th className="px-3 py-2 text-left"><T>Timestamp</T></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -3178,18 +3180,18 @@ export default function ControlPanelPage() {
                   <tr key={log.id} className="align-top">
                     <td className="px-3 py-2">
                       <p className="font-semibold text-foreground">{formatAccessTypeLabel(log.type)}</p>
-                      {log.description && <p className="text-sm text-foreground/60">{log.description}</p>}
+                      {log.description && <p className="text-sm text-foreground/60"><T>{log.description}</T></p>}
                     </td>
                     <td className="px-3 py-2">
                       <p className="font-semibold text-foreground">
-                        {log.actorName || log.actorId || "Unknown"}
+                        <T>{log.actorName || log.actorId || "Unknown"}</T>
                       </p>
                       {log.actorName && log.actorId && (
                         <p className="text-sm text-foreground/60">{log.actorId}</p>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-sm text-foreground/70">{log.location || "Unknown"}</td>
-                    <td className="px-3 py-2 text-sm text-foreground/70">{log.ipAddress || "Unknown"}</td>
+                    <td className="px-3 py-2 text-sm text-foreground/70"><T>{log.location || "Unknown"}</T></td>
+                    <td className="px-3 py-2 text-sm text-foreground/70"><T>{log.ipAddress || "Unknown"}</T></td>
                     <td className="px-3 py-2 text-sm text-foreground/70">
                       <p>{log.source || "N/A"}</p>
                       {log.userAgent && (
@@ -3206,9 +3208,9 @@ export default function ControlPanelPage() {
       </div>
       <div className="space-y-3 border-t border-border/30 pt-4">
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-foreground">Data residency proofs</p>
+          <p className="text-sm font-semibold text-foreground"><T>Data residency proofs</T></p>
           <p className="text-sm text-foreground/60">
-            Export signed attestations for auditors with per-region residency statements.
+            <T>Export signed attestations for auditors with per-region residency statements.</T>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -3218,18 +3220,18 @@ export default function ControlPanelPage() {
             disabled={residencyLoading}
             onClick={() => void fetchResidencyProofs()}
           >
-            {residencyLoading ? "Syncing…" : "Refresh"}
+            <T>{residencyLoading ? "Syncing…" : "Refresh"}</T>
           </button>
         </div>
         {residencyError && (
           <p className="text-sm text-destructive" role="alert">
-            {residencyError}
+            <T>{residencyError}</T>
           </p>
         )}
         {residencyLoading ? (
-          <p className="text-sm text-foreground/60">Syncing residency proofs…</p>
+          <p className="text-sm text-foreground/60"><T>Syncing residency proofs…</T></p>
         ) : residencyProofs.length === 0 ? (
-          <p className="text-sm text-foreground/60">No residency attestations available for this plan.</p>
+          <p className="text-sm text-foreground/60"><T>No residency attestations available for this plan.</T></p>
         ) : (
           <div className="grid gap-4">
             {residencyProofs.map((proof) => (
@@ -3239,7 +3241,7 @@ export default function ControlPanelPage() {
                     <p className="text-sm font-semibold text-foreground">{proof.region}</p>
                     <p className="text-sm text-foreground/60">{proof.provider}</p>
                     <p className="text-sm text-foreground/60">
-                      Last audit {formatSecurityTimestamp(proof.lastAudit)}
+                      <T>Last audit {formatSecurityTimestamp(proof.lastAudit)}</T>
                     </p>
                   </div>
                   <button
@@ -3249,12 +3251,12 @@ export default function ControlPanelPage() {
                     disabled={residencyDownloading === proof.id}
                   >
                     <FileText size={14} />
-                    {residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}
+                    <T>{residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}</T>
                   </button>
                 </div>
                 <div className="text-sm text-foreground/70 space-y-2">
                   <div>
-                    <p className="font-semibold text-foreground">Data centers</p>
+                    <p className="font-semibold text-foreground"><T>Data centers</T></p>
                     <ul className="list-disc pl-4 space-y-0.5">
                       {proof.dataCenters.map((dc) => (
                         <li key={`${proof.id}-${dc}`}>{dc}</li>
@@ -3262,11 +3264,11 @@ export default function ControlPanelPage() {
                     </ul>
                   </div>
                   <div>
-                    <p className="font-semibold text-foreground">Replication</p>
+                    <p className="font-semibold text-foreground"><T>Replication</T></p>
                     <p>{proof.replication}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-foreground">Controls</p>
+                    <p className="font-semibold text-foreground"><T>Controls</T></p>
                     <p>{proof.controls.join(", ")}</p>
                   </div>
                   <p className="italic text-foreground/70">“{proof.statement}”</p>
@@ -3304,29 +3306,29 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h3 className="text-lg font-semibold">Custom CNAME + mail branding</h3>
+            <h3 className="text-lg font-semibold"><T>Custom CNAME + mail branding</T></h3>
             <p className="text-sm text-foreground/70">
-              Point your own domain at VectoBeat dashboards and send concierge mailers from a trusted address.
+              <T>Point your own domain at VectoBeat dashboards and send concierge mailers from a trusted address.</T>
             </p>
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-foreground/80">
-            Custom domain
+            <T>Custom domain</T>
             <input
               type="text"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
-              placeholder="status.your-domain.com"
+              placeholder={tr("status.your-domain.com")}
               value={customDomainInput}
               onChange={(e) => setCustomDomainInput(e.target.value)}
             />
             <span className="text-sm text-foreground/60">
-              Create a CNAME pointing to <code>{dnsRecord}</code>.
+              <T>Create a CNAME pointing to</T> <code>{dnsRecord}</code>.
             </span>
           </label>
           <div className="border border-border/50 bg-card px-3 py-2 text-sm text-foreground/70 mt-2 md:mt-0 rounded-lg">
-            <p className="font-semibold text-foreground mb-1">DNS instructions</p>
-            <p>Add a CNAME record:</p>
+            <p className="font-semibold text-foreground mb-1"><T>DNS instructions</T></p>
+            <p><T>Add a CNAME record:</T></p>
             <pre className="bg-card rounded px-2 py-1 mt-2">
               {`Host: ${customDomainInput || "example.yourdomain.com"}
 Target: ${dnsRecord}`}
@@ -3335,7 +3337,7 @@ Target: ${dnsRecord}`}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-foreground/80">
-            Asset pack URL
+            <T>Asset pack URL</T>
             <input
               type="url"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
@@ -3344,11 +3346,11 @@ Target: ${dnsRecord}`}
               onChange={(e) => setAssetPackInput(e.target.value)}
             />
             <span className="text-sm text-foreground/60">
-              Provide a JSON descriptor with logos, colors, and mail templates.
+              <T>Provide a JSON descriptor with logos, colors, and mail templates.</T>
             </span>
           </label>
           <label className="text-sm font-semibold text-foreground/80">
-            Mail from address
+            <T>Mail from address</T>
             <input
               type="email"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
@@ -3357,13 +3359,13 @@ Target: ${dnsRecord}`}
               onChange={(e) => setMailFromInput(e.target.value)}
             />
             <span className="text-sm text-foreground/60">
-              Concierge + automation mailers will use this address once TLS is active.
+              <T>Concierge + automation mailers will use this address once TLS is active.</T>
             </span>
           </label>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-foreground/80">
-            Embed accent color
+            <T>Embed accent color</T>
             <input
               type="text"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
@@ -3371,10 +3373,10 @@ Target: ${dnsRecord}`}
               value={embedAccentInput}
               onChange={(e) => setEmbedAccentInput(e.target.value)}
             />
-            <span className="text-sm text-foreground/60">Overrides default embed border color (hex).</span>
+            <span className="text-sm text-foreground/60"><T>Overrides default embed border color (hex).</T></span>
           </label>
           <label className="text-sm font-semibold text-foreground/80">
-            Embed logo URL
+            <T>Embed logo URL</T>
             <input
               type="url"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
@@ -3382,23 +3384,23 @@ Target: ${dnsRecord}`}
               value={embedLogoInput}
               onChange={(e) => setEmbedLogoInput(e.target.value)}
             />
-            <span className="text-sm text-foreground/60">Displayed as thumbnail on bot embeds.</span>
+            <span className="text-sm text-foreground/60"><T>Displayed as thumbnail on bot embeds.</T></span>
           </label>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-semibold text-foreground/80">
-            Embed CTA label
+            <T>Embed CTA label</T>
             <input
               type="text"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
-              placeholder="View status page"
+              placeholder={tr("View status page")}
               value={embedCtaLabelInput}
               onChange={(e) => setEmbedCtaLabelInput(e.target.value)}
             />
-            <span className="text-sm text-foreground/60">Shown as an action field on bot embeds.</span>
+            <span className="text-sm text-foreground/60"><T>Shown as an action field on bot embeds.</T></span>
           </label>
           <label className="text-sm font-semibold text-foreground/80">
-            Embed CTA URL
+            <T>Embed CTA URL</T>
             <input
               type="url"
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
@@ -3409,27 +3411,27 @@ Target: ${dnsRecord}`}
           </label>
         </div>
         <div className="border border-border/40 bg-card p-4 text-sm rounded-lg">
-          <p className="font-semibold text-foreground">Status</p>
+          <p className="font-semibold text-foreground"><T>Status</T></p>
           <p className="text-sm text-foreground/60">
-            Domain: <span className="font-semibold text-foreground">{statusCopy[domainStatus] ?? domainStatus}</span>
+            <T>Domain:</T> <span className="font-semibold text-foreground"><T>{statusCopy[domainStatus] ?? domainStatus}</T></span>
           </p>
           <p className="text-sm text-foreground/60">
-            TLS: <span className="font-semibold text-foreground">{tlsCopy[tlsStatus] ?? tlsStatus}</span>
+            <T>TLS:</T> <span className="font-semibold text-foreground"><T>{tlsCopy[tlsStatus] ?? tlsStatus}</T></span>
           </p>
           {serverSettings.customDomainVerifiedAt && (
             <p className="text-sm text-foreground/60">
-              Verified at {new Date(serverSettings.customDomainVerifiedAt).toLocaleString()}
+              <T>Verified at {new Date(serverSettings.customDomainVerifiedAt).toLocaleString()}</T>
             </p>
           )}
         </div>
         {domainError && (
           <p className="text-sm text-destructive" role="alert">
-            {domainError}
+            <T>{domainError}</T>
           </p>
         )}
         {domainMessage && (
           <p className="text-sm text-green-400" role="status">
-            {domainMessage}
+            <T>{domainMessage}</T>
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -3439,7 +3441,7 @@ Target: ${dnsRecord}`}
             disabled={domainSaving}
             className="btn btn-sm btn-flow disabled:opacity-60"
           >
-            {domainSaving ? "Saving…" : "Save & request TLS"}
+            <T>{domainSaving ? "Saving…" : "Save & request TLS"}</T>
           </button>
           {showActivate && (
             <button
@@ -3448,7 +3450,7 @@ Target: ${dnsRecord}`}
               disabled={domainSaving}
               className="btn btn-sm btn-line disabled:opacity-60"
             >
-              Mark domain active
+              <T>Mark domain active</T>
             </button>
           )}
           {serverSettings.customDomain && (
@@ -3458,7 +3460,7 @@ Target: ${dnsRecord}`}
               disabled={domainSaving}
               className="px-4 py-2 rounded-lg border border-border/40 text-foreground/70 hover:bg-border/10 transition-colors disabled:opacity-60"
             >
-              Reset domain
+              <T>Reset domain</T>
             </button>
           )}
         </div>
@@ -3470,34 +3472,34 @@ Target: ${dnsRecord}`}
     if (!planAllowsAdvancedAnalytics) {
       return (
         <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 text-sm text-foreground/70">
-          Your current plan only includes read-only analytics. Upgrade to unlock traffic breakdowns, engagement metrics,
-          analytics exports, and queue history archives.
+          <T>Your current plan only includes read-only analytics. Upgrade to unlock traffic breakdowns, engagement metrics,
+          analytics exports, and queue history archives.</T>
           <Link href="/pricing" className="inline-flex text-primary font-semibold ml-2">
-            Upgrade now
+            <T>Upgrade now</T>
           </Link>
         </div>
       )
     }
     if (advancedAnalyticsLoading) {
-      return <p className="text-sm text-foreground/60">Loading advanced analytics…</p>
+      return <p className="text-sm text-foreground/60"><T>Loading advanced analytics…</T></p>
     }
     if (advancedAnalyticsError) {
       return (
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="text-sm text-destructive" role="alert">
-            {advancedAnalyticsError}
+            <T>{advancedAnalyticsError}</T>
           </p>
           <button
             onClick={handleRefreshAnalytics}
             className="btn btn-sm btn-line"
           >
-            Try again
+            <T>Try again</T>
           </button>
         </div>
       )
     }
     if (!advancedAnalytics) {
-      return <p className="text-sm text-foreground/60">Analytics will appear once telemetry data is recorded.</p>
+      return <p className="text-sm text-foreground/60"><T>Analytics will appear once telemetry data is recorded.</T></p>
     }
 
     const summaryCards = Array.isArray(advancedAnalytics.summaryCards)
@@ -3523,32 +3525,32 @@ Target: ${dnsRecord}`}
                 key={card.label}
                 className="rounded-lg border border-border/40 bg-card px-4 py-3 flex flex-col gap-1"
               >
-                <p className="text-sm text-foreground/60 font-medium">{card.label}</p>
+                <p className="text-sm text-foreground/60 font-medium"><T>{card.label}</T></p>
                 <p className="text-2xl font-semibold">{card.value}</p>
-                {card.change && <p className="text-sm text-primary">{card.change}</p>}
-                {card.detail && <p className="text-sm text-foreground/60">{card.detail}</p>}
+                {card.change && <p className="text-sm text-primary"><T>{card.change}</T></p>}
+                {card.detail && <p className="text-sm text-foreground/60"><T>{card.detail}</T></p>}
               </div>
             ))}
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-            <p className="text-sm font-semibold">Engagement metrics</p>
+            <p className="text-sm font-semibold"><T>Engagement metrics</T></p>
             <dl className="space-y-2">
               {engagementMetrics.map((metric: any) => (
                 <div key={metric.metric} className="flex items-center justify-between text-sm">
-                  <dt className="text-foreground/60">{metric.metric}</dt>
+                  <dt className="text-foreground/60"><T>{metric.metric}</T></dt>
                   <dd className="font-semibold text-foreground">{metric.value}</dd>
                 </div>
               ))}
             </dl>
           </div>
           <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-            <p className="text-sm font-semibold">Performance snapshot</p>
+            <p className="text-sm font-semibold"><T>Performance snapshot</T></p>
             <dl className="space-y-2">
               {performanceMetrics.map((metric: any) => (
                 <div key={metric.metric} className="flex items-center justify-between text-sm">
-                  <dt className="text-foreground/60">{metric.metric}</dt>
+                  <dt className="text-foreground/60"><T>{metric.metric}</T></dt>
                   <dd className="font-semibold text-foreground">{metric.value}</dd>
                 </div>
               ))}
@@ -3559,7 +3561,7 @@ Target: ${dnsRecord}`}
           <div className="grid gap-4 sm:grid-cols-2">
             {topPages.length > 0 && (
               <div className="rounded-lg border border-border/50 bg-card p-4">
-                <p className="text-sm font-semibold mb-3">Top pages</p>
+                <p className="text-sm font-semibold mb-3"><T>Top pages</T></p>
                 <ul className="space-y-2 text-sm">
                   {topPages.map((page: any) => (
                     <li key={`${page.path}-${page.views}`} className="flex items-center justify-between">
@@ -3572,7 +3574,7 @@ Target: ${dnsRecord}`}
             )}
             {sourceDistribution.length > 0 && (
               <div className="rounded-lg border border-border/50 bg-card p-4">
-                <p className="text-sm font-semibold mb-3">Source distribution</p>
+                <p className="text-sm font-semibold mb-3"><T>Source distribution</T></p>
                 <div className="flex flex-wrap gap-2">
                   {sourceDistribution.map((source: any) => (
                     <span
@@ -3680,7 +3682,7 @@ Target: ${dnsRecord}`}
             }
           />
           <div className="wrap">
-            <Image src="/shots/panel-player.webp" alt={text({ en: "Player in the Control Panel", de: "Player im Control Panel" })} width={1440} height={900} className="w-full rounded-xl border border-border" />
+            <Shot name="panel-player" alt={text({ en: "Player in the Control Panel", de: "Player im Control Panel" })} className="w-full rounded-xl border border-border" />
           </div>
         </main>
         <Footer />
@@ -3734,7 +3736,7 @@ Target: ${dnsRecord}`}
         {shown === "stats" && (
           <StatsView key={server.id} guildId={server.id}>
             {!teamOnly && (
-              <Block className="mt-5" title="More numbers" actions={planAllowsAdvancedAnalytics && <button type="button" onClick={handleRefreshAnalytics} className="btn btn-sm btn-line"><T>Refresh</T></button>}>
+              <Block className="mt-5" title={tr("More numbers")} actions={planAllowsAdvancedAnalytics && <button type="button" onClick={handleRefreshAnalytics} className="btn btn-sm btn-line"><T>Refresh</T></button>}>
                 {renderAdvancedAnalyticsContent()}
               </Block>
             )}
@@ -3746,10 +3748,10 @@ Target: ${dnsRecord}`}
 
         {shown === "sound" && (
           <>
-            <ViewHeader title="Sound and queue" intro="Changes are saved at once and apply from the next song." />
-            {saveNote}
+            <ViewHeader title={tr("Sound and queue")} intro={tr("Changes are saved at once and apply from the next song.")} />
+            <T>{saveNote}</T>
             <div className="space-y-5">
-              <Block title="How the bot starts" note="Applies to all your servers.">
+              <Block title={tr("How the bot starts")} note={tr("Applies to all your servers.")}>
                 {botSettingsError && <p role="alert" className="mb-3 text-red-400"><T>{botSettingsError}</T></p>}
                 {BOT_DEFAULTS.map((setting) => (
                   <SettingRow key={setting.key} id={`bot-${setting.key}`} label={<T>{setting.title}</T>} description={<T>{setting.description}</T>}>
@@ -3769,8 +3771,8 @@ Target: ${dnsRecord}`}
         )}
         {shown === "look" && (
           <>
-            <ViewHeader title="Name and look" intro="How the bot appears on your server." />
-            {saveNote}
+            <ViewHeader title={tr("Name and look")} intro={tr("How the bot appears on your server.")} />
+            <T>{saveNote}</T>
             <div className="space-y-5">
               <FeatureSettings groups={["branding"]} {...featureProps} />
               {renderDomainBrandingPanel()}
@@ -3779,8 +3781,8 @@ Target: ${dnsRecord}`}
         )}
         {shown === "automation" && (
           <>
-            <ViewHeader title="Automation" intro="Let the bot take care of routine work." />
-            {saveNote}
+            <ViewHeader title={tr("Automation")} intro={tr("Let the bot take care of routine work.")} />
+            <T>{saveNote}</T>
             <div className="space-y-5">
               <FeatureSettings groups={["automation", "security"]} {...featureProps} />
               {renderAutomationAuditPanel()}
@@ -3789,29 +3791,29 @@ Target: ${dnsRecord}`}
         )}
         {shown === "region" && (
           <>
-            <ViewHeader title="Region" intro="The closer the server, the sooner the sound arrives." />
+            <ViewHeader title={tr("Region")} intro={tr("The closer the server, the sooner the sound arrives.")} />
             {planAllowsRegionalRouting ? renderRegionalRoutingPanel() : <PlanLock plan="enterprise"><T>Pin playback to Europe, America or Asia and see how busy each server is.</T></PlanLock>}
           </>
         )}
         {shown === "plugins" && (
           <>
-            <ViewHeader title="Plugins" intro="Extensions for this server." />
+            <ViewHeader title={tr("Plugins")} intro={tr("Extensions for this server.")} />
             <PluginMarketplace guildId={server.id} />
           </>
         )}
         {shown === "data" && (
           <>
-            <ViewHeader title="Data and webhooks" intro="Send events to your own tools and take your numbers with you." />
-            {saveNote}
+            <ViewHeader title={tr("Data and webhooks")} intro={tr("Send events to your own tools and take your numbers with you.")} />
+            <T>{saveNote}</T>
             <div className="space-y-5">
               <FeatureSettings groups={["analytics"]} {...featureProps} />
               {planAllowsAnalyticsExports && (
-                <Block title="Read numbers by API" note="Put your token in the Authorization header.">
+                <Block title={tr("Read numbers by API")} note={tr("Put your token in the Authorization header.")}>
                   <code className="block break-all rounded-lg border border-border bg-background p-4 font-mono text-[15px]">{integrationCurl}</code>
                 </Block>
               )}
               {planAllowsAnalyticsExports && planAllowsPredictiveAnalytics && analyticsExportUrl && (
-                <Block title="Export raw data" note="One event per line (JSONL). Opens in Python, BigQuery and many other tools." actions={<a href={analyticsExportUrl} download className="btn btn-sm btn-flow"><FileDown size={16} /> <T>Download JSONL</T></a>}>
+                <Block title={tr("Export raw data")} note={tr("One event per line (JSONL). Opens in Python, BigQuery and many other tools.")} actions={<a href={analyticsExportUrl} download className="btn btn-sm btn-flow"><FileDown size={16} /> <T>Download JSONL</T></a>}>
                   <pre className="overflow-x-auto rounded-lg border border-border bg-background p-4 font-mono text-sm">{`{"event":"queue_trim","data":{"removed":2,"remaining":148},"ts":"2026-03-28T19:23:41.102Z"}\n{"event":"play","data":{"source":"spotify","track":"abc123"},"ts":"2026-03-28T19:25:02.889Z"}`}</pre>
                 </Block>
               )}
@@ -3820,13 +3822,13 @@ Target: ${dnsRecord}`}
         )}
         {shown === "api" && (
           <>
-            <ViewHeader title="API keys" intro="Keys for your own programs. Treat them like a password." actions={<Link href="/developer" className="btn btn-line"><T>Documentation</T></Link>} />
+            <ViewHeader title={tr("API keys")} intro={tr("Keys for your own programs. Treat them like a password.")} actions={<Link href="/developer" className="btn btn-line"><T>Documentation</T></Link>} />
             {planAllowsApiTokens ? renderApiTokenPanel() : <PlanLock plan="pro"><T>Read the queue, add songs and receive events in your own code.</T></PlanLock>}
           </>
         )}
         {shown === "security" && (
           <>
-            <ViewHeader title="Security log" intro="Who signed in, who changed what, and proof for your records." />
+            <ViewHeader title={tr("Security log")} intro={tr("Who signed in, who changed what, and proof for your records.")} />
             {planAllowsSecurityDesk ? renderSecurityDeskPanel() : <PlanLock plan="pro"><T>See every change with name and time, and export it as CSV.</T></PlanLock>}
           </>
         )}
@@ -3841,7 +3843,7 @@ Target: ${dnsRecord}`}
         )}
         {shown === "care" && (
           <>
-            <ViewHeader title="Personal help" intro="Your contact, your hours and your appointments with us." />
+            <ViewHeader title={tr("Personal help")} intro={tr("Your contact, your hours and your appointments with us.")} />
             {planAllowsConcierge || planAllowsSuccessPod ? (
               <div className="space-y-5">
                 {renderAccountManagerPanel()}

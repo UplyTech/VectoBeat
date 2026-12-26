@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiClient } from "@/lib/api-client"
 import { openConsentSettings } from "@/lib/consent"
-import { COMPANY_WEBSITE, SUPPORT_EMAIL } from "@/lib/legal/company"
+import { COMPANY_WEBSITE, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
 import { FOOTER_GROUPS, LINKS } from "@/lib/site-links"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 
@@ -73,7 +73,7 @@ const COPY = {
       noLink: "The payment page could not be created.",
     },
   },
-} as const
+}
 
 const SOCIALS = [
   { Icon: SiYoutube, href: "https://youtube.com/@vectode", label: "YouTube" },
@@ -89,8 +89,8 @@ const SOCIALS = [
 export default function Footer() {
   const currentYear = new Date().getFullYear()
   const language = useUiLanguage()
-  const t = COPY[language]
   const text = useText()
+  const t = text(COPY)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userProfile, setUserProfile] = useState<{ id?: string; name?: string; email?: string }>({})
   const [donationDialogOpen, setDonationDialogOpen] = useState(false)
@@ -228,6 +228,13 @@ export default function Footer() {
                 ))}
                 {group.label.en === "Legal" && (
                   <li>
+                    <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-flex min-h-9 items-center break-all text-[15px] text-foreground/65 transition-colors hover:text-primary">
+                      {PRIVACY_EMAIL}
+                    </a>
+                  </li>
+                )}
+                {group.label.en === "Legal" && (
+                  <li>
                     <button type="button" onClick={openConsentSettings} className="inline-flex min-h-9 items-center text-left text-[15px] text-foreground/65 transition-colors hover:text-primary">
                       {t.consentSettings}
                     </button>
@@ -248,7 +255,7 @@ export default function Footer() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <span id="support-no-receipt">{t.noReceipt}</span>
             <button type="button" onClick={openDonationDialog} disabled={donationLoading} aria-describedby="support-no-receipt" className="btn btn-sm btn-line">
-              <Heart size={16} /> {donationLoading ? t.supportOpening : t.supportButton}
+              <Heart size={16} /> <span>{donationLoading ? t.supportOpening : t.supportButton}</span>
             </button>
             <LanguageSwitch />
           </div>

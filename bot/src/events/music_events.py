@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, Optional, TYPE_CHECKING
+from typing import Any, Dict, Optional, Tuple, TYPE_CHECKING
 
 import discord
 import lavalink
@@ -16,6 +16,7 @@ from src.services.autoplay_service import AutoplayError
 from src.services.lavalink_service import VectoPlayer
 from src.services.server_settings_service import GuildSettingsState
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import guild_language, t
 from src.utils.tracks import source_name
 
 if TYPE_CHECKING:
@@ -138,6 +139,12 @@ class MusicEvents(commands.Cog):
             return channel
         return None
 
+    def _language_and_factory(self, channel: discord.abc.Messageable) -> Tuple[str, EmbedFactory]:
+        """Return the language and the embed factory for messages in this channel."""
+        guild = channel.guild if isinstance(channel, discord.abc.GuildChannel) else None
+        lang = guild_language(self.bot, guild)
+        return lang, EmbedFactory(guild.id if guild else None, lang)
+
     # ------------------------------------------------------------------ Crossfade helpers
     def _cancel_fade_task(self, guild_id: int) -> None:
         task = self._fade_tasks.pop(guild_id, None)
@@ -257,6 +264,8 @@ class MusicEvents(commands.Cog):
             return
 
         player: VectoPlayer = event.player  # type: ignore[assignment]
+        # A song on repeat is the same object again, but needs new votes.
+        player.store("skip_votes", None)
         if player.fetch("suppress_next_announcement", False):
             player.store("suppress_next_announcement", False)
             return
@@ -272,11 +281,7 @@ class MusicEvents(commands.Cog):
         if not channel:
             return
 
-        if isinstance(channel, discord.abc.GuildChannel):
-            guild_id = channel.guild.id
-        else:
-            guild_id = None
-        factory = EmbedFactory(guild_id)
+        lang, factory = self._language_and_factory(channel)
         track = event.track
         guild = channel.guild if isinstance(channel, discord.abc.GuildChannel) else None
         profile_manager = getattr(self.bot, "profile_manager", None)
@@ -349,7 +354,7 @@ class MusicEvents(commands.Cog):
             )
 
         if announcement_style == "minimal":
-            message = f"🎶 **Now playing:** {track.title} — `{track.author}`"
+            message = f"🎶 **{t('Now playing', lang)}:** {track.title} — `{track.author}`"
             try:
                 await channel.send(message, silent=True, suppress_embeds=True)
             except Exception as exc:
@@ -363,12 +368,12 @@ class MusicEvents(commands.Cog):
             url=track.uri,
             requester=self._requester_name(guild, track),
             thumbnail=getattr(track, "artwork_url", None),
-            footer_extra="🎶 Now playing",
+            footer_extra=f"🎶 {t('Now playing', lang)}",
         )
         if lyrics_service and lyrics_payload:
-            snippet = lyrics_service.snippet(lyrics_payload, position_ms=0)
+            snippet = lyrics_service.snippet(lyrics_payload, position_ms=0, lang=lang)
             if snippet:
-                embed.add_field(name="Lyrics", value=snippet, inline=False)
+                embed.add_field(name=t("Lyrics", lang), value=snippet, inline=False)
         try:
             await channel.send(embed=embed, silent=True)
         except Exception as exc:
@@ -445,12 +450,12 @@ class MusicEvents(commands.Cog):
             else:
                 ai_allowed = True
             if not ai_allowed:
-                guild_id = channel.guild.id if isinstance(channel, discord.abc.GuildChannel) else None
-                factory = EmbedFactory(guild_id)
+                lang, factory = self._language_and_factory(channel)
                 try:
                     await channel.send(
                         embed=factory.warning(
-                            f"AI-powered autoplay is locked on the {plan_label} plan. Upgrade in the control panel to enable recommendations."
+                            t("Autoplay is part of the Pro plan", lang),
+                            t("You can change the plan of this server in the Control Panel.", lang),
                         ),
                         silent=True,
                     )
@@ -535,11 +540,7 @@ class MusicEvents(commands.Cog):
                     except Exception as exc:  # pragma: no cover - lavalink behaviour
                         logger.error("Failed to start autoplay track: %s", exc)
                     else:
-                        if isinstance(channel, discord.abc.GuildChannel):
-                            guild_id = channel.guild.id
-                        else:
-                            guild_id = None
-                        factory = EmbedFactory(guild_id)
+                        lang, factory = self._language_and_factory(channel)
                         bot_logger = getattr(self.bot, "logger", None)
                         if bot_logger:
                             bot_logger.info(
@@ -551,8 +552,8 @@ class MusicEvents(commands.Cog):
                         try:
                             await channel.send(
                                 embed=factory.primary(
-                                    "Autoplay Continuing",
-                                    f"Queued **{recommendation.title}** — `{recommendation.author}`",
+                                    t("Autoplay goes on with", lang),
+                                    f"**{recommendation.title}** — `{recommendation.author}`",
                                 ),
                                 silent=True,
                             )
@@ -569,15 +570,10 @@ class MusicEvents(commands.Cog):
                         )
                         return
 
-        if isinstance(channel, discord.abc.GuildChannel):
-            guild_id = channel.guild.id
-        else:
-            guild_id = None
-        factory = EmbedFactory(guild_id)
+        lang, factory = self._language_and_factory(channel)
         try:
-            queue_message = "Add more tracks with `/play`."
             await channel.send(
-                embed=factory.primary("Queue Finished", queue_message),
+                embed=factory.primary(t("That was the last song", lang), t("Add more with `/play`.", lang)),
                 silent=True,
             )
         except Exception as exc:
@@ -614,13 +610,9 @@ class MusicEvents(commands.Cog):
             channel = self._channel(player)
             if not channel:
                 return
-            if isinstance(channel, discord.abc.GuildChannel):
-                guild_id = channel.guild.id
-            else:
-                guild_id = None
-            factory = EmbedFactory(guild_id)
+            lang, factory = self._language_and_factory(channel)
             try:
-                error_embed = factory.error("Failed to play track. The source might be unavailable.")
+                error_embed = factory.error(t("I couldn't play this song. It may no longer be available.", lang))
                 await channel.send(embed=error_embed, silent=True)
             except Exception as exc:
                 logger.error("Failed to send load failure message: %s", exc)

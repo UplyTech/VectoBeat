@@ -1,5 +1,6 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useState, useCallback } from "react"
 import { apiClient } from "@/lib/api-client"
 
@@ -39,9 +40,9 @@ export function AdminComplianceManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-foreground">Data export logs</h3>
+            <h3 className="text-lg font-semibold text-foreground"><T>Data export logs</T></h3>
             <p className="text-xs text-foreground/60">
-              Review GDPR Trust & Safety Compliance Mode exports requested by users.
+              <T>Review GDPR Trust & Safety Compliance Mode exports requested by users.</T>
             </p>
           </div>
           <button
@@ -49,30 +50,30 @@ export function AdminComplianceManager() {
             disabled={loading}
             className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
           >
-            {loading ? "Refreshing…" : "Refresh"}
+            <T>{loading ? "Refreshing…" : "Refresh"}</T>
           </button>
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-destructive"><T>{error}</T></p>}
         
         <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 muted-scroll">
           {requests.map(req => (
             <div key={req.id} className="rounded-lg border border-border/50 bg-card p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <p className="font-semibold text-sm">Discord ID: {req.discordId}</p>
-                <p className="text-xs text-foreground/60">Requested on: {new Date(req.createdAt).toLocaleString()}</p>
+                <p className="font-semibold text-sm"><T>Discord ID: {req.discordId}</T></p>
+                <p className="text-xs text-foreground/60"><T>Requested on: {new Date(req.createdAt).toLocaleString()}</T></p>
               </div>
               <div className="flex items-center gap-3">
                 <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${req.status === 'completed' ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
-                  {req.status}
+                  <T>{req.status}</T>
                 </span>
               </div>
             </div>
           ))}
           {requests.length === 0 && !loading && (
-            <p className="text-sm text-foreground/60">No compliance exports found.</p>
+            <p className="text-sm text-foreground/60"><T>No compliance exports found.</T></p>
           )}
           {loading && (
-            <p className="text-sm text-foreground/60">Loading export logs...</p>
+            <p className="text-sm text-foreground/60"><T>Loading export logs...</T></p>
           )}
         </div>
       </section>

@@ -115,6 +115,12 @@ class DJPermissionManager:
         member_role_ids = {role.id for role in getattr(member, "roles", [])}
         return any(role_id in member_role_ids for role_id in config.roles)
 
+    def is_dj(self, guild_id: int, member: discord.Member) -> bool:
+        """Return True for admins and people with a DJ role. Without DJ roles only admins count."""
+        if member.guild_permissions.manage_guild or member.guild_permissions.administrator:
+            return True
+        return self.has_restrictions(guild_id) and self.has_access(guild_id, member)
+
     async def record_action(
         self,
         guild_id: int,

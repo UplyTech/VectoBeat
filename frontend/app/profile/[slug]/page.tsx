@@ -1,4 +1,6 @@
 import type { ComponentType } from "react"
+import { PageHeader } from "@/components/site/page-header"
+import { getText } from "@/lib/ui-language-server"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
@@ -110,9 +112,19 @@ const resolveAccountUrl = (account: LinkedAccount) => {
   return null
 }
 
+/** Only http and https links from a profile become clickable. */
+const safeUrl = (value?: string | null) => {
+  try {
+    const url = new URL(value ?? "")
+    return ["http:", "https:"].includes(url.protocol) ? url : null
+  } catch {
+    return null
+  }
+}
+
 export default async function PublicProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const profile = await fetchPublicProfile(slug)
+  const [profile, text] = await Promise.all([fetchPublicProfile(slug), getText()])
   if (!profile) {
     notFound()
   }
@@ -120,35 +132,18 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     return (
       <div className="min-h-screen flex flex-col">
         <Navigation />
-        <main className="flex-1 flex items-center justify-center px-4 py-24">
-          <div className="max-w-md space-y-6 text-center">
-            <div className="rounded-lg border border-border/50 bg-card p-8 space-y-4">
-              <p className="text-2xl font-semibold text-foreground">Private profile</p>
-              <p className="text-sm text-foreground/70">
-                This creator keeps their profile hidden. Ask them to make it public if you&apos;d like to take a look.
-              </p>
-            </div>
-            <div className="rounded-lg border border-border/50 bg-card p-6 text-sm text-foreground/70 space-y-3">
-              <p>Meanwhile you can:</p>
-              <ul className="list-disc list-inside text-foreground/60 text-left space-y-2">
-                <li>Explore automation ideas in our success stories.</li>
-                <li>Ping the creator via Discord to request access.</li>
-                <li>Contact our support desk if something feels off.</li>
-              </ul>
-            </div>
-            <Link
-              href="/"
-              className="btn btn-sm btn-flow"
-            >
-              Return home
-            </Link>
-          </div>
-        </main>
+        <PageHeader
+          object="headphones"
+          title={text({ en: "This profile is private.", de: "Dieses Profil ist privat." })}
+          intro={text({ en: "Only the owner can open it. If you know each other, ask on Discord for a public link.", de: "Nur die Besitzerin oder der Besitzer kann es öffnen. Wenn ihr euch kennt, frag auf Discord nach einem öffentlichen Link." })}
+          actions={<Link href="/" className="btn btn-flow">{text({ en: "To the home page", de: "Zur Startseite" })}</Link>}
+        />
         <Footer />
       </div>
     )
   }
 
+  const website = safeUrl(profile.website)
   const profileUrl = buildProfilePageUrl(profile.handle)
 
   const totalServers = profile.totalGuildCount ?? profile.membershipCount ?? 0
@@ -161,9 +156,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       : []
 
   const stats = [
-    { label: "Bot Installations", value: botInstallations },
-    { label: "Total Servers", value: totalServers },
-    { label: "Admin Servers", value: adminServers },
+    { label: text({ en: "Servers with VectoBeat", de: "Server mit VectoBeat" }), value: botInstallations },
+    { label: text({ en: "Servers in total", de: "Server insgesamt" }), value: totalServers },
+    { label: text({ en: "Runs as admin", de: "Leitet als Admin" }), value: adminServers },
   ]
   const linkedAccounts: LinkedAccount[] = Array.isArray(profile.linkedAccounts) ? profile.linkedAccounts : []
   const linkedWithUrls = linkedAccounts
@@ -215,151 +210,77 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         dangerouslySetInnerHTML={{ __html: safeJsonData }}
         className="sr-only"
       />
-      <main className="flex-1 w-full px-4 py-24">
-        <div className="max-w-3xl mx-auto space-y-8">
-          <div className="rounded-lg border border-border/50 bg-card p-8 space-y-6">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-24 h-24 rounded-full border border-border/40 bg-primary/10 overflow-hidden flex items-center justify-center text-3xl font-semibold text-primary">
-                {profile.avatarUrl ? (
-                  <Image
-                    src={profile.avatarUrl}
-                    alt={profile.displayName}
-                    width={96}
-                    height={96}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  (profile.displayName || "VB").slice(0, 2).toUpperCase()
-                )}
-              </div>
-              <div>
-                <p className="text-sm text-foreground/60 font-medium">@{profile.handle}</p>
-                <h1 className="text-4xl font-extrabold sm:text-5xl text-foreground mt-2">{profile.displayName}</h1>
-                {profile.headline ? <p className="text-foreground/70 mt-3">{profile.headline}</p> : null}
-                {profile.role && (
-                  <div className="mt-3">
-                    <RoleBadge role={profile.role} />
-                  </div>
-                )}
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-4 text-xs text-foreground/60">
-                  {profile.location ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1">
-                      <span>📍</span>
-                      {profile.location}
-                    </span>
-                  ) : null}
-                  {profile.website ? (
-                    <a
-                      href={profile.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1 hover:text-primary transition-colors"
-                    >
-                      <span>↗</span>
-                      {new URL(profile.website).hostname}
-                    </a>
-                  ) : null}
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1">
-                    <span>🛰️</span>
-                    {profile.membershipCount ?? 0} active guild
-                    {profile.membershipCount === 1 ? "" : "s"}
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-col items-center gap-3 text-xs text-foreground/60">
-                <div className="w-full max-w-lg rounded-lg border border-border/50 bg-card px-4 py-2 text-sm font-mono text-foreground/80 text-center select-all">
-                  {profileUrl}
-                </div>
-                <Link
-                  href="/support-desk"
-                  className="btn btn-sm btn-flow"
-                >
-                  Contact support
-                </Link>
-              </div>
-            </div>
+      <main className="wrap flex-1 pb-24 pt-28 md:pt-36">
+        <header className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+          <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-secondary font-display text-4xl font-extrabold text-secondary-foreground sm:size-36">
+            {profile.avatarUrl ? (
+              <Image src={profile.avatarUrl} alt="" width={144} height={144} className="size-full object-cover" unoptimized />
+            ) : (
+              (profile.displayName || "VB").slice(0, 2).toUpperCase()
+            )}
           </div>
+          <div className="min-w-0">
+            <h1 className="break-words text-4xl font-extrabold sm:text-6xl">{profile.displayName}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-lg text-foreground/65">
+              <span>@{profile.handle}</span>
+              {profile.role && profile.role !== "member" && <RoleBadge role={profile.role} />}
+              {profile.location && <span>{profile.location}</span>}
+              {website && (
+                <a href={website.href} target="_blank" rel="noreferrer nofollow" className="text-primary underline underline-offset-4">
+                  {website.hostname}
+                </a>
+              )}
+            </p>
+            {profile.headline && <p className="mt-3 text-lg text-foreground/85 sm:text-xl">{profile.headline}</p>}
+          </div>
+        </header>
 
-          <div className="rounded-lg border border-border/50 bg-card p-8">
-            <h2 className="text-2xl font-bold text-foreground mb-4">About</h2>
+        <div className="mt-14 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <section>
+            <h2 className="text-2xl font-extrabold sm:text-3xl">{text({ en: "About", de: "Über mich" })}</h2>
             {profile.bio ? (
-              <div className="prose prose-invert prose-sm max-w-none text-foreground/80">
+              <div className="prose prose-lg prose-invert mt-4 max-w-[65ch] prose-a:text-primary">
                 <ReactMarkdown>{profile.bio}</ReactMarkdown>
               </div>
             ) : (
-              <p className="text-sm text-foreground/60">This profile has not shared any details yet.</p>
+              <p className="mt-4 text-lg text-foreground/65">{text({ en: "Nothing written here yet.", de: "Hier steht noch nichts." })}</p>
             )}
-          </div>
-
-          {linkedWithUrls.length ? (
-            <div className="rounded-lg border border-border/50 bg-card p-8 space-y-6">
-              <div className="border-border/40 space-y-4">
-                <h3 className="text-lg font-semibold text-foreground">Linked profiles</h3>
-                <div className="flex flex-wrap gap-3">
-                  {linkedWithUrls.map(({ account, href }) => {
-                    const providerMeta = providerMap[account.provider]
-                    const Icon = providerMeta?.icon ?? LinkIcon
-                    const label = providerMeta?.label ?? account.provider
-                    return (
-                      <a
-                        key={account.id}
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-border/40 text-foreground/80 hover:border-primary/60 hover:text-primary transition-colors"
-                        aria-label={label}
-                        title={label}
-                      >
-                        <Icon className="w-5 h-5" />
+            {linkedWithUrls.length > 0 && (
+              <ul className="mt-8 flex flex-wrap gap-3">
+                {linkedWithUrls.map(({ account, href }) => {
+                  const providerMeta = providerMap[account.provider]
+                  const Icon = providerMeta?.icon ?? LinkIcon
+                  return (
+                    <li key={account.id}>
+                      <a href={href} target="_blank" rel="noreferrer nofollow" className="btn btn-sm btn-line">
+                        <Icon className="size-4" /> {providerMeta?.label ?? account.provider}
                       </a>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
 
-          <div className="rounded-lg border border-border/50 bg-card p-8 space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-foreground">Server footprint</h2>
-              <p className="text-sm text-foreground/60">
-                Live deployment metrics pulled from Discord. Individual server names remain private unless the owner chooses to
-                disclose them.
-              </p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
+          <section className="panel p-6">
+            <h2 className="text-2xl font-extrabold">{text({ en: "On Discord", de: "Auf Discord" })}</h2>
+            <dl className="mt-4 space-y-3">
               {stats.map((stat) => (
-                <div key={stat.label} className="rounded-lg border border-border/50 bg-card p-4 text-center">
-                  <p className="text-sm text-foreground/60 font-medium">{stat.label}</p>
-                  <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
+                <div key={stat.label} className="flex items-baseline justify-between gap-4">
+                  <dt className="text-foreground/70">{stat.label}</dt>
+                  <dd className="font-display text-2xl font-extrabold">{stat.value.toLocaleString(text.locale)}</dd>
                 </div>
               ))}
-            </div>
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-foreground">Active guilds (VectoBeat installed)</h3>
-                {activeGuilds.length ? (
-                  <ul className="space-y-2 text-sm text-foreground/80">
-                    {activeGuilds.map((guild) => (
-                      <li
-                        key={guild.id}
-                        className="flex items-center justify-between border border-border/40 bg-card px-3 py-2 rounded-lg"
-                      >
-                        <span>{guild.name}</span>
-                        <span className="text-xs font-semibold text-primary">Bot active</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-foreground/60">No public servers currently running VectoBeat.</p>
-                )}
-              </div>
-            </div>
-            <p className="text-xs text-foreground/60">
-              These numbers refresh whenever the creator signs in or syncs their Discord account with VectoBeat.
-            </p>
-          </div>
+            </dl>
+            {activeGuilds.length > 0 && (
+              <>
+                <h3 className="mt-7 font-semibold">{text({ en: "VectoBeat plays here", de: "Hier spielt VectoBeat" })}</h3>
+                <ul className="mt-2 space-y-1 text-foreground/75">
+                  {activeGuilds.map((guild) => <li key={guild.id}>{guild.name}</li>)}
+                </ul>
+              </>
+            )}
+          </section>
         </div>
       </main>
       <Footer />

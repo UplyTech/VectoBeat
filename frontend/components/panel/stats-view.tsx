@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react"
 import { Cover } from "./cover"
 import { Block, Empty, ViewHeader } from "./ui"
 import { clock, useMusicList, type Track } from "./use-music"
-import { useText, useUiLanguage } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 
 const count = <K,>(items: Track[], key: (track: Track) => K | null | undefined) => {
   const totals = new Map<K, number>()
@@ -30,7 +30,7 @@ export const summarize = (tracks: Track[]) => {
 
 export function StatsView({ guildId, children }: { guildId: string; children?: ReactNode }) {
   const text = useText()
-  const language = useUiLanguage()
+  const locale = useLocale()
   const { value, loading, error } = useMusicList<Track[]>(guildId, "history")
   const tracks = useMemo(() => value ?? [], [value])
   const stats = useMemo(() => summarize(tracks), [tracks])
@@ -42,7 +42,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
     <>
       <ViewHeader
         title={text({ en: "Statistics", de: "Statistik" })}
-        intro={since ? text({ en: `From the last ${tracks.length} songs, since ${new Date(since).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`, de: `Aus den letzten ${tracks.length} Songs, seit dem ${new Date(since).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}.` }) : text({ en: "What your server listens to.", de: "Was dein Server hört." })}
+        intro={since ? text({ en: `From the last ${tracks.length} songs, since ${new Date(since).toLocaleDateString(locale, { day: "numeric", month: "long" })}.`, de: `Aus den letzten ${tracks.length} Songs, seit dem ${new Date(since).toLocaleDateString(locale, { day: "numeric", month: "long" })}.` }) : text({ en: "What your server listens to.", de: "Was dein Server hört." })}
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
       {!loading && tracks.length === 0 ? (
@@ -85,7 +85,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
           <Block className="lg:col-span-2" title={text({ en: "When it gets loud", de: "Wann es laut wird" })} note={text({ en: `Busiest around ${busiest}:00`, de: `Am meisten los gegen ${busiest} Uhr` })}>
             <div className="flex h-40 items-end gap-1" role="img" aria-label={text({ en: "Songs per hour of the day", de: "Songs pro Stunde des Tages" })}>
               {stats.hours.map((songs, hour) => (
-                <span key={hour} title={language === "de" ? `${hour} Uhr: ${songs} Songs` : `${hour}:00: ${songs} songs`} className="min-w-0 flex-1 rounded-t" style={{ height: `${Math.max(2, (songs / top) * 100)}%`, background: hour === busiest ? "#ff8a1e" : "#8f5bff" }} />
+                <span key={hour} title={text({ en: `${hour}:00: ${songs} songs`, de: `${hour} Uhr: ${songs} Songs` })} className="min-w-0 flex-1 rounded-t" style={{ height: `${Math.max(2, (songs / top) * 100)}%`, background: hour === busiest ? "#ff8a1e" : "#8f5bff" }} />
               ))}
             </div>
             <div className="mt-2 flex justify-between text-sm tabular-nums text-foreground/55">

@@ -82,7 +82,7 @@ const buildGuildAnalytics = (guildId: string, snapshot: QueueSnapshot | null): A
   const summaryCards = [
     {
       label: "Current Queue",
-      value: `${queueLength} track${queueLength === 1 ? "" : "s"}`,
+      value: queueLength === 1 ? "1 song" : `${queueLength} songs`,
       change: "",
       detail: snapshot ? `Last update ${new Date(updatedAt).toLocaleTimeString()}` : "No recent data",
     },
