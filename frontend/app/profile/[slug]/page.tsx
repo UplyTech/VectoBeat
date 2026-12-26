@@ -12,14 +12,13 @@ import {
   SiGithub,
   SiGitlab,
   SiInstagram,
-  SiSlack,
   SiSteam,
   SiTiktok,
   SiTwitch,
   SiX,
   SiYoutube,
 } from "react-icons/si"
-import { FaMicrosoft } from "react-icons/fa"
+import { FaMicrosoft, FaSlack } from "react-icons/fa"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import {
@@ -94,7 +93,7 @@ const providerMap: Record<
   },
   slack: {
     label: "Slack",
-    icon: SiSlack,
+    icon: FaSlack,
   },
   microsoft: {
     label: "Microsoft",

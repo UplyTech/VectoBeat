@@ -34,14 +34,13 @@ import {
   SiGithub,
   SiGitlab,
   SiInstagram,
-  SiSlack,
   SiSteam,
   SiTiktok,
   SiTwitch,
   SiX,
   SiYoutube,
 } from "react-icons/si"
-import { FaMicrosoft } from "react-icons/fa"
+import { FaMicrosoft, FaSlack } from "react-icons/fa"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { RoleBadge } from "@/components/role-badge"
 import { AccountLoginEvents } from "@/components/account-login-events"
@@ -177,7 +176,7 @@ const LINKED_ACCOUNT_PROVIDERS: LinkedProviderDefinition[] = [
   {
     value: "slack",
     label: "Slack workspace",
-    icon: SiSlack,
+    icon: FaSlack,
     placeholder: "workspace.slack.com",
     helper: "Use the workspace URL so we can deep-link teammates directly.",
     urlBased: true,

@@ -3,7 +3,8 @@
 import { T } from "@/components/site/t"
 import { useEffect, useRef, useState } from "react"
 import { Copy, Share2 } from "lucide-react"
-import { SiFacebook, SiLinkedin, SiX } from "react-icons/si"
+import { FaLinkedin } from "react-icons/fa"
+import { SiFacebook, SiX } from "react-icons/si"
 
 interface BlogShareButtonProps {
   url: string
@@ -27,7 +28,7 @@ const SHARE_TARGETS = [
   },
   {
     label: "LinkedIn",
-    icon: SiLinkedin,
+    icon: FaLinkedin,
     buildUrl: (url: string, title?: string) =>
       `https://www.linkedin.com/shareArticle?${new URLSearchParams({
         url,

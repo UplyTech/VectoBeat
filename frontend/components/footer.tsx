@@ -3,11 +3,11 @@
 import Link from "next/link"
 import Image from "next/image"
 import { Heart, Mail } from "lucide-react"
+import { FaLinkedin } from "react-icons/fa"
 import {
   SiGithub,
   SiGitlab,
   SiInstagram,
-  SiLinkedin,
   SiTwitch,
   SiX,
   SiYoutube,
@@ -82,7 +82,7 @@ const SOCIALS = [
   { Icon: SiX, href: "https://x.com/vecto_de", label: "X" },
   { Icon: SiGithub, href: "https://github.com/UplyTech/VectoBeat", label: "GitHub" },
   { Icon: SiGitlab, href: "https://gitlab.com/timhauke99", label: "GitLab" },
-  { Icon: SiLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
+  { Icon: FaLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
   { Icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: SUPPORT_EMAIL },
 ]
 
