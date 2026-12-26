@@ -62,7 +62,7 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
       <Navigation />
       <main>
         <PageHeader
-          object="bubble"
+          object="cassette"
           title="Newsletter"
           intro={text({ en: "One mail when there is something worth reading. At most one a week.", de: "Eine Mail, wenn es etwas zu lesen gibt. Höchstens eine pro Woche." })}
         />

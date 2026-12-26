@@ -3,6 +3,7 @@ import { authorizeRequest } from "@/lib/api-auth"
 import { getApiKeySecrets } from "@/lib/api-keys"
 import { getQueueSnapshot, setQueueSnapshot } from "@/lib/queue-sync-store"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
+import { emitQueueUpdate } from "@/lib/server-settings-sync"
 import type { QueueSnapshot } from "@/types/queue-sync"
 
 const AUTH_TOKEN_TYPES = ["queue_sync", "control_panel", "status_api", "status_events"]
@@ -43,7 +44,15 @@ export const createQueueReadHandler = (deps: QueueReadDeps = {}) => {
 
 export const GET = createQueueReadHandler()
 
-export async function POST(request: NextRequest) {
+type QueueWriteDeps = {
+    store?: typeof setQueueSnapshot
+    announce?: typeof emitQueueUpdate
+}
+
+/** The bot sends every change here. It is stored and passed on to everyone who has the player open. */
+export const createQueueWriteHandler = (deps: QueueWriteDeps = {}) => async (request: NextRequest) => {
+    const store = deps.store ?? setQueueSnapshot
+    const announce = deps.announce ?? emitQueueUpdate
     const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
     if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
         return NextResponse.json({ error: "unauthorized" }, { status: 401 })
@@ -76,10 +85,14 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-        await setQueueSnapshot(snapshot)
+        await store(snapshot)
+        // The bot does not wait for the browsers. A failure is in the log of the sender.
+        void announce(snapshot)
         return NextResponse.json({ ok: true })
     } catch (error) {
         console.error("[VectoBeat] Queue sync ingest failed:", error)
         return NextResponse.json({ error: "unavailable" }, { status: 500 })
     }
 }
+
+export const POST = createQueueWriteHandler()

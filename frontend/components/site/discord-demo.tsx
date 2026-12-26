@@ -22,11 +22,17 @@ const MEMBERS = [
   { name: "Jonas", tint: "#5ec8b8" },
 ]
 
+const CHAT = [
+  { member: MEMBERS[1], colour: "#c9a7ff", words: { en: "everyone is here and it is dead quiet", de: "alle sind da und es ist totenstill" } },
+  { member: MEMBERS[2], colour: "#7fe0d2", words: { en: "Mila, put something on", de: "Mila, mach mal was an" } },
+]
+
 type Entry =
   | { id: number; kind: "chat"; author: number; text: string }
   | { id: number; kind: "command"; text: string }
   | { id: number; kind: "reply"; text: string }
   | { id: number; kind: "song"; song: Song; next: Song[] }
+  | { id: number; kind: "ask" }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`
 
@@ -51,7 +57,10 @@ export function DiscordDemo({ className }: { className?: string }) {
   const [queue, setQueue] = useState<Song[]>([])
   const [paused, setPaused] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  const [value, setValue] = useState("/play Rooftop Static")
+  const [value, setValue] = useState("")
+  const [lines, setLines] = useState(0)
+  const touched = useRef(false)
+  const asked = useRef(false)
   const audio = useRef<HTMLAudioElement | null>(null)
   const chat = useRef<HTMLDivElement>(null)
   const counter = useRef(1)
@@ -66,6 +75,32 @@ export function DiscordDemo({ className }: { className?: string }) {
   }, [entries])
 
   useEffect(() => () => audio.current?.pause(), [])
+
+  // The conversation writes itself, then the command types itself. Only sending it is up to the visitor.
+  // A link like /?song=low-tide puts that song into the box.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("song")
+    const command = `/play ${(SONGS.find((song) => song.id === wanted) ?? SONGS[0]).title}`
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const now = window.setTimeout(() => {
+        setLines(2)
+        setValue((old) => old || command)
+      }, 0)
+      return () => window.clearTimeout(now)
+    }
+    const timers = [window.setTimeout(() => setLines(1), 700), window.setTimeout(() => setLines(2), 2300)]
+    for (let i = 1; i <= command.length; i += 1) {
+      timers.push(window.setTimeout(() => !touched.current && setValue(command.slice(0, i)), 3600 + i * 75))
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
+
+  // After a while of listening the bot itself asks whether it may come along.
+  useEffect(() => {
+    if (!current || paused || asked.current || elapsed < 9) return
+    asked.current = true
+    add({ kind: "ask" })
+  }, [current, paused, elapsed, add])
 
   useEffect(() => {
     if (!current || paused) return
@@ -86,6 +121,8 @@ export function DiscordDemo({ className }: { className?: string }) {
   }
 
   const run = (raw: string) => {
+    touched.current = true
+    setLines(2)
     const input = raw.trim()
     if (!input) return
     const [name, ...rest] = input.replace(/^\//, "").split(/\s+/)
@@ -187,21 +224,21 @@ export function DiscordDemo({ className }: { className?: string }) {
         </div>
 
         <div className="flex min-w-0 flex-col">
-          <div ref={chat} aria-live="polite" className="h-[340px] space-y-4 overflow-y-auto p-4">
-            <div className="flex gap-3">
-              <Face member={MEMBERS[1]} />
-              <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[#c9a7ff]">Kaya</p>
-                <p className="text-[15px] text-white/85">{text({ en: "everyone is here and it is dead quiet", de: "alle sind da und es ist totenstill" })}</p>
+          <div ref={chat} role="log" tabIndex={0} aria-label={text({ en: "Messages", de: "Nachrichten" })} className="flex h-[300px] flex-col gap-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:h-[340px] [&>:first-child]:mt-auto">
+            {CHAT.slice(0, lines).map((line) => (
+              <div key={line.member.name} className="msg-in flex gap-3">
+                <Face member={line.member} />
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold" style={{ color: line.colour }}>{line.member.name}</p>
+                  <p className="text-[15px] text-white/85">{text(line.words)}</p>
+                </div>
               </div>
-            </div>
-            <div className="flex gap-3">
-              <Face member={MEMBERS[2]} />
-              <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[#7fe0d2]">Jonas</p>
-                <p className="text-[15px] text-white/85">{text({ en: "Mila, put something on", de: "Mila, mach mal was an" })}</p>
-              </div>
-            </div>
+            ))}
+            {lines < 2 && (
+              <p className="flex items-center gap-2 text-sm text-white/60">
+                <Bars active tint="#ffffff99" /> {text({ en: `${CHAT[lines].member.name} is typing …`, de: `${CHAT[lines].member.name} schreibt …` })}
+              </p>
+            )}
             {entries.map((entry) => {
               if (entry.kind === "command" || entry.kind === "chat") {
                 return (
@@ -209,6 +246,20 @@ export function DiscordDemo({ className }: { className?: string }) {
                     <Face member={MEMBERS[0]} className="mr-1 size-6 text-sm" />
                     <span className="font-semibold text-primary">Mila</span> {text({ en: "used", de: "nutzt" })} <span className="rounded bg-[#5865f2]/25 px-1.5 py-0.5 font-medium text-[#c5caff]">{entry.text}</span>
                   </p>
+                )
+              }
+              if (entry.kind === "ask") {
+                return (
+                  <div key={entry.id} className="msg-in flex gap-3">
+                    <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold text-white">
+                        VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-sm font-bold">APP</span>
+                      </p>
+                      <p className="text-[15px] text-white/85">{text({ en: "Shall I play this on your server too? It costs nothing.", de: "Soll ich das auch auf deinem Server spielen? Kostet nichts." })}</p>
+                      <SmartLink link={LINKS.invite} className="btn btn-flow mt-2.5">{text({ en: "Yes, come along", de: "Ja, komm mit" })}</SmartLink>
+                    </div>
+                  </div>
                 )
               }
               const live = entry.kind === "song" && entry.song === current && entry === entries.findLast((other) => other.kind === "song")
@@ -235,13 +286,13 @@ export function DiscordDemo({ className }: { className?: string }) {
                             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/12">
                               <div className="h-full rounded-full" style={{ width: `${(elapsed / entry.song.seconds) * 100}%`, background: entry.song.tint }} />
                             </div>
-                            <p className="mt-1.5 flex justify-between text-xs tabular-nums text-white/55">
+                            <p aria-hidden className="mt-1.5 flex justify-between text-sm tabular-nums text-white/65">
                               <span>{clock(elapsed)}</span>
                               <span>{clock(entry.song.seconds)}</span>
                             </p>
                             <div className="mt-2.5 flex flex-wrap gap-2">
                               {controls.map(({ command, label, Icon }) => (
-                                <button key={command} type="button" onClick={() => run(command)} className="flex min-h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/18">
+                                <button key={command === "/resume" || command === "/pause" ? "toggle" : command} type="button" onClick={() => run(command)} className="flex min-h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/18">
                                   <Icon size={15} /> {label}
                                 </button>
                               ))}
@@ -267,26 +318,23 @@ export function DiscordDemo({ className }: { className?: string }) {
             <form onSubmit={submit} className="flex gap-2">
               <input
                 value={value}
+                onFocus={() => {
+                  touched.current = true
+                }}
                 onChange={(event) => setValue(event.target.value)}
                 aria-label={text({ en: "Command", de: "Befehl" })}
                 placeholder="/play"
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               />
-              <button type="submit" className="btn btn-flow">
+              <button type="submit" className="btn bg-white text-black hover:bg-primary">
                 <Play size={17} /> {text({ en: "Play", de: "Abspielen" })}
               </button>
             </form>
           </div>
         </div>
       </div>
-      {current && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/50 bg-[#141418] px-4 py-3">
-          <p className="text-[15px] text-white/80">{text({ en: "It is exactly this easy on your own server.", de: "Genau so einfach ist es auf deinem eigenen Server." })}</p>
-          <SmartLink link={LINKS.invite} className="btn btn-sm btn-line text-white" />
-        </div>
-      )}
     </div>
   )
 }

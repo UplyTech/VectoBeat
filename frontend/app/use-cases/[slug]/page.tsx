@@ -34,7 +34,7 @@ export default async function UseCasePage({ params }: Props) {
     <div className="overflow-x-clip">
       <Navigation />
       <main>
-        <PageHeader object={entry.object} title={text(entry.title)} intro={text(entry.intro)} actions={<SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />} />
+        <PageHeader ground="violet" object={entry.object} title={text(entry.title)} intro={text(entry.intro)} actions={<SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />} />
 
         <section className="wrap">
           <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "How it goes", de: "So läuft das ab" })}</h2>
@@ -77,7 +77,7 @@ export default async function UseCasePage({ params }: Props) {
           </p>
         </section>
 
-        <ClosingCta object={entry.object} second={LINKS.commands} />
+        <ClosingCta title={text({ en: "Try it tonight.", de: "Probier es heute Abend aus." })} object={entry.object} second={LINKS.commands} />
       </main>
       <Footer />
     </div>

@@ -94,11 +94,11 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
                 <h3 className="font-display text-2xl font-extrabold">{tier.name}</h3>
                 {tier.highlighted && <span className="rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">{text({ en: "Recommended", de: "Empfohlen" })}</span>}
               </div>
-              <p className="mt-4 flex min-h-12 flex-wrap items-baseline gap-x-1.5">
-                <span className={cn("font-display font-extrabold leading-none", amount === null ? "text-[1.7rem]" : "text-[2.6rem]")}>{amount === null ? <T>{PRICE_ON_REQUEST_LABEL}</T> : price(amount)}</span>
-                {Boolean(amount) && <span className="text-foreground/60">{yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}</span>}
+              <p className="mt-4 min-h-[4.6rem]">
+                <span className={cn("block font-display font-extrabold leading-none", amount === null ? "pt-2.5 text-[1.7rem]" : "text-[2.6rem]")}>{amount === null ? <T>{PRICE_ON_REQUEST_LABEL}</T> : price(amount)}</span>
+                {Boolean(amount) && <span className="mt-1.5 block text-foreground/60">{yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}</span>}
               </p>
-              <p className="mt-3 min-h-12 text-[15px] text-foreground/70">
+              <p className="mt-1 min-h-12 text-[15px] text-foreground/70">
                 <T>{tier.description}</T>
               </p>
               <div className="mt-5">

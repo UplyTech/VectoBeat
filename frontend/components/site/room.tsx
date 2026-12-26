@@ -13,10 +13,18 @@ export function Room() {
   const video = useRef<HTMLVideoElement>(null)
   const [scrolledIn, setScrolledIn] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const lively = scrolledIn || playing
+  /** Someone pressed pause: then the room stays quiet, even while it is in view. */
+  const [hushed, setHushed] = useState(false)
+  const lively = playing || (scrolledIn && !hushed)
 
   useEffect(() => {
-    const onState = (event: Event) => setPlaying((event as CustomEvent<boolean>).detail)
+    const onState = (event: Event) => {
+      const now = (event as CustomEvent<boolean>).detail
+      setPlaying((before) => {
+        if (before !== now) setHushed(!now)
+        return now
+      })
+    }
     window.addEventListener("demo:state", onState)
     const observer = new IntersectionObserver(([entry]) => setScrolledIn(entry.intersectionRatio > 0.72), { threshold: [0, 0.72, 0.8] })
     if (box.current) observer.observe(box.current)

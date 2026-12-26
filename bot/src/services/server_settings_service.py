@@ -14,6 +14,7 @@ import aiofiles
 import aiohttp
 
 from src.configs.schema import ControlPanelAPIConfig
+from src.services.song_rules import MINUTE, PLAN_SONG_MS, SongRules
 from src.utils.plan_capabilities import get_plan_capabilities, normalize_tier
 from src.utils.tracks import source_name
 
@@ -30,6 +31,12 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "lavalinkRegion": "auto",
     "queueLimit": 100,
     "collaborativeQueue": True,
+    "skipMode": "auto",
+    "addMode": "auto",
+    "sortMode": "auto",
+    "maxSongMinutes": 0,
+    "songsPerPerson": 0,
+    "memberAccess": "none",
     "playlistSync": False,
     "analyticsMode": "basic",
     "aiRecommendations": False,
@@ -42,6 +49,7 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "priorityCare": False,
     "whiteLabelBranding": False,
     "compliancePack": False,
+    "prefixEnabled": True,
     "customPrefix": "!",
     "brandingAccentColor": "#FF4D6D",
     "apiTokens": [],
@@ -53,6 +61,9 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "assetPackUrl": "",
     "mailFromAddress": "",
 }
+
+# "auto" keeps the rule from before the setting: DJ roles decide, and without one everyone may skip.
+SKIP_MODES = ("auto", "everyone", "vote", "dj")
 
 SOURCE_ACCESS_POLICIES: Dict[str, Optional[Set[str]]] = {
     "core": {
@@ -262,6 +273,46 @@ class ServerSettingsService:
         value = state.settings.get("collaborativeQueue")
         return bool(value)
 
+    async def _mode(self, guild_id: int, key: str) -> str:
+        state = await self.get_settings(guild_id)
+        mode = str(state.settings.get(key) or "auto")
+        return mode if mode in SKIP_MODES else "auto"
+
+    async def skip_mode(self, guild_id: int) -> str:
+        """Return who may skip songs: ``auto``, ``everyone``, ``vote`` or ``dj``."""
+        return await self._mode(guild_id, "skipMode")
+
+    async def add_mode(self, guild_id: int) -> str:
+        """Return who may add songs. Without a choice the older switch ``collaborativeQueue`` decides."""
+        mode = await self._mode(guild_id, "addMode")
+        if mode != "auto":
+            return mode
+        state = await self.get_settings(guild_id)
+        return "everyone" if state.settings.get("collaborativeQueue", True) else "auto"
+
+    async def sort_mode(self, guild_id: int) -> str:
+        """Return who may move, remove and shuffle songs."""
+        return await self._mode(guild_id, "sortMode")
+
+    async def member_access(self, guild_id: int) -> str:
+        """Return what ordinary members may do on the website: ``none``, ``look`` or ``take_part``."""
+        state = await self.get_settings(guild_id)
+        access = str(state.settings.get("memberAccess") or "none")
+        return access if access in ("look", "take_part") else "none"
+
+    async def song_rules(self, guild_id: int) -> SongRules:
+        """Return how long songs may be and how many one person may have in the queue."""
+        state = await self.get_settings(guild_id)
+
+        def number(key: str) -> int:
+            try:
+                return max(0, int(state.settings.get(key) or 0))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                return 0
+
+        limits = [entry for entry in (PLAN_SONG_MS.get(normalize_tier(state.tier)), number("maxSongMinutes") * MINUTE) if entry]
+        return SongRules(max_ms=min(limits, default=None), per_person=number("songsPerPerson") or None)
+
     async def analytics_mode(self, guild_id: int) -> str:
         """Return the analytics mode configured for ``guild_id``."""
         state = await self.get_settings(guild_id)
@@ -392,7 +443,7 @@ class ServerSettingsService:
         automation_mode = self._clamp_by_order(raw_automation, allowed_automation, ("off", "smart", "full"))
 
         branding_accent = str(state.settings.get("brandingAccentColor") or self._default_brand_color)
-        prefix = str(state.settings.get("customPrefix") or self.default_prefix)
+        prefix = self._prefix(state)
         white_label = bool(state.settings.get("whiteLabelBranding"))
 
         return PanelParitySnapshot(
@@ -473,11 +524,16 @@ class ServerSettingsService:
         if resolved in self._cache:
             self._cache.pop(resolved, None)
 
-    async def prefix_for_guild(self, guild_id: int) -> str:
-        """Return the configured command prefix for ``guild_id``."""
+    async def command_prefix(self, guild_id: int) -> Optional[str]:
+        """Return the prefix for commands as a chat message, or None if the server has switched them off."""
         state = await self.get_settings(guild_id)
-        prefix = str(state.settings.get("customPrefix") or self.default_prefix).strip()
-        return prefix or self.default_prefix
+        return None if state.settings.get("prefixEnabled") is False else self._prefix(state)
+
+    def _prefix(self, state: GuildSettingsState) -> str:
+        """Return the prefix of a server. An own one comes with the Starter plan."""
+        if normalize_tier(state.tier) == "free":
+            return self.default_prefix
+        return str(state.settings.get("customPrefix") or "").strip() or self.default_prefix
 
     def cached_state(self, guild_id: Optional[int]) -> GuildSettingsState:
         """Return cached settings for ``guild_id`` without triggering a fetch."""
@@ -497,7 +553,7 @@ class ServerSettingsService:
             resolved = None
         state = self.cached_state(resolved)
         accent = str(state.settings.get("brandingAccentColor") or self._default_brand_color)
-        prefix = str(state.settings.get("customPrefix") or self.default_prefix)
+        prefix = self._prefix(state)
         white_label_bool = bool(state.settings.get("whiteLabelBranding"))
         white_label = "true" if white_label_bool else "false"
         custom_domain = str(state.settings.get("customDomain") or "")

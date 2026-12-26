@@ -1,102 +1,224 @@
 "use client"
 
-import { ArrowRight, Check } from "lucide-react"
+import { useEffect, useState } from "react"
+import Image from "next/image"
+import { Coffee, Focus, Gamepad2, PartyPopper, type LucideIcon } from "lucide-react"
+import { BotAway } from "./bot-away"
 import { Cover } from "./cover"
+import { useCoverColour } from "./cover-colour"
+import { groupEvenings, type Evening } from "./evenings"
+import { soundSeenKey } from "./panel-room"
+import { usePlayer } from "./player-context"
 import type { PanelServer } from "./server-switch"
-import { Block, ViewHeader } from "./ui"
-import { clock, useMusicList, usePlayer, type Track } from "./use-music"
-import { useText } from "@/lib/ui-language"
+import { SongSearch } from "./song-search"
+import { Faces, PauseButton, Progress, SkipButton, Times } from "./transport"
+import { useMusicList, type Track } from "./use-music"
+import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
+import { MOODS, type MoodId } from "@/lib/welcome"
 
-/** First page of a server: what is on, what is still to do, what ran lately. */
-export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (view: string) => void }) {
+const EVENINGS = 5
+const MOOD_LOOK: Record<MoodId, { Icon: LucideIcon; colour: string }> = {
+  party: { Icon: PartyPopper, colour: "#ff8a1e" },
+  focus: { Icon: Focus, colour: "#5ec8b8" },
+  chill: { Icon: Coffee, colour: "#a874ff" },
+  gaming: { Icon: Gamepad2, colour: "#ff5f7a" },
+}
+
+/** First page of a server: what is on, one tap to music, what is still to do, the last evenings. */
+export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_view: string) => void }) {
   const text = useText()
-  const { state, position, error } = usePlayer(server.id)
-  const { value: history } = useMusicList<Track[]>(server.id, "history")
-  const { value: dj } = useMusicList<{ selected: string[] }>(server.id, "dj")
+  const { state, loading, away } = usePlayer()
   const song = state?.nowPlaying
-  const listeners = state?.channels.find((channel) => channel.id === state.channelId)?.listeners ?? 0
-
-  const steps = [
-    { done: Boolean(song || history?.length), title: text({ en: "Play the first song", de: "Ersten Song spielen" }), body: text({ en: "With /play in Discord or right here.", de: "Mit /play in Discord oder gleich hier." }), view: "player" },
-    { done: Boolean(dj?.selected.length), title: text({ en: "Choose a DJ role", de: "DJ-Rolle festlegen" }), body: text({ en: "So that not everyone can skip.", de: "Damit nicht jeder überspringen kann." }), view: "dj" },
-    { done: false, title: text({ en: "Set the volume", de: "Lautstärke einstellen" }), body: text({ en: "The level the bot always starts with.", de: "So laut startet der Bot jedes Mal." }), view: "sound" },
-  ]
-  const open = steps.filter((step) => !step.done)
+  const { value: history, loading: historyLoading } = useMusicList<Track[]>(server.id, "history")
+  const evenings = groupEvenings(history ?? [], EVENINGS)
 
   return (
     <>
-      <ViewHeader title={server.name} intro={error ?? (song ? text({ en: `${listeners} people are listening right now.`, de: `Gerade hören ${listeners} Leute zu.` }) : text({ en: "It is quiet at the moment.", de: "Gerade ist es still." }))} />
-
-      <button type="button" onClick={() => onOpen("player")} className="group flex w-full items-center gap-4 rounded-2xl border border-border bg-[#150f1f] p-4 text-left transition-colors hover:border-primary sm:gap-6 sm:p-6">
-        <Cover title={song?.title ?? "VectoBeat"} url={song?.artworkUrl} className="size-16 rounded-lg sm:size-24" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-foreground/60">{song ? (state?.paused ? text({ en: "Paused", de: "Pausiert" }) : text({ en: "Playing now", de: "Läuft gerade" })) : text({ en: "Player", de: "Player" })}</span>
-          <span className="font-display block truncate text-2xl font-extrabold sm:text-4xl">{song?.title ?? text({ en: "Start a song", de: "Song starten" })}</span>
-          {song && (
-            <span aria-hidden className="mt-3 flex items-center gap-3 text-sm tabular-nums text-foreground/60">
-              {clock(position)}
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
-                <span className="block h-full rounded-full bg-linear-to-r from-[#ff8a1e] to-[#a874ff]" style={{ width: `${(position / song.duration) * 100}%` }} />
-              </span>
-              {clock(song.duration)}
-            </span>
-          )}
-        </span>
-        <ArrowRight className="hidden shrink-0 text-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-primary sm:block" size={28} />
-      </button>
-
-      <div className="mt-5 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card">
-        {[
-          { label: text({ en: "In the queue", de: "In der Warteschlange" }), value: String(state?.queueLength ?? 0), view: "player" },
-          { label: text({ en: "Songs in the history", de: "Songs im Verlauf" }), value: String(history?.length ?? 0), view: "history" },
-          { label: text({ en: "Plan", de: "Plan" }), value: server.plan, view: "plan" },
-        ].map((entry) => (
-          <button key={entry.label} type="button" onClick={() => onOpen(entry.view)} className="flex flex-col-reverse px-3 py-4 text-left transition-colors hover:bg-foreground/4 sm:px-6">
-            <span className="text-sm text-foreground/60 sm:text-base">{entry.label}</span>
-            <span className="font-display text-xl font-extrabold sm:text-3xl">{entry.value}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
-        <Block title={open.length === steps.length ? text({ en: "Three steps to start", de: "Drei Schritte zum Start" }) : text({ en: "First steps", de: "Erste Schritte" })}>
-          <ul>
-            {steps.map((step) => (
-              <li key={step.view}>
-                <button type="button" onClick={() => onOpen(step.view)} className="group flex w-full items-center gap-4 rounded-lg py-3 text-left">
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full border-2", step.done ? "border-emerald-400 bg-emerald-400 text-black" : "border-border")}>{step.done && <Check size={18} strokeWidth={3} />}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className={cn("block font-semibold group-hover:text-primary", step.done && "text-foreground/55 line-through decoration-foreground/40")}>{step.title}{step.done && <span className="sr-only"> ({text({ en: "done", de: "erledigt" })})</span>}</span>
-                    <span className="block text-[15px] text-foreground/60">{step.body}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Block>
-        <Block
-          title={text({ en: "Played lately", de: "Zuletzt gelaufen" })}
-          actions={
-            <button type="button" onClick={() => onOpen("history")} className="font-medium text-primary hover:underline">
-              {text({ en: "All", de: "Alle" })} <span className="sr-only">{text({ en: "songs in the history", de: "Songs im Verlauf" })}</span>
-            </button>
-          }
-        >
-          {!history?.length && <p className="text-foreground/60">{text({ en: "Nothing yet.", de: "Noch nichts." })}</p>}
-          <ol className="space-y-2.5">
-            {history?.slice(0, 5).map((track, i) => (
-              <li key={i} className="flex items-center gap-3">
-                <Cover title={track.title} url={track.artworkUrl} className="size-10" />
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{track.title}</span>
-                  <span className="block truncate text-sm text-foreground/60">{[track.author, track.requesterName].filter(Boolean).join(" · ")}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Block>
+      <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
+      <BotAway />
+      <fieldset disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
+        {loading ? <NowLoading /> : song ? <Now onOpen={() => onOpen("player")} /> : null}
+        <Moods first={!loading && !song} />
+        <div className="mt-4 max-w-2xl"><SongSearch /></div>
+      </fieldset>
+      <div className="mt-14 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <ToDo server={server} history={history} ready={!loading && !historyLoading && !away} onOpen={onOpen} />
+        <LastEvenings evenings={evenings} loading={historyLoading} onOpen={() => onOpen("history")} />
       </div>
     </>
+  )
+}
+
+function NowLoading() {
+  const text = useText()
+  return (
+    <div role="status" className="flex items-center gap-6 rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-7">
+      <span className="sr-only">{text({ en: "Loading", de: "Wird geladen" })}</span>
+      <span className="size-20 shrink-0 rounded-xl bg-foreground/10 sm:size-32" />
+      <span className="flex-1 space-y-3">
+        <span className="block h-9 w-3/5 rounded-lg bg-foreground/10" />
+        <span className="block h-5 w-2/5 rounded bg-foreground/10" />
+      </span>
+    </div>
+  )
+}
+
+function Now({ onOpen }: { onOpen: () => void }) {
+  const text = useText()
+  const { state } = usePlayer()
+  const song = state?.nowPlaying ?? null
+  const colour = useCoverColour(song)
+  const channel = state?.channels.find((entry) => entry.id === state.channelId)
+  const people = state?.listeners ?? []
+  if (!song) return null
+  return (
+    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative overflow-hidden rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-7">
+      <span aria-hidden className="absolute -left-24 -top-40 size-[420px] rounded-full opacity-35 blur-[80px] transition-colors duration-[2500ms]" style={{ backgroundColor: colour }} />
+      <div className="relative flex items-center gap-4 sm:gap-7">
+        <Cover title={song.title} url={song.artworkUrl} className="size-20 rounded-xl sm:size-32" />
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={onOpen} className="block max-w-full text-left hover:text-primary">
+            <span className="font-display line-clamp-2 text-2xl font-extrabold leading-tight sm:text-4xl">{song.title}</span>
+            <span className="sr-only">{text({ en: "Open the player", de: "Player öffnen" })}</span>
+          </button>
+          <p className="mt-1 truncate text-foreground/70 sm:text-lg">{song.author}</p>
+          {channel && (
+            <p className="mt-3 hidden items-center gap-3 text-foreground/70 sm:flex">
+              {people.length > 0 && <Faces people={people} />}
+              {state?.paused ? text({ en: `Paused in ${channel.name}`, de: `Pausiert in ${channel.name}` }) : text({ en: `Playing in ${channel.name}`, de: `Läuft in ${channel.name}` })}
+            </p>
+          )}
+        </div>
+        <span className="hidden shrink-0 items-center gap-2 sm:flex">
+          <PauseButton className="btn-flow size-16" size={28} />
+          <SkipButton className="border border-foreground/20 hover:border-primary" />
+        </span>
+      </div>
+      <div className="relative mt-5 flex items-center gap-4">
+        <span className="min-w-0 flex-1">
+          <Progress className="h-1.5" />
+          <span className="mt-1.5 block"><Times /></span>
+        </span>
+        <span className="flex items-center gap-1 sm:hidden">
+          <PauseButton className="btn-flow size-14" size={24} />
+          <SkipButton />
+        </span>
+      </div>
+    </section>
+  )
+}
+
+/** One tap: the bot joins and plays. The biggest thing on the page as long as it is quiet. */
+function Moods({ first }: { first: boolean }) {
+  const text = useText()
+  const { act, state } = usePlayer()
+  const [starting, setStarting] = useState<MoodId | null>(null)
+  const start = async (mood: MoodId) => {
+    setStarting(mood)
+    const waits = Boolean(state?.nowPlaying)
+    await act<{ added: number }>("mood", { mood }, { done: ({ added }) => (waits ? text({ en: `${added} songs added to the queue`, de: `${added} Songs in der Warteschlange` }) : text({ en: `Music is playing. ${added} songs are ready.`, de: `Die Musik läuft. ${added} Songs stehen bereit.` })) })
+    setStarting(null)
+  }
+  return (
+    <section aria-labelledby="moods" className={cn(!first && "mt-9", first && "relative overflow-hidden rounded-2xl bg-[#150f1f] p-5 sm:p-9")}>
+      {first && <Image src="/3d/record-04.webp" alt="" width={420} height={420} className="absolute -right-24 -top-28 opacity-80 max-sm:hidden" priority />}
+      <div className="relative">
+        <h2 id="moods" className={cn(first ? "max-w-[14ch] text-3xl font-extrabold sm:text-5xl" : "font-sans text-lg font-semibold tracking-normal")}>{first ? text({ en: "What kind of evening is it?", de: "Was wird das für ein Abend?" }) : text({ en: "Something different?", de: "Lust auf etwas anderes?" })}</h2>
+        {first && <p className="mt-3 max-w-[44ch] text-lg text-foreground/70">{text({ en: "One tap and the bot joins and plays.", de: "Ein Tipp, und der Bot kommt dazu und spielt." })}</p>}
+        <div className={cn("grid grid-cols-2 gap-2.5 lg:grid-cols-4", first ? "mt-7 sm:gap-3" : "mt-3")}>
+          {MOODS.map(({ id, name, note }) => {
+            const { Icon, colour } = MOOD_LOOK[id]
+            return (
+              <button key={id} type="button" disabled={starting !== null} aria-busy={starting === id} onClick={() => void start(id)} style={{ "--mood": colour } as React.CSSProperties} className={cn("group rounded-xl border border-(--mood)/35 bg-(--mood)/10 text-left backdrop-blur-sm transition-[transform,background-color] hover:bg-(--mood)/20 active:scale-[0.98] disabled:opacity-60", first ? "flex flex-col items-start p-4 sm:p-5" : "flex min-h-14 items-center gap-3 px-4 py-2.5")}>
+                <Icon aria-hidden size={first ? 30 : 22} className={cn("shrink-0 text-(--mood)", starting === id && "animate-pulse")} />
+                <span className={cn("block font-semibold", first && "mt-4 text-lg sm:text-xl")}>{starting === id ? text({ en: "Starting …", de: "Geht los …" }) : text(name)}</span>
+                {first && <span className="mt-1 block text-[15px] leading-snug text-foreground/70 max-sm:hidden">{text(note)}</span>}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Only what is really open. Without anything open there is nothing here. */
+function ToDo({ server, history, ready, onOpen }: { server: PanelServer; history: Track[] | null; ready: boolean; onOpen: (_view: string) => void }) {
+  const text = useText()
+  const { state } = usePlayer()
+  const { value: dj } = useMusicList<{ selected: string[] }>(server.id, "dj")
+  const [soundSeen, setSoundSeen] = useState(true)
+  useEffect(() => {
+    try {
+      setSoundSeen(window.localStorage.getItem(soundSeenKey(server.id)) === "1")
+    } catch {
+      // Storage blocked: better no step than one that never goes away.
+    }
+  }, [server.id])
+  if (!ready || !history || !dj) return null
+
+  const steps = [
+    { open: !state?.nowPlaying && !history.length, title: text({ en: "Play the first song", de: "Ersten Song spielen" }), body: text({ en: "Tap a mood above, or type /play in Discord.", de: "Tipp oben auf eine Stimmung oder schreib /play in Discord." }), view: "player" },
+    { open: !dj.selected.length && !server.team, title: text({ en: "Choose a DJ role", de: "DJ-Rolle festlegen" }), body: text({ en: "Then not everyone can skip.", de: "Dann kann nicht jeder überspringen." }), view: "dj" },
+    { open: !state?.volumeChosen && !soundSeen && !server.team, title: text({ en: "Set the volume", de: "Lautstärke einstellen" }), body: text({ en: "The level the bot always starts with.", de: "So laut startet der Bot jedes Mal." }), view: "sound" },
+  ].filter((step) => step.open)
+  const waiting = state?.nowPlaying && state.queueLength === 0 && state.loop === "off"
+  if (!steps.length && !waiting) return null
+  return (
+    <section>
+      <h2 className="font-sans text-lg font-semibold tracking-normal">{text({ en: "Still to do", de: "Noch zu tun" })}</h2>
+      <ul className="mt-3 border-t border-border">
+        {[...(waiting ? [{ title: text({ en: "This is the last song", de: "Das ist der letzte Song" }), body: text({ en: "After it the queue is empty.", de: "Danach ist die Warteschlange leer." }), view: "player" }] : []), ...steps].map((step) => (
+          <li key={step.title} className="border-b border-border">
+            <button type="button" onClick={() => onOpen(step.view)} className="group block w-full py-3.5 text-left">
+              <span className="block font-semibold group-hover:text-primary">{step.title}</span>
+              <span className="block text-[15px] text-foreground/65">{step.body}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** When each evening began and ended, on one common line from the earliest to the latest hour. */
+function LastEvenings({ evenings, loading, onOpen }: { evenings: Evening[]; loading: boolean; onOpen: () => void }) {
+  const text = useText()
+  const locale = useLocale()
+  if (!loading && !evenings.length) return null
+  const start = Math.floor(Math.min(...evenings.map((evening) => evening.from)))
+  const end = Math.ceil(Math.max(...evenings.map((evening) => evening.to)))
+  const share = (hour: number) => ((hour - start) / Math.max(1, end - start)) * 100
+  const at = (day: Date, hour: number) => new Date(day.getTime() + hour * 3_600_000).toLocaleTimeString(locale, { timeStyle: "short" })
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-sans text-lg font-semibold tracking-normal">{text({ en: "The last evenings", de: "Die letzten Abende" })}</h2>
+        <button type="button" onClick={onOpen} className="min-h-6 font-medium text-primary hover:underline">{text({ en: "Whole history", de: "Ganzer Verlauf" })}</button>
+      </div>
+      {loading ? (
+        <div aria-hidden className="mt-4 space-y-5">{[1, 2, 3].map((row) => <span key={row} className="block h-10 rounded-lg bg-foreground/8" />)}</div>
+      ) : (
+        <ol className="mt-3">
+          {evenings.map((evening) => (
+            <li key={evening.day.getTime()} className="py-3">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="font-semibold">{evening.day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</span>
+                <span className="text-sm tabular-nums text-foreground/65">{text({ en: `${at(evening.day, evening.from)} to ${at(evening.day, evening.to)}`, de: `${at(evening.day, evening.from)} bis ${at(evening.day, evening.to)}` })}</span>
+              </p>
+              <span aria-hidden className="relative mt-2 block h-2 rounded-full bg-foreground/8">
+                <span className="absolute inset-y-0 min-w-2 rounded-full bg-primary" style={{ left: `${share(evening.from)}%`, width: `${share(evening.to) - share(evening.from)}%` }} />
+              </span>
+              <p className="mt-2 text-[15px] text-foreground/65">
+                {evening.songs === 1 ? text({ en: "1 song", de: "1 Song" }) : text({ en: `${evening.songs} songs`, de: `${evening.songs} Songs` })}
+                {evening.people[0] && text({ en: `, most of them from ${evening.people[0]}`, de: `, die meisten von ${evening.people[0]}` })}
+                {text({ en: `. It began with “${evening.first.title}”.`, de: `. Los ging es mit „${evening.first.title}“.` })}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   )
 }

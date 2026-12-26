@@ -1,0 +1,32 @@
+import type { NextRequest } from "next/server"
+import { verifyRequestForUser } from "./auth"
+import { callGuildAction } from "./bot-status"
+
+/** What the bot keeps under somebody's ID. It is off until the person switches it on. */
+export type PersonalStats = { on: boolean; since: string | null; songs: number; servers: Array<{ name: string | null; songs: number }> }
+
+const STEPS = {
+  show: { action: "me-stats", data: {} },
+  on: { action: "me-stats-set", data: { on: true } },
+  off: { action: "me-stats-set", data: { on: false } },
+  delete: { action: "me-stats-delete", data: {} },
+} as const
+
+type Deps = { verifyUser?: typeof verifyRequestForUser; call?: typeof callGuildAction }
+
+/** The choice belongs to the person and not to a server, so being signed in is enough. */
+export const createPersonalStatsHandler = (deps: Deps = {}) => {
+  const verifyUser = deps.verifyUser ?? verifyRequestForUser
+  const call = deps.call ?? callGuildAction
+  return async (request: NextRequest, input: unknown): Promise<{ status: number; body: Record<string, unknown> }> => {
+    const { discordId, step } = (input && typeof input === "object" ? input : {}) as Record<string, unknown>
+    if (typeof discordId !== "string" || !/^\d{1,20}$/.test(discordId) || typeof step !== "string" || !Object.hasOwn(STEPS, step)) {
+      return { status: 400, body: { error: "invalid_request" } }
+    }
+    if (!(await verifyUser(request, discordId)).valid) return { status: 401, body: { error: "unauthorized" } }
+    const { action, data } = STEPS[step as keyof typeof STEPS]
+    return call("0", action, { ...data, actorId: discordId })
+  }
+}
+
+export const handlePersonalStats = createPersonalStatsHandler()

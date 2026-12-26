@@ -70,7 +70,7 @@ export default async function BlogPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="bubble"
+          form="article"
           title="Blog"
           intro={text({ en: "Guides you can follow in ten minutes, and what changed in the bot.", de: "Anleitungen für zehn Minuten und was sich am Bot geändert hat." })}
         />

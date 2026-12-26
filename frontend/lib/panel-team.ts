@@ -27,11 +27,24 @@ const readSettings = async (guildId: string) => {
 
 export const getTeam = async (guildId: string) => parseTeam(await readSettings(guildId))
 
-export const saveTeam = async (guildId: string, savedBy: string, team: TeamMember[]) => {
+const mergeSettings = async (guildId: string, savedBy: string, updates: Record<string, unknown>) => {
   const db = getPool()
   if (!db) throw new Error("Database unavailable")
-  const settings = { ...(await readSettings(guildId)), panelTeam: team } as unknown as Prisma.JsonObject
+  const settings = { ...(await readSettings(guildId)), ...updates } as unknown as Prisma.JsonObject
+  // The settings of a server name who saved them. Someone who joins by link is not that person.
   await db.serverSetting.upsert({ where: { guildId }, update: { settings }, create: { guildId, discordId: savedBy, settings } })
+}
+
+export const saveTeam = (guildId: string, savedBy: string, team: TeamMember[]) => mergeSettings(guildId, savedBy, { panelTeam: team })
+
+/** Link into the team. Only the hash of its code is stored. */
+export type TeamInvite = { hash: string; expiresAt: string }
+
+export const saveTeamInvite = (guildId: string, savedBy: string, invite: TeamInvite) => mergeSettings(guildId, savedBy, { panelTeamInvite: invite })
+
+export const getTeamInvite = async (guildId: string): Promise<TeamInvite | null> => {
+  const invite = (await readSettings(guildId)).panelTeamInvite as Partial<TeamInvite> | null | undefined
+  return invite && typeof invite.hash === "string" && typeof invite.expiresAt === "string" ? { hash: invite.hash, expiresAt: invite.expiresAt } : null
 }
 
 export const isTeamMember = async (guildId: string, discordId: string) => (await getTeam(guildId)).some((entry) => entry.discordId === discordId)

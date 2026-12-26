@@ -917,7 +917,7 @@ export function SupportDeskPanel() {
                   </p>
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto pr-1 max-h-[360px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div tabIndex={0} role="log" aria-label={tr("Conversation")} className="flex-1 space-y-3 overflow-y-auto pr-1 max-h-[360px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {conversation.map((entry) => {
                     const isMember = entry.role === "member" || entry.role === "user"
                     const label = entry.authorName || (isMember ? "You" : "VectoBeat Support")
@@ -998,7 +998,7 @@ export function SupportDeskPanel() {
                                         ) : pdf ? (
                                           <iframe src={dataUrl} title={tr(file.name || "PDF attachment")} className="h-32 w-full rounded-md bg-white" />
                                         ) : text ? (
-                                          <pre className="h-32 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
+                                          <pre tabIndex={0} className="h-32 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
                                             {textContent || "Attachment content unavailable."}
                                           </pre>
                                         ) : (
@@ -1182,7 +1182,7 @@ export function SupportDeskPanel() {
                                 ) : pdf ? (
                                   <iframe src={preview.url} title={preview.name} className="h-40 w-full rounded-md bg-white" />
                                 ) : text ? (
-                                  <pre className="h-40 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
+                                  <pre tabIndex={0} className="h-40 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
                                     {preview.textContent || "Attachment content unavailable."}
                                   </pre>
                                 ) : (

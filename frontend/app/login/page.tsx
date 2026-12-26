@@ -3,6 +3,7 @@ import Link from "next/link"
 import { SiDiscord } from "react-icons/si"
 import { LanguageSwitch } from "@/components/site/language-switch"
 import { buildDiscordLoginUrl } from "@/lib/config"
+import { safePath } from "@/lib/safe-path"
 import { buildPageMetadata } from "@/lib/seo"
 import { legalHref } from "@/lib/ui-language-detect"
 import { getText } from "@/lib/ui-language-server"
@@ -16,11 +17,6 @@ export async function generateMetadata() {
     noindex: true,
     language: text.language,
   })
-}
-
-const safePath = (value: string | string[] | undefined) => {
-  const path = Array.isArray(value) ? value[0] : value
-  return path && /^\/[A-Za-z0-9/_\-?=&#]*$/.test(path) && !path.startsWith("//") ? path : "/control-panel"
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

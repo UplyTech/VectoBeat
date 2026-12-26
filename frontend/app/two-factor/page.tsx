@@ -9,6 +9,7 @@ import Image from "next/image"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { apiClient } from "@/lib/api-client"
+import { safePath } from "@/lib/safe-path"
 import { totpQrDataUrl } from "@/lib/totp-qr"
 
 function TwoFactorSetupContent() {
@@ -75,7 +76,7 @@ function TwoFactorSetupContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ discordId, token: code }),
       })
-      router.push("/control-panel")
+      router.push(safePath(searchParams?.get("next")))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed.")
     } finally {

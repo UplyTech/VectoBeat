@@ -27,6 +27,7 @@ export default async function GuidePage() {
       <Navigation />
       <main>
         <PageHeader
+          ground="violet"
           object="lamp"
           title={text({ en: "How to do it", de: "So geht's" })}
           intro={text({ en: "Short steps for every task. If this is your first time, start at the top.", de: "Kurze Schritte für jede Aufgabe. Bist du neu, fang oben an." })}

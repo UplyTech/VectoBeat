@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import lavalink
 
 from src.services.server_settings_service import ServerSettingsService
+from src.services.song_rules import PLAN_SONG_MS
 
 
 class QueueCopilotService:
@@ -17,12 +18,7 @@ class QueueCopilotService:
     PREMIUM_TIERS = {"pro", "enterprise"}
     DEFAULT_TARGET_VOLUME = 100
     PREMIUM_SLOTS = 2
-    TRACK_LIMITS_MS = {
-        "free": 10 * 60 * 1000,
-        "starter": 12 * 60 * 1000,
-        "pro": None,
-        "enterprise": None,
-    }
+    TRACK_LIMITS_MS = PLAN_SONG_MS
 
     def __init__(self, settings: ServerSettingsService) -> None:
         self.settings = settings

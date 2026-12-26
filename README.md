@@ -6,7 +6,7 @@
     <strong>Python</strong>, <strong>discord.py</strong>, <strong>Lavalink v4</strong>, and a <strong>Next.js</strong> control panel.
   </p>
   <p>
-    <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=36768832&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
+    <a href="https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=274914724864&scope=bot%20applications.commands%20identify"><img src="https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Invite the VectoBeat bot"></a>
     <a href="https://discordbotlist.com/bots/vectobeat"><img src="https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?style=for-the-badge&logo=discord&logoColor=white" alt="DiscordBotList listing"></a>
     <a href="https://discord.gg/RkZWWHW9hk"><img src="https://img.shields.io/badge/Discord-Join%20Support-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord Support"></a>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.1+-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js"></a>

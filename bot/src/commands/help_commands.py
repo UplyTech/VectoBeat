@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 from typing import Iterable, List, Optional, Sequence, Tuple
 
@@ -9,6 +10,10 @@ from discord.ext import commands
 
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.legal_links import add_legal_buttons, legal_footer
+from src.utils.prefix import PREFIX_COMMANDS, description
+
+# Discord wants an answer within three seconds.
+PREFIX_LOOKUP_SECONDS = 1.0
 
 # Heading for the commands of each file in src/commands.
 CATEGORIES = {
@@ -21,6 +26,7 @@ CATEGORIES = {
     "membership_commands": mark("Plan"),
     "info_commands": mark("About the bot"),
     "moderator_toolkit": mark("Moderation"),
+    "privacy_commands": mark("Privacy"),
     "compliance_commands": mark("Activity log"),
     "concierge_commands": mark("Concierge"),
     "success_pod_commands": mark("Requests"),
@@ -117,7 +123,29 @@ class HelpCommands(commands.Cog):
         category = _module_to_category(module, lang)
         yield (category, full_name, description)
 
-    def _build_pages(self, lang: str) -> List[discord.Embed]:
+    async def _chat_prefix(self, guild: Optional[discord.Guild]) -> Optional[str]:
+        """Return the prefix for commands as a chat message, or None if they do not work here."""
+        if not guild or not self.bot.intents.message_content:
+            return None
+        try:
+            return await asyncio.wait_for(self.bot.server_settings.command_prefix(guild.id), PREFIX_LOOKUP_SECONDS)
+        except Exception:
+            return None
+
+    def _prefix_page(self, prefix: str, lang: str) -> discord.Embed:
+        """List the commands that also work as a chat message, with their short forms."""
+        embed = discord.Embed(
+            title=t("As a chat message", lang),
+            description=t("Write them like any other message. You can also mention me instead of `{prefix}`.", lang, prefix=prefix),
+            color=discord.Color.blurple(),
+        )
+        for name, others in PREFIX_COMMANDS.items():
+            names = ", ".join(f"{prefix}{entry}" for entry in (name, *others))
+            embed.add_field(name=names, value=t(description(self.bot.tree, name), lang), inline=False)
+        embed.set_footer(text=tn("{count} command", "{count} commands", len(PREFIX_COMMANDS), lang))
+        return embed
+
+    def _build_pages(self, lang: str, prefix: Optional[str] = None) -> List[discord.Embed]:
         entries: List[Tuple[str, str, str]] = []
         for command in self.bot.tree.get_commands():
             if isinstance(command, (app_commands.Command, app_commands.Group)):
@@ -137,10 +165,13 @@ class HelpCommands(commands.Cog):
             pages.append(embed)
             return pages
 
+        intro = t("Type a command in any text channel.", lang)
+        if prefix:
+            intro += " " + t("Music also works as a chat message, for example `{prefix}play`.", lang, prefix=prefix)
         for category, commands_list in grouped.items():
             embed = discord.Embed(
                 title=category,
-                description=t("Type a command in any text channel.", lang),
+                description=intro,
                 color=discord.Color.blurple(),
             )
             for name, description in commands_list:
@@ -148,6 +179,8 @@ class HelpCommands(commands.Cog):
             count = tn("{count} command", "{count} commands", len(commands_list), lang)
             embed.set_footer(text=f"{count} · {legal_footer(lang)}")
             pages.append(embed)
+        if prefix:
+            pages.append(self._prefix_page(prefix, lang))
         return pages
 
     def _find_command_match(self, name: str, lang: str) -> Optional[Tuple[str, str, str]]:
@@ -208,7 +241,7 @@ class HelpCommands(commands.Cog):
             await interaction.response.send_message(embed=detail, ephemeral=True)
             return
 
-        pages = self._build_pages(lang)
+        pages = self._build_pages(lang, await self._chat_prefix(interaction.guild))
         categories = [str(page.title) for page in pages]
         view = HelpPaginationView(pages, categories, lang)
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)

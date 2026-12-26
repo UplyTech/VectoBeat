@@ -53,7 +53,7 @@ export default function SecurityPatchesPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="lock"
+          form="article"
           title={text({ en: "Security updates", de: "Sicherheitsupdates" })}
           intro={text({ en: "Which weak spots we have closed, and when. Found one yourself? Write to us before you tell others.", de: "Welche Schwachstellen wir geschlossen haben und wann. Selbst eine gefunden? Schreib uns, bevor du es anderen erzählst." })}
           actions={

@@ -6,6 +6,7 @@ import { getGuildSubscriptionTier } from "./db"
 import type { MembershipTier } from "./memberships"
 import { isTeamMember } from "./panel-team"
 import { TIER_SEQUENCE } from "./server-settings"
+import { searchesFor, type MoodId } from "./welcome"
 
 /** Actions the bot offers for one server, with the plan each one needs. */
 export const MUSIC_ACTIONS: Record<string, MembershipTier> = {
@@ -22,20 +23,42 @@ export const MUSIC_ACTIONS: Record<string, MembershipTier> = {
   remove: "free",
   move: "free",
   clear: "free",
+  restore: "free",
+  search: "free",
+  mood: "free",
+  lyrics: "free",
+  sound: "free",
+  channel: "free",
+  label: "free",
   history: "free",
   dj: "free",
   "dj-set": "free",
+  stats: "free",
+  "me-stats": "free",
+  "me-stats-set": "free",
+  "me-stats-delete": "free",
+  recap: "free",
+  "recap-options": "free",
   playlists: "starter",
+  playlist: "starter",
   "playlist-save": "starter",
   "playlist-load": "starter",
+  "playlist-edit": "starter",
   "playlist-delete": "starter",
+  "playlist-undo": "starter",
+  "playlist-from-evening": "starter",
+  "playlist-share": "starter",
+  "playlist-import": "starter",
+  "playlist-sources": "starter",
   schedule: "pro",
+  "schedule-board": "pro",
   "schedule-save": "pro",
   "schedule-delete": "pro",
+  "schedule-options": "pro",
 }
 
 /** Only people who manage the server may change these; team members may not. */
-const MANAGER_ONLY = new Set(["dj-set", "schedule-save", "schedule-delete"])
+const MANAGER_ONLY = new Set(["dj-set", "label", "schedule-save", "schedule-delete", "schedule-options", "recap-options"])
 
 export const tierCovers = (tier: MembershipTier, needed: MembershipTier) => TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf(needed)
 
@@ -65,6 +88,8 @@ export const createMusicHandler = (deps: Deps = {}) => {
     if (!Object.hasOwn(MUSIC_ACTIONS, action)) return { status: 404, body: { error: "unknown_action" } }
 
     const manager = await verifyManager(request, discordId, guildId)
+    // The bot holds team members to the rule for skipping.
+    const role = manager.ok ? {} : { teamMember: true }
     if (!manager.ok) {
       if (manager.code !== "guild_not_accessible") return { status: manager.status, body: { error: manager.code } }
       const signedIn = await verifyUser(request, discordId)
@@ -75,7 +100,13 @@ export const createMusicHandler = (deps: Deps = {}) => {
     const tier = await fetchTier(guildId)
     if (!tierCovers(tier, MUSIC_ACTIONS[action])) return { status: 402, body: { error: "plan_required", plan: MUSIC_ACTIONS[action] } }
 
-    const answer = await call(guildId, action, { ...(data && typeof data === "object" ? data : {}), actorId: discordId })
+    const payload = data && typeof data === "object" ? { ...data } : {}
+    if (action === "mood") {
+      const queries = searchesFor((payload as { mood?: MoodId }).mood as MoodId)
+      if (!queries.length) return { status: 400, body: { error: "invalid_mode" } }
+      Object.assign(payload, { queries })
+    }
+    const answer = await call(guildId, action, { ...payload, ...role, actorId: discordId })
     return { status: answer.status, body: answer.body }
   }
 }

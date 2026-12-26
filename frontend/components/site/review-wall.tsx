@@ -5,8 +5,9 @@ import { SmartLink } from "./smart-link"
 import { Stars } from "./stars"
 
 /** Shows released reviews. As long as there are none, it asks for the first one. */
-export async function ReviewWall({ className, limit = 3 }: { className?: string; limit?: number }) {
+export async function ReviewWall({ className, limit = 3, atLeast = 0 }: { className?: string; limit?: number; /** Show nothing below this number of reviews. */ atLeast?: number }) {
   const [text, reviews] = await Promise.all([getText(), listPublishedReviews(limit)])
+  if (reviews.length < atLeast) return null
   return (
     <section className={className}>
       {reviews.length === 0 ? (

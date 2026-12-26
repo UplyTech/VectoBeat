@@ -1,7 +1,13 @@
 "use client"
 
+import { FeatureSettings } from "./feature-settings"
+import { RightsSettings } from "./rights-settings"
 import { Block, Empty, Switch, ViewHeader } from "./ui"
+import { useUndo } from "./undo"
 import { useMusicList } from "./use-music"
+import type { ServerSettingsState } from "./use-server-settings"
+import { CopyLink } from "./copy-link"
+import type { MembershipTier } from "@/lib/memberships"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 
 type Dj = {
@@ -19,17 +25,22 @@ const ACTIONS: Record<string, { en: string; de: string }> = {
   "playlist-load": { en: "loaded a playlist", de: "hat eine Playlist geladen" },
 }
 
-export function DjView({ guildId, readOnly }: { guildId: string; readOnly?: boolean }) {
+/** Who may do what: rules, DJ roles, the page for members and what DJs did. The team sees roles and log only. */
+export function RightsView({ guildId, tier, state }: { guildId: string; tier: MembershipTier; state: ServerSettingsState | null }) {
   const text = useText()
+  const { say } = useUndo()
+  const readOnly = !state
   const language = useUiLanguage()
   const { value, setValue, run, error, loading } = useMusicList<Dj>(guildId, "dj")
-  const toggle = async (id: string, on: boolean) => {
+  const choose = async (selected: string[], undoable: boolean) => {
     if (!value) return
-    const selected = on ? [...value.selected, id] : value.selected.filter((entry) => entry !== id)
+    const before = value.selected
     setValue({ ...value, selected })
     const answer = await run<Dj>("dj-set", { roles: selected })
-    setValue(answer ?? value)
+    setValue(answer ?? { ...value, selected: before })
+    if (answer) say(undoable ? text({ en: "Saved.", de: "Gespeichert." }) : text({ en: "Back to how it was.", de: "Wieder wie vorher." }), undoable ? () => choose(before, false) : undefined)
   }
+  const toggle = (id: string, on: boolean) => value && choose(on ? [...value.selected, id] : value.selected.filter((entry) => entry !== id), true)
   const ago = new Intl.RelativeTimeFormat(language, { numeric: "auto" })
   const since = (seconds: number) => {
     const minutes = Math.round((Date.now() / 1000 - seconds) / 60)
@@ -39,16 +50,33 @@ export function DjView({ guildId, readOnly }: { guildId: string; readOnly?: bool
   return (
     <>
       <ViewHeader
-        title={text({ en: "DJ roles", de: "DJ-Rollen" })}
-        intro={
-          value?.selected.length === 0
-            ? text({ en: "No DJ role is set, so everyone may skip, stop and sort.", de: "Es gibt keine DJ-Rolle. Also dürfen alle überspringen, stoppen und sortieren." })
-            : text({ en: "Only these roles may skip, stop and sort. Everyone else can still add songs.", de: "Nur diese Rollen dürfen überspringen, stoppen und sortieren. Songs hinzufügen können weiterhin alle." })
-        }
+        title={text({ en: "Rights and DJs", de: "Rechte und DJs" })}
+        intro={readOnly ? text({ en: "Which roles are DJs, and what they did.", de: "Welche Rollen DJs sind und was sie getan haben." }) : text({ en: "Who may add, skip and sort songs, in Discord and on the page for members.", de: "Wer Songs hinzufügen, überspringen und sortieren darf, in Discord und auf der Seite für Mitglieder." })}
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Block title={text({ en: "Roles on your server", de: "Rollen auf deinem Server" })}>
+      {state && (
+        <div className="mb-5 grid items-start gap-5 xl:grid-cols-2">
+          {state.loading ? <FeatureSettings groups={[]} loading settings={state.settings} tier={tier} onChange={state.change} /> : <RightsSettings settings={state.settings} hasDjRoles={Boolean(value?.selected.length)} onChange={state.change} />}
+          <FeatureSettings
+            groups={["members"]}
+            loading={state.loading}
+            settings={state.settings}
+            tier={tier}
+            onChange={state.change}
+            extra={{
+              members:
+                state.settings.memberAccess === "none" ? null : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+                    <p className="min-w-0 flex-1 basis-56 text-[15px] text-foreground/65">{text({ en: "Pin this link in your Discord server.", de: "Pinne diesen Link auf deinem Discord-Server an." })}</p>
+                    <CopyLink path={`/s/${guildId}`} label={text({ en: "Copy link", de: "Link kopieren" })} />
+                  </div>
+                ),
+            }}
+          />
+        </div>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Block title={text({ en: "DJ roles", de: "DJ-Rollen" })} note={text({ en: "A DJ may skip, stop, sort and empty the queue without a vote.", de: "Ein DJ darf überspringen, stoppen, sortieren und leeren, ohne Abstimmung." })}>
           {!loading && value?.roles.length === 0 && <Empty title={text({ en: "No roles yet", de: "Noch keine Rollen" })}>{text({ en: "Create one in Discord under Server settings, Roles.", de: "Leg in Discord unter Servereinstellungen, Rollen eine an." })}</Empty>}
           <ul>
             {value?.roles.map((role) => (

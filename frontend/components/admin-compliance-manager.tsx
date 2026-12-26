@@ -40,7 +40,7 @@ export function AdminComplianceManager() {
       <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Data export logs</T></h2>
+            <h2 id="export-logs" className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Data export logs</T></h2>
             <p className="text-xs text-foreground/60">
               <T>Review GDPR Trust & Safety Compliance Mode exports requested by users.</T>
             </p>
@@ -55,7 +55,7 @@ export function AdminComplianceManager() {
         </div>
         {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
         
-        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 muted-scroll">
+        <div tabIndex={0} role="group" aria-labelledby="export-logs" className="space-y-3 max-h-[500px] overflow-y-auto pr-2 muted-scroll">
           {requests.map(req => (
             <div key={req.id} className="rounded-lg border border-border/50 bg-card p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>

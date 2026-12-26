@@ -47,7 +47,7 @@ class Server:
         self.guild = SimpleNamespace(
             id=1, shard_id=0, preferred_locale="en-US",
             get_channel=lambda channel: self.channel if channel == 10 else None,
-            get_member=lambda _user: None,
+            get_member=lambda _user: None, get_role=lambda role: SimpleNamespace(mention=f"<@&{role}>"),
             query_members=AsyncMock(side_effect=self._query),
         )
         djs = DJPermissionManager(tmp_path / "dj.json")

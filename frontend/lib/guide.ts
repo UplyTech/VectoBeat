@@ -1,5 +1,6 @@
 type Words = { en: string; de: string }
-export type GuideStep = { title: Words; body: Words; command?: string; image?: string }
+export type GuidePictureName = "invite" | "voice" | "play" | "queue" | "rights" | "dj" | "saved"
+export type GuideStep = { title: Words; body: Words; command?: string | Words; image?: string; picture?: GuidePictureName }
 export type GuideArticle = { slug: string; title: Words; intro: Words; minutes: number; steps: GuideStep[]; after?: Words }
 
 /** Help articles. One task each, in the order in which a new server needs them. */
@@ -10,10 +11,10 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "You need a Discord server on which you may add bots. Nothing else.", de: "Du brauchst einen Discord-Server, auf dem du Bots hinzufügen darfst. Mehr nicht." },
     minutes: 2,
     steps: [
-      { title: { en: "Invite the bot", de: "Bot einladen" }, body: { en: "Press “Add to Discord” at the top of this page. Discord opens and asks for the server. Pick yours and press “Authorise”.", de: "Drück oben auf dieser Seite auf „Zu Discord hinzufügen“. Discord öffnet sich und fragt nach dem Server. Wähle deinen und drück auf „Autorisieren“." } },
-      { title: { en: "Join a voice channel", de: "Sprachkanal betreten" }, body: { en: "Tap any voice channel on your server. The bot joins the channel you are in.", de: "Tippe auf irgendeinen Sprachkanal deines Servers. Der Bot kommt in den Kanal, in dem du bist." } },
-      { title: { en: "Start a song", de: "Song starten" }, body: { en: "Type this into a text channel, followed by a title or a link. Press Enter.", de: "Schreib das in einen Textkanal, dahinter einen Titel oder Link. Dann Enter." }, command: "/play your favourite song" },
-      { title: { en: "Add more", de: "Mehr hinzufügen" }, body: { en: "Every further /play goes to the end of the queue. This shows what is coming up:", de: "Jedes weitere /play kommt ans Ende der Warteschlange. So siehst du, was als Nächstes läuft:" }, command: "/queue" },
+      { title: { en: "Invite the bot", de: "Bot einladen" }, body: { en: "Press “Add to Discord” at the top of this page. Discord opens and asks for the server. Pick yours and press “Authorise”.", de: "Drück oben auf dieser Seite auf „Zu Discord hinzufügen“. Discord öffnet sich und fragt nach dem Server. Wähle deinen und drück auf „Autorisieren“." }, picture: "invite" },
+      { title: { en: "Join a voice channel", de: "Sprachkanal betreten" }, body: { en: "Tap any voice channel on your server. The bot joins the channel you are in.", de: "Tippe auf irgendeinen Sprachkanal deines Servers. Der Bot kommt in den Kanal, in dem du bist." }, picture: "voice" },
+      { title: { en: "Start a song", de: "Song starten" }, body: { en: "Type this into a text channel, followed by a title or a link. Press Enter.", de: "Schreib das in einen Textkanal, dahinter einen Titel oder Link. Dann Enter." }, command: { en: "/play your favourite song", de: "/play dein lieblingslied" }, picture: "play" },
+      { title: { en: "Add more", de: "Mehr hinzufügen" }, body: { en: "Every further /play goes to the end of the queue. This shows what is coming up:", de: "Jedes weitere /play kommt ans Ende der Warteschlange. So siehst du, was als Nächstes läuft:" }, command: "/queue", picture: "queue" },
     ],
     after: { en: "That was it. The rest of the guide is for when you want to change something.", de: "Das war's. Der Rest der Anleitung ist für später, wenn du etwas ändern willst." },
   },
@@ -23,7 +24,7 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "Three causes cover almost every case. Go through them in this order.", de: "Fast immer ist es eine von drei Ursachen. Geh sie in dieser Reihenfolge durch." },
     minutes: 3,
     steps: [
-      { title: { en: "Check the rights", de: "Rechte prüfen" }, body: { en: "The bot needs “Connect” and “Speak” in your voice channel. This command shows what is missing.", de: "Der Bot braucht „Verbinden“ und „Sprechen“ in deinem Sprachkanal. Dieser Befehl zeigt, was fehlt." }, command: "/permissions" },
+      { title: { en: "Check the rights", de: "Rechte prüfen" }, body: { en: "The bot needs “Connect” and “Speak” in your voice channel. This command shows what is missing.", de: "Der Bot braucht „Verbinden“ und „Sprechen“ in deinem Sprachkanal. Dieser Befehl zeigt, was fehlt." }, command: "/permissions", picture: "rights" },
       { title: { en: "Check the volume", de: "Lautstärke prüfen" }, body: { en: "Right-click the bot in the voice channel (hold it on a phone) and look at the slider. Then set the volume of the bot itself.", de: "Klick im Sprachkanal mit rechts auf den Bot (am Handy gedrückt halten) und sieh dir den Regler an. Stell danach die Lautstärke des Bots ein." }, command: "/volume 100" },
       { title: { en: "Reconnect", de: "Neu verbinden" }, body: { en: "Send the bot out and get it back.", de: "Schick den Bot hinaus und hol ihn zurück." }, command: "/disconnect" },
       { title: { en: "Look at the status", de: "Status ansehen" }, body: { en: "If the status page shows a fault, it is on our side. You then only have to wait.", de: "Zeigt die Statusseite eine Störung, liegt es an uns. Dann musst du nur warten." } },
@@ -37,7 +38,7 @@ export const GUIDE: GuideArticle[] = [
     minutes: 2,
     steps: [
       { title: { en: "Create a role", de: "Rolle anlegen" }, body: { en: "In Discord under Server settings, Roles. Or use one you already have, such as your moderators.", de: "In Discord unter Servereinstellungen, Rollen. Oder nimm eine, die du schon hast, etwa deine Mods." } },
-      { title: { en: "Make it the DJ role", de: "Zur DJ-Rolle machen" }, body: { en: "From now on only this role may skip, stop, clear and sort.", de: "Ab jetzt darf nur noch diese Rolle überspringen, stoppen, leeren und sortieren." }, command: "/dj add-role" },
+      { title: { en: "Make it the DJ role", de: "Zur DJ-Rolle machen" }, body: { en: "From now on only this role may skip, stop, clear and sort.", de: "Ab jetzt darf nur noch diese Rolle überspringen, stoppen, leeren und sortieren." }, command: "/dj add-role", picture: "dj" },
       { title: { en: "See who did what", de: "Sehen, wer was getan hat" }, body: { en: "The bot lists the DJ roles and the latest actions.", de: "Der Bot zeigt die DJ-Rollen und die letzten Aktionen." }, command: "/dj show" },
     ],
     after: { en: "You want everyone to be a DJ again? /dj clear removes all DJ roles.", de: "Sollen wieder alle DJ sein? /dj clear entfernt alle DJ-Rollen." },
@@ -49,7 +50,7 @@ export const GUIDE: GuideArticle[] = [
     minutes: 2,
     steps: [
       { title: { en: "Fill the queue", de: "Warteschlange füllen" }, body: { en: "Add songs one by one, or paste the link of a whole playlist.", de: "Füg Songs einzeln hinzu oder den Link einer ganzen Playlist." }, command: "/play" },
-      { title: { en: "Save it", de: "Speichern" }, body: { en: "Choose a short name, you will type it again.", de: "Nimm einen kurzen Namen, du tippst ihn noch öfter." }, command: "/playlist save friday" },
+      { title: { en: "Save it", de: "Speichern" }, body: { en: "Choose a short name, you will type it again.", de: "Nimm einen kurzen Namen, du tippst ihn noch öfter." }, command: "/playlist save friday", picture: "saved" },
       { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "All songs are back in the queue.", de: "Alle Songs sind wieder in der Warteschlange." }, command: "/playlist load friday" },
       { title: { en: "Tidy up", de: "Aufräumen" }, body: { en: "This shows all playlists of your server.", de: "So siehst du alle Playlists deines Servers." }, command: "/playlist list" },
     ],

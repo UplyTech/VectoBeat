@@ -32,7 +32,7 @@ from src.services.analytics_export_service import AnalyticsExportService
 from src.services.lavalink_service import LavalinkManager
 from src.services.lyrics_service import LyricsService
 from src.services.metrics_service import MetricsService
-from src.services.panel_service import PanelService
+from src.services.member_panel_service import MemberPanelService
 from src.services.playlist_service import PlaylistService
 from src.services.profile_service import GuildProfileManager
 from src.services.queue_telemetry_service import QueueTelemetryService
@@ -58,15 +58,15 @@ from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
 from src.utils.i18n import CommandTranslator
 from src.utils.plan_capabilities import load_plan_capabilities_async
+from src.utils.prefix import DEFAULT_PREFIX
 
 INTENTS = discord.Intents.default()
 INTENTS.guilds = True
 INTENTS.voice_states = True
 INTENTS.members = CONFIG.bot.intents.members
-INTENTS.message_content = True  # Requires privileged intent
+# Only for commands as a chat message. Without it the slash commands work as usual.
+INTENTS.message_content = CONFIG.bot.intents.message_content
 MEMBER_CACHE_FLAGS = discord.MemberCacheFlags.none()
-MESSAGE_CACHE_LIMIT = 1000
-DEFAULT_COMMAND_PREFIX = "!"
 
 
 class VectoBeat(commands.AutoShardedBot):
@@ -80,14 +80,14 @@ class VectoBeat(commands.AutoShardedBot):
     def __init__(self, override_shard_count: Optional[int] = None):
         self.lavalink: lavalink.Client
         super().__init__(
-            command_prefix=self._command_prefix_resolver,
+            command_prefix=commands.when_mentioned,
             intents=INTENTS,
             help_command=None,
             shard_count=override_shard_count or CONFIG.bot.shard_count,
             shard_ids=CONFIG.bot.shard_ids,  # type: ignore[arg-type]
             chunk_guilds_at_startup=False,
             member_cache_flags=MEMBER_CACHE_FLAGS,
-            max_messages=MESSAGE_CACHE_LIMIT,
+            max_messages=None,  # What people write is not kept, not even in memory.
         )
         self.logger: Optional[logging.Logger] = None
         self._cleanup_tasks: List[Union[Callable[[], Awaitable[None]], Awaitable[None]]] = []
@@ -108,7 +108,7 @@ class VectoBeat(commands.AutoShardedBot):
         self.chaos_service = ChaosService(bot_cast, CONFIG.chaos)
         self.scaling_service = ScalingService(bot_cast, CONFIG.scaling)
         self.analytics_service = CommandAnalyticsService(CONFIG.analytics)
-        self.server_settings = ServerSettingsService(CONFIG.control_panel_api, default_prefix=DEFAULT_COMMAND_PREFIX)
+        self.server_settings = ServerSettingsService(CONFIG.control_panel_api, default_prefix=DEFAULT_PREFIX)
         self.automation_audit = AutomationAuditService(CONFIG.control_panel_api, self.server_settings)
         self.success_pod = SuccessPodService(CONFIG.control_panel_api)
         self.concierge = ConciergeService(CONFIG.control_panel_api)
@@ -125,36 +125,17 @@ class VectoBeat(commands.AutoShardedBot):
         self.search_cache = SearchCacheService(CONFIG.cache)
         # Sample more frequently to keep gateway latency fresher.
         self.latency_monitor = LatencyMonitor(bot_cast, sample_interval=2.0, max_samples=60)
-        self.panel = PanelService(self)
+        self.panel = MemberPanelService(self)
         self.status_api = StatusAPIService(bot_cast, CONFIG.status_api)
         self.queue_sync = QueueSyncService(CONFIG.queue_sync, self.server_settings)
         self.bot_list = BotListService(self, CONFIG.bot_list)
         self._entrypoint_payloads: List[dict] = []
         self._panel_parity_task: Optional[asyncio.Task] = None
-        self._prefix_cache: dict[int, tuple[str, float]] = {}
         # Persist uptime on shutdown
         self.add_cleanup_task(HealthState.persist_async)
 
-    async def _command_prefix_resolver(self, bot: commands.Bot, message: discord.Message):
-        """Resolve guild-specific command prefixes."""
-        prefixes = [DEFAULT_COMMAND_PREFIX]
-        guild = getattr(message, "guild", None)
-        if guild and getattr(self, "server_settings", None):
-            cached = self._prefix_cache.get(guild.id)
-            now = self.loop.time()
-            if cached and cached[1] > now:
-                prefixes = [cached[0]]
-            else:
-                try:
-                    prefix = await self.server_settings.prefix_for_guild(guild.id)
-                    if prefix:
-                        prefixes = [prefix]
-                        # Cache prefix for 5 minutes to avoid repeated round-trips per message
-                        self._prefix_cache[guild.id] = (prefix, now + 300)
-                except Exception as exc:
-                    if self.logger:
-                        self.logger.debug("Failed to resolve prefix for guild %s: %s", guild.id, exc)
-        return commands.when_mentioned_or(*prefixes)(bot, message)
+    async def on_message(self, _message: discord.Message) -> None:
+        """Leave out the text commands of discord.py. ``events/prefix_events.py`` reads chat messages."""
 
     def add_cleanup_task(self, task: Union[Callable[[], Awaitable[None]], Awaitable[None]]) -> None:
         """Register an async callable that should run before the bot shuts down."""
@@ -262,6 +243,11 @@ class VectoBeat(commands.AutoShardedBot):
 
         self.logger = logging.getLogger("VectoBeat")
         self.logger.info("Initializing VectoBeat v%s...", VERSION)
+        if not self.intents.message_content:
+            self.logger.warning(
+                "Only slash commands work: BOT_MESSAGE_CONTENT is off, or the Message Content Intent "
+                "is not allowed in the Discord Developer Portal."
+            )
 
         # Without this, the language and the other settings of a server are lost on a restart.
         await self.profile_manager.start()
@@ -494,6 +480,23 @@ class VectoBeat(commands.AutoShardedBot):
         else:
             type_value = 1  # default to slash command
         return str(name), type_value
+
+
+async def may_read_messages(http: Any) -> bool:
+    """Ask Discord whether the bot has the Message Content Intent.
+
+    Discord refuses the connection of a bot that wants it without permission. If the
+    question fails, the answer is no, so that the bot starts in any case.
+    """
+    try:
+        info = await http.application_info()
+        flags = discord.ApplicationFlags._from_value(int(info.get("flags") or 0))
+    except Exception as exc:
+        logging.getLogger("VectoBeat").warning("Could not check the Message Content Intent: %r", exc)
+        return False
+    return flags.gateway_message_content or flags.gateway_message_content_limited
+
+
 async def _fetch_exact_guild_count_and_run(token: str) -> None:
     import logging
     from discord.http import HTTPClient, Route
@@ -522,6 +525,9 @@ async def _fetch_exact_guild_count_and_run(token: str) -> None:
     except Exception as exc:
         logging.getLogger("discord").error("Failed to query guild count from Discord API. Defaulting to 1 shard. %s", exc)
         shard_count = 1
+
+    try:
+        INTENTS.message_content = INTENTS.message_content and await may_read_messages(http)
     finally:
         await http.close()
 

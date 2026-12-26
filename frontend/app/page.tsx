@@ -9,7 +9,12 @@ import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { paymentsEnabled } from "@/lib/payments"
 import { BotMessage } from "@/components/site/bot-message"
-import { ClosingCta } from "@/components/site/closing-cta"
+import { DiscordInvite } from "@/components/site/discord-invite"
+import { FilmButton } from "@/components/site/film-button"
+import { Finale } from "@/components/site/finale"
+import { Rights } from "@/components/site/rights"
+import { ScrollColour } from "@/components/site/scroll-colour"
+import { Turning } from "@/components/site/turning"
 import { DiscordDemo } from "@/components/site/discord-demo"
 import { LiveNumbers } from "@/components/site/live-numbers"
 import { Prop3D, type PropName } from "@/components/site/prop-3d"
@@ -18,6 +23,9 @@ import { ReviewWall } from "@/components/site/review-wall"
 import { Room } from "@/components/site/room"
 import { SmartLink } from "@/components/site/smart-link"
 import { getBotCommands } from "@/lib/commands"
+import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
+import { filmLanguages } from "@/lib/film"
+import { discordInviteWords } from "@/lib/invite-words"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
@@ -82,11 +90,13 @@ export default async function Home() {
   ]
 
   return (
-    <div className="overflow-x-clip">
+    <div className="relative overflow-x-clip">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <ScrollColour />
       <Navigation />
       <main>
-        <section className="wrap grid items-center gap-10 pb-16 pt-24 md:pt-28 lg:min-h-[min(900px,100dvh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
+        <Turning className="absolute -z-[5] w-[620px] max-w-none opacity-45 -right-[330px] -top-10 lg:left-[52%] lg:right-auto lg:top-16 lg:w-[1080px] lg:opacity-80" />
+        <section className="wrap relative grid items-center gap-10 pb-16 pt-24 md:pt-28 lg:min-h-[min(900px,100dvh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
           <div>
             <h1 className="text-[2.75rem] font-extrabold leading-[0.98] sm:text-6xl xl:text-[4.6rem]">
               {text({ en: "Your server deserves better than silence.", de: "Dein Server hat was Besseres verdient als Stille." })}
@@ -102,7 +112,9 @@ export default async function Home() {
               <SmartLink link={LINKS.guide} className="btn btn-lg btn-line">
                 {text({ en: "See how it works", de: "So geht's" })}
               </SmartLink>
+              <FilmButton languages={filmLanguages()} length="2:40" />
             </div>
+            <Rights className="mt-5" />
           </div>
           <div id="try">
             <p className="mb-3 font-semibold text-foreground/80">{text({ en: "Try it right here. Turn your sound on.", de: "Probier es gleich hier aus. Mach den Ton an." })}</p>
@@ -117,8 +129,12 @@ export default async function Home() {
           <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
             {steps.map((step, i) => (
               <li key={step.title} className="enter grid grid-cols-[112px_minmax(0,1fr)] items-center gap-5 md:block">
-                <Prop3D name={step.object} start={2 + i * 4} className="w-28 md:w-64" />
-                <div>
+                {i === 0 ? (
+                  <DiscordInvite rights={BOT_PERMISSIONS.slice(0, 3).map((right) => text(right.name))} words={text(discordInviteWords)} className="origin-top-left max-md:col-span-2 max-md:max-w-sm md:mb-5 md:-rotate-2 md:text-[14px]" />
+                ) : (
+                  <Prop3D name={step.object} start={2 + i * 4} className="w-28 md:w-64" />
+                )}
+                <div className={i === 0 ? "max-md:col-span-2" : undefined}>
                   <h3 className="font-display text-2xl font-extrabold md:mt-2 md:text-3xl">
                     <span className="mr-2.5 text-primary">{i + 1}</span>
                     {step.title}
@@ -146,8 +162,9 @@ export default async function Home() {
             <Shot name="panel-player-phone" phone alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
           </div>
           <Link href="/control-panel" className="btn btn-line mt-16 sm:mt-10">
-            {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })} <ArrowRight size={18} />
+            {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })}
           </Link>
+          <LiveNumbers metrics={metrics} className="mt-14" />
         </section>
 
         <section className="wrap grid items-center gap-10 pt-32 lg:grid-cols-2 lg:gap-16">
@@ -187,23 +204,18 @@ export default async function Home() {
 
         <section className="wrap pt-28">
           <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "What is your server about?", de: "Worum geht es auf deinem Server?" })}</h2>
-          <ul className="mt-10 border-t border-border">
-            {places.map((place) => (
-              <li key={place.href} className="border-b border-border">
-                <Link href={place.href} className="group grid grid-cols-[88px_minmax(0,1fr)] items-center gap-5 py-4 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:gap-10">
-                  <Prop3D name={place.object} className="w-full" />
-                  <span>
-                    <span className="font-display block text-2xl font-extrabold transition-colors group-hover:text-primary sm:text-4xl">{text(place.label)}</span>
-                    <span className="mt-1 block text-foreground/70 sm:text-lg">{place.line}</span>
-                  </span>
-                  <ArrowRight className="hidden text-foreground/60 transition-transform group-hover:translate-x-1.5 group-hover:text-primary sm:block" size={30} />
+          <ul className="mt-10 grid gap-4 md:grid-cols-6">
+            {places.map((place, i) => (
+              <li key={place.href} className={["md:col-span-4", "md:col-span-2", "md:col-span-6"][i]}>
+                <Link href={place.href} className={`group relative flex h-full min-h-72 flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-8 ${["bg-[#6d3bd1] text-white", "bg-[#ff8a1e] text-[#1a0b02]", "bg-[#171022] text-white md:min-h-64"][i]}`}>
+                  <Prop3D name={place.object} className={`absolute transition-transform duration-500 group-hover:-translate-y-2 ${["-right-6 -top-8 w-72 sm:w-96", "-right-10 -top-10 w-64", "-right-4 -top-10 w-64 sm:w-80"][i]}`} />
+                  <span className="font-display relative block text-3xl font-extrabold sm:text-4xl">{text(place.label)}</span>
+                  <span className="relative mt-1.5 block max-w-[34ch] text-lg opacity-90">{place.line}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-
-        <LiveNumbers metrics={metrics} className="wrap pt-28" />
 
         <section className="wrap pt-28">
           <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Free. Or a bit more.", de: "Kostenlos. Oder etwas mehr." })}</h2>
@@ -213,7 +225,7 @@ export default async function Home() {
           <Plans compact paymentsEnabled={paymentsEnabled()} />
         </section>
 
-        <ReviewWall className="wrap pt-28" />
+        <ReviewWall className="wrap pt-28" atLeast={3} />
 
         <section className="wrap grid items-center gap-10 pt-28 md:grid-cols-[minmax(0,1fr)_380px]">
           <div>
@@ -228,7 +240,7 @@ export default async function Home() {
           <DiscordWidget />
         </section>
 
-        <ClosingCta />
+        <Finale />
       </main>
       <Footer />
     </div>

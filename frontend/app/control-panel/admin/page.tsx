@@ -2011,7 +2011,7 @@ export default function AdminControlPanelPage() {
                         </div>
                       </div>
 
-                      <div className="flex-1 space-y-4 overflow-y-auto pr-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      <div tabIndex={0} role="log" aria-label={tr("Conversation")} className="flex-1 space-y-4 overflow-y-auto pr-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {((
                           Array.isArray(ticketThread.messages) && ticketThread.messages.length
                             ? ticketThread.messages
@@ -2867,7 +2867,7 @@ export default function AdminControlPanelPage() {
                       className="field"
                     />
                   </div>
-                  <div className="space-y-2 max-h-72 overflow-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div tabIndex={0} role="group" aria-label={tr("Packages")} className="space-y-2 max-h-72 overflow-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {filteredPackages.map((pkg) => (
                       <div key={`${pkg.type}-${pkg.name}`} className="flex items-center justify-between text-sm">
                         <div>
@@ -2936,7 +2936,7 @@ export default function AdminControlPanelPage() {
                     <span className="text-sm text-foreground/60"><T>{historyItems.length} entries</T></span>
                   </div>
                   {historyItems.length ? (
-                    <div className="space-y-2 max-h-72 overflow-auto pr-1">
+                    <div tabIndex={0} role="group" aria-label={tr("History")} className="space-y-2 max-h-72 overflow-auto pr-1">
                       {historyItems.slice(0, 12).map((item: any, idx: number) => (
                         <div key={`history-${idx}`} className="border border-border/30 p-2 bg-background/70 rounded-lg">
                           <div className="flex items-center justify-between text-sm text-foreground/70">
@@ -4020,7 +4020,7 @@ export default function AdminControlPanelPage() {
                   <h3 className="text-lg font-semibold"><T>Latest events</T></h3>
                   <span className="text-sm text-foreground/60"><T>{forumEvents.length} events</T></span>
                 </div>
-                <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 muted-scroll">
+                <div tabIndex={0} role="group" aria-label={tr("Latest events")} className="space-y-2 max-h-[260px] overflow-y-auto pr-1 muted-scroll">
                   {forumEvents.map((event) => (
                     <div
                       key={event.id}

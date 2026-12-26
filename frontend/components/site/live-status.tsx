@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { RefreshCw } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
-import { useText } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Status = { online: boolean; latencyMs: number | null; uptimeSeconds: number | null; checkedAt: string }
@@ -12,6 +12,7 @@ export type HistoryPoint = { at: string; ms: number }
 /** Checks every 30 seconds whether the bot answers. */
 export function LiveStatus({ initial, history }: { initial: Status; history: HistoryPoint[] }) {
   const text = useText()
+  const locale = useLocale()
   const [status, setStatus] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [reachable, setReachable] = useState(true)
@@ -49,7 +50,7 @@ export function LiveStatus({ initial, history }: { initial: Status; history: His
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-lg text-foreground/75">
           <span suppressHydrationWarning>
-            {text({ en: "Checked at", de: "Geprüft um" })} {new Date(status.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            {text({ en: "Checked at", de: "Geprüft um" })} {new Date(status.checkedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
           </span>
           <button type="button" onClick={() => void check()} disabled={busy} className="btn btn-sm btn-line">
             <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {text({ en: "Check again", de: "Noch einmal prüfen" })}

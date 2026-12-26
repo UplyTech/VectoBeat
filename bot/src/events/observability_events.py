@@ -46,7 +46,7 @@ class ObservabilityEvents(commands.Cog):
         interaction: discord.Interaction,
         command: app_commands.Command | app_commands.ContextMenu
     ) -> None:
-        """Log successful slash command executions."""
+        """Log successful commands, typed with a slash or a prefix."""
         cmd_name = command.qualified_name if hasattr(command, "qualified_name") else command.name
         
         metrics = self._metrics()
@@ -96,19 +96,13 @@ class ObservabilityEvents(commands.Cog):
         guild = interaction.guild
         
         logger.info(
-            "Slash command '%s' used by %s (ID: %s) in guild %s (ID: %s)",
+            "Command '%s' used by %s (ID: %s) in guild %s (ID: %s)",
             cmd_name,
             user,
             user.id,
             guild,
             guild.id if guild else "DM"
         )
-
-    @commands.Cog.listener()
-    async def on_command_completion(self, ctx: commands.Context) -> None:
-        """Log successful prefix command executions."""
-        # Prefix commands are legacy/admin-only, no op for now.
-        pass
 
     @commands.Cog.listener()
     async def on_app_command_error(

@@ -2,7 +2,8 @@ import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { InquiryForm } from "@/components/forms/inquiry-form"
 import { PageHeader } from "@/components/site/page-header"
-import { buildPageMetadata } from "@/lib/seo"
+import { Spread } from "@/components/site/spread"
+import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
 export async function generateMetadata() {
@@ -34,7 +35,8 @@ export default async function ReferPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="gamepad"
+          ground="orange"
+          object="headphones"
           title={text({ en: "Bring a server, get Pro.", de: "Bring einen Server, bekomm Pro." })}
           intro={text({ en: "Whoever recommends VectoBeat should get something out of it. The programme is about to start, and you can already sign up.", de: "Wer VectoBeat empfiehlt, soll auch etwas davon haben. Das Programm startet bald, anmelden kannst du dich schon jetzt." })}
           actions={<a href="#join" className="btn btn-lg btn-flow">{text({ en: "Sign up", de: "Anmelden" })}</a>}
@@ -48,6 +50,10 @@ export default async function ReferPage() {
               </div>
             ))}
           </dl>
+        </section>
+        <section className="wrap pt-28">
+          <h2 className="mb-8 text-4xl font-extrabold sm:text-5xl">{text({ en: "Tell your friends today", de: "Sag es deinen Freunden schon heute" })}</h2>
+          <Spread origin={siteUrl} />
         </section>
         <section id="join" className="wrap grid scroll-mt-20 gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
           <div>

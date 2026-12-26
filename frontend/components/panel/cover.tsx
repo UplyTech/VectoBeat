@@ -1,13 +1,18 @@
+"use client"
+
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 
 const TINTS = ["#ff8a1e", "#8f5bff", "#5ec8b8", "#ff5f7a", "#f3c13a", "#5aa2ff"]
 const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
+export const tintOf = (title: string) => TINTS[hash(title) % TINTS.length]
 
 /** Artwork of a song, or a small record label drawn from its title. */
 export function Cover({ title, url, className }: { title: string; url?: string | null; className?: string }) {
-  if (url) {
+  const [broken, setBroken] = useState<string | null>(null)
+  if (url && url !== broken) {
     // eslint-disable-next-line @next/next/no-img-element -- artwork comes from many hosts
-    return <img src={url} alt="" className={cn("size-12 shrink-0 rounded-md object-cover", className)} />
+    return <img src={url} alt="" onError={() => setBroken(url)} className={cn("size-12 shrink-0 rounded-md object-cover", className)} />
   }
   const seed = hash(title)
   const tint = TINTS[seed % TINTS.length]

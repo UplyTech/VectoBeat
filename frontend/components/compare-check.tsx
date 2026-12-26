@@ -62,7 +62,9 @@ export function CompareCheck() {
       </ul>
       <p aria-live="polite" className="font-display mt-8 text-2xl font-extrabold sm:text-3xl">
         {answered < ROWS.length
-          ? text({ en: `${ours} times yes for VectoBeat. And yours?`, de: `${ours}-mal Ja für VectoBeat. Und deiner?` })
+          ? answered === 0
+            ? text({ en: "Now answer for the bot you use today.", de: "Jetzt antworte für den Bot, den du heute nutzt." })
+            : text({ en: `${ROWS.length - answered} questions to go.`, de: `Noch ${ROWS.length - answered} Fragen.` })
           : theirs > ours
             ? text({ en: `${theirs} to ${ours}. Then stay with yours, honestly.`, de: `${theirs} zu ${ours}. Dann bleib bei deinem, ganz ehrlich.` })
             : theirs === ours

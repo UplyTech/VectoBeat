@@ -1,5 +1,7 @@
+import { GuidePicture } from "@/components/site/guide-picture"
 import { Shot } from "@/components/site/shot"
 import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
@@ -33,7 +35,7 @@ export default async function GuideArticlePage({ params }: Props) {
     "@type": "HowTo",
     name: text(article.title),
     totalTime: `PT${article.minutes}M`,
-    step: article.steps.map((step) => ({ "@type": "HowToStep", name: text(step.title), text: `${text(step.body)}${step.command ? ` ${step.command}` : ""}` })),
+    step: article.steps.map((step) => ({ "@type": "HowToStep", name: text(step.title), text: `${text(step.body)}${step.command ? ` ${typeof step.command === "string" ? step.command : text(step.command)}` : ""}` })),
   }
 
   return (
@@ -42,23 +44,26 @@ export default async function GuideArticlePage({ params }: Props) {
       <Navigation />
       <main className="wrap grid gap-x-16 gap-y-12 pt-28 md:pt-36 lg:grid-cols-[minmax(0,1fr)_260px]">
         <article>
-          <Link href="/guide" className="text-foreground/60 hover:text-primary">
-            ← {text(LINKS.guide.label)}
+          <Link href="/guide" className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
+            <ArrowLeft size={18} aria-hidden /> {text(LINKS.guide.label)}
           </Link>
           <h1 className="mt-4 max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text(article.title)}</h1>
           <p className="mt-5 max-w-[56ch] text-xl text-foreground/75">{text(article.intro)}</p>
-          <ol className="mt-12 border-t border-border">
-            {article.steps.map((step, i) => (
-              <li key={step.title.en} className="grid grid-cols-[44px_minmax(0,1fr)] border-b border-border py-8 sm:grid-cols-[72px_minmax(0,1fr)]">
-                <span className="font-display text-3xl font-extrabold text-primary sm:text-5xl">{i + 1}</span>
-                <div>
-                  <h2 className="text-2xl font-extrabold sm:text-3xl">{text(step.title)}</h2>
-                  <p className="mt-2 max-w-[60ch] text-lg leading-relaxed text-foreground/75">{text(step.body)}</p>
-                  {step.command && <code className="mt-4 inline-block rounded-lg border border-border bg-card px-4 py-2.5 font-mono text-lg text-primary">{step.command}</code>}
+          <ol className="mt-14 space-y-16">
+            {article.steps.map((step, i) => {
+              const command = typeof step.command === "object" ? text(step.command) : step.command
+              return (
+                <li key={step.title.en} className={step.picture ? "grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]" : undefined}>
+                  <div>
+                    <h2 className="flex gap-4 text-2xl font-extrabold sm:text-3xl"><span className="text-primary">{i + 1}</span>{text(step.title)}</h2>
+                    <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-foreground/80">{text(step.body)}</p>
+                    {command && <code className="mt-4 inline-block rounded-lg border border-border bg-card px-4 py-2.5 font-mono text-lg text-primary">{command}</code>}
+                  </div>
+                  {step.picture && <GuidePicture name={step.picture} command={command} />}
                   {step.image && <Shot name={step.image} alt="" className="mt-6 w-full rounded-lg border border-border" />}
-                </div>
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ol>
           {article.after && <p className="mt-8 max-w-[60ch] text-xl text-foreground/85">{text(article.after)}</p>}
           <div className="mt-10 flex flex-wrap gap-3">

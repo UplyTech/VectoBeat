@@ -111,6 +111,10 @@ intents_members = os.getenv("BOT_INTENTS_MEMBERS")
 if intents_members:
     CONFIG.bot.intents.members = (intents_members.lower() == "true")
 
+intents_message_content = os.getenv("BOT_MESSAGE_CONTENT")
+if intents_message_content:
+    CONFIG.bot.intents.message_content = (intents_message_content.strip().lower() == "true")
+
 # .env overrides for Lavalink (if provided)
 host = os.getenv("LAVALINK_HOST")
 port = os.getenv("LAVALINK_PORT")

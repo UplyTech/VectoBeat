@@ -12,6 +12,17 @@ const DISCORD_IMAGE_HOSTS = [
   "https://images.discordapp.net",
 ]
 
+// Song covers in the Control Panel come straight from the music services.
+const ARTWORK_HOSTS = [
+  "https://i.ytimg.com",
+  "https://i1.sndcdn.com",
+  "https://i.scdn.co",
+  "https://f4.bcbits.com",
+  "https://static-cdn.jtvnw.net",
+  "https://i.vimeocdn.com",
+  "https://cdn-images.dzcdn.net",
+]
+
 const PRODUCTION_CONNECT = [
   "https://discord.com",
   "https://api.stripe.com",
@@ -54,7 +65,7 @@ export const buildContentSecurityPolicy = (env = process.env) => {
   const isProduction = env.NODE_ENV === "production"
   // React needs eval() for its debugging features in development only.
   const devScriptEval = env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
-  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, ...splitList(env.CSP_IMG_SOURCES)]
+  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, ...ARTWORK_HOSTS, ...splitList(env.CSP_IMG_SOURCES)]
   const connectSources = ["'self'", ...PRODUCTION_CONNECT, ...(isProduction ? [] : DEVELOPMENT_CONNECT)]
 
   return [

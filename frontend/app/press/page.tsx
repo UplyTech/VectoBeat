@@ -47,6 +47,7 @@ export default async function PressPage() {
       <Navigation />
       <main>
         <PageHeader
+          ground="violet"
           object="badge"
           title={text({ en: "For your article, video or list", de: "Für deinen Artikel, dein Video, deine Liste" })}
           intro={text({ en: "Use these pictures and texts freely when you write about VectoBeat. Please leave the logo as it is.", de: "Diese Bilder und Texte darfst du frei verwenden, wenn es um VectoBeat geht. Lass das Logo bitte, wie es ist." })}

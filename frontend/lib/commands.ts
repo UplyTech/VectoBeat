@@ -64,7 +64,11 @@ const normalizeFromObject = (payload: Record<string, any>): BotCommand[] => {
   })
 }
 
-const groupBotCommands = (commands: BotCommand[]): BotCommandGroup[] => {
+/** Commands for the team that runs the bot. They answer nobody else, so they do not belong on the public list. */
+const STAFF_COMMANDS = /^\/?(chaos|scaling|concierge|success|compliance)\b/i
+
+const groupBotCommands = (all: BotCommand[]): BotCommandGroup[] => {
+  const commands = all.filter((command) => !STAFF_COMMANDS.test(command.name) && !/^\(staff\)/i.test(command.description))
   if (!commands.length) {
     return []
   }
