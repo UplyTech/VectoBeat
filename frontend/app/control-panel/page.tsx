@@ -6,12 +6,27 @@ import { io, type Socket } from "socket.io-client"
 import { useRouter } from "next/navigation"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
+import Image from "next/image"
 import {
+  BarChart3,
+  CalendarClock,
   CreditCard,
-  LogOut,
-  Clock,
-  ShieldCheck,
+  Disc3,
+  Headphones,
+  History,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  ListMusic,
+  Palette,
+  Puzzle,
+  Settings,
+  Share2,
+  Terminal,
+  Users,
+  Webhook,
   ShieldAlert,
+  ShieldCheck,
   Server,
   SlidersHorizontal,
   Sparkles,
@@ -32,7 +47,25 @@ import {
   TIER_SEQUENCE,
 } from "@/lib/server-settings"
 import { getPlanCapabilities, getQueueLimitCap } from "@/lib/plan-capabilities"
-import { QueueSyncPanel } from "@/components/queue-sync-panel"
+import { CommandsView } from "@/components/panel/commands-view"
+import { DjView } from "@/components/panel/dj-view"
+import { FeatureSettings, SettingRow } from "@/components/panel/feature-settings"
+import { HistoryView } from "@/components/panel/history-view"
+import { PlanView } from "@/components/panel/plan-view"
+import { PlayerView } from "@/components/panel/player-view"
+import { PlaylistsView } from "@/components/panel/playlists-view"
+import { ScheduleView } from "@/components/panel/schedule-view"
+import { ServerPicker } from "@/components/panel/server-picker"
+import { ServerSwitch, type PanelServer } from "@/components/panel/server-switch"
+import { ShareView } from "@/components/panel/share-view"
+import { PanelShell, type PanelGroup } from "@/components/panel/shell"
+import { StartView } from "@/components/panel/start-view"
+import { StatsView } from "@/components/panel/stats-view"
+import { TeamView } from "@/components/panel/team-view"
+import { Block, PlanLock, Switch, ViewHeader } from "@/components/panel/ui"
+import { PageHeader } from "@/components/site/page-header"
+import { T } from "@/components/site/t"
+import { useText } from "@/lib/ui-language"
 import { API_SCOPE_DEFINITIONS, DEFAULT_API_SCOPES } from "@/lib/api-scopes"
 
 import { PluginMarketplace } from "@/components/plugin-marketplace"
@@ -51,7 +84,6 @@ interface Subscription {
 }
 
 const sanitizeGuildId = (value?: string | null) => (typeof value === "string" ? value.trim() : "") || ""
-const buildManageHref = (guildId?: string | null) => `/control-panel?guild=${encodeURIComponent(sanitizeGuildId(guildId))}`
 const SOURCE_LEVEL_ORDER: ServerFeatureSettings["sourceAccessLevel"][] = ["core", "extended", "unlimited"]
 const automationActionLabel = (action: string) => {
   switch (action) {
@@ -70,14 +102,15 @@ const formatAutomationTimestamp = (value: string) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
+const BOT_DEFAULTS = [
+  { key: "autoJoinVoice", title: "Join by itself", description: "The bot comes into the voice channel as soon as music starts." },
+  { key: "announceTracks", title: "Announce songs", description: "Writes into the text channel what is playing." },
+  { key: "djMode", title: "DJ mode", description: "Only DJ roles may control the queue." },
+  { key: "normalizeVolume", title: "Even volume", description: "Quiet and loud songs are levelled." },
+] as const
+
 const MAIN_CONTENT_ID = "control-panel-main"
-const OVERVIEW_TAB_ID = "control-panel-tab-overview"
-const SETTINGS_TAB_ID = "control-panel-tab-settings"
-const OVERVIEW_PANEL_ID = "control-panel-overview-panel"
-const SETTINGS_PANEL_ID = "control-panel-settings-panel"
-const MARKETPLACE_TAB_ID = "control-panel-tab-marketplace"
-const MARKETPLACE_PANEL_ID = "control-panel-marketplace-panel"
-const GUILD_SELECT_ID = "control-panel-guild-select"
+const OLD_TABS: Record<string, string> = { overview: "start", settings: "sound", marketplace: "plugins" }
 const REGION_SELECT_ID = "control-panel-region-select"
 const REGION_SELECT_HELP_ID = "control-panel-region-select-help"
 
@@ -310,14 +343,34 @@ const SETTINGS_CARD_CLASS = "rounded-xl border border-border/50 bg-card/40 shado
 
 export default function ControlPanelPage() {
   const router = useRouter()
+  const text = useText()
   const [user, setUser] = useState<any>(null)
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [adminGuilds, setAdminGuilds] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState("overview")
+  const [view, setView] = useState("start")
+  const [picking, setPicking] = useState(false)
+  const [teamServers, setTeamServers] = useState<Array<{ id: string; name: string; tier: MembershipTier }>>([])
+  // The address carries server and page, so links and the back button work.
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab")
-    if (tab && ["overview", "settings", "marketplace"].includes(tab)) setActiveTab(tab)
+    const read = () => {
+      const params = new URLSearchParams(window.location.search)
+      const tab = params.get("tab")
+      setView(params.get("view") ?? (tab ? (OLD_TABS[tab] ?? "start") : "start"))
+      setPicking(!params.get("guild"))
+      const guild = params.get("guild")
+      if (guild) setSelectedGuildId(guild)
+    }
+    read()
+    window.addEventListener("popstate", read)
+    return () => window.removeEventListener("popstate", read)
+  }, [])
+  const go = useCallback((guild: string | null, nextView: string) => {
+    const params = new URLSearchParams(guild ? { guild, view: nextView } : {})
+    window.history.pushState(null, "", `/control-panel${guild ? `?${params}` : ""}`)
+    setView(nextView)
+    setPicking(!guild)
+    if (guild) setSelectedGuildId(guild)
   }, [])
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -499,6 +552,16 @@ export default function ControlPanelPage() {
     },
     [router],
   )
+
+  useEffect(() => {
+    if (!user?.id) return
+    apiClient<{ guilds: Array<{ id: string; name: string; tier: MembershipTier }> }>(`/api/control-panel/team?discordId=${user.id}`, {
+      credentials: "include",
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    })
+      .then((data) => setTeamServers(data.guilds))
+      .catch(() => setTeamServers([]))
+  }, [user?.id, authToken])
 
   const subscribedGuildIds = useMemo(() => new Set(subscriptions.map((sub) => sub.discordServerId)), [subscriptions])
   const botGuildIdSet = useMemo(() => {
@@ -771,7 +834,7 @@ export default function ControlPanelPage() {
       }
       return
     }
-    if (!selectedGuildId || !guildsWithBot.find((guild) => guild.id === selectedGuildId)) {
+    if (!selectedGuildId) {
       setSelectedGuildId(guildsWithBot[0].id)
     }
   }, [guildsWithBot, selectedGuildId])
@@ -894,6 +957,7 @@ export default function ControlPanelPage() {
           id: resolvedUserId,
           email: sessionData.email,
           phone: sessionData.phone,
+          role: sessionData.role,
           discordUsername: sessionData.displayName || sessionData.username,
           avatar: sessionData.avatarUrl || sessionData.avatar,
           joinedDate: (() => {
@@ -1890,471 +1954,6 @@ export default function ControlPanelPage() {
     }
   }
 
-  const featureAvailability = useMemo(() => {
-    return SERVER_FEATURE_GROUPS.map((group) => ({
-      id: group.id,
-      title: group.title,
-      description: group.description,
-      options: group.options.map((option) => {
-        const minTier = option.minTier ?? "free"
-        const requiredIndex = TIER_SEQUENCE.indexOf(minTier)
-        const available = tierIndex >= requiredIndex
-        return {
-          key: option.key,
-          label: option.label,
-          minTier,
-          available,
-        }
-      }),
-    }))
-  }, [tierIndex])
-
-  const renderFeatureControls = () => {
-    if (selectedGuildId && selectedGuildHasBot) {
-      const queueCapValue = getQueueLimitCap(selectedGuildTier)
-      const queueLimitSentence =
-        queueCapValue === null ? "Queue limit is unlimited" : `Queue limit capped at ${queueCapValue.toLocaleString()} tracks`
-      return (
-        <div className="space-y-6">
-          <div className={`${SETTINGS_CARD_CLASS} p-6`}>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-lg font-semibold">Feature controls</h3>
-                <p className="text-sm text-foreground/60">
-                  Settings saved for <strong>{selectedGuild?.name}</strong>. {queueLimitSentence} on the{" "}
-                  {tierDefinition.name} plan.
-                </p>
-              </div>
-              {(serverSettingsLoading || serverSettingsSaving) && (
-                <span className="text-xs text-foreground/60">
-                  {serverSettingsLoading ? "Loading..." : "Saving..."}
-                </span>
-              )}
-            </div>
-            {selectedGuildHasBot && (
-              <div className={`${SETTINGS_CARD_CLASS} p-6`}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">Global bot defaults</h3>
-                  {(botSettingsLoading || botSettingsSaving) && (
-                    <span className="text-xs text-foreground/60">{botSettingsLoading ? "Loading..." : "Saving..."}</span>
-                  )}
-                </div>
-                {botSettingsError && (
-                  <p className="text-xs text-destructive mb-3" role="alert">
-                    {botSettingsError}
-                  </p>
-                )}
-                {botSettingsLoading ? (
-                  <p className="text-sm text-foreground/60">Loading bot preferences...</p>
-                ) : (
-                  <div className="space-y-4">
-                    {(
-                      [
-                        {
-                          key: "autoJoinVoice",
-                          title: "Auto-join voice",
-                          description: "Have the bot join as soon as music starts playing",
-                        },
-                        {
-                          key: "announceTracks",
-                          title: "Now playing announcements",
-                          description: "Post the current song in chat",
-                        },
-                        { key: "djMode", title: "DJ mode", description: "Restrict queue controls to DJ roles only" },
-                        {
-                          key: "normalizeVolume",
-                          title: "Adaptive mastering pipeline",
-                          description: "Normalize perceived loudness per track to keep playlists consistent",
-                        },
-                      ] as const
-                    ).map((setting) => (
-                      <label
-                        key={setting.key}
-                        className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-card hover:bg-card transition-colors"
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-1 w-5 h-5 rounded cursor-pointer"
-                          checked={botSettings[setting.key]}
-                          disabled={botSettingsSaving}
-                          onChange={(e) => handleBotSettingChange(setting.key, e.target.checked)}
-                        />
-                        <div>
-                          <p className="font-semibold">{setting.title}</p>
-                          <p className="text-sm text-foreground/70">{setting.description}</p>
-                        </div>
-                      </label>
-                    ))}
-
-                    <div className="rounded-lg border border-border/50 bg-card p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold">Default volume</p>
-                        <span className="text-sm text-foreground/70">{botSettings.defaultVolume}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={200}
-                        step={1}
-                        value={botSettings.defaultVolume}
-                        disabled={botSettingsSaving}
-                        onChange={(e) => handleBotSettingChange("defaultVolume", Number(e.target.value))}
-                        className="w-full"
-                        style={{ accentColor: "var(--primary)" }}
-                      />
-                      <div className="flex justify-between text-xs text-foreground/60 mt-1">
-                        <span>0%</span>
-                        <span>100%</span>
-                        <span>200%</span>
-                      </div>
-                      <p className="text-xs text-foreground/60 mt-2">Applies when the bot joins a new voice channel.</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {serverSettingsError && (
-              <p className="text-xs text-destructive mb-3" role="alert">
-                {serverSettingsError}
-              </p>
-            )}
-            {settingsLiveNotice && (
-              <p className="text-xs text-foreground/60 mb-3" role="status">
-                {settingsLiveNotice}
-              </p>
-            )}
-            {serverSettingsLoading ? (
-              <p className="text-sm text-foreground/60">Loading server-specific settings...</p>
-            ) : (
-              <div className="space-y-5 py-4">
-                {SERVER_FEATURE_GROUPS.map((group) => (
-                  <div key={group.id} className={`${SETTINGS_CARD_CLASS} p-4 space-y-3`}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                        <SlidersHorizontal className="text-primary" size={18} />
-                      </div>
-                      <div>
-                        <p className="font-semibold">{group.title}</p>
-                        <p className="text-xs text-foreground/60">{group.description}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      {group.options.map((option) => {
-                        const unlocked =
-                          !option.minTier ||
-                          TIER_SEQUENCE.indexOf(selectedGuildTier) >= TIER_SEQUENCE.indexOf(option.minTier)
-                        const requiredTierLabel = option.minTier ? MEMBERSHIP_TIERS[option.minTier].name : ""
-                        const optionValue = serverSettings[option.key]
-                        const optionId = `server-feature-${group.id}-${option.key}`
-                        const descriptionId = `${optionId}-description`
-                        if (option.type === "boolean") {
-                          return (
-                            <label
-                              key={option.key}
-                            className={`flex items-start gap-3 p-3 rounded-lg border ${unlocked ? "border-border/50 bg-card/30" : "border-border/30 bg-card/20 opacity-60"
-                              }`}
-                          >
-                              <input
-                                type="checkbox"
-                                id={optionId}
-                                className="mt-1 w-5 h-5 rounded cursor-pointer"
-                                checked={Boolean(optionValue)}
-                                disabled={!unlocked || serverSettingsSaving}
-                                onChange={(e) => handleServerFeatureChange(option.key, e.target.checked)}
-                                aria-describedby={descriptionId}
-                              />
-                              <div>
-                                <p className="font-semibold">{option.label}</p>
-                                <p id={descriptionId} className="text-xs text-foreground/60">
-                                  {option.description}
-                                </p>
-                                {!unlocked && option.minTier && (
-                                  <span className="text-xs text-primary">Requires {requiredTierLabel}</span>
-                                )}
-                              </div>
-                            </label>
-                          )
-                        }
-                        if (option.type === "select") {
-                          const choices =
-                            option.choices?.filter((choice) =>
-                              !choice.minTier ||
-                              TIER_SEQUENCE.indexOf(selectedGuildTier) >= TIER_SEQUENCE.indexOf(choice.minTier),
-                            ) ?? []
-                          const currentChoice = typeof optionValue === "string" ? optionValue : String(choices[0]?.value)
-                          return (
-                            <div key={option.key} className="space-y-2">
-                              <label htmlFor={optionId} className="font-semibold block">
-                                {option.label}
-                              </label>
-                              <p id={descriptionId} className="text-xs text-foreground/60">
-                                {option.description}
-                              </p>
-                              <select
-                                id={optionId}
-                                value={currentChoice}
-                                disabled={!unlocked || serverSettingsSaving}
-                                onChange={(e) =>
-                                  handleServerFeatureChange(option.key, e.target.value as ServerFeatureSettings[typeof option.key])
-                                }
-                                className="field"
-                                aria-describedby={descriptionId}
-                              >
-                                {choices.map((choice) => (
-                                  <option key={choice.value} value={choice.value}>
-                                    {choice.label}
-                                  </option>
-                                ))}
-                              </select>
-                              {!unlocked && option.minTier && (
-                                <p className="text-xs text-primary">Available on {requiredTierLabel} plans.</p>
-                              )}
-                            </div>
-                          )
-                        }
-                        if (option.type === "range") {
-                          const queueCap = getQueueLimitCap(selectedGuildTier)
-                          const isUnlimitedCap = option.key === "queueLimit" && queueCap === null
-                          const fallbackMax = option.max ?? queueCap ?? 100
-                          const sliderMax = isUnlimitedCap
-                            ? Math.max(fallbackMax, serverSettings.queueLimit, 250000)
-                            : Math.min(fallbackMax, queueCap ?? fallbackMax)
-                          const sliderMin = option.min ?? 0
-                          const sliderValue =
-                            option.key === "queueLimit"
-                              ? Math.min(serverSettings.queueLimit, sliderMax)
-                              : (optionValue as number)
-                          const displayValue =
-                            option.key === "queueLimit" ? serverSettings.queueLimit : sliderValue
-                          const sliderValueText = Number.isFinite(displayValue)
-                            ? `${displayValue.toLocaleString()} ${option.unit ?? "units"}`
-                            : "Unlimited"
-                          const valueId = `${optionId}-value`
-                          const customInputId = `${optionId}-custom`
-                          const customHelperId = `${customInputId}-help`
-                          const sliderDescriptionText = option.description?.trim()
-                          const sliderDescribedBy = sliderDescriptionText ? `${valueId} ${descriptionId}` : valueId
-                          return (
-                            <div key={option.key} className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <label htmlFor={optionId} className="font-semibold">
-                                  {option.label}
-                                </label>
-                                <span id={valueId} className="text-sm text-foreground/70">
-                                  {sliderValueText}
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                id={optionId}
-                                min={sliderMin}
-                                max={sliderMax}
-                                step={option.step ?? 1}
-                                value={sliderValue}
-                                disabled={serverSettingsSaving}
-                                onChange={(e) => handleServerFeatureChange(option.key, Number(e.target.value))}
-                                className="w-full"
-                                style={{ accentColor: "var(--primary)" }}
-                                aria-describedby={sliderDescribedBy}
-                                aria-valuemin={sliderMin}
-                                aria-valuemax={sliderMax}
-                                aria-valuenow={sliderValue}
-                                aria-valuetext={sliderValueText}
-                              />
-                              {sliderDescriptionText && (
-                                <p id={descriptionId} className="text-xs text-foreground/60">
-                                  {option.description}
-                                </p>
-                              )}
-                              {isUnlimitedCap && (
-                                <div className="space-y-2">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <label htmlFor={customInputId} className="sr-only">
-                                      Custom queue limit
-                                    </label>
-                                    <input
-                                      type="number"
-                                      id={customInputId}
-                                      min={sliderMin}
-                                      step={option.step ?? 1}
-                                      value={serverSettings.queueLimit}
-                                      disabled={serverSettingsSaving}
-                                      onChange={(e) => handleServerFeatureChange(option.key, Number(e.target.value))}
-                                      className="w-32 border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
-                                      inputMode="numeric"
-                                      aria-describedby={customHelperId}
-                                    />
-                                    <span id={customHelperId} className="text-xs text-foreground/60">
-                                      Enter any custom cap to go beyond the slider range.
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-foreground/60">
-                                    Starter and higher plans unlock unlimited queue sizes—set any number above 50 tracks.
-                                  </p>
-                                </div>
-                              )}
-                              <p className="text-xs text-foreground/60">{option.description}</p>
-                            </div>
-                          )
-                        }
-                        if (option.type === "multiselect") {
-                          const unlockedOption =
-                            !option.minTier ||
-                            TIER_SEQUENCE.indexOf(selectedGuildTier) >= TIER_SEQUENCE.indexOf(option.minTier)
-                          return (
-                            <div key={option.key} className="space-y-2">
-                              <div className="flex items-center gap-2">
-                                <Sparkles size={16} className="text-violet-400" />
-                                <div>
-                                  <p className="font-semibold">{option.label}</p>
-                                  <p className="text-xs text-foreground/60">{option.description}</p>
-                                </div>
-                              </div>
-                              <div className="flex flex-wrap gap-2">
-                                {(option.options || []).map((eventKey) => (
-                                  <button
-                                    key={eventKey}
-                                    type="button"
-                                    onClick={() => handleWebhookEventToggle(eventKey)}
-                                    disabled={!unlockedOption || serverSettingsSaving}
-                                    className={`px-3 py-1 rounded-full border text-xs ${serverSettings.webhookEvents.includes(eventKey)
-                                      ? "border-secondary text-violet-400 bg-secondary/10"
-                                      : "border-border/50 text-foreground/60"
-                                      }`}
-                                  >
-                                    {eventKey.replace("_", " ")}
-                                  </button>
-                                ))}
-                              </div>
-                              {!unlockedOption && option.minTier && (
-                                <p className="text-xs text-primary">
-                                  Available on {MEMBERSHIP_TIERS[option.minTier].name} plans.
-                                </p>
-                              )}
-                            </div>
-                          )
-                        }
-                        if (option.type === "text") {
-                          const maxLength = option.maxLength ?? 32
-                          const placeholder = option.placeholder ?? ""
-                          const textValue = typeof optionValue === "string" ? optionValue : ""
-                          const locked = !unlocked || serverSettingsSaving
-                          return (
-                            <div key={option.key} className="space-y-2">
-                              <p className="font-semibold">{option.label}</p>
-                              <p className="text-xs text-foreground/60">{option.description}</p>
-                              <input
-                                type="text"
-                                value={textValue}
-                                disabled={locked}
-                                maxLength={maxLength}
-                                placeholder={placeholder}
-                                onChange={(e) => {
-                                  const nextValue = e.target.value.slice(0, maxLength)
-                                  setServerSettings((prev) => ({
-                                    ...prev,
-                                    [option.key]: nextValue as ServerFeatureSettings[typeof option.key],
-                                  }))
-                                }}
-                                onBlur={(e) => {
-                                  const fallbackValue = placeholder || (defaultServerFeatureSettings[option.key] as string)
-                                  const sanitized = (e.target.value || "").trim().slice(0, maxLength)
-                                  handleServerFeatureChange(
-                                    option.key,
-                                    (sanitized || fallbackValue) as ServerFeatureSettings[typeof option.key],
-                                  )
-                                }}
-                                className="field"
-                              />
-                              {!unlocked && option.minTier && (
-                                <p className="text-xs text-primary">
-                                  Available on {MEMBERSHIP_TIERS[option.minTier].name} plans.
-                                </p>
-                              )}
-                            </div>
-                          )
-                        }
-                        if (option.type === "color") {
-                          const fallbackColor =
-                            (defaultServerFeatureSettings[option.key] as string) || "#FF4D6D"
-                          const currentValue =
-                            typeof optionValue === "string" && /^#([0-9a-f]{6})$/i.test(optionValue)
-                              ? optionValue
-                              : fallbackColor
-                          return (
-                            <div key={option.key} className="space-y-2">
-                              <p className="font-semibold">{option.label}</p>
-                              <p className="text-xs text-foreground/60">{option.description}</p>
-                              <div className="flex items-center gap-3">
-                                <input
-                                  type="color"
-                                  value={currentValue}
-                                  disabled={!unlocked || serverSettingsSaving}
-                                  onChange={(e) => {
-                                    const value = e.target.value
-                                    const sanitized = /^#([0-9a-f]{6})$/i.test(value)
-                                      ? value.toUpperCase()
-                                      : fallbackColor
-                                    handleServerFeatureChange(option.key, sanitized as ServerFeatureSettings[typeof option.key])
-                                  }}
-                                  className="h-10 w-16 rounded border border-border/60 bg-background cursor-pointer"
-                                />
-                                <code className="text-sm text-foreground/70">{currentValue}</code>
-                              </div>
-                              {!unlocked && option.minTier && (
-                                <p className="text-xs text-primary">
-                                  Available on {MEMBERSHIP_TIERS[option.minTier].name} plans.
-                                </p>
-                              )}
-                            </div>
-                          )
-                        }
-                        return null
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          {renderAutomationAuditPanel()}
-          {renderConciergeSupport()}
-          {renderRegionalRoutingPanel()}
-          {renderAccountManagerPanel()}
-          {renderSuccessPodPanel()}
-          {renderApiTokenPanel()}
-          {renderSecurityDeskPanel()}
-          {renderDomainBrandingPanel()}
-        </div>
-      )
-    }
-
-    if (guildsWithBot.length > 0) {
-      return (
-        <div className="rounded-lg border border-border/50 bg-card p-6 text-sm text-foreground/70">
-          <p className="font-semibold mb-2">No configurable server selected</p>
-          <p>
-            Invite VectoBeat to one of your Discord servers or select a server with the bot installed to unlock feature
-            controls.
-          </p>
-          <div className="mt-4 flex gap-3 flex-wrap">
-            <a
-              href={DISCORD_BOT_INVITE_URL}
-              className="btn btn-sm btn-flow"
-            >
-              Add VectoBeat to Discord
-            </a>
-            <Link href="/account" className="text-primary text-sm font-semibold hover:underline">
-              Manage subscriptions
-            </Link>
-          </div>
-        </div>
-      )
-    }
-
-    return null
-  }
-
   const renderAutomationAuditPanel = () => {
     if (!selectedGuildId || !selectedGuildHasBot) {
       return null
@@ -2368,7 +1967,7 @@ export default function ControlPanelPage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">Automation engine audit</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 Marketing promises around queue automation map here. Upgrade to unlock live throttling, queue trims, and restart history in the panel.
               </p>
             </div>
@@ -2384,14 +1983,14 @@ export default function ControlPanelPage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-primary">Automation engine audit</p>
-            <p className="text-xs text-foreground/60">Eligible plans log queue trims, auto restarts, and throttled commands per shard.</p>
+            <p className="text-sm text-foreground/60">Eligible plans log queue trims, auto restarts, and throttled commands per shard.</p>
           </div>
-          <span className="text-xs text-foreground/60">
+          <span className="text-sm text-foreground/60">
             {automationActionsLoading ? "Loading…" : "Last 25 actions"}
           </span>
         </div>
         {automationActionsError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {automationActionsError}
           </p>
         )}
@@ -2412,11 +2011,11 @@ export default function ControlPanelPage() {
                   >
                     <div>
                       <p className="text-sm font-semibold">{automationActionLabel(action.action)}</p>
-                      <p className="text-xs text-foreground/60">
+                      <p className="text-sm text-foreground/60">
                         {action.description ?? "Automation engine applied adjustments."}
                       </p>
                     </div>
-                    <span className="text-xs text-foreground/60">
+                    <span className="text-sm text-foreground/60">
                       {formatAutomationTimestamp(action.createdAt)}
                     </span>
                   </li>
@@ -2442,7 +2041,7 @@ export default function ControlPanelPage() {
             </div>
             <div>
               <p className="font-semibold text-foreground">Concierge desk</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 With Enterprise you can request concierge hours here, for example for migrations or health reviews.
               </p>
             </div>
@@ -2476,8 +2075,8 @@ export default function ControlPanelPage() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-semibold text-primary">{conciergeLabel}</p>
-            <p className="text-xs text-foreground/70">{conciergeDetail}</p>
-            <p className="text-xs text-foreground/60">
+            <p className="text-sm text-foreground/70">{conciergeDetail}</p>
+            <p className="text-sm text-foreground/60">
               We reply within 2 business days, paid plans first. No guaranteed response time. {remainingCopy}
             </p>
           </div>
@@ -2510,7 +2109,7 @@ export default function ControlPanelPage() {
                 disabled={quotaDepleted}
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm rounded-lg"
               />
-              <span className="text-xs text-foreground/60">
+              <span className="text-sm text-foreground/60">
                 Requests reset every 30 days.
               </span>
             </label>
@@ -2526,12 +2125,12 @@ export default function ControlPanelPage() {
             />
           </label>
           {conciergeError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {conciergeError}
             </p>
           )}
           {conciergeStatus === "success" && (
-            <p className="text-xs text-green-400" role="status">
+            <p className="text-sm text-green-400" role="status">
               Request received. We reply within 2 business days.
             </p>
           )}
@@ -2543,7 +2142,7 @@ export default function ControlPanelPage() {
             {conciergeStatus === "submitting" ? "Sending..." : "Submit concierge request"}
           </button>
           {quotaDepleted && (
-            <p className="text-xs text-foreground/70">
+            <p className="text-sm text-foreground/70">
               Concierge quota reached. It resets with the next cycle.
             </p>
           )}
@@ -2564,7 +2163,6 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm text-primary/70 mb-1 font-medium">Account manager</p>
             <h3 className="text-lg font-semibold">Escalation & coverage</h3>
             <p className="text-sm text-foreground/60">
               Reach your account team anytime and follow the documented escalation path for urgent incidents.
@@ -2576,14 +2174,14 @@ export default function ControlPanelPage() {
               if (scaleContactLoading) return
               void refreshScaleContact()
             }}
-            className="text-xs font-semibold text-primary hover:underline disabled:opacity-60"
+            className="text-sm font-semibold text-primary hover:underline disabled:opacity-60"
             disabled={scaleContactLoading}
           >
             {scaleContactLoading ? "Refreshing…" : "Refresh"}
           </button>
         </div>
         {scaleContactError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {scaleContactError}
           </p>
         )}
@@ -2603,17 +2201,17 @@ export default function ControlPanelPage() {
                       ? `mailto:${encodeURIComponent(scaleContact.managerEmail)}`
                       : "#"
                   }
-                  className="text-xs text-primary/80 hover:underline break-all"
+                  className="text-sm text-primary/80 hover:underline break-all"
                 >
                   {scaleContact.managerEmail}
                 </a>
               )}
               {scaleContact?.managerDiscord && (
-                <p className="text-xs text-foreground/60">Discord: {scaleContact.managerDiscord}</p>
+                <p className="text-sm text-foreground/60">Discord: {scaleContact.managerDiscord}</p>
               )}
             </div>
             {scaleContact?.escalationChannel && (
-              <p className="text-xs text-foreground/65">Primary escalation: {scaleContact.escalationChannel}</p>
+              <p className="text-sm text-foreground/65">Primary escalation: {scaleContact.escalationChannel}</p>
             )}
             <p className="text-sm text-foreground/80 whitespace-pre-wrap">{escalationNotes}</p>
           </div>
@@ -2635,7 +2233,7 @@ export default function ControlPanelPage() {
             </div>
             <div>
               <p className="font-semibold text-foreground">Regional routing</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 With Enterprise you can pin Lavalink nodes to a region from this control panel.
               </p>
             </div>
@@ -2668,7 +2266,6 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm text-primary/70 mb-1 font-medium">Regional routing</p>
             <h3 className="text-lg font-semibold">Pin playback to your preferred region</h3>
             <p className="text-sm text-foreground/60">
               When you change the region or a node fails, we seamlessly move players without interrupting tracks.
@@ -2676,7 +2273,7 @@ export default function ControlPanelPage() {
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline disabled:opacity-60"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline disabled:opacity-60"
             disabled={routingStatusLoading}
             onClick={() => {
               if (routingStatusLoading) return
@@ -2688,7 +2285,7 @@ export default function ControlPanelPage() {
           </button>
         </div>
         {routingStatusError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {routingStatusError}
           </p>
         )}
@@ -2696,7 +2293,7 @@ export default function ControlPanelPage() {
           <div className="border border-border/40 bg-card p-4 space-y-1 rounded-lg">
             <p className="text-sm font-semibold text-foreground/80">Preferred region</p>
             <p className="text-lg font-bold text-primary">{desiredLabel}</p>
-            <p className="text-xs text-foreground/60">
+            <p className="text-sm text-foreground/60">
               Last sync {lastSyncLabel}. We poll the bot every few seconds to keep routing aligned.
             </p>
           </div>
@@ -2715,7 +2312,7 @@ export default function ControlPanelPage() {
               </p>
             )}
             {usingFallback && (
-              <p className="text-xs text-amber-400">
+              <p className="text-sm text-amber-400">
                 Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
                 {desiredRegion.toUpperCase()} capacity.
               </p>
@@ -2739,11 +2336,11 @@ export default function ControlPanelPage() {
                 >
                   <div className="flex items-center justify-between font-semibold">
                     <span>{node.name}</span>
-                    <span className={node.available ? "text-green-400 text-xs" : "text-destructive text-xs"}>
+                    <span className={node.available ? "text-green-400 text-sm" : "text-destructive text-sm"}>
                       {node.available ? "Online" : "Offline"}
                     </span>
                   </div>
-                  <p className="text-xs text-foreground/60">
+                  <p className="text-sm text-foreground/60">
                     Region {(node.region || "auto").toString().toUpperCase()} • Players{" "}
                     {node.playingPlayers ?? node.players ?? 0}
                   </p>
@@ -2777,7 +2374,7 @@ export default function ControlPanelPage() {
                 </option>
               ))}
             </select>
-            <p id={REGION_SELECT_HELP_ID} className="text-xs text-foreground/60">
+            <p id={REGION_SELECT_HELP_ID} className="text-sm text-foreground/60">
               Changes are pushed instantly to the bot and any active player will switch without dropping tracks.
             </p>
           </div>
@@ -2795,12 +2392,12 @@ export default function ControlPanelPage() {
               {routingRebalanceStatus === "running" ? "Rebalancing..." : "Rebalance now"}
             </button>
             {routingRebalanceStatus === "success" && (
-              <p className="text-xs text-green-400" role="status">
+              <p className="text-sm text-green-400" role="status">
                 Routing signal sent. Players will migrate within a few seconds.
               </p>
             )}
             {routingRebalanceStatus === "error" && routingRebalanceError && (
-              <p className="text-xs text-destructive" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {routingRebalanceError}
               </p>
             )}
@@ -2823,7 +2420,7 @@ export default function ControlPanelPage() {
             </div>
             <div>
               <p className="font-semibold text-foreground">Success pod</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 With Enterprise you coordinate migrations and escalations with your success pod right here in the panel.
               </p>
             </div>
@@ -2837,7 +2434,6 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <p className="text-sm text-primary/70 mb-1 font-medium">Success pod</p>
           <h3 className="text-lg font-semibold">Coordinate with your success pod</h3>
           <p className="text-sm text-foreground/70">
             Submit a request and your success pod will reach out with a migration plan or escalation bridge.
@@ -2865,12 +2461,12 @@ export default function ControlPanelPage() {
             />
           </label>
           {successError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {successError}
             </p>
           )}
           {successStatus === "success" && (
-            <p className="text-xs text-green-400" role="status">
+            <p className="text-sm text-green-400" role="status">
               Request received. Your success pod will reach out shortly.
             </p>
           )}
@@ -2886,13 +2482,13 @@ export default function ControlPanelPage() {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p className="text-sm font-semibold text-foreground/80">Lifecycle</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 Track acknowledgement, scheduling, and resolution updates for your pod requests.
               </p>
             </div>
             <button
               type="button"
-              className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+              className="text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               disabled={successPodLoading}
               onClick={() => {
                 void fetchSuccessPodRequests()
@@ -2902,7 +2498,7 @@ export default function ControlPanelPage() {
             </button>
           </div>
           {successPodError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {successPodError}
             </p>
           )}
@@ -2922,12 +2518,12 @@ export default function ControlPanelPage() {
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div>
                       <p className="text-sm font-semibold text-foreground/90">{successStatusLabel(request.status)}</p>
-                      <p className="text-xs text-foreground/60">
+                      <p className="text-sm text-foreground/60">
                         Submitted {formatSuccessTimestamp(request.submittedAt) ?? "recently"}
                       </p>
                     </div>
                     <span
-                      className={`text-xs font-semibold px-2 py-1 rounded-full ${successStatusBadgeClass(request.status)}`}
+                      className={`text-sm font-semibold px-2 py-1 rounded-full ${successStatusBadgeClass(request.status)}`}
                     >
                       {successStatusLabel(request.status)}
                     </span>
@@ -2935,7 +2531,7 @@ export default function ControlPanelPage() {
                   <p className="text-sm text-foreground/80">
                     {request.summary.length > 400 ? `${request.summary.slice(0, 400)}…` : request.summary}
                   </p>
-                  <div className="flex flex-wrap gap-3 text-xs text-foreground/65">
+                  <div className="flex flex-wrap gap-3 text-sm text-foreground/65">
                     {request.assignedTo && <span>Assigned to {request.assignedTo}</span>}
                     {request.assignedContact && <span>Contact {request.assignedContact}</span>}
                     {request.contact && <span>Requester: {request.contact}</span>}
@@ -2948,7 +2544,7 @@ export default function ControlPanelPage() {
                   </div>
                   <ul className="space-y-2 border-t border-border/30 pt-2">
                     {(request.timeline ?? []).slice(-4).map((entry) => (
-                      <li key={entry.id} className="flex items-start gap-3 text-xs text-foreground/70">
+                      <li key={entry.id} className="flex items-start gap-3 text-sm text-foreground/70">
                         <span className="mt-1 h-2 w-2 rounded-full bg-primary/70" />
                         <div>
                           <p className="font-semibold text-foreground/80">
@@ -2958,7 +2554,7 @@ export default function ControlPanelPage() {
                             </span>
                           </p>
                           {entry.note && <p>{entry.note}</p>}
-                          {entry.actor && <p className="text-xs text-foreground/60">By {entry.actor}</p>}
+                          {entry.actor && <p className="text-sm text-foreground/60">By {entry.actor}</p>}
                         </div>
                       </li>
                     ))}
@@ -2991,25 +2587,24 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <p className="text-sm text-primary/70 mb-1 font-medium">API access</p>
             <h3 className="text-lg font-semibold">API tokens</h3>
             <p className="text-sm text-foreground/70">
               Starter and higher plans can generate scoped API tokens for automation, queue sync, and integrations.
             </p>
           </div>
-          <span className="text-xs text-foreground/60">
+          <span className="text-sm text-foreground/60">
             {apiTokenLoading ? "Loading tokens..." : `${apiTokens.length}/10 tokens`}
           </span>
         </div>
         <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
           <div>
             <p className="text-sm font-semibold">Token lifecycle policy</p>
-            <p className="text-xs text-foreground/60">
+            <p className="text-sm text-foreground/60">
               Require all newly generated tokens to expire automatically after a set number of days.
             </p>
           </div>
           <form className="flex flex-col gap-3 sm:flex-row sm:items-center" onSubmit={handleSaveTokenPolicy}>
-            <label className="flex flex-col text-xs font-semibold text-foreground/70">
+            <label className="flex flex-col text-sm font-semibold text-foreground/70">
               Default TTL (days)
               <input
                 type="number"
@@ -3028,17 +2623,17 @@ export default function ControlPanelPage() {
             >
               {apiTokenPolicySaving ? "Saving…" : "Save policy"}
             </button>
-            <p id="token-ttl-hint" className="text-xs text-foreground/60">
+            <p id="token-ttl-hint" className="text-sm text-foreground/60">
               Use 0 for no automatic expiration. Max 365 days.
             </p>
           </form>
           {apiTokenPolicyMessage && (
-            <p className="text-xs text-green-400" role="status">
+            <p className="text-sm text-green-400" role="status">
               {apiTokenPolicyMessage}
             </p>
           )}
           {apiTokenPolicyError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {apiTokenPolicyError}
             </p>
           )}
@@ -3064,7 +2659,7 @@ export default function ControlPanelPage() {
             </button>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground/70">Scopes</p>
+            <p className="text-sm font-semibold text-foreground/70">Scopes</p>
             <div className="grid gap-2 md:grid-cols-2">
               {API_SCOPE_DEFINITIONS.map((scope) => {
                 const checked = apiTokenScopes.includes(scope.value)
@@ -3082,7 +2677,7 @@ export default function ControlPanelPage() {
                     />
                     <div>
                       <p className="text-sm font-semibold">{scope.label}</p>
-                      <p className="text-xs text-foreground/60">{scope.description}</p>
+                      <p className="text-sm text-foreground/60">{scope.description}</p>
                     </div>
                   </label>
                 )
@@ -3096,13 +2691,13 @@ export default function ControlPanelPage() {
               {apiTokenSecretSource === "rotate" ? "Token rotated" : "New token"}
             </p>
             <code className="text-sm break-all text-green-400">{apiTokenSecret}</code>
-            <p className="text-xs text-green-400">
+            <p className="text-sm text-green-400">
               Copy this token now. For security reasons it won&apos;t be shown again.
             </p>
           </div>
         )}
         {apiTokenError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {apiTokenError}
           </p>
         )}
@@ -3121,22 +2716,22 @@ export default function ControlPanelPage() {
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div>
                       <p className="font-semibold text-sm">{token.label}</p>
-                      <p className="text-xs text-foreground/60">
+                      <p className="text-sm text-foreground/60">
                         Created {new Date(token.createdAt).toLocaleString()} · ends with {token.lastFour}
                       </p>
                       {token.rotatedAt && (
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Rotated {new Date(token.rotatedAt).toLocaleString()}
                         </p>
                       )}
                       {token.lastUsedAt && (
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Last used {new Date(token.lastUsedAt).toLocaleString()}
                         </p>
                       )}
-                      <p className="text-xs text-foreground/60 mt-1">{formatExpiryLabel(token.expiresAt)}</p>
+                      <p className="text-sm text-foreground/60 mt-1">{formatExpiryLabel(token.expiresAt)}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                    <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
                       <button
                         type="button"
                         onClick={() => handleRotateApiToken(token.id)}
@@ -3183,7 +2778,7 @@ export default function ControlPanelPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs text-foreground/70">
+                  <div className="flex flex-wrap gap-2 text-sm text-foreground/70">
                     <span
                       className={`px-2 py-1 rounded-full border ${token.status === "active"
                         ? "border-green-500/30 text-green-400 bg-green-500/10"
@@ -3203,7 +2798,7 @@ export default function ControlPanelPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs text-foreground/70">
+                  <div className="flex flex-wrap gap-2 text-sm text-foreground/70">
                     {token.scopes.map((scope) => {
                       const scopeDef = API_SCOPE_DEFINITIONS.find((definition) => definition.value === scope)
                       return (
@@ -3214,7 +2809,7 @@ export default function ControlPanelPage() {
                     })}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/70" htmlFor={`token-expiry-${token.id}`}>
+                    <label className="text-sm font-semibold text-foreground/70" htmlFor={`token-expiry-${token.id}`}>
                       Expiration override (local time)
                     </label>
                     <div className="flex flex-col gap-2 md:flex-row md:items-center">
@@ -3256,11 +2851,11 @@ export default function ControlPanelPage() {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p className="text-sm font-semibold">Audit log</p>
-              <p className="text-xs text-foreground/60">Rotation, deletion, and usage events appear here.</p>
+              <p className="text-sm text-foreground/60">Rotation, deletion, and usage events appear here.</p>
             </div>
             <button
               type="button"
-              className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+              className="text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               disabled={apiTokenAuditLoading}
               onClick={() => void fetchApiTokenAudit()}
             >
@@ -3268,7 +2863,7 @@ export default function ControlPanelPage() {
             </button>
           </div>
           {apiTokenAuditError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {apiTokenAuditError}
             </p>
           )}
@@ -3279,7 +2874,7 @@ export default function ControlPanelPage() {
           ) : (
             <ul className="space-y-2">
               {apiTokenAudit.map((event) => (
-                <li key={event.id} className="border border-border/40 bg-card px-3 py-2 text-xs rounded-lg">
+                <li key={event.id} className="border border-border/40 bg-card px-3 py-2 text-sm rounded-lg">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <span className="font-semibold text-foreground">{event.action}</span>
                     <span className="text-foreground/60">{new Date(event.createdAt).toLocaleString()}</span>
@@ -3310,7 +2905,7 @@ export default function ControlPanelPage() {
             </div>
             <div>
               <p className="font-semibold text-foreground">Security &amp; compliance desk</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 Pro and Enterprise unlock audit-ready exports for commands, API calls, and administrative changes with filtering.
               </p>
             </div>
@@ -3326,7 +2921,6 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm text-primary/70 mb-1 font-medium">Security &amp; compliance desk</p>
             <h3 className="text-lg font-semibold">Audit log exports</h3>
             <p className="text-sm text-foreground/70">
               Filter commands, API calls, and admin actions by actor or date range. Export JSONL or CSV for investigations.
@@ -3354,7 +2948,7 @@ export default function ControlPanelPage() {
           </div>
         </div>
         <div className="grid gap-3 md:grid-cols-4">
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-foreground/70">
             From
             <input
               type="date"
@@ -3363,7 +2957,7 @@ export default function ControlPanelPage() {
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
             />
           </label>
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-foreground/70">
             To
             <input
               type="date"
@@ -3372,7 +2966,7 @@ export default function ControlPanelPage() {
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
             />
           </label>
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-foreground/70">
             Actor
             <input
               type="text"
@@ -3382,7 +2976,7 @@ export default function ControlPanelPage() {
               className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
             />
           </label>
-          <label className="text-xs font-semibold text-foreground/70">
+          <label className="text-sm font-semibold text-foreground/70">
             Event type
             <select
               value={securityFilterDraft.type}
@@ -3423,7 +3017,7 @@ export default function ControlPanelPage() {
           </button>
         </div>
         {securityError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {securityError}
           </p>
         )}
@@ -3448,7 +3042,7 @@ export default function ControlPanelPage() {
                   <tr key={event.id} className="align-top">
                     <td className="px-3 py-2">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`inline-flex rounded-full px-2 py-0.5 text-sm font-semibold ${
                           event.type === "api"
                             ? "bg-primary/10 text-primary"
                             : event.type === "command"
@@ -3462,23 +3056,23 @@ export default function ControlPanelPage() {
                     <td className="px-3 py-2">
                       <p className="font-semibold">{event.source}</p>
                       {event.metadata?.origin && (
-                        <p className="text-xs text-foreground/60">Origin: {String(event.metadata.origin)}</p>
+                        <p className="text-sm text-foreground/60">Origin: {String(event.metadata.origin)}</p>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       {event.actor ? (
                         <>
                           <p className="font-semibold">{event.actor}</p>
-                          {event.actorId && <p className="text-xs text-foreground/60">{event.actorId}</p>}
+                          {event.actorId && <p className="text-sm text-foreground/60">{event.actorId}</p>}
                         </>
                       ) : (
-                        <p className="text-xs text-foreground/60">System</p>
+                        <p className="text-sm text-foreground/60">System</p>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       <p className="text-foreground/80">{event.description || "No description"}</p>
                       {event.metadata && Object.keys(event.metadata).length > 0 && (
-                        <pre className="mt-2 rounded bg-background/70 p-2 text-xs text-foreground/70 overflow-x-auto">
+                        <pre className="mt-2 rounded bg-background/70 p-2 text-sm text-foreground/70 overflow-x-auto">
                           {JSON.stringify(event.metadata, null, 2)}
                         </pre>
                       )}
@@ -3493,12 +3087,12 @@ export default function ControlPanelPage() {
         <div className="space-y-3 border-t border-border/30 pt-4">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground">Access logs</p>
-            <p className="text-xs text-foreground/60">
+            <p className="text-sm text-foreground/60">
               Panel logins and API token usage including IP + geolocation data.
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="text-xs font-semibold text-foreground/70">
+            <label className="text-sm font-semibold text-foreground/70">
               From
               <input
                 type="date"
@@ -3509,7 +3103,7 @@ export default function ControlPanelPage() {
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
               />
             </label>
-            <label className="text-xs font-semibold text-foreground/70">
+            <label className="text-sm font-semibold text-foreground/70">
               To
               <input
                 type="date"
@@ -3520,7 +3114,7 @@ export default function ControlPanelPage() {
                 className="mt-1 w-full border border-border/50 bg-background px-3 py-2 text-sm font-normal rounded-lg"
               />
             </label>
-            <label className="text-xs font-semibold text-foreground/70">
+            <label className="text-sm font-semibold text-foreground/70">
               Actor / token
               <input
                 type="text"
@@ -3558,7 +3152,7 @@ export default function ControlPanelPage() {
             </button>
           </div>
           {securityAccessError && (
-            <p className="text-xs text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {securityAccessError}
             </p>
           )}
@@ -3584,14 +3178,14 @@ export default function ControlPanelPage() {
                   <tr key={log.id} className="align-top">
                     <td className="px-3 py-2">
                       <p className="font-semibold text-foreground">{formatAccessTypeLabel(log.type)}</p>
-                      {log.description && <p className="text-xs text-foreground/60">{log.description}</p>}
+                      {log.description && <p className="text-sm text-foreground/60">{log.description}</p>}
                     </td>
                     <td className="px-3 py-2">
                       <p className="font-semibold text-foreground">
                         {log.actorName || log.actorId || "Unknown"}
                       </p>
                       {log.actorName && log.actorId && (
-                        <p className="text-xs text-foreground/60">{log.actorId}</p>
+                        <p className="text-sm text-foreground/60">{log.actorId}</p>
                       )}
                     </td>
                     <td className="px-3 py-2 text-sm text-foreground/70">{log.location || "Unknown"}</td>
@@ -3599,7 +3193,7 @@ export default function ControlPanelPage() {
                     <td className="px-3 py-2 text-sm text-foreground/70">
                       <p>{log.source || "N/A"}</p>
                       {log.userAgent && (
-                        <p className="text-xs text-foreground/60 break-all">{log.userAgent}</p>
+                        <p className="text-sm text-foreground/60 break-all">{log.userAgent}</p>
                       )}
                     </td>
                     <td className="px-3 py-2 text-sm text-foreground/70">{formatSecurityTimestamp(log.createdAt)}</td>
@@ -3613,7 +3207,7 @@ export default function ControlPanelPage() {
       <div className="space-y-3 border-t border-border/30 pt-4">
         <div className="flex flex-col gap-1">
           <p className="text-sm font-semibold text-foreground">Data residency proofs</p>
-          <p className="text-xs text-foreground/60">
+          <p className="text-sm text-foreground/60">
             Export signed attestations for auditors with per-region residency statements.
           </p>
         </div>
@@ -3628,7 +3222,7 @@ export default function ControlPanelPage() {
           </button>
         </div>
         {residencyError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {residencyError}
           </p>
         )}
@@ -3643,8 +3237,8 @@ export default function ControlPanelPage() {
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{proof.region}</p>
-                    <p className="text-xs text-foreground/60">{proof.provider}</p>
-                    <p className="text-xs text-foreground/60">
+                    <p className="text-sm text-foreground/60">{proof.provider}</p>
+                    <p className="text-sm text-foreground/60">
                       Last audit {formatSecurityTimestamp(proof.lastAudit)}
                     </p>
                   </div>
@@ -3658,7 +3252,7 @@ export default function ControlPanelPage() {
                     {residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}
                   </button>
                 </div>
-                <div className="text-xs text-foreground/70 space-y-2">
+                <div className="text-sm text-foreground/70 space-y-2">
                   <div>
                     <p className="font-semibold text-foreground">Data centers</p>
                     <ul className="list-disc pl-4 space-y-0.5">
@@ -3710,7 +3304,6 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <p className="text-sm text-primary/70 font-medium">Domain branding</p>
             <h3 className="text-lg font-semibold">Custom CNAME + mail branding</h3>
             <p className="text-sm text-foreground/70">
               Point your own domain at VectoBeat dashboards and send concierge mailers from a trusted address.
@@ -3727,11 +3320,11 @@ export default function ControlPanelPage() {
               value={customDomainInput}
               onChange={(e) => setCustomDomainInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">
+            <span className="text-sm text-foreground/60">
               Create a CNAME pointing to <code>{dnsRecord}</code>.
             </span>
           </label>
-          <div className="border border-border/50 bg-card px-3 py-2 text-xs text-foreground/70 mt-2 md:mt-0 rounded-lg">
+          <div className="border border-border/50 bg-card px-3 py-2 text-sm text-foreground/70 mt-2 md:mt-0 rounded-lg">
             <p className="font-semibold text-foreground mb-1">DNS instructions</p>
             <p>Add a CNAME record:</p>
             <pre className="bg-card rounded px-2 py-1 mt-2">
@@ -3750,7 +3343,7 @@ Target: ${dnsRecord}`}
               value={assetPackInput}
               onChange={(e) => setAssetPackInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">
+            <span className="text-sm text-foreground/60">
               Provide a JSON descriptor with logos, colors, and mail templates.
             </span>
           </label>
@@ -3763,7 +3356,7 @@ Target: ${dnsRecord}`}
               value={mailFromInput}
               onChange={(e) => setMailFromInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">
+            <span className="text-sm text-foreground/60">
               Concierge + automation mailers will use this address once TLS is active.
             </span>
           </label>
@@ -3778,7 +3371,7 @@ Target: ${dnsRecord}`}
               value={embedAccentInput}
               onChange={(e) => setEmbedAccentInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">Overrides default embed border color (hex).</span>
+            <span className="text-sm text-foreground/60">Overrides default embed border color (hex).</span>
           </label>
           <label className="text-sm font-semibold text-foreground/80">
             Embed logo URL
@@ -3789,7 +3382,7 @@ Target: ${dnsRecord}`}
               value={embedLogoInput}
               onChange={(e) => setEmbedLogoInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">Displayed as thumbnail on bot embeds.</span>
+            <span className="text-sm text-foreground/60">Displayed as thumbnail on bot embeds.</span>
           </label>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -3802,7 +3395,7 @@ Target: ${dnsRecord}`}
               value={embedCtaLabelInput}
               onChange={(e) => setEmbedCtaLabelInput(e.target.value)}
             />
-            <span className="text-xs text-foreground/60">Shown as an action field on bot embeds.</span>
+            <span className="text-sm text-foreground/60">Shown as an action field on bot embeds.</span>
           </label>
           <label className="text-sm font-semibold text-foreground/80">
             Embed CTA URL
@@ -3817,25 +3410,25 @@ Target: ${dnsRecord}`}
         </div>
         <div className="border border-border/40 bg-card p-4 text-sm rounded-lg">
           <p className="font-semibold text-foreground">Status</p>
-          <p className="text-xs text-foreground/60">
+          <p className="text-sm text-foreground/60">
             Domain: <span className="font-semibold text-foreground">{statusCopy[domainStatus] ?? domainStatus}</span>
           </p>
-          <p className="text-xs text-foreground/60">
+          <p className="text-sm text-foreground/60">
             TLS: <span className="font-semibold text-foreground">{tlsCopy[tlsStatus] ?? tlsStatus}</span>
           </p>
           {serverSettings.customDomainVerifiedAt && (
-            <p className="text-xs text-foreground/60">
+            <p className="text-sm text-foreground/60">
               Verified at {new Date(serverSettings.customDomainVerifiedAt).toLocaleString()}
             </p>
           )}
         </div>
         {domainError && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {domainError}
           </p>
         )}
         {domainMessage && (
-          <p className="text-xs text-green-400" role="status">
+          <p className="text-sm text-green-400" role="status">
             {domainMessage}
           </p>
         )}
@@ -3932,8 +3525,8 @@ Target: ${dnsRecord}`}
               >
                 <p className="text-sm text-foreground/60 font-medium">{card.label}</p>
                 <p className="text-2xl font-semibold">{card.value}</p>
-                {card.change && <p className="text-xs text-primary">{card.change}</p>}
-                {card.detail && <p className="text-xs text-foreground/60">{card.detail}</p>}
+                {card.change && <p className="text-sm text-primary">{card.change}</p>}
+                {card.detail && <p className="text-sm text-foreground/60">{card.detail}</p>}
               </div>
             ))}
           </div>
@@ -3984,7 +3577,7 @@ Target: ${dnsRecord}`}
                   {sourceDistribution.map((source: any) => (
                     <span
                       key={source.name}
-                      className="px-3 py-1 rounded-full text-xs font-semibold border"
+                      className="px-3 py-1 rounded-full text-sm font-semibold border"
                       style={{
                         color: source.color,
                         borderColor: source.color,
@@ -4003,40 +3596,91 @@ Target: ${dnsRecord}`}
     )
   }
 
+  const servers: PanelServer[] = [
+    ...adminGuilds.map((guild) => ({
+      id: String(guild.id),
+      name: guild.name,
+      icon: guild.icon ?? null,
+      plan: MEMBERSHIP_TIERS[subscriptionTierByGuild.get(guild.id) ?? "free"].name,
+      hasBot: Boolean(guild.hasBot || botGuildIdSet.has(String(guild.id))),
+    })),
+    ...teamServers
+      .filter((guild) => !adminGuilds.some((own) => String(own.id) === guild.id))
+      .map((guild) => ({ id: guild.id, name: guild.name, plan: MEMBERSHIP_TIERS[guild.tier].name, hasBot: true, team: true })),
+  ]
+  const server = servers.find((entry) => entry.id === selectedGuildId && entry.hasBot) ?? null
+  const teamOnly = Boolean(server?.team)
+  const serverTier = teamOnly ? (teamServers.find((guild) => guild.id === server?.id)?.tier ?? "free") : selectedGuildTier
+  const has = (needed: MembershipTier) => TIER_SEQUENCE.indexOf(serverTier) >= TIER_SEQUENCE.indexOf(needed)
+
+  const groups: PanelGroup[] = [
+    {
+      label: "Music",
+      items: [
+        { id: "start", label: "Overview", Icon: LayoutDashboard },
+        { id: "player", label: "Player", Icon: Disc3 },
+        { id: "playlists", label: "Playlists", Icon: ListMusic },
+        { id: "history", label: "History", Icon: History },
+        { id: "schedule", label: "Schedule", Icon: CalendarClock },
+        { id: "commands", label: "Commands", Icon: Terminal },
+      ],
+    },
+    { label: "People", items: [{ id: "stats", label: "Statistics", Icon: BarChart3 }, { id: "share", label: "Share", Icon: Share2 }, { id: "dj", label: "DJ roles", Icon: Headphones }, ...(teamOnly ? [] : [{ id: "team", label: "Team", Icon: Users }])] },
+    ...(teamOnly
+      ? []
+      : [
+          {
+            label: "Settings",
+            items: [
+              { id: "sound", label: "Sound and queue", Icon: SlidersHorizontal },
+              { id: "look", label: "Name and look", Icon: Palette },
+              { id: "automation", label: "Automation", Icon: Sparkles },
+              { id: "region", label: "Region", Icon: Globe },
+              { id: "plugins", label: "Plugins", Icon: Puzzle },
+            ],
+          },
+          {
+            label: "Data and safety",
+            items: [
+              { id: "data", label: "Data and webhooks", Icon: Webhook },
+              { id: "api", label: "API keys", Icon: KeyRound },
+              { id: "security", label: "Security log", Icon: ShieldCheck },
+            ],
+          },
+          { label: "Plan", items: [{ id: "plan", label: "Plan and billing", Icon: CreditCard }, { id: "care", label: "Personal help", Icon: LifeBuoy }] },
+        ]),
+  ]
+  const known = groups.some((group) => group.items.some((item) => item.id === view))
+  const shown = known ? view : "start"
+
   if (loading) {
     return (
-      <div className="min-h-screen">
-        <Navigation />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin mx-auto mb-4" />
-            <p className="text-foreground/70">Loading your account...</p>
-          </div>
-        </div>
-        <Footer />
+      <div className="flex min-h-dvh items-center justify-center" role="status">
+        <Image src="/3d/record-04.webp" alt="" width={120} height={120} className="backdrop-turn" style={{ animationDuration: "3s" }} priority />
+        <span className="sr-only">
+          <T>Loading your account...</T>
+        </span>
       </div>
     )
   }
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen muted-scrollbar flex flex-col">
-        <a href={skipHref} className="skip-link">
-          Skip to control panel content
-        </a>
+      <div>
         <Navigation />
-        <main id={MAIN_CONTENT_ID} role="main" className="flex-1 w-full py-20 px-4">
-          <div className="max-w-2xl mx-auto text-center">
-            <h1 className="text-4xl font-extrabold sm:text-5xl mb-4">Sign-in required</h1>
-            <p className="text-foreground/70 mb-6">
-              {authError || "Sign in with Discord to open the control panel."}
-            </p>
-            <a
-              href={loginHref || "#"}
-              className="btn btn-flow"
-            >
-              Sign in with Discord
-            </a>
+        <main id={MAIN_CONTENT_ID}>
+          <PageHeader
+            object="lock"
+            title={text({ en: "The Control Panel is behind this door.", de: "Hinter dieser Tür liegt das Control Panel." })}
+            intro={authError ? <T>{authError}</T> : text({ en: "Sign in with Discord. You then see all servers you manage.", de: "Melde dich mit Discord an. Dann siehst du alle Server, die du verwaltest." })}
+            actions={
+              <a href={loginHref || "#"} className="btn btn-lg btn-flow">
+                {text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}
+              </a>
+            }
+          />
+          <div className="wrap">
+            <Image src="/shots/panel-player.webp" alt={text({ en: "Player in the Control Panel", de: "Player im Control Panel" })} width={1440} height={900} className="w-full rounded-xl border border-border" />
           </div>
         </main>
         <Footer />
@@ -4044,582 +3688,172 @@ Target: ${dnsRecord}`}
     )
   }
 
+  if (picking || !server) {
+    return <ServerPicker servers={servers} inviteUrl={buildGuildInviteUrl} name={user?.discordUsername} onPick={(id) => go(id, "start")} onLogout={handleLogout} />
+  }
+
+  const featureProps = {
+    settings: serverSettings,
+    tier: serverTier,
+    saving: serverSettingsSaving,
+    loading: serverSettingsLoading,
+    onChange: handleServerFeatureChange as React.ComponentProps<typeof FeatureSettings>["onChange"],
+    onToggleEvent: handleWebhookEventToggle,
+  }
+  const saveNote = (serverSettingsError || settingsLiveNotice || serverSettingsSaving) && (
+    <p role={serverSettingsError ? "alert" : "status"} className={serverSettingsError ? "mb-4 text-red-400" : "mb-4 text-foreground/60"}>
+      <T>{serverSettingsError ?? settingsLiveNotice ?? "Saving..."}</T>
+    </p>
+  )
+
   return (
-    <div className="control-panel-root min-h-screen flex flex-col muted-scrollbar">
+    <div className="muted-scrollbar">
       <a href={skipHref} className="skip-link">
-        Skip to control panel content
+        <T>Skip to control panel content</T>
       </a>
-      <Navigation />
-
-      <main id={MAIN_CONTENT_ID} role="main" className="flex-1 w-full pt-24 pb-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto space-y-10">
-          {/* Header */}
-          <div className="mb-12">
-            <h1 className="text-4xl font-extrabold sm:text-5xl mb-2">Control Panel</h1>
-            <p className="text-foreground/70">Supervise your VectoBeat deployments, server automation, and premium features.</p>
-          </div>
-
-          {/* Tabs */}
-          <div className="mb-8 border-b border-border">
-            <nav
-              className="flex flex-wrap gap-2 overflow-x-auto pb-2 md:flex-nowrap"
-              role="tablist"
-              aria-label="Control panel sections"
-              aria-orientation="horizontal"
-            >
-              <button
-                type="button"
-                id={OVERVIEW_TAB_ID}
-                role="tab"
-                aria-controls={OVERVIEW_PANEL_ID}
-                aria-selected={activeTab === "overview"}
-                tabIndex={activeTab === "overview" ? 0 : -1}
-                onClick={() => setActiveTab("overview")}
-                className={`px-4 py-3 font-semibold border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-t ${activeTab === "overview"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-foreground/60 hover:text-foreground"
-                  }`}
-              >
-                Overview
-              </button>
-              <button
-                type="button"
-                id={SETTINGS_TAB_ID}
-                role="tab"
-                aria-controls={SETTINGS_PANEL_ID}
-                aria-selected={activeTab === "settings"}
-                tabIndex={activeTab === "settings" ? 0 : -1}
-                onClick={() => setActiveTab("settings")}
-                className={`px-4 py-3 font-semibold border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-t ${activeTab === "settings"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-foreground/60 hover:text-foreground"
-                  }`}
-              >
-                Settings
-              </button>
-              <button
-                type="button"
-                id={MARKETPLACE_TAB_ID}
-                role="tab"
-                aria-controls={MARKETPLACE_PANEL_ID}
-                aria-selected={activeTab === "marketplace"}
-                tabIndex={activeTab === "marketplace" ? 0 : -1}
-                onClick={() => setActiveTab("marketplace")}
-                className={`px-4 py-3 font-semibold border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-t ${activeTab === "marketplace"
-                  ? "border-primary text-primary"
-                  : "border-transparent text-foreground/60 hover:text-foreground"
-                  }`}
-              >
-                Plugins
-              </button>
-            </nav>
-          </div>
-
-          {/* Overview Tab */}
-          {activeTab === "overview" && (
-            <section
-              id={OVERVIEW_PANEL_ID}
-              role="tabpanel"
-              aria-labelledby={OVERVIEW_TAB_ID}
-              aria-live="polite"
-            >
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 mb-8">
-                {/* Bot Reach Card */}
-                <div className="rounded-lg border border-border/50 bg-card p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <ShieldCheck size={24} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/70">Bot reach</p>
-                      <p className="font-semibold text-2xl">{botGuildCount != null ? botGuildCount : "No data yet"}</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-foreground/70">
-                    Players online: {botActivePlayers != null ? botActivePlayers : "No data yet"}
-                  </p>
-                  {botUptimeLabel ? (
-                    <p className="text-xs text-foreground/60 mt-2">Uptime: {botUptimeLabel}</p>
-                  ) : (
-                    <p className="text-xs text-foreground/60 mt-2">Uptime: No telemetry</p>
-                  )}
-                </div>
-
-                {/* Active Subscriptions Card */}
-                <div className="rounded-lg border border-border/50 bg-card p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <CreditCard size={24} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/70">Active plans</p>
-                      <p className="font-semibold text-2xl">{overviewActivePlans}</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-foreground/70">
-                    Total: {currencySymbol}
-                    {overviewMonthlyTotal.toFixed(2)}
-                    /month
-                  </p>
-                </div>
-
-                {/* Quota Card */}
-                <div className="rounded-lg border border-border/50 bg-card p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Clock size={24} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/70">Next renewal</p>
-                      <p className="font-semibold">{nextRenewalLabel}</p>
-                      {!overviewNextRenewal && (
-                        <p className="text-xs text-foreground/60 mt-1">Choose a plan to schedule your next billing date.</p>
-                      )}
-                    </div>
-                  </div>
-                  {showPayNowButton && (
-                    <button
-                      onClick={handleRenewalPayment}
-                      className="btn btn-sm btn-flow w-full"
-                    >
-                      Pay now
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-12">
-                <div className="rounded-lg border border-border/50 bg-card p-6">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <ShieldCheck size={24} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/70">Servers with VectoBeat</p>
-                      <p className="font-semibold text-2xl">{guildsWithBot.length}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-3 max-h-60 overflow-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {guildsWithBot.map((guild) => (
-                      <div key={guild.id} className="flex items-center justify-between border-b border-border/30 pb-3 last:border-b-0">
-                        <div>
-                          <p className="font-semibold text-foreground">{guild.name}</p>
-                          <p className="text-xs text-foreground/60">ID: {guild.id}</p>
-                        </div>
-                        <Link
-                          href={buildManageHref(guild.id)}
-                          className="btn btn-sm btn-line"
-                        >
-                          Manage
-                        </Link>
-                      </div>
-                    ))}
-                    {guildsWithBot.length === 0 && (
-                      <p className="text-foreground/60 text-sm">No servers have VectoBeat installed yet.</p>
-                    )}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-border/50 bg-card p-6">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
-                      <ShieldAlert size={24} className="text-destructive" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/70">Servers needing installation</p>
-                      <p className="font-semibold text-2xl">{guildsWithoutBot.length}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-3 max-h-60 overflow-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {guildsWithoutBot.map((guild) => (
-                      <div key={guild.id} className="flex items-center justify-between border-b border-border/30 pb-3 last:border-b-0">
-                        <div>
-                          <p className="font-semibold text-foreground">{guild.name}</p>
-                          <p className="text-xs text-foreground/60">ID: {guild.id}</p>
-                        </div>
-                        <a
-                          href={buildGuildInviteUrl(guild.id)}
-                          className="btn btn-sm btn-line"
-                        >
-                          Add bot
-                        </a>
-                      </div>
-                    ))}
-                    {guildsWithoutBot.length === 0 && (
-                      <p className="text-foreground/60 text-sm">All eligible servers already have VectoBeat installed.</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card p-6 mb-12 space-y-4">
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <div>
-                    <p className="text-sm text-foreground/70">Advanced analytics &amp; reports</p>
-                    <p className="text-xs text-foreground/60">
-                      Monitor audience engagement, source distribution, and performance trends.
-                    </p>
-                  </div>
-                  {planAllowsAdvancedAnalytics && (
-                    <button
-                      onClick={handleRefreshAnalytics}
-                      className="btn btn-sm btn-line"
-                    >
-                      Refresh
-                    </button>
-                  )}
-                </div>
+      <PanelShell
+        contentId={MAIN_CONTENT_ID}
+        groups={groups}
+        active={shown}
+        onSelect={(id) => go(server.id, id)}
+        top={(collapsed) => <ServerSwitch server={server} collapsed={collapsed} onOpen={() => go(null, "start")} />}
+        user={{ name: user?.discordUsername, avatarUrl: user?.avatar }}
+        onLogout={handleLogout}
+        links={[
+          { href: "/account", label: text({ en: "Account", de: "Konto" }), Icon: Settings },
+          { href: "/support-desk", label: text({ en: "Support", de: "Support" }), Icon: LifeBuoy },
+          ...(user?.role === "admin" || user?.role === "operator" ? [{ href: "/control-panel/admin", label: "Admin", Icon: ShieldCheck }] : []),
+        ]}
+      >
+        {shown === "start" && <StartView key={server.id} server={server} onOpen={(id) => go(server.id, id)} />}
+        {shown === "player" && <PlayerView key={server.id} guildId={server.id} />}
+        {shown === "playlists" && <PlaylistsView key={server.id} guildId={server.id} unlocked={has("starter")} />}
+        {shown === "history" && <HistoryView key={server.id} guildId={server.id} />}
+        {shown === "schedule" && <ScheduleView key={server.id} guildId={server.id} unlocked={has("pro")} />}
+        {shown === "commands" && <CommandsView accent={serverSettings.brandingAccentColor} />}
+        {shown === "stats" && (
+          <StatsView key={server.id} guildId={server.id}>
+            {!teamOnly && (
+              <Block className="mt-5" title="More numbers" actions={planAllowsAdvancedAnalytics && <button type="button" onClick={handleRefreshAnalytics} className="btn btn-sm btn-line"><T>Refresh</T></button>}>
                 {renderAdvancedAnalyticsContent()}
-                {planAllowsAnalyticsExports && (
-                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Integrations API</p>
-                        <p className="text-xs text-foreground/60">
-                          Connect dashboards or automation by calling the analytics export endpoint.
-                        </p>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-semibold border border-primary/30 text-primary">
-                        Included
-                      </span>
-                    </div>
-                    <div className="bg-card border border-border/40 px-3 py-2 font-mono text-xs text-foreground/80 break-all rounded-lg">
-                      {integrationCurl}
-                    </div>
-                    <p className="text-xs text-foreground/60">
-                      Include your `discord_token` cookie value in the `Authorization` header to authenticate.
-                    </p>
-                  </div>
-                )}
-                {planAllowsAnalyticsExports && planAllowsPredictiveAnalytics && analyticsExportUrl && (
-                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Analytics exports (JSONL)</p>
-                        <p className="text-xs text-foreground/60">Download raw event streams for offline analysis. Each line is a JSON object.</p>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-semibold border border-primary/30 text-primary">
-                        Pro
-                      </span>
-                    </div>
-                    <pre className="rounded bg-card border border-border/40 px-3 py-2 text-xs text-foreground/80 overflow-x-auto">
-                      {`{"event":"queue_trim","data":{"removed":2,"remaining":148},"ts":"2024-03-28T19:23:41.102Z"}`}
-                      {"\n"}
-                      {`{"event":"play","data":{"source":"spotify","requester":"347118042382","track":"abc123"},"ts":"2024-03-28T19:25:02.889Z"}`}
-                    </pre>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-xs text-foreground/60">
-                        Paste the file into BigQuery, Python, or any JSONL reader to power internal dashboards.
-                      </p>
-                      <a
-                        href={analyticsExportUrl}
-                        download
-                        className="btn btn-sm btn-flow"
-                      >
-                        Download JSONL
-                      </a>
-                    </div>
-                    <p className="text-xs text-foreground/60">
-                      Tip: schedule a cron job with `curl {window.location.origin}{analyticsExportUrl}` to keep exports in sync.
-                    </p>
-                  </div>
-                )}
-              </div>
+              </Block>
+            )}
+          </StatsView>
+        )}
+        {shown === "share" && <ShareView key={server.id} guildId={server.id} server={server.name} />}
+        {shown === "dj" && <DjView key={server.id} guildId={server.id} readOnly={teamOnly} />}
+        {shown === "team" && <TeamView key={server.id} guildId={server.id} />}
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
-                <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <CreditCard size={22} className="text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-foreground/60">Monthly cost</p>
-                        <p className="text-2xl font-semibold">
-                          {currencySymbol}
-                          {activeMonthlyRecurring.toFixed(2)}/mo
-                        </p>
-                      </div>
-                    </div>
-                    <Link href="/account" className="text-xs text-primary hover:underline">
-                      Manage in account
-                    </Link>
-                  </div>
-                  <div className="space-y-3 max-h-64 overflow-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {topSubscriptions.length > 0 ? (
-                      topSubscriptions.map((sub) => (
-                        <div
-                          key={sub.id}
-                          className="flex items-center justify-between rounded-lg border border-border/40 bg-card px-4 py-2"
-                        >
-                          <div>
-                            <p className="text-sm font-semibold">{sub.name}</p>
-                            <p className="text-xs text-foreground/60">ID: {sub.discordServerId}</p>
-                          </div>
-                          <div className="text-right">
-                            <div
-                              className={`inline-flex px-2 py-1 rounded-full text-[10px] font-semibold border ${getTierBadgeColor(sub.tier)}`}
-                            >
-                              {sub.tier}
-                            </div>
-                            <p className="text-sm font-semibold mt-1">
-                              {currencySymbol}
-                              {sub.pricePerMonth.toFixed(2)}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-foreground/60">No active subscriptions yet.</p>
-                    )}
-                  </div>
-                  {subscriptions.length > topSubscriptions.length && (
-                    <p className="text-xs text-foreground/60">
-                      Showing {topSubscriptions.length} of {subscriptions.length} subscriptions.
-                    </p>
-                  )}
-                </div>
-
-                <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Sparkles size={22} className="text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-foreground/60">Bot footprint</p>
-                      <p className="text-2xl font-semibold">{botGuildCount} {botGuildCount === 1 ? "server" : "servers"}</p>
-                    </div>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
-                      <dt className="text-sm text-foreground/60 font-medium">Active players</dt>
-                      <dd className="font-semibold">{botActivePlayers ?? "—"}</dd>
-                    </div>
-                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
-                      <dt className="text-sm text-foreground/60 font-medium">Uptime</dt>
-                      <dd className="font-semibold">{botUptimeLabel ?? "—"}</dd>
-                    </div>
-                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
-                      <dt className="text-sm text-foreground/60 font-medium">With bot</dt>
-                      <dd className="font-semibold">{guildsWithBot.length}</dd>
-                    </div>
-                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
-                      <dt className="text-sm text-foreground/60 font-medium">Needs install</dt>
-                      <dd className="font-semibold">{guildsWithoutBot.length}</dd>
-                    </div>
-                  </dl>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Settings Tab */}
-          {activeTab === "settings" && (
-            <section
-              id={SETTINGS_PANEL_ID}
-              role="tabpanel"
-              aria-labelledby={SETTINGS_TAB_ID}
-              aria-live="polite"
-              className="space-y-6"
-            >
-              <div className={`${SETTINGS_CARD_CLASS} p-6 space-y-4`}>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Server className="text-primary" size={22} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">Server selection</h3>
-                    <p className="text-sm text-foreground/70">
-                      Choose a server to unlock plan-specific controls. Only servers with VectoBeat installed are listed.
-                    </p>
-                  </div>
-                </div>
-
-                {guildsWithBot.length ? (
-                  <>
-                    <div className="grid gap-3 md:grid-cols-[2fr_1fr] items-start">
-                      <select
-                        id={GUILD_SELECT_ID}
-                        value={selectedGuildId ?? ""}
-                        onChange={(event) => setSelectedGuildId(event.target.value)}
-                        className="field"
-                        aria-label="Select a Discord server to configure"
-                      >
-                        {guildsWithBot.map((guild) => (
-                          <option key={guild.id} value={guild.id}>
-                            {guild.name}
-                          </option>
-                        ))}
-                      </select>
-                      <a
-                        href={DISCORD_BOT_INVITE_URL}
-                        className="btn btn-sm btn-line"
-                      >
-                        Add server
-                      </a>
-                    </div>
-
-                    {guildsWithoutBot.length > 0 && (
-                      <p className="text-xs text-foreground/60">
-                        Ready for installation:{" "}
-                        {guildsWithoutBot
-                          .slice(0, 3)
-                          .map((guild) => guild.name)
-                          .join(", ")}
-                        {guildsWithoutBot.length > 3 ? "..." : ""}
-                      </p>
-                    )}
-
-                    {selectedGuild && selectedGuildHasBot && (
-                      <div className={`${SETTINGS_CARD_CLASS} p-4 flex flex-col gap-2`}>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm text-foreground/60 font-medium">Active plan</p>
-                            <p className="font-semibold">{tierDefinition.name}</p>
-                          </div>
-                          <Link href="/pricing" className="text-xs text-primary hover:underline">
-                            View upgrade options
-                          </Link>
-                        </div>
-                        <p className="text-sm text-foreground/70">{tierDefinition.description}</p>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                <div className={`${SETTINGS_CARD_CLASS} border-dashed p-4 text-sm text-foreground/70`}>
-                  <p>No servers are connected yet.</p>
-                  <p className="mt-2">
-                    Invite VectoBeat to one of your Discord servers to configure plan-specific features.
-                  </p>
-                  <a
-                      href={DISCORD_BOT_INVITE_URL}
-                      className="btn btn-sm btn-flow mt-4"
-                    >
-                      Add VectoBeat to Discord
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {selectedGuildHasBot ? (
-                renderFeatureControls()
-              ) : (
-                <div className={`${SETTINGS_CARD_CLASS} border-dashed p-4 text-sm text-foreground/70`}>
-                  <p>Premium controls are disabled until VectoBeat joins this server.</p>
-                  <p className="mt-2">
-                    Invite the bot or select a connected server to configure plan-specific features.
-                  </p>
-                  <a
-                    href={DISCORD_BOT_INVITE_URL}
-                    className="btn btn-sm btn-flow mt-4"
-                  >
-                    Add VectoBeat to Discord
-                  </a>
-                </div>
+        {shown === "sound" && (
+          <>
+            <ViewHeader title="Sound and queue" intro="Changes are saved at once and apply from the next song." />
+            {saveNote}
+            <div className="space-y-5">
+              <Block title="How the bot starts" note="Applies to all your servers.">
+                {botSettingsError && <p role="alert" className="mb-3 text-red-400"><T>{botSettingsError}</T></p>}
+                {BOT_DEFAULTS.map((setting) => (
+                  <SettingRow key={setting.key} id={`bot-${setting.key}`} label={<T>{setting.title}</T>} description={<T>{setting.description}</T>}>
+                    <Switch id={`bot-${setting.key}`} checked={botSettings[setting.key]} disabled={botSettingsSaving || botSettingsLoading} onChange={(value) => handleBotSettingChange(setting.key, value)} label={setting.title} />
+                  </SettingRow>
+                ))}
+                <SettingRow id="bot-volume" label={<T>Default volume</T>} description={<T>Applies when the bot joins a new voice channel.</T>} wide>
+                  <span className="flex items-center gap-3">
+                    <input id="bot-volume" type="range" min={0} max={200} step={5} value={botSettings.defaultVolume} disabled={botSettingsSaving || botSettingsLoading} onChange={(event) => handleBotSettingChange("defaultVolume", Number(event.target.value))} className="slider w-full" style={{ "--fill": `${botSettings.defaultVolume / 2}%` } as React.CSSProperties} />
+                    <span className="w-14 text-right tabular-nums">{botSettings.defaultVolume}%</span>
+                  </span>
+                </SettingRow>
+              </Block>
+              <FeatureSettings groups={["streaming", "queue"]} {...featureProps} />
+            </div>
+          </>
+        )}
+        {shown === "look" && (
+          <>
+            <ViewHeader title="Name and look" intro="How the bot appears on your server." />
+            {saveNote}
+            <div className="space-y-5">
+              <FeatureSettings groups={["branding"]} {...featureProps} />
+              {renderDomainBrandingPanel()}
+            </div>
+          </>
+        )}
+        {shown === "automation" && (
+          <>
+            <ViewHeader title="Automation" intro="Let the bot take care of routine work." />
+            {saveNote}
+            <div className="space-y-5">
+              <FeatureSettings groups={["automation", "security"]} {...featureProps} />
+              {renderAutomationAuditPanel()}
+            </div>
+          </>
+        )}
+        {shown === "region" && (
+          <>
+            <ViewHeader title="Region" intro="The closer the server, the sooner the sound arrives." />
+            {planAllowsRegionalRouting ? renderRegionalRoutingPanel() : <PlanLock plan="enterprise"><T>Pin playback to Europe, America or Asia and see how busy each server is.</T></PlanLock>}
+          </>
+        )}
+        {shown === "plugins" && (
+          <>
+            <ViewHeader title="Plugins" intro="Extensions for this server." />
+            <PluginMarketplace guildId={server.id} />
+          </>
+        )}
+        {shown === "data" && (
+          <>
+            <ViewHeader title="Data and webhooks" intro="Send events to your own tools and take your numbers with you." />
+            {saveNote}
+            <div className="space-y-5">
+              <FeatureSettings groups={["analytics"]} {...featureProps} />
+              {planAllowsAnalyticsExports && (
+                <Block title="Read numbers by API" note="Put your token in the Authorization header.">
+                  <code className="block break-all rounded-lg border border-border bg-background p-4 font-mono text-[15px]">{integrationCurl}</code>
+                </Block>
               )}
-
-              {selectedGuildHasBot && selectedGuildId && (
-                planAllowsQueueSync ? (
-                  <QueueSyncPanel guildId={selectedGuildId} enabled={planAllowsQueueSync} />
-                ) : (
-                  <div className={`${SETTINGS_CARD_CLASS} border-dashed border-primary/40 bg-primary/5 p-6 space-y-2 text-sm text-foreground/70`}>
-                    <p className="font-semibold text-primary">Real-time queue sync</p>
-                    <p>
-                      Upgrade to a plan with queue sync to stream live queue updates across devices. Any API tokens you
-                      generated stay valid and will begin returning queue data via{" "}
-                      <code className="px-1 py-0.5 bg-card rounded">/api/external/queue</code> as soon as your server
-                      unlocks this capability.
-                    </p>
-                    <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-                      Explore plans
-                    </Link>
-                  </div>
-                )
+              {planAllowsAnalyticsExports && planAllowsPredictiveAnalytics && analyticsExportUrl && (
+                <Block title="Export raw data" note="One event per line (JSONL). Opens in Python, BigQuery and many other tools." actions={<a href={analyticsExportUrl} download className="btn btn-sm btn-flow"><FileDown size={16} /> <T>Download JSONL</T></a>}>
+                  <pre className="overflow-x-auto rounded-lg border border-border bg-background p-4 font-mono text-sm">{`{"event":"queue_trim","data":{"removed":2,"remaining":148},"ts":"2026-03-28T19:23:41.102Z"}\n{"event":"play","data":{"source":"spotify","track":"abc123"},"ts":"2026-03-28T19:25:02.889Z"}`}</pre>
+                </Block>
               )}
-
-              <div className={`${SETTINGS_CARD_CLASS} p-6`}>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold">Plan feature coverage</h3>
-                    <p className="text-sm text-foreground/60">
-                      See which controls are active on the {tierDefinition.name} plan and which require an upgrade.
-                    </p>
-                  </div>
-                  <Link href="/pricing" className="text-xs text-primary hover:underline">
-                    Compare plans
-                  </Link>
-                </div>
-                <div className="space-y-5">
-                  {featureAvailability.map((group) => (
-                    <div key={group.id} className={`${SETTINGS_CARD_CLASS} p-4`}>
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <SlidersHorizontal className="text-primary" size={16} />
-                        </div>
-                        <div>
-                          <p className="font-semibold">{group.title}</p>
-                          <p className="text-xs text-foreground/60">{group.description}</p>
-                        </div>
-                      </div>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {group.options.map((option) => {
-                          const unlocked = option.available
-                          const requiredTier = MEMBERSHIP_TIERS[option.minTier].name
-                          return (
-                            <div
-                              key={option.key}
-                              className={`flex items-center justify-between rounded-lg border px-3 py-2 ${unlocked
-                                ? "border-green-500/30 bg-green-500/10 text-green-400"
-                                : "border-border/40 bg-background/10 text-foreground/70"
-                                }`}
-                            >
-                              <div className="flex items-center gap-2 text-sm">
-                                {unlocked ? (
-                                  <CheckCircle2 size={16} className="text-green-400" />
-                                ) : (
-                                  <Lock size={16} className="text-foreground/60" />
-                                )}
-                                <span>{option.label}</span>
-                              </div>
-                              {unlocked ? (
-                                <span className="text-sm text-foreground/60 text-green-400 font-medium">Available</span>
-                              ) : (
-                                <span className="text-xs text-foreground/60">Requires {requiredTier}</span>
-                              )}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            </div>
+          </>
+        )}
+        {shown === "api" && (
+          <>
+            <ViewHeader title="API keys" intro="Keys for your own programs. Treat them like a password." actions={<Link href="/developer" className="btn btn-line"><T>Documentation</T></Link>} />
+            {planAllowsApiTokens ? renderApiTokenPanel() : <PlanLock plan="pro"><T>Read the queue, add songs and receive events in your own code.</T></PlanLock>}
+          </>
+        )}
+        {shown === "security" && (
+          <>
+            <ViewHeader title="Security log" intro="Who signed in, who changed what, and proof for your records." />
+            {planAllowsSecurityDesk ? renderSecurityDeskPanel() : <PlanLock plan="pro"><T>See every change with name and time, and export it as CSV.</T></PlanLock>}
+          </>
+        )}
+        {shown === "plan" && (
+          <PlanView
+            tier={serverTier}
+            subscription={subscriptions.find((entry) => entry.discordServerId === server.id) ?? null}
+            total={{ plans: overviewActivePlans, monthly: overviewMonthlyTotal }}
+            dueSoon={showPayNowButton}
+            onPay={handleRenewalPayment}
+          />
+        )}
+        {shown === "care" && (
+          <>
+            <ViewHeader title="Personal help" intro="Your contact, your hours and your appointments with us." />
+            {planAllowsConcierge || planAllowsSuccessPod ? (
+              <div className="space-y-5">
+                {renderAccountManagerPanel()}
+                {renderConciergeSupport()}
+                {renderSuccessPodPanel()}
               </div>
-
-              <div className={`${SETTINGS_CARD_CLASS} p-6`}>
-                <button
-                  onClick={handleLogout}
-                  className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-6 py-3 rounded-lg font-semibold transition-colors w-full flex items-center justify-between"
-                >
-                  <span>Sign out</span>
-                  <LogOut size={18} />
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* Marketplace Tab */}
-          {activeTab === "marketplace" && (
-            <section
-              id={MARKETPLACE_PANEL_ID}
-              role="tabpanel"
-              aria-labelledby={MARKETPLACE_TAB_ID}
-              aria-live="polite"
-            >
-              <PluginMarketplace guildId={selectedGuildId} />
-            </section>
-          )}
-        </div>
-      </main>
-
-      <Footer />
+            ) : (
+              <PlanLock plan="enterprise"><T>A person who knows your setup, help with moving over and before big events.</T></PlanLock>
+            )}
+          </>
+        )}
+      </PanelShell>
     </div>
   )
 }

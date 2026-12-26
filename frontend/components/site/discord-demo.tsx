@@ -173,7 +173,7 @@ export function DiscordDemo({ className }: { className?: string }) {
           <ul className="flex gap-2 pl-2 sm:block sm:space-y-1 sm:pl-8">
             {MEMBERS.map((member) => (
               <li key={member.name} className="flex items-center gap-2 py-0.5 text-sm text-white/70">
-                <Face member={member} className={cn("size-6 text-[11px]", playing && "ring-2 ring-emerald-400")} />
+                <Face member={member} className={cn("size-6 text-sm", playing && "ring-2 ring-emerald-400")} />
                 <span className="max-sm:sr-only">{member.name}</span>
               </li>
             ))}
@@ -206,7 +206,7 @@ export function DiscordDemo({ className }: { className?: string }) {
               if (entry.kind === "command" || entry.kind === "chat") {
                 return (
                   <p key={entry.id} className="flex flex-wrap items-center gap-x-1.5 text-sm text-white/60">
-                    <Face member={MEMBERS[0]} className="mr-1 size-6 text-[11px]" />
+                    <Face member={MEMBERS[0]} className="mr-1 size-6 text-sm" />
                     <span className="font-semibold text-primary">Mila</span> {text({ en: "used", de: "nutzt" })} <span className="rounded bg-[#5865f2]/25 px-1.5 py-0.5 font-medium text-[#c5caff]">{entry.text}</span>
                   </p>
                 )
@@ -217,7 +217,7 @@ export function DiscordDemo({ className }: { className?: string }) {
                   <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-semibold text-white">
-                      VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-[10px] font-bold">APP</span>
+                      VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-sm font-bold">APP</span>
                     </p>
                     {entry.kind === "reply" ? (
                       <p className="text-[15px] text-white/85">{entry.text}</p>

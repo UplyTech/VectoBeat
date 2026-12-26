@@ -4,7 +4,7 @@ type FetchOptions = RequestInit & {
   data?: unknown
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number
   statusText: string
 

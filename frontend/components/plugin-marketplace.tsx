@@ -79,12 +79,6 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">Plugin marketplace</h2>
-          <p className="text-muted-foreground mt-1">
-            Extend VectoBeat with community and official plugins.
-          </p>
-        </div>
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -115,14 +109,14 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                 <div className="flex justify-between items-start">
                   <div className="space-y-1">
                     <CardTitle className="text-lg">{plugin.name}</CardTitle>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <span>v{plugin.version}</span>
                       <span>•</span>
                       <span>{plugin.author}</span>
                     </div>
                   </div>
                   {plugin.verified && (
-                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-xs h-5">
+                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-sm h-5">
                       <ShieldCheck className="h-3 w-3 mr-1" /> Verified
                     </Badge>
                   )}
@@ -132,7 +126,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                 <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
                   {plugin.description || "No description available."}
                 </p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center">
                     <Download className="h-3 w-3 mr-1" />
                     {plugin.downloads}

@@ -32,6 +32,7 @@ from src.services.analytics_export_service import AnalyticsExportService
 from src.services.lavalink_service import LavalinkManager
 from src.services.lyrics_service import LyricsService
 from src.services.metrics_service import MetricsService
+from src.services.panel_service import PanelService
 from src.services.playlist_service import PlaylistService
 from src.services.profile_service import GuildProfileManager
 from src.services.queue_telemetry_service import QueueTelemetryService
@@ -123,6 +124,7 @@ class VectoBeat(commands.AutoShardedBot):
         self.search_cache = SearchCacheService(CONFIG.cache)
         # Sample more frequently to keep gateway latency fresher.
         self.latency_monitor = LatencyMonitor(bot_cast, sample_interval=2.0, max_samples=60)
+        self.panel = PanelService(self)
         self.status_api = StatusAPIService(bot_cast, CONFIG.status_api)
         self.queue_sync = QueueSyncService(CONFIG.queue_sync, self.server_settings)
         self.bot_list = BotListService(self, CONFIG.bot_list)
@@ -181,6 +183,9 @@ class VectoBeat(commands.AutoShardedBot):
 
         if hasattr(self, "profile_manager"):
             await self.profile_manager.save()
+
+        if hasattr(self, "panel"):
+            await self.panel.close()
 
         if hasattr(self, "playlist_service"):
             await self.playlist_service.close()
@@ -290,6 +295,7 @@ class VectoBeat(commands.AutoShardedBot):
         await self.queue_telemetry.start()
         await self.queue_sync.start()
         await self.status_api.start()
+        await self.panel.start()
         await self.bot_list.start()
         await self.dj_permissions.start()
         # search_cache is synchronous; no start required

@@ -8,7 +8,7 @@ export function BotMessage({ command, title, children, tint = "#ff8a1e", buttons
     <div className={cn("rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-[15px] shadow-xl shadow-black/50 sm:p-5", className)}>
       {command && (
         <p className="mb-3 flex items-center gap-2 text-sm text-white/60">
-          <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-black">M</span>
+          <span className="flex size-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-black">M</span>
           <span className="font-semibold text-primary">Mila</span>
           <span className="rounded bg-[#5865f2]/25 px-1.5 py-0.5 font-medium text-[#c5caff]">{command}</span>
         </p>
@@ -17,7 +17,7 @@ export function BotMessage({ command, title, children, tint = "#ff8a1e", buttons
         <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-white">
-            VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-[10px] font-bold">APP</span>
+            VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-sm font-bold">APP</span>
           </p>
           <div className="mt-1.5 rounded-md border-l-4 bg-[#121215] p-3.5 text-white/80" style={{ borderColor: tint }}>
             <p className="font-semibold text-white">{title}</p>

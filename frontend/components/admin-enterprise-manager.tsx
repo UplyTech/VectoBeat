@@ -161,7 +161,7 @@ export function AdminEnterpriseManager() {
                   <td className="p-4 font-mono text-xs">{setting.guildId}</td>
                   <td className="p-4">{setting.domain || <span className="text-foreground/60 italic">None</span>}</td>
                   <td className="p-4">
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide ${setting.ssoEnabled ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-sm font-semibold tracking-wide ${setting.ssoEnabled ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
                       {setting.ssoEnabled ? setting.ssoProvider || "Enabled" : "Disabled"}
                     </span>
                   </td>

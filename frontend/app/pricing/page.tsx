@@ -70,7 +70,7 @@ const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, st
 
 const Value = ({ value }: { value: string | boolean }) => {
   if (value === true) return <Check aria-label="Yes" size={20} className="text-primary" />
-  if (value === false) return <Minus aria-label="No" size={20} className="text-foreground/40" />
+  if (value === false) return <Minus aria-label="No" size={20} className="text-foreground/60" />
   return <T>{value}</T>
 }
 

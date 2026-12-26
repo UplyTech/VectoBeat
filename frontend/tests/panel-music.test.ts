@@ -1,0 +1,70 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import type { NextRequest } from "next/server"
+import { createMusicHandler } from "@/lib/panel-music"
+import { parseTeam } from "@/lib/panel-team"
+
+const request = {} as NextRequest
+const MEMBER = "123456789012345678"
+const base = { guildId: "42", discordId: MEMBER }
+
+const setup = (options: { manager?: boolean; signedIn?: boolean; team?: boolean; tier?: string } = {}) => {
+  const calls: unknown[][] = []
+  const handler = createMusicHandler({
+    verifyManager: (async () => (options.manager ? { ok: true } : { ok: false, status: options.signedIn === false ? 401 : 403, code: options.signedIn === false ? "unauthorized" : "guild_not_accessible" })) as any,
+    verifyUser: (async () => ({ valid: options.signedIn !== false })) as any,
+    teamMember: async () => options.team ?? false,
+    fetchTier: (async () => options.tier ?? "free") as any,
+    call: async (...args) => {
+      calls.push(args)
+      return { status: 200, body: { ok: true } }
+    },
+  })
+  return { handler, calls }
+}
+
+test("a manager controls the player on the free plan", async () => {
+  const { handler, calls } = setup({ manager: true })
+  assert.equal((await handler(request, { ...base, action: "skip" })).status, 200)
+  assert.deepEqual(calls, [["42", "skip", { actorId: MEMBER }]])
+})
+
+test("the caller cannot pretend to be someone else towards the bot", async () => {
+  const { handler, calls } = setup({ manager: true })
+  await handler(request, { ...base, action: "play", data: { query: "x", actorId: "1" } })
+  assert.deepEqual(calls[0][2], { query: "x", actorId: MEMBER })
+})
+
+test("strangers and signed-out visitors are refused before the bot is asked", async () => {
+  for (const [options, status] of [[{}, 403], [{ signedIn: false }, 401]] as const) {
+    const { handler, calls } = setup(options)
+    assert.equal((await handler(request, { ...base, action: "state" })).status, status)
+    assert.equal(calls.length, 0)
+  }
+})
+
+test("team members use the music but do not change DJ roles or the schedule", async () => {
+  const { handler } = setup({ team: true, tier: "pro" })
+  assert.equal((await handler(request, { ...base, action: "pause" })).status, 200)
+  for (const action of ["dj-set", "schedule-save", "schedule-delete"]) {
+    assert.deepEqual((await handler(request, { ...base, action })).body, { error: "managers_only" })
+  }
+})
+
+test("playlists need Starter and the schedule needs Pro", async () => {
+  assert.equal((await setup({ manager: true }).handler(request, { ...base, action: "playlists" })).status, 402)
+  assert.equal((await setup({ manager: true, tier: "starter" }).handler(request, { ...base, action: "playlists" })).status, 200)
+  assert.equal((await setup({ manager: true, tier: "starter" }).handler(request, { ...base, action: "schedule" })).status, 402)
+})
+
+test("only known actions and numeric server ids reach the bot", async () => {
+  const { handler, calls } = setup({ manager: true })
+  assert.equal((await handler(request, { ...base, action: "constructor" })).status, 404)
+  assert.equal((await handler(request, { ...base, guildId: "42/../control", action: "state" })).status, 400)
+  assert.equal(calls.length, 0)
+})
+
+test("broken team entries are dropped", () => {
+  assert.deepEqual(parseTeam({ panelTeam: [{ discordId: MEMBER, name: "Kaya", addedAt: "t" }, { discordId: "x" }, null] }), [{ discordId: MEMBER, name: "Kaya", addedAt: "t" }])
+  assert.deepEqual(parseTeam(null), [])
+})

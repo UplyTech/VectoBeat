@@ -1158,3 +1158,46 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .btn-flow, .backdrop-turn, .backdrop-turn-slow, .level-bar, .drift, .strip { animation: none; }
 }
+
+@layer components {
+  .slider {
+    appearance: none;
+    height: 24px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #ff8a1e, #a874ff) 0 / var(--fill, 50%) 100% no-repeat, rgb(255 255 255 / 0.16);
+  }
+  .slider::-moz-range-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #ff8a1e, #a874ff) 0 / var(--fill, 50%) 100% no-repeat, rgb(255 255 255 / 0.16);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 99px;
+    background: #fff;
+  }
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 99px;
+    background: #fff;
+  }
+  .slider:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .slider:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}

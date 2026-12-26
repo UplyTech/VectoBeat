@@ -2,6 +2,33 @@
 
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import {
+  BadgeCheck,
+  Building2,
+  CreditCard,
+  Gavel,
+  KeyRound,
+  LayoutDashboard,
+  LifeBuoy,
+  Mail,
+  MessagesSquare,
+  Network,
+  Newspaper,
+  Power,
+  Puzzle,
+  ScrollText,
+  Send,
+  Server,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+import { PanelShell, type PanelGroup } from "@/components/panel/shell"
+import { ViewHeader } from "@/components/panel/ui"
+import { PageHeader } from "@/components/site/page-header"
+import { T } from "@/components/site/t"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import Link from "next/link"
@@ -205,27 +232,56 @@ const BOT_ACTIONS = [
   { key: "restart_frontend", label: "Restart frontend", description: "Restart the control panel/frontend service." },
 ]
 
-const ADMIN_TABS: Array<{ key: AdminTabKey; label: string; description: string }> = [
-  { key: "overview", label: "Overview", description: "Operational health, quick links, and priority signals" },
-  { key: "blog", label: "Blog", description: "Publish news and manage posts" },
-  { key: "newsletter", label: "Newsletter", description: "Send announcements to subscribers" },
-  { key: "ticket", label: "Tickets", description: "Respond to support tickets and attachments" },
-  { key: "compliance", label: "Compliance", description: "Trust & Safety export logs, GDPR, and data residency" },
-  { key: "contacts", label: "Contacts", description: "Inbound contact form submissions and replies" },
-  { key: "forum", label: "Forum", description: "Manage forum categories, threads, and telemetry" },
-  { key: "subscriptions", label: "Subscriptions", description: "Oversee server plans and entitlements" },
-  { key: "billing", label: "Billing", description: "Track invoices and manual billing workflows" },
-  { key: "users", label: "Users", description: "Manage member accounts and access levels" },
-  { key: "apiKeys", label: "API keys", description: "Monitor system credentials and rotate secrets safely" },
-  { key: "plugins", label: "Plugins", description: "Manage marketplace plugins and server shard requirements" },
-  { key: "botControl", label: "Bot controls", description: "Manage bot lifecycle actions and deploys" },
-  { key: "system", label: "System", description: "Runtime health, endpoints, and service versions" },
-  { key: "logs", label: "Logs", description: "Recent admin and bot activity for audit" },
-  { key: "enterprise", label: "Enterprise", description: "Manage SSO, White-label & Custom Domains" },
-  { key: "federation", label: "Federation", description: "Monitor Bot instances and shards across regions" },
-  { key: "appeals", label: "Appeals", description: "Manage ban appeals and user infractions" },
-  { key: "autoQueue", label: "Auto queue", description: "Monitor intelligent learning and music patterns" },
+type AdminTab = { key: AdminTabKey; label: string; description: string; Icon: LucideIcon }
+
+const ADMIN_SECTIONS: Array<{ label: string; tabs: AdminTab[] }> = [
+  {
+    label: "Now",
+    tabs: [
+      { key: "overview", label: "Overview", description: "What needs you today, and whether everything runs.", Icon: LayoutDashboard },
+      { key: "ticket", label: "Tickets", description: "Answer support tickets.", Icon: LifeBuoy },
+      { key: "contacts", label: "Contacts", description: "Messages from the forms on the website, reviews and Enterprise requests included.", Icon: Mail },
+      { key: "appeals", label: "Appeals", description: "Bans, and people who object to them.", Icon: Gavel },
+    ],
+  },
+  {
+    label: "Content",
+    tabs: [
+      { key: "blog", label: "Blog", description: "Write and edit articles.", Icon: Newspaper },
+      { key: "newsletter", label: "Newsletter", description: "Write to your subscribers.", Icon: Send },
+      { key: "forum", label: "Forum", description: "Categories, threads and what is happening there.", Icon: MessagesSquare },
+      { key: "plugins", label: "Plugins", description: "Extensions in the list and what they need.", Icon: Puzzle },
+    ],
+  },
+  {
+    label: "Customers",
+    tabs: [
+      { key: "users", label: "Users", description: "Accounts and their roles.", Icon: Users },
+      { key: "subscriptions", label: "Subscriptions", description: "Which server has which plan.", Icon: BadgeCheck },
+      { key: "billing", label: "Billing", description: "Invoices and manual bookings.", Icon: CreditCard },
+      { key: "enterprise", label: "Enterprise", description: "Own sign-in, own name and own domain.", Icon: Building2 },
+    ],
+  },
+  {
+    label: "Bot",
+    tabs: [
+      { key: "botControl", label: "Bot controls", description: "Start, stop and reload the bot.", Icon: Power },
+      { key: "autoQueue", label: "Auto queue", description: "What the bot has learned about good follow-up songs.", Icon: Sparkles },
+      { key: "federation", label: "Federation", description: "Bot instances and shards by region.", Icon: Network },
+    ],
+  },
+  {
+    label: "System",
+    tabs: [
+      { key: "system", label: "System", description: "Services, addresses and versions.", Icon: Server },
+      { key: "logs", label: "Logs", description: "What the bot and the team did last.", Icon: ScrollText },
+      { key: "apiKeys", label: "API keys", description: "Keys of the services. Change them here.", Icon: KeyRound },
+      { key: "compliance", label: "Compliance", description: "Exports, data protection and where data is stored.", Icon: ShieldCheck },
+    ],
+  },
 ]
+const ADMIN_TABS = ADMIN_SECTIONS.flatMap((section) => section.tabs)
+const ADMIN_GROUPS: PanelGroup[] = ADMIN_SECTIONS.map((section) => ({ label: section.label, items: section.tabs.map(({ key, label, Icon }) => ({ id: key, label, Icon })) }))
 
 const initialForm = {
   id: "",
@@ -1495,7 +1551,7 @@ export default function AdminControlPanelPage() {
               <div className="rounded-lg border border-border/50 bg-card p-5">
                 <p className="text-sm text-foreground/60 mb-2 font-medium">Avg views/post</p>
                 <p className="text-3xl font-bold">{averagePostViews.toLocaleString()}</p>
-                <p className="text-xs text-foreground/60 mt-1">Based on live published posts</p>
+                <p className="text-sm text-foreground/60 mt-1">Based on live published posts</p>
               </div>
             </section>
 
@@ -1537,7 +1593,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {actionMessage && <p className="text-xs text-primary mb-2">{actionMessage}</p>}
+              {actionMessage && <p className="text-sm text-primary mb-2">{actionMessage}</p>}
               {postsError && <p className="text-sm text-destructive mb-4">{postsError}</p>}
               {postsLoading ? (
                 <p className="text-sm text-foreground/60">Loading posts...</p>
@@ -1551,7 +1607,7 @@ export default function AdminControlPanelPage() {
                       <div>
                         <p className="text-sm text-foreground/60 mb-1 font-medium">{post.category}</p>
                         <p className="text-lg font-semibold">{post.title}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           {new Date(post.publishedAt).toLocaleDateString()} - {post.views?.toLocaleString() ?? 0} views
                         </p>
                       </div>
@@ -1610,7 +1666,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -1650,7 +1706,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {campaignMessage && <p className="text-xs text-primary mb-2">{campaignMessage}</p>}
+              {campaignMessage && <p className="text-sm text-primary mb-2">{campaignMessage}</p>}
               {campaignLoading && !campaigns.length ? (
                 <p className="text-sm text-foreground/60">Loading campaigns...</p>
               ) : filteredCampaigns.length ? (
@@ -1662,7 +1718,7 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="font-semibold">{campaign.subject}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Sent {campaign.sentAt ? new Date(campaign.sentAt).toLocaleString() : "pending"} -{" "}
                           {campaign.recipientCount ?? 0} recipients
                         </p>
@@ -1692,7 +1748,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -1781,12 +1837,12 @@ export default function AdminControlPanelPage() {
                                 </span>
                               )}
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${ticketStatusClass(ticket.status)}`}
+                                className={`px-2 py-0.5 rounded-full text-sm font-semibold ${ticketStatusClass(ticket.status)}`}
                               >
                                 {ticket.status}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${ticket.priority === "urgent"
+                                className={`px-2 py-0.5 rounded-full text-sm font-semibold ${ticket.priority === "urgent"
                                     ? "bg-destructive/20 text-destructive"
                                     : ticket.priority === "high"
                                       ? "bg-amber-500 text-amber-400"
@@ -1799,9 +1855,9 @@ export default function AdminControlPanelPage() {
                               </span>
                             </div>
                           </div>
-                          <p className="text-xs text-foreground/60 wrap-break-word">{ticket.email}</p>
+                          <p className="text-sm text-foreground/60 wrap-break-word">{ticket.email}</p>
                           <p className="mt-2 line-clamp-2 text-sm text-foreground/70 wrap-break-word">{ticket.message}</p>
-                          <p className="mt-2 text-xs text-foreground/60">
+                          <p className="mt-2 text-sm text-foreground/60">
                             Updated {new Date(ticket.updatedAt).toLocaleString()}
                           </p>
                         </button>
@@ -1837,7 +1893,7 @@ export default function AdminControlPanelPage() {
                         <div className="flex items-center gap-3">
                           <p className="text-lg font-semibold">{ticketThread.subject || "Support Ticket"}</p>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${ticketStatusClass(ticketThread.status)}`}
+                            className={`px-2 py-0.5 rounded-full text-sm font-semibold ${ticketStatusClass(ticketThread.status)}`}
                           >
                             {ticketThread.status}
                           </span>
@@ -1845,13 +1901,13 @@ export default function AdminControlPanelPage() {
                         <p className="text-sm text-foreground/60">
                           {ticketThread.name} • {ticketThread.email}
                           {ticketThread.subscription?.tier && (
-                            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primary">
                               {ticketThread.subscription.tier} plan
                               {ticketThread.subscription.serverName ? ` • ${ticketThread.subscription.serverName}` : ""}
                             </span>
                           )}
                         </p>
-                        <div className="flex flex-wrap gap-3 text-xs text-foreground/60">
+                        <div className="flex flex-wrap gap-3 text-sm text-foreground/60">
                           <span>Created {new Date(ticketThread.createdAt).toLocaleString()}</span>
                           <span>Updated {new Date(ticketThread.updatedAt).toLocaleString()}</span>
                         </div>
@@ -1875,13 +1931,13 @@ export default function AdminControlPanelPage() {
                             }
                           return (
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs text-foreground/60">Partner request</span>
+                              <span className="text-sm text-foreground/60">Partner request</span>
                               {["waiting", "accepted", "declined"].map((state) => (
                                 <button
                                   key={state}
                                   type="button"
                                   onClick={() => void setPartnerStatus(state)}
-                                  className={`px-3 py-1 rounded-full text-xs font-semibold border ${ticketThread.status === state
+                                  className={`px-3 py-1 rounded-full text-sm font-semibold border ${ticketThread.status === state
                                       ? "border-primary bg-primary/10 text-primary"
                                       : "border-border/60 text-foreground/70 hover:border-primary/50"
                                     }`}
@@ -1946,10 +2002,10 @@ export default function AdminControlPanelPage() {
                             Generate developer API key
                           </button>
                           {developerTokenMessage ? (
-                            <span className="text-xs text-foreground/60">{developerTokenMessage}</span>
+                            <span className="text-sm text-foreground/60">{developerTokenMessage}</span>
                           ) : null}
                           {developerToken ? (
-                            <code className="text-xs px-2 py-1 rounded bg-card border border-border/50">{developerToken}</code>
+                            <code className="text-sm px-2 py-1 rounded bg-card border border-border/50">{developerToken}</code>
                           ) : null}
                         </div>
                       </div>
@@ -1986,11 +2042,11 @@ export default function AdminControlPanelPage() {
                                   <p className="font-semibold">
                                     {entry.authorName || (entry.role === "member" ? ticketThread.name : "VectoBeat")}
                                   </p>
-                                  <span className="text-foreground/60 text-xs">
+                                  <span className="text-foreground/60 text-sm">
                                     {new Date(entry.createdAt).toLocaleString()}
                                   </span>
                                   <span
-                                    className={`text-[10px] uppercase tracking-[0.3em] ${entry.role === "member" ? "text-foreground/50" : "text-primary"
+                                    className={`text-sm ${entry.role === "member" ? "text-foreground/60" : "text-primary"
                                       }`}
                                   >
                                     {entry.role}
@@ -2017,7 +2073,7 @@ export default function AdminControlPanelPage() {
                                             <a
                                               href={dataUrl}
                                               download={file.name || `attachment-${fileIndex + 1}`}
-                                              className="text-primary text-xs hover:underline"
+                                              className="text-primary text-sm hover:underline"
                                             >
                                               Download
                                             </a>
@@ -2042,7 +2098,7 @@ export default function AdminControlPanelPage() {
                                               title={file.name || "PDF attachment"}
                                             />
                                           ) : (
-                                            <p className="text-xs text-foreground/60">Preview unavailable.</p>
+                                            <p className="text-sm text-foreground/60">Preview unavailable.</p>
                                           )}
                                         </div>
                                       )
@@ -2089,7 +2145,7 @@ export default function AdminControlPanelPage() {
                             />
                           </label>
                           {!!ticketAttachmentFiles.length && (
-                            <span className="text-xs text-foreground/60 self-center">
+                            <span className="text-sm text-foreground/60 self-center">
                               {ticketAttachmentFiles.length} attachment{ticketAttachmentFiles.length > 1 ? "s" : ""}
                             </span>
                           )}
@@ -2155,7 +2211,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -2178,6 +2234,7 @@ export default function AdminControlPanelPage() {
                     <option value="all">All statuses</option>
                     <option value="open">Open</option>
                     <option value="resolved">Resolved</option>
+                    <option value="published">Published (review)</option>
                     <option value="closed">Closed</option>
                   </select>
                 </div>
@@ -2196,7 +2253,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {contactActionMessage && <p className="text-xs text-primary">{contactActionMessage}</p>}
+              {contactActionMessage && <p className="text-sm text-primary">{contactActionMessage}</p>}
               {contactError && <p className="text-sm text-destructive">{contactError}</p>}
               {contactLoading ? (
                 <p className="text-sm text-foreground/60">Loading contact messages…</p>
@@ -2232,20 +2289,20 @@ export default function AdminControlPanelPage() {
                             <p className="font-semibold truncate">{msg.subject || "Contact message"}</p>
                             <div className="flex items-center gap-2">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${statusBadge}`}
+                                className={`px-2 py-0.5 rounded-full text-sm font-semibold ${statusBadge}`}
                               >
                                 {msg.status || "open"}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${priorityBadge}`}
+                                className={`px-2 py-0.5 rounded-full text-sm font-semibold ${priorityBadge}`}
                               >
                                 {msg.priority || "normal"}
                               </span>
                             </div>
                           </div>
-                          <p className="text-xs text-foreground/60 wrap-break-word">{msg.email}</p>
+                          <p className="text-sm text-foreground/60 wrap-break-word">{msg.email}</p>
                           <p className="mt-2 line-clamp-2 text-sm text-foreground/70 wrap-break-word">{msg.message}</p>
-                          <div className="mt-2 text-xs text-foreground/60 flex items-center justify-between">
+                          <div className="mt-2 text-sm text-foreground/60 flex items-center justify-between">
                             <span>{msg.company || msg.topic || "Contact"}</span>
                             <span>{formatDateTime(msg.updatedAt || msg.createdAt)}</span>
                           </div>
@@ -2268,7 +2325,7 @@ export default function AdminControlPanelPage() {
                               {selectedContact.status}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${selectedContact.priority === "urgent"
+                              className={`px-2 py-0.5 rounded-full text-sm font-semibold ${selectedContact.priority === "urgent"
                                   ? "bg-destructive/15 text-destructive"
                                   : selectedContact.priority === "high"
                                     ? "bg-amber-500/10 text-amber-400"
@@ -2281,7 +2338,7 @@ export default function AdminControlPanelPage() {
                             </span>
                           </div>
                           <p className="text-sm text-foreground/60">{selectedContact.email}</p>
-                          <div className="flex flex-wrap gap-3 text-xs text-foreground/60">
+                          <div className="flex flex-wrap gap-3 text-sm text-foreground/60">
                             {selectedContact.company && <span>Company: {selectedContact.company}</span>}
                             {selectedContact.topic && <span>Topic: {selectedContact.topic}</span>}
                             {selectedContact.subject && <span>Subject: {selectedContact.subject}</span>}
@@ -2296,7 +2353,7 @@ export default function AdminControlPanelPage() {
 
                         <div className="grid sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-foreground/60">Status</label>
+                            <label className="text-sm font-semibold text-foreground/60">Status</label>
                             <select
                               value={contactStatus || selectedContact.status || "open"}
                               onChange={(e) => {
@@ -2307,11 +2364,12 @@ export default function AdminControlPanelPage() {
                             >
                               <option value="open">Open</option>
                               <option value="resolved">Resolved</option>
+                              <option value="published">Published (review)</option>
                               <option value="closed">Closed</option>
                             </select>
                           </div>
                           <div className="space-y-1">
-                            <label className="text-xs font-semibold text-foreground/60">Priority</label>
+                            <label className="text-sm font-semibold text-foreground/60">Priority</label>
                             <select
                               value={contactPriority || selectedContact.priority || "normal"}
                               onChange={(e) => {
@@ -2330,7 +2388,7 @@ export default function AdminControlPanelPage() {
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-xs font-semibold text-foreground/70">Respond by email</label>
+                          <label className="text-sm font-semibold text-foreground/70">Respond by email</label>
                           <textarea
                             value={contactResponse}
                             onChange={(e) => setContactResponse(e.target.value)}
@@ -2408,7 +2466,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -2432,7 +2490,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              <div className="text-xs text-foreground/60">
+              <div className="text-sm text-foreground/60">
                 {botActionMessage || "Trigger lifecycle actions for the bot and frontend."}
               </div>
               <div className="grid md:grid-cols-2 gap-4">
@@ -2704,7 +2762,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -2744,14 +2802,14 @@ export default function AdminControlPanelPage() {
                                 navigator.clipboard.writeText(item.value).catch(() => null)
                               }
                             }}
-                            className="px-2 py-1 text-xs border border-border/50 hover:bg-card transition-colors rounded-lg"
+                            className="px-2 py-1 text-sm border border-border/50 hover:bg-card transition-colors rounded-lg"
                           >
                             Copy
                           </button>
                           <button
                             type="button"
                             onClick={() => openEnvFromEndpoint(item.label, item.value)}
-                            className="px-2 py-1 text-xs border border-border/50 hover:bg-card transition-colors rounded-lg"
+                            className="px-2 py-1 text-sm border border-border/50 hover:bg-card transition-colors rounded-lg"
                           >
                             Edit
                           </button>
@@ -2768,17 +2826,17 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Connectivity</p>
-                    <span className="text-xs text-foreground/60">Last update {formatDateTime(latestHealthTimestamp)}</span>
+                    <span className="text-sm text-foreground/60">Last update {formatDateTime(latestHealthTimestamp)}</span>
                   </div>
                   <div className="space-y-1 text-sm text-foreground/80">
                     {connectionOverview.map((conn) => (
                       <div key={conn.label} className="flex items-center justify-between gap-2">
                         <div className="flex-1">
                           <p className="font-semibold">{conn.label}</p>
-                          <p className="text-xs text-foreground/60 break-all">{conn.display}</p>
+                          <p className="text-sm text-foreground/60 break-all">{conn.display}</p>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${conn.status === "configured"
+                          className={`px-2 py-0.5 rounded-full text-sm font-semibold ${conn.status === "configured"
                               ? "bg-primary/10 text-primary"
                               : "bg-destructive/15 text-destructive"
                             }`}
@@ -2786,7 +2844,7 @@ export default function AdminControlPanelPage() {
                           {conn.status}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${conn.liveStatus === "online"
+                          className={`px-2 py-0.5 rounded-full text-sm font-semibold ${conn.liveStatus === "online"
                               ? "bg-green-500/10 text-green-400"
                               : "bg-amber-500/10 text-amber-400"
                             }`}
@@ -2815,11 +2873,11 @@ export default function AdminControlPanelPage() {
                           <p className="font-semibold">{pkg.name}</p>
                           <p className="text-sm text-foreground/60 font-medium">{pkg.type}</p>
                         </div>
-                        <span className="text-xs font-semibold text-foreground/70">{pkg.version}</span>
+                        <span className="text-sm font-semibold text-foreground/70">{pkg.version}</span>
                       </div>
                     ))}
                     {!filteredPackages.length && (
-                      <p className="text-xs text-foreground/60">No packages match your search.</p>
+                      <p className="text-sm text-foreground/60">No packages match your search.</p>
                     )}
                   </div>
                 </div>
@@ -2841,7 +2899,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Snapshot</p>
-                    <span className="text-xs text-foreground/60">
+                    <span className="text-sm text-foreground/60">
                       {formatDateTime(snapshotTimestamp) || "No timestamp"}
                     </span>
                   </div>
@@ -2874,23 +2932,23 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">History</p>
-                    <span className="text-xs text-foreground/60">{historyItems.length} entries</span>
+                    <span className="text-sm text-foreground/60">{historyItems.length} entries</span>
                   </div>
                   {historyItems.length ? (
                     <div className="space-y-2 max-h-72 overflow-auto pr-1">
                       {historyItems.slice(0, 12).map((item: any, idx: number) => (
                         <div key={`history-${idx}`} className="border border-border/30 p-2 bg-background/70 rounded-lg">
-                          <div className="flex items-center justify-between text-xs text-foreground/70">
+                          <div className="flex items-center justify-between text-sm text-foreground/70">
                             <span>{item.status || "OK"}</span>
-                            <span className="text-xs text-foreground/60">{formatDateTime(item.timestamp)}</span>
+                            <span className="text-sm text-foreground/60">{formatDateTime(item.timestamp)}</span>
                           </div>
                           {item.uptimePercent != null && (
-                            <p className="text-xs text-foreground/70">Uptime {item.uptimePercent}%</p>
+                            <p className="text-sm text-foreground/70">Uptime {item.uptimePercent}%</p>
                           )}
                           {item.activeListeners != null && (
-                            <p className="text-xs text-foreground/70">Listeners {item.activeListeners}</p>
+                            <p className="text-sm text-foreground/70">Listeners {item.activeListeners}</p>
                           )}
-                          {item.message && <p className="text-xs text-foreground/60">{item.message}</p>}
+                          {item.message && <p className="text-sm text-foreground/60">{item.message}</p>}
                         </div>
                       ))}
                     </div>
@@ -2903,7 +2961,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Runtime</p>
-                    <span className="text-xs text-foreground/60">Deployment</span>
+                    <span className="text-sm text-foreground/60">Deployment</span>
                   </div>
                   <div className="space-y-1 text-sm text-foreground/80">
                     <div className="flex items-center justify-between">
@@ -2927,7 +2985,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Frontend session</p>
-                    <span className="text-xs text-foreground/60">Client</span>
+                    <span className="text-sm text-foreground/60">Client</span>
                   </div>
                   {clientInfo ? (
                     <div className="space-y-1 text-sm text-foreground/80">
@@ -2943,11 +3001,11 @@ export default function AdminControlPanelPage() {
                         <span>Screen</span>
                         <span className="font-semibold">{clientInfo.screen}</span>
                       </div>
-                      <div className="text-xs text-foreground/60 break-all">
+                      <div className="text-sm text-foreground/60 break-all">
                         {clientInfo.userAgent || "No user agent"}
                       </div>
                       {clientPerf ? (
-                        <div className="text-xs text-foreground/60">
+                        <div className="text-sm text-foreground/60">
                           Memory{" "}
                           {clientPerf.usedJSHeapSize && clientPerf.jsHeapSizeLimit
                             ? `${(clientPerf.usedJSHeapSize / 1048576).toFixed(1)} MB / ${(
@@ -2967,7 +3025,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Backend</p>
-                    <span className="text-xs text-foreground/60">Server</span>
+                    <span className="text-sm text-foreground/60">Server</span>
                   </div>
                   <div className="space-y-1 text-sm text-foreground/80">
                     <div className="flex items-center justify-between">
@@ -2997,14 +3055,14 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium">Configuration</p>
-                    <span className="text-xs text-foreground/60">Env</span>
+                    <span className="text-sm text-foreground/60">Env</span>
                   </div>
                   <div className="space-y-1 text-sm text-foreground/80">
                     {configChecks.map((check) => (
                       <div key={check.key} className="flex items-center justify-between">
                         <span>{check.label}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${check.configured ? "bg-primary/10 text-primary" : "bg-destructive/15 text-destructive"
+                          className={`px-2 py-0.5 rounded-full text-sm font-semibold ${check.configured ? "bg-primary/10 text-primary" : "bg-destructive/15 text-destructive"
                             }`}
                         >
                           {check.configured ? "Configured" : "Missing"}
@@ -3058,7 +3116,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -3087,7 +3145,7 @@ export default function AdminControlPanelPage() {
                   </select>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <label className="flex items-center gap-2 text-xs text-foreground/70">
+                  <label className="flex items-center gap-2 text-sm text-foreground/70">
                     <input
                       type="checkbox"
                       checked={logsLive}
@@ -3132,13 +3190,13 @@ export default function AdminControlPanelPage() {
                           {new Date(item.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      {item.name && <p className="text-xs text-foreground/70 font-semibold">{item.name}</p>}
-                      <p className="text-xs text-foreground/60">
+                      {item.name && <p className="text-sm text-foreground/70 font-semibold">{item.name}</p>}
+                      <p className="text-sm text-foreground/60">
                         {item.guildId ? `Guild: ${item.guildId}` : "Global"} •{" "}
                         {item.success != null ? (item.success ? "Success" : "Failed") : "—"}
                       </p>
                       {item.metadata && (
-                        <pre className="text-xs text-foreground/70 bg-card rounded p-2 overflow-x-auto">
+                        <pre className="text-sm text-foreground/70 bg-card rounded p-2 overflow-x-auto">
                           {JSON.stringify(item.metadata, null, 2)}
                         </pre>
                       )}
@@ -3167,7 +3225,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -3233,15 +3291,15 @@ export default function AdminControlPanelPage() {
                           </div>
                           <div>
                             <p className="font-semibold">{user.displayName || user.username || "Unknown user"}</p>
-                            <p className="text-xs text-foreground/60">{user.email || "No email"}</p>
-                            <p className="text-xs text-foreground/60">
+                            <p className="text-sm text-foreground/60">{user.email || "No email"}</p>
+                            <p className="text-sm text-foreground/60">
                               Last seen {new Date(user.lastSeen).toLocaleString()} • Guilds {user.guildCount}
                             </p>
                           </div>
                         </div>
                         <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1 justify-end">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                            <span className="text-xs text-foreground/60">
+                            <span className="text-sm text-foreground/60">
                               2FA: {user.twoFactorEnabled ? "Enabled" : "Disabled"}
                             </span>
                             <select
@@ -3302,7 +3360,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -3355,10 +3413,10 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="font-semibold">{sub.name}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Server ID {sub.discordServerId} • Tier {sub.tier || "—"}
                         </p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Period {new Date(sub.currentPeriodStart).toLocaleDateString()} →{" "}
                           {new Date(sub.currentPeriodEnd).toLocaleDateString()}
                         </p>
@@ -3432,7 +3490,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -3482,7 +3540,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {billingMessage && <p className="text-xs text-foreground/60">{billingMessage}</p>}
+              {billingMessage && <p className="text-sm text-foreground/60">{billingMessage}</p>}
 
               <div className="space-y-3">
                 {filteredBillingItems.length ? (
@@ -3493,14 +3551,14 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="font-semibold">{item.name}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Next invoice {new Date(item.currentPeriodEnd).toLocaleString()}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-sm font-semibold">{item.pricePerMonth.toFixed(2)} €</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${item.overdue ? "bg-destructive/20 text-destructive" : "bg-primary/10 text-primary"
+                          className={`px-2 py-0.5 rounded-full text-sm font-semibold ${item.overdue ? "bg-destructive/20 text-destructive" : "bg-primary/10 text-primary"
                             }`}
                         >
                           {item.overdue ? "Overdue" : "Scheduled"}
@@ -3566,7 +3624,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -3602,7 +3660,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {systemKeyMessage && <p className="text-xs text-primary">{systemKeyMessage}</p>}
+              {systemKeyMessage && <p className="text-sm text-primary">{systemKeyMessage}</p>}
               {systemKeyError && <p className="text-sm text-destructive">{systemKeyError}</p>}
               {systemKeyLoading ? (
                 <p className="text-sm text-foreground/60">Loading API key status…</p>
@@ -3617,7 +3675,7 @@ export default function AdminControlPanelPage() {
                         <div className="flex items-center gap-3 flex-wrap">
                           <p className="font-semibold">{entry.label}</p>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${entry.configured
+                            className={`px-2 py-0.5 rounded-full text-sm font-semibold ${entry.configured
                                 ? "bg-primary/10 text-primary"
                                 : entry.required
                                   ? "bg-destructive/15 text-destructive"
@@ -3628,11 +3686,11 @@ export default function AdminControlPanelPage() {
                           </span>
                         </div>
                         <p className="text-sm text-foreground/70">{entry.description}</p>
-                        <p className="text-xs text-foreground/60">
-                          Env: <code className="text-xs">{entry.envVar}</code>
+                        <p className="text-sm text-foreground/60">
+                          Env: <code className="text-sm">{entry.envVar}</code>
                           {entry.envVars.length > 1 && ` (fallbacks: ${entry.envVars.slice(1).join(", ")})`}
                         </p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           {entry.preview ? `Last 4: ${entry.lastFour} (${entry.preview})` : "Not detected in runtime."}
                         </p>
                       </div>
@@ -3669,7 +3727,7 @@ export default function AdminControlPanelPage() {
                   New key for {generatedSystemKey.service} ({generatedSystemKey.envVar})
                 </p>
                 <code className="text-sm break-all text-green-400">{generatedSystemKey.value}</code>
-                <p className="text-xs text-green-400">
+                <p className="text-sm text-green-400">
                   Update your environment variable and restart services to apply this key. It is not stored in the panel.
                 </p>
                 <div className="flex flex-wrap gap-3">
@@ -3681,8 +3739,8 @@ export default function AdminControlPanelPage() {
                     Copy key
                   </button>
                   {generatedSystemKey.envVar && (
-                    <span className="text-xs text-foreground/70 self-center">
-                      Target env: <code className="text-xs">{generatedSystemKey.envVar}</code>
+                    <span className="text-sm text-foreground/70 self-center">
+                      Target env: <code className="text-sm">{generatedSystemKey.envVar}</code>
                     </span>
                   )}
                 </div>
@@ -3725,13 +3783,13 @@ export default function AdminControlPanelPage() {
                     className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1"
                   >
                     <p className="text-sm font-semibold">{endpoint.label}</p>
-                    <p className="text-xs text-foreground/60 break-all">{endpoint.value || "Not configured"}</p>
+                    <p className="text-sm text-foreground/60 break-all">{endpoint.value || "Not configured"}</p>
                   </div>
                 ))}
               </section>
 
-              {envMessage && <p className="text-xs text-primary">{envMessage}</p>}
-              {envError && <p className="text-xs text-destructive">{envError}</p>}
+              {envMessage && <p className="text-sm text-primary">{envMessage}</p>}
+              {envError && <p className="text-sm text-destructive">{envError}</p>}
 
               <div className="space-y-3 max-h-[440px] overflow-y-auto pr-2">
                 {filteredEnvEntries.map((entry, index) => (
@@ -3739,7 +3797,7 @@ export default function AdminControlPanelPage() {
                     key={`${entry.key}-${index}`}
                     className="border border-border/40 rounded-lg p-3 bg-background/70 flex flex-col gap-2"
                   >
-                    <label className="text-xs font-semibold text-foreground/60">Key</label>
+                    <label className="text-sm font-semibold text-foreground/60">Key</label>
                     <input
                       value={entry.key}
                       onChange={(e) => {
@@ -3748,7 +3806,7 @@ export default function AdminControlPanelPage() {
                       }}
                       className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm"
                     />
-                    <label className="text-xs font-semibold text-foreground/60">Value</label>
+                    <label className="text-sm font-semibold text-foreground/60">Value</label>
                     <textarea
                       value={entry.value}
                       onChange={(e) => {
@@ -3793,7 +3851,7 @@ export default function AdminControlPanelPage() {
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">Forum manager</h3>
-                  <p className="text-xs text-foreground/60">
+                  <p className="text-sm text-foreground/60">
                     Browse categories, threads, and posts. Moderation controls live here.
                   </p>
                 </div>
@@ -3824,7 +3882,7 @@ export default function AdminControlPanelPage() {
                   </button>
                 </div>
               </div>
-              {forumActionMessage && <p className="text-xs text-primary">{forumActionMessage}</p>}
+              {forumActionMessage && <p className="text-sm text-primary">{forumActionMessage}</p>}
 
               {forumStats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -3854,7 +3912,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="text-lg font-semibold">Categories</h4>
-                    <span className="text-xs text-foreground/60">{forumCategories.length}</span>
+                    <span className="text-sm text-foreground/60">{forumCategories.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
                     {forumCategories.map((cat) => (
@@ -3871,7 +3929,7 @@ export default function AdminControlPanelPage() {
                           }`}
                       >
                         <p className="text-sm font-semibold">{cat.title}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           {cat.threadCount ?? cat.threads?.length ?? 0} Threads
                         </p>
                       </button>
@@ -3883,7 +3941,7 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="text-lg font-semibold">Threads</h4>
-                    <span className="text-xs text-foreground/60">{forumThreads.length}</span>
+                    <span className="text-sm text-foreground/60">{forumThreads.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
                     {forumThreads.map((thread) => (
@@ -3897,7 +3955,7 @@ export default function AdminControlPanelPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="cursor-pointer" onClick={() => setForumSelectedThread(thread.id)}>
                             <p className="text-sm font-semibold wrap-break-word">{thread.title}</p>
-                            <p className="text-xs text-foreground/60">
+                            <p className="text-sm text-foreground/60">
                               {thread.categorySlug || "forum"} · {thread.authorName || "Team"} · {thread.replies} replies
                             </p>
                           </div>
@@ -3927,12 +3985,12 @@ export default function AdminControlPanelPage() {
                 <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <h4 className="text-lg font-semibold">Posts</h4>
-                    <span className="text-xs text-foreground/60">{forumPosts.length}</span>
+                    <span className="text-sm text-foreground/60">{forumPosts.length}</span>
                   </div>
                   <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 muted-scroll">
                     {forumPosts.map((post) => (
                       <div key={post.id} className="border border-border/40 rounded-lg px-3 py-2 bg-background/70 space-y-2">
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           {post.authorName || "Member"} · {new Date(post.createdAt).toLocaleString()}
                         </p>
                         <p className="text-sm text-foreground/90 whitespace-pre-wrap wrap-break-word">{post.body}</p>
@@ -3959,7 +4017,7 @@ export default function AdminControlPanelPage() {
               <section className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-lg font-semibold">Latest events</h4>
-                  <span className="text-xs text-foreground/60">{forumEvents.length} events</span>
+                  <span className="text-sm text-foreground/60">{forumEvents.length} events</span>
                 </div>
                 <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 muted-scroll">
                   {forumEvents.map((event) => (
@@ -3969,11 +4027,11 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="font-semibold text-foreground text-sm">{event.action}</p>
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           {event.entityType} · {event.actorName || "Unknown"} · {event.categorySlug || "forum"}
                         </p>
                       </div>
-                      <span className="text-xs text-foreground/60">
+                      <span className="text-sm text-foreground/60">
                         {new Date(event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
@@ -4011,7 +4069,7 @@ export default function AdminControlPanelPage() {
                   <p className="text-3xl font-bold">
                     {card.value.toLocaleString()}
                   </p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -4027,7 +4085,7 @@ export default function AdminControlPanelPage() {
                       <div key={appeal.id} className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="font-semibold text-sm">Discord ID: {appeal.discordId}</p>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          <span className={`px-2 py-0.5 rounded-full text-sm font-bold uppercase ${
                             appeal.status === 'pending' ? 'bg-amber-500/10 text-amber-400' :
                             appeal.status === 'accepted' ? 'bg-green-500/10 text-green-400' :
                             'bg-red-500/10 text-destructive'
@@ -4062,7 +4120,7 @@ export default function AdminControlPanelPage() {
                       <div key={infraction.id} className="rounded-lg border border-border/50 bg-card p-4 flex justify-between items-center">
                         <div>
                           <p className="font-semibold text-sm">{infraction.type.toUpperCase()}: {infraction.discordId}</p>
-                          <p className="text-xs text-foreground/60 line-clamp-1">{infraction.reason}</p>
+                          <p className="text-sm text-foreground/60 line-clamp-1">{infraction.reason}</p>
                         </div>
                         <button 
                           className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
@@ -4182,7 +4240,7 @@ export default function AdminControlPanelPage() {
                 <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
                   <p className="text-sm text-foreground/60 mb-2 font-medium">{card.label}</p>
                   <p className="text-3xl font-bold">{formatMetricValue(card.value, card.format)}</p>
-                  <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
+                  <p className="text-sm text-foreground/60 mt-1">{card.detail}</p>
                 </div>
               ))}
             </section>
@@ -4198,7 +4256,7 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="text-sm font-semibold">{stat.label}</p>
-                        <p className="text-xs text-foreground/60">{stat.detail}</p>
+                        <p className="text-sm text-foreground/60">{stat.detail}</p>
                       </div>
                       <span className="text-xl font-bold">{formatMetricValue(stat.value, stat.format)}</span>
                     </div>
@@ -4216,7 +4274,7 @@ export default function AdminControlPanelPage() {
                     >
                       <div>
                         <p className="text-sm font-semibold">{stat.label}</p>
-                        <p className="text-xs text-foreground/60">{stat.detail}</p>
+                        <p className="text-sm text-foreground/60">{stat.detail}</p>
                       </div>
                       <span className="text-xl font-bold">{formatMetricValue(stat.value)}</span>
                     </div>
@@ -4250,7 +4308,7 @@ export default function AdminControlPanelPage() {
                     {healthMetricsLoading && (
                       <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
                     )}
-                    <span className="text-xs text-foreground/60">
+                    <span className="text-sm text-foreground/60">
                       {healthMetricsLoading ? "Fetching live telemetry..." : "Live telemetry across shards"}
                     </span>
                   </div>
@@ -4288,7 +4346,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-2xl font-bold">Priority tickets</h2>
-                <span className="text-xs text-foreground/60">
+                <span className="text-sm text-foreground/60">
                   {openTickets} open • {ticketClosedCount} closed
                 </span>
               </div>
@@ -4310,7 +4368,7 @@ export default function AdminControlPanelPage() {
             <section className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-2xl font-bold">Recent activity</h2>
-                <span className="text-xs text-foreground/60">{activityFeed.length ? "Live stream" : "No activity yet"}</span>
+                <span className="text-sm text-foreground/60">{activityFeed.length ? "Live stream" : "No activity yet"}</span>
               </div>
               {activityFeed.length ? (
                 <div className="space-y-3">
@@ -4323,9 +4381,9 @@ export default function AdminControlPanelPage() {
                         <span className="text-sm font-semibold">{item.label}</span>
                         <span className="text-sm text-primary/70 font-medium">{item.badge}</span>
                       </div>
-                      <p className="text-xs text-foreground/60">{item.meta}</p>
-                      <p className="text-xs text-foreground/60">{item.status}</p>
-                      <p className="text-xs text-foreground/60">{item.dateText}</p>
+                      <p className="text-sm text-foreground/60">{item.meta}</p>
+                      <p className="text-sm text-foreground/60">{item.status}</p>
+                      <p className="text-sm text-foreground/60">{item.dateText}</p>
                     </div>
                   ))}
                 </div>
@@ -5052,37 +5110,31 @@ export default function AdminControlPanelPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen admin-scrollless">
-        <Navigation />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin mx-auto mb-4" />
-            <p className="text-foreground/70">Checking permissions...</p>
-          </div>
-        </div>
-        <Footer />
+      <div className="flex min-h-dvh items-center justify-center" role="status">
+        <Image src="/3d/record-04.webp" alt="" width={120} height={120} className="backdrop-turn" style={{ animationDuration: "3s" }} priority />
+        <span className="sr-only">
+          <T>Loading your account...</T>
+        </span>
       </div>
     )
   }
 
   if (accessDenied) {
     return (
-      <div className="min-h-screen flex flex-col admin-scrollless">
+      <div className="admin-scrollless">
         <Navigation />
-        <div className="flex-1 flex items-center justify-center px-4">
-          <div className="rounded-lg border border-border/50 bg-card text-center max-w-md p-8">
-            <h1 className="text-4xl font-extrabold sm:text-5xl mb-4">Access restricted</h1>
-            <p className="text-foreground/70 mb-6">
-              You need an administrator role to access the VectoBeat control room.
-            </p>
-            <Link
-              href="/control-panel"
-              className="btn btn-flow"
-            >
-              Back to Control Panel
-            </Link>
-          </div>
-        </div>
+        <main>
+          <PageHeader
+            object="lock"
+            title={<T>Staff only</T>}
+            intro={<T>You need an administrator role to open this area.</T>}
+            actions={
+              <Link href="/control-panel" className="btn btn-lg btn-flow">
+                <T>Back to Control Panel</T>
+              </Link>
+            }
+          />
+        </main>
         <Footer />
       </div>
     )
@@ -5090,46 +5142,25 @@ export default function AdminControlPanelPage() {
 
   return (
     <>
-      <div className="min-h-screen flex flex-col admin-scrollless">
-        <Navigation />
-        <main className="flex-1 w-full pt-24 pb-12 px-4">
-          <div className="max-w-6xl mx-auto space-y-10">
-            <header>
-              <p className="text-sm text-foreground/60 mb-2 font-medium">Control room</p>
-              <h1 className="text-4xl font-extrabold sm:text-5xl">Admin Control Panel</h1>
-              <p className="text-foreground/70 mt-2">
-                Manage VectoBeat content and monitor community communications.
-              </p>
-            </header>
-
-            <section>
-              <div className="border-b border-border/60 overflow-x-auto pb-1 bg-card rounded-lg muted-scroll [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-thumb]:bg-orange-500/70 [&::-webkit-scrollbar-track]:bg-transparent">
-                <div className="flex flex-wrap gap-x-3 px-1">
-                  {ADMIN_TABS.map((tab) => {
-                    const isActive = tab.key === activeTab
-                    return (
-                      <button
-                        key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
-                        className={`px-4 py-3 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap ${isActive
-                            ? "text-primary border-primary"
-                            : "text-foreground/60 border-transparent hover:text-foreground"
-                          }`}
-                      >
-                        {tab.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-              {activeTabMeta && <p className="text-xs text-foreground/60 mt-3">{activeTabMeta.description}</p>}
-            </section>
-
-            <div className="space-y-8 pt-4">{renderTabContent()}</div>
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <PanelShell
+        contentId="admin-main"
+        groups={ADMIN_GROUPS}
+        active={activeTab}
+        onSelect={(id) => setActiveTab(id as AdminTabKey)}
+        top={(collapsed) => (
+          <p className={collapsed ? "sr-only" : "rounded-xl border border-border bg-card px-3.5 py-3 font-semibold"}>
+            <T>Admin area</T>
+          </p>
+        )}
+        user={{ name: "Admin" }}
+        links={[
+          { href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard },
+          { href: "/account", label: "Account", Icon: Settings },
+        ]}
+      >
+        {activeTabMeta && <ViewHeader title={activeTabMeta.label} intro={activeTabMeta.description} />}
+        <div className="admin-scrollless space-y-6">{renderTabContent()}</div>
+      </PanelShell>
       <AdminPageStyles />
 
       {isContactModalOpen && (
@@ -5208,7 +5239,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {contactError && <p className="text-xs text-destructive">{contactError}</p>}
+            {contactError && <p className="text-sm text-destructive">{contactError}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5333,7 +5364,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
             </div>
-            {subscriptionsError && <p className="text-xs text-destructive">{subscriptionsError}</p>}
+            {subscriptionsError && <p className="text-sm text-destructive">{subscriptionsError}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5374,7 +5405,7 @@ export default function AdminControlPanelPage() {
                 className="field"
               />
             </div>
-            {envError && <p className="text-xs text-destructive">{envError}</p>}
+            {envError && <p className="text-sm text-destructive">{envError}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5445,7 +5476,7 @@ export default function AdminControlPanelPage() {
               />
               Required key (mark as blocking if missing)
             </label>
-            {systemKeyError && <p className="text-xs text-destructive">{systemKeyError}</p>}
+            {systemKeyError && <p className="text-sm text-destructive">{systemKeyError}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5471,7 +5502,7 @@ export default function AdminControlPanelPage() {
               <div className="rounded-lg border border-border/50 bg-card p-4">
                 <p className="text-sm text-foreground/60 mb-2 font-medium">Plan status</p>
                 <p className="text-2xl font-bold capitalize">{subscriptionPreview.status}</p>
-                <p className="text-xs text-foreground/60">
+                <p className="text-sm text-foreground/60">
                   Tier {subscriptionPreview.tier} — {subscriptionPreview.pricePerMonth.toFixed(2)} € / month
                 </p>
               </div>
@@ -5481,7 +5512,7 @@ export default function AdminControlPanelPage() {
                   {formatDateTime(subscriptionPreview.currentPeriodStart)} →{" "}
                   {formatDateTime(subscriptionPreview.currentPeriodEnd)}
                 </p>
-                <p className="text-xs text-foreground/60">Renews automatically unless canceled</p>
+                <p className="text-sm text-foreground/60">Renews automatically unless canceled</p>
               </div>
             </div>
 
@@ -5539,7 +5570,7 @@ export default function AdminControlPanelPage() {
             <div className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1">
               <p className="text-sm text-foreground/60 font-medium">Invoice status</p>
               <p className="text-2xl font-bold">{billingPreview.overdue ? "Overdue" : "Scheduled"}</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 Next invoice on {formatDateTime(billingPreview.currentPeriodEnd)}
               </p>
             </div>
@@ -5725,7 +5756,7 @@ export default function AdminControlPanelPage() {
               <p>Weekly digest: {userPreview.preferences?.weeklyDigest ? "On" : "Off"}</p>
               <p>SMS alerts: {userPreview.preferences?.smsAlerts ? "On" : "Off"}</p>
               <p>Language: {userPreview.preferences?.preferredLanguage || "—"}</p>
-              <p className="text-xs text-foreground/60">
+              <p className="text-sm text-foreground/60">
                 Pref last update:{" "}
                 {userPreview.preferences?.updatedAt ? new Date(userPreview.preferences.updatedAt).toLocaleString() : "—"}
               </p>
@@ -5862,7 +5893,7 @@ export default function AdminControlPanelPage() {
                 onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
                 className="field"
               />
-              <p className="text-xs text-foreground/60 mt-1">Leave empty to publish immediately. Future dates will schedule the post.</p>
+              <p className="text-sm text-foreground/60 mt-1">Leave empty to publish immediately. Future dates will schedule the post.</p>
             </div>
             <div>
               <label className="text-sm font-semibold mb-2 block">Blog image</label>
@@ -5884,7 +5915,7 @@ export default function AdminControlPanelPage() {
                   />
                 </label>
               </div>
-              <p className="text-xs text-foreground/60 mt-1">Optional. Upload an image or enter URL. Used for blog header + previews.</p>
+              <p className="text-sm text-foreground/60 mt-1">Optional. Upload an image or enter URL. Used for blog header + previews.</p>
               {form.image && (
                 <div className="mt-2">
                   <Image src={form.image} alt="Preview" width={128} height={80} className="w-32 h-20 object-cover rounded border" />
@@ -5896,7 +5927,7 @@ export default function AdminControlPanelPage() {
               <div className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 text-sm text-foreground/80">
                 {derivedReadTime}
               </div>
-              <p className="text-xs text-foreground/60 mt-1">Calculated automatically from the current content.</p>
+              <p className="text-sm text-foreground/60 mt-1">Calculated automatically from the current content.</p>
             </div>
             <div>
               <label className="text-sm font-semibold mb-2 block">Excerpt</label>
@@ -5918,7 +5949,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {actionMessage && <p className="text-xs text-primary">{actionMessage}</p>}
+            {actionMessage && <p className="text-sm text-primary">{actionMessage}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -5947,7 +5978,7 @@ export default function AdminControlPanelPage() {
                 Delivering to {newsletterSubscribers.length.toLocaleString()} subscribers
               </p>
               {newsletterSubscribers.length ? (
-                <div className="max-h-32 overflow-y-auto text-xs text-foreground/70 space-y-1">
+                <div className="max-h-32 overflow-y-auto text-sm text-foreground/70 space-y-1">
                   {newsletterSubscribers.slice(0, 12).map((subscriber) => (
                     <p key={subscriber.email} className="flex items-center justify-between gap-2">
                       <span className="truncate">{subscriber.name || "Subscriber"}</span>
@@ -5962,7 +5993,7 @@ export default function AdminControlPanelPage() {
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-foreground/60">No subscribers yet.</p>
+                <p className="text-sm text-foreground/60">No subscribers yet.</p>
               )}
             </div>
             <input
@@ -5981,7 +6012,7 @@ export default function AdminControlPanelPage() {
               className="field resize-none"
               required
             />
-            {campaignMessage && <p className="text-xs text-primary">{campaignMessage}</p>}
+            {campaignMessage && <p className="text-sm text-primary">{campaignMessage}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -6071,7 +6102,7 @@ export default function AdminControlPanelPage() {
                 required
               />
             </div>
-            {ticketModalMessage && <p className="text-xs text-primary">{ticketModalMessage}</p>}
+            {ticketModalMessage && <p className="text-sm text-primary">{ticketModalMessage}</p>}
             <div className="flex justify-end gap-3">
               <button
                 type="button"
@@ -6128,7 +6159,7 @@ export default function AdminControlPanelPage() {
             </div>
             <div>
               <p className="text-sm text-foreground/60 mb-1 font-medium">Status</p>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+              <span className={`px-2 py-0.5 rounded-full text-sm font-bold uppercase ${
                 selectedAppeal.status === 'pending' ? 'bg-amber-500/10 text-amber-400' :
                 selectedAppeal.status === 'accepted' ? 'bg-green-500/10 text-green-400' :
                 'bg-red-500/10 text-destructive'

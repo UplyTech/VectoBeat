@@ -27,6 +27,7 @@ from src.configs.schema import StatusAPIConfig
 from src.configs.settings import CONFIG
 from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
+from src.services.panel_service import PanelError
 
 
 class StatusAPIService:
@@ -83,6 +84,7 @@ class StatusAPIService:
         self._app.router.add_post("/reconcile-settings", self._handle_reconcile_settings)
         self._app.router.add_post("/reconcile-defaults", self._handle_reconcile_defaults)
         self._app.router.add_post("/control/{action}", self._handle_control_action)
+        self._app.router.add_post("/guild/{guild_id}/{action}", self._handle_guild_action)
 
         self._runner = web.AppRunner(self._app)
         await self._runner.setup()
@@ -829,6 +831,27 @@ class StatusAPIService:
             return web.json_response({"error": "unknown_action"}, status=400)
 
         return web.json_response({"ok": True, "action": action, "payload": payload})
+
+    async def _handle_guild_action(self, request: web.Request) -> web.Response:
+        """Music control from the Control Panel for one server."""
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
+        guild_id = str(request.match_info.get("guild_id") or "")
+        if not guild_id.isdigit():
+            return web.json_response({"error": "invalid_guild"}, status=400)
+        try:
+            data = await request.json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            data = {}
+        try:
+            result = await self.bot.panel.handle(
+                int(guild_id), str(request.match_info.get("action") or ""), data if isinstance(data, dict) else {}
+            )
+        except PanelError as exc:
+            return web.json_response({"error": exc.code}, status=exc.status)
+        except (TypeError, ValueError):
+            return web.json_response({"error": "invalid_value"}, status=400)
+        return web.json_response({"ok": True, "result": result})
 
     async def _reload_configuration(self) -> None:
         """Invalidate caches/config and reconcile routing without full restart."""

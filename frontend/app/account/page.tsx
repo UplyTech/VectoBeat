@@ -4,6 +4,11 @@ import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
+import { PanelShell, type PanelGroup } from "@/components/panel/shell"
+import { ViewHeader } from "@/components/panel/ui"
+import { PageHeader } from "@/components/site/page-header"
+import { T } from "@/components/site/t"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import {
@@ -12,14 +17,13 @@ import {
   Shield,
   Bell,
   CreditCard,
-  LogOut,
   Link2 as LinkIcon,
   SlidersHorizontal,
   Monitor,
   Smartphone,
   Globe,
   MapPin,
-  Clock,
+  Clock, LayoutDashboard
 } from "lucide-react"
 import {
   SiDiscord,
@@ -272,6 +276,35 @@ const getStatusBadgeColor = (status: string) => {
     default:
       return "bg-gray-500/20 text-gray-400"
   }
+}
+
+const ACCOUNT_VIEWS: PanelGroup[] = [
+  {
+    label: "You",
+    items: [
+      { id: "profile", label: "Profile", Icon: User },
+      { id: "settings", label: "Preferences", Icon: SlidersHorizontal },
+      { id: "linked", label: "Integrations", Icon: LinkIcon },
+      { id: "notifications", label: "Alerts", Icon: Bell },
+    ],
+  },
+  { label: "Plan", items: [{ id: "subscriptions", label: "Billing", Icon: CreditCard }] },
+  {
+    label: "Safety",
+    items: [
+      { id: "security", label: "Security", Icon: Lock },
+      { id: "privacy", label: "Privacy", Icon: Shield },
+    ],
+  },
+]
+const ACCOUNT_INTRO: Record<string, string> = {
+  profile: "Name, contact and your public page.",
+  settings: "Language and how the Control Panel behaves.",
+  linked: "Accounts on other sites that appear on your public page.",
+  notifications: "What we write to you about, and where.",
+  subscriptions: "Plans of your servers and their invoices.",
+  security: "Two-factor sign-in, backup codes and open sessions.",
+  privacy: "What others see, and your data to take away or delete.",
 }
 
 export default function AccountPage() {
@@ -1293,89 +1326,51 @@ const profileShareUrl = profileShareSlug
 
   if (loading) {
     return (
-      <div className="min-h-screen">
-        <Navigation />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin mx-auto mb-4" />
-            <p className="text-foreground/70">Loading your account...</p>
-          </div>
-        </div>
-        <Footer />
+      <div className="flex min-h-dvh items-center justify-center" role="status">
+        <Image src="/3d/record-04.webp" alt="" width={120} height={120} className="backdrop-turn" style={{ animationDuration: "3s" }} priority />
+        <span className="sr-only">
+          <T>Loading your account...</T>
+        </span>
       </div>
     )
   }
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen">
+      <div>
         <Navigation />
-        <div className="flex-1 w-full py-20 px-4">
-          <div className="max-w-2xl mx-auto text-center">
-            <h1 className="text-4xl font-extrabold sm:text-5xl mb-4">Session required</h1>
-            <p className="text-foreground/70 mb-6">
-              {authError || "Sign in with Discord to open your account settings."}
-            </p>
-            <a
-              href={loginHref}
-              className="btn btn-flow"
-            >
-              Sign in with Discord
-            </a>
-          </div>
-        </div>
+        <main>
+          <PageHeader
+            object="lock"
+            title={<T>Your account</T>}
+            intro={<T>{authError || "Sign in with Discord to open your account settings."}</T>}
+            actions={
+              <a href={loginHref} className="btn btn-lg btn-flow">
+                <T>Sign in with Discord</T>
+              </a>
+            }
+          />
+        </main>
         <Footer />
       </div>
     )
   }
 
+  const current = ACCOUNT_VIEWS.flatMap((group) => group.items).find((item) => item.id === activeTab)
+
   return (
     <>
-      <div className="min-h-screen flex flex-col">
-        <Navigation />
-
-      <div className="flex-1 w-full pt-24 pb-12 px-4">
-        <div className="max-w-4xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-4xl font-extrabold sm:text-5xl">Account settings</h1>
-              <RoleBadge role={userRole} />
-            </div>
-            <p className="text-foreground/70">Manage your VectoBeat account and preferences</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {/* Sidebar Navigation */}
-            <div className="md:col-span-1">
-              <nav className="space-y-2">
-                {[
-                  { id: "profile", label: "Profile", icon: User },
-                  { id: "settings", label: "Preferences", icon: SlidersHorizontal },
-                  { id: "subscriptions", label: "Billing", icon: CreditCard },
-                  { id: "security", label: "Security", icon: Lock },
-                  { id: "notifications", label: "Alerts", icon: Bell },
-                  { id: "privacy", label: "Privacy", icon: Shield },
-                  { id: "linked", label: "Integrations", icon: LinkIcon },
-                ].map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    onClick={() => setActiveTab(id)}
-                    className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-colors ${
-                      activeTab === id
-                        ? "bg-primary text-primary-foreground"
-                        : "text-foreground/70 hover:text-foreground hover:bg-card/50"
-                    }`}
-                  >
-                    <Icon size={18} />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </nav>
-            </div>
-
-            {/* Content Area */}
-            <div className="md:col-span-3">
+      <PanelShell
+        contentId="account-main"
+        groups={ACCOUNT_VIEWS}
+        active={activeTab}
+        onSelect={setActiveTab}
+        user={{ name: profileMeta.displayName || profileMeta.username, avatarUrl: profileMeta.avatarUrl }}
+        onLogout={handleLogout}
+        links={[{ href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard }]}
+      >
+        <ViewHeader title={current?.label ?? "Account"} intro={ACCOUNT_INTRO[activeTab]} actions={userRole !== "member" && <RoleBadge role={userRole} />} />
+        <div className="account-views">
               {/* Profile Tab */}
               {activeTab === "profile" && (
                 <div className="space-y-6">
@@ -1521,7 +1516,7 @@ const profileShareUrl = profileShareSlug
                           placeholder={profileMeta.username || formData.discordId}
                         />
                       </div>
-                      <p className="text-xs text-foreground/60">Only lowercase letters, numbers, and hyphens are allowed.</p>
+                      <p className="text-sm text-foreground/60">Only lowercase letters, numbers, and hyphens are allowed.</p>
                     </div>
                     {profileSettingsError && (
                       <p className="text-sm text-destructive">{profileSettingsError}</p>
@@ -1562,7 +1557,7 @@ const profileShareUrl = profileShareSlug
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-foreground/60">
+                    <p className="text-sm text-foreground/60">
                       Data refreshes whenever you sign in or reload this page. Invite the bot to additional servers from the control
                       panel for immediate tracking.
                     </p>
@@ -1627,7 +1622,7 @@ const profileShareUrl = profileShareSlug
                           disabled
                           className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 opacity-60 cursor-not-allowed text-sm"
                         />
-                        <p className="text-xs text-foreground/60">Synced automatically from Discord OAuth.</p>
+                        <p className="text-sm text-foreground/60">Synced automatically from Discord OAuth.</p>
                       </div>
                       <div className="space-y-2">
                         <label className="block text-sm font-semibold mb-1">Phone number</label>
@@ -1638,11 +1633,11 @@ const profileShareUrl = profileShareSlug
                           className="field"
                           placeholder="+49 160 00000000"
                         />
-                        <p className="text-xs text-foreground/60">
+                        <p className="text-sm text-foreground/60">
                           Optional. Helps us send SMS alerts if you enable them.
                         </p>
-                        {contactError && <p className="text-xs text-destructive">{contactError}</p>}
-                        {contactMessage && <p className="text-xs text-green-400">{contactMessage}</p>}
+                        {contactError && <p className="text-sm text-destructive">{contactError}</p>}
+                        {contactMessage && <p className="text-sm text-green-400">{contactMessage}</p>}
                         <button
                           onClick={handleSaveContact}
                           disabled={contactSaving || contactLoading}
@@ -1682,7 +1677,7 @@ const profileShareUrl = profileShareSlug
                               className="field w-36"
                             />
                           </div>
-                          <p className="text-xs text-foreground/60">Pick a date or type it manually (YYYY-MM-DD).</p>
+                          <p className="text-sm text-foreground/60">Pick a date or type it manually (YYYY-MM-DD).</p>
                         </div>
                         <div className="space-y-2">
                           <label className="block text-sm font-semibold mb-1">Country</label>
@@ -1745,8 +1740,8 @@ const profileShareUrl = profileShareSlug
                           />
                         </div>
                       </div>
-                      {billingError && <p className="text-xs text-destructive">{billingError}</p>}
-                      {billingMessage && <p className="text-xs text-green-400">{billingMessage}</p>}
+                      {billingError && <p className="text-sm text-destructive">{billingError}</p>}
+                      {billingMessage && <p className="text-sm text-green-400">{billingMessage}</p>}
                       <button
                         onClick={handleBillingPreferenceSave}
                         disabled={billingSaving}
@@ -1777,8 +1772,8 @@ const profileShareUrl = profileShareSlug
                         <option value="fr">French</option>
                         <option value="es">Spanish</option>
                       </select>
-                      {languageError && <p className="text-xs text-destructive">{languageError}</p>}
-                      {languageSaving && <p className="text-xs text-foreground/60">Saving…</p>}
+                      {languageError && <p className="text-sm text-destructive">{languageError}</p>}
+                      {languageSaving && <p className="text-sm text-foreground/60">Saving…</p>}
                     </div>
                   </div>
                 </div>
@@ -1828,12 +1823,12 @@ const profileShareUrl = profileShareSlug
                               <div className="flex items-center gap-3 mb-2">
                                 <h3 className="text-lg font-semibold capitalize">{sub.tier} plan</h3>
                                 <span
-                                  className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold border ${getTierBadgeColor(sub.tier)}`}
+                                  className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold border ${getTierBadgeColor(sub.tier)}`}
                                 >
                                   {sub.tier}
                                 </span>
                                 <span
-                                  className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(sub.status)}`}
+                                  className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadgeColor(sub.status)}`}
                                 >
                                   {sub.status}
                                 </span>
@@ -1841,11 +1836,11 @@ const profileShareUrl = profileShareSlug
                           <p className="text-sm text-foreground/70">
                             Server: <span className="font-semibold">{sub.name}</span> ({sub.discordServerId})
                           </p>
-                          <p className="text-xs text-foreground/60">Owner: {subscriptionOwnerName}</p>
+                          <p className="text-sm text-foreground/60">Owner: {subscriptionOwnerName}</p>
                         </div>
                             <div className="text-right">
                               <p className="text-2xl font-bold">${sub.pricePerMonth.toFixed(2)}</p>
-                              <p className="text-xs text-foreground/60">per month</p>
+                              <p className="text-sm text-foreground/60">per month</p>
                             </div>
                           </div>
 
@@ -1903,7 +1898,7 @@ const profileShareUrl = profileShareSlug
                               Contact support
                             </Link>
                           </div>
-                          <p className="text-xs text-foreground/60 mt-4">
+                          <p className="text-sm text-foreground/60 mt-4">
                             {showRenewButton
                               ? `Pay before ${periodEndLabel} to keep this plan active. Otherwise it will automatically end on the final day if no payment is made.`
                               : `If you skip payment, this membership automatically expires on ${periodEndLabel}.`}
@@ -1932,9 +1927,9 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Security settings</h2>
-                      {securitySaving && <span className="text-xs text-foreground/60">Saving...</span>}
+                      {securitySaving && <span className="text-sm text-foreground/60">Saving...</span>}
                     </div>
-                    {securityError && <p className="text-xs text-destructive mb-3">{securityError}</p>}
+                    {securityError && <p className="text-sm text-destructive mb-3">{securityError}</p>}
 
                     {securityLoading ? (
                       <p className="text-sm text-foreground/60">Loading security data...</p>
@@ -2015,7 +2010,7 @@ const profileShareUrl = profileShareSlug
                               </button>
                             </div>
                           </div>
-                          {backupCodesError && <p className="text-xs text-destructive">{backupCodesError}</p>}
+                          {backupCodesError && <p className="text-sm text-destructive">{backupCodesError}</p>}
                           {backupCodesVisible && (
                             <div className="grid sm:grid-cols-2 gap-2">
                               {backupCodes.length > 0 ? (
@@ -2058,7 +2053,7 @@ const profileShareUrl = profileShareSlug
                               Refresh
                             </button>
                           </div>
-                          {sessionsError && <p className="text-xs text-destructive">{sessionsError}</p>}
+                          {sessionsError && <p className="text-sm text-destructive">{sessionsError}</p>}
                           {sessionsLoading ? (
                             <p className="text-sm text-foreground/60">Loading sessions...</p>
                           ) : sessions.length ? (
@@ -2125,13 +2120,13 @@ const profileShareUrl = profileShareSlug
                                           )}
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                          <div className="flex items-center gap-1.5 text-xs text-foreground/60">
+                                          <div className="flex items-center gap-1.5 text-sm text-foreground/60">
                                             <MapPin size={12} className="shrink-0" />
                                             <span>
                                               {session.location || "Unknown Location"} • {session.ipAddress || "No IP logged"}
                                             </span>
                                           </div>
-                                          <div className="flex items-center gap-1.5 text-xs text-foreground/60">
+                                          <div className="flex items-center gap-1.5 text-sm text-foreground/60">
                                             <Clock size={12} className="shrink-0" />
                                             <span>
                                               Accessed: {new Date(session.lastActive).toLocaleString()}
@@ -2170,9 +2165,9 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Notification preferences</h2>
-                      {notificationsSaving && <span className="text-xs text-foreground/60">Saving...</span>}
+                      {notificationsSaving && <span className="text-sm text-foreground/60">Saving...</span>}
                     </div>
-                    {notificationsError && <p className="text-xs text-destructive mb-3">{notificationsError}</p>}
+                    {notificationsError && <p className="text-sm text-destructive mb-3">{notificationsError}</p>}
 
                     {notificationsLoading ? (
                       <p className="text-sm text-foreground/60">Loading notifications...</p>
@@ -2240,9 +2235,9 @@ const profileShareUrl = profileShareSlug
                   <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Privacy settings</h2>
-                      {privacySaving && <span className="text-xs text-foreground/60">Saving...</span>}
+                      {privacySaving && <span className="text-sm text-foreground/60">Saving...</span>}
                     </div>
-                    {privacyError && <p className="text-xs text-destructive mb-3">{privacyError}</p>}
+                    {privacyError && <p className="text-sm text-destructive mb-3">{privacyError}</p>}
 
                     {privacyLoading ? (
                       <p className="text-sm text-foreground/60">Loading privacy settings...</p>
@@ -2347,7 +2342,7 @@ const profileShareUrl = profileShareSlug
                             type="button"
                             onClick={handleTogglePrimaryDiscordId}
                             disabled={!formData.discordId}
-                            className="text-xs text-primary hover:text-primary/80 transition-colors"
+                            className="text-sm text-primary hover:text-primary/80 transition-colors"
                           >
                             {showPrimaryDiscordId ? "Hide" : "Reveal"}
                           </button>
@@ -2364,9 +2359,9 @@ const profileShareUrl = profileShareSlug
                           Connect creator profiles, social platforms, and tooling accounts so teammates and communities can verify it&rsquo;s really you.
                         </p>
                       </div>
-                      {linkedAccountSaving && <span className="text-xs text-foreground/60">Saving...</span>}
+                      {linkedAccountSaving && <span className="text-sm text-foreground/60">Saving...</span>}
                     </div>
-                    {linkedAccountsError && <p className="text-xs text-destructive">{linkedAccountsError}</p>}
+                    {linkedAccountsError && <p className="text-sm text-destructive">{linkedAccountsError}</p>}
                     {linkedAccountsLoading ? (
                       <p className="text-sm text-foreground/60">Loading linked accounts...</p>
                     ) : linkedAccounts.length ? (
@@ -2392,14 +2387,14 @@ const profileShareUrl = profileShareSlug
                                     href={account.handle}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="text-xs text-primary hover:underline break-all"
+                                    className="text-sm text-primary hover:underline break-all"
                                   >
                                     {account.handle}
                                   </a>
                                 ) : (
-                                  <p className="text-xs text-foreground/60 break-all">@{account.handle}</p>
+                                  <p className="text-sm text-foreground/60 break-all">@{account.handle}</p>
                                 )}
-                                <p className="text-xs text-foreground/60">
+                                <p className="text-sm text-foreground/60">
                                   Linked {new Date(account.createdAt).toLocaleDateString()}
                                 </p>
                               </div>
@@ -2445,7 +2440,7 @@ const profileShareUrl = profileShareSlug
                           className="field"
                         />
                         {activeLinkedProvider?.helper && (
-                          <p className="text-xs text-foreground/60">{activeLinkedProvider.helper}</p>
+                          <p className="text-sm text-foreground/60">{activeLinkedProvider.helper}</p>
                         )}
                       </div>
                       <button
@@ -2459,24 +2454,8 @@ const profileShareUrl = profileShareSlug
                   </div>
                 </div>
               )}
-
-              {/* Logout Button */}
-              <div className="mt-8">
-                <button
-                  onClick={handleLogout}
-                  className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-6 py-3 rounded-lg font-semibold transition-colors w-full flex items-center justify-between"
-                >
-                  <span>Sign out</span>
-                  <LogOut size={18} />
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
-
-        <Footer />
-      </div>
+      </PanelShell>
 
       {subscriptionPreview && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
@@ -2499,12 +2478,12 @@ const profileShareUrl = profileShareSlug
                 <div>
                   <p className="text-sm text-foreground/60 font-medium">Server</p>
                   <p className="font-semibold">{subscriptionPreview.name}</p>
-                  <p className="text-xs text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
+                  <p className="text-sm text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
                 </div>
                 <div>
                   <p className="text-sm text-foreground/60 font-medium">Owner</p>
                   <p className="font-semibold">{subscriptionOwnerName}</p>
-                  <p className="text-xs text-foreground/60">Status: {subscriptionPreview.status}</p>
+                  <p className="text-sm text-foreground/60">Status: {subscriptionPreview.status}</p>
                 </div>
                 <div>
                   <p className="text-sm text-foreground/60 font-medium">Current period</p>

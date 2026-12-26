@@ -106,7 +106,7 @@ export function AdminFederationManager() {
                 </div>
                 <div>
                   <p className="text-xs text-foreground/60 mb-1">State</p>
-                  <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide inline-flex ${getStatusColor(instance.status, instance.lastHeartbeat)}`}>
+                  <span className={`px-2 py-0.5 rounded text-sm font-bold inline-flex ${getStatusColor(instance.status, instance.lastHeartbeat)}`}>
                     {Date.now() - new Date(instance.lastHeartbeat).getTime() > 5 * 60 * 1000 ? "OFFLINE" : instance.status}
                   </span>
                 </div>

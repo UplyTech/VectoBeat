@@ -454,10 +454,10 @@ if (digest !== req.headers["x-vectobeat-signature"]) {
                           {["starter", "pro", "enterprise"].map((tier) => (
                             <span
                               key={tier}
-                              className={`px-2 py-1 rounded-full text-[11px] uppercase tracking-wide border ${
+                              className={`px-2 py-1 rounded-full text-sm border ${
                                 gate.tiers.includes(tier)
                                   ? "bg-primary/10 border-primary/40 text-primary"
-                                  : "bg-transparent border-border/40 text-foreground/40"
+                                  : "bg-transparent border-border/40 text-foreground/60"
                               }`}
                             >
                               {tier}

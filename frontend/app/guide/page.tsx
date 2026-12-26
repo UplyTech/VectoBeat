@@ -40,9 +40,9 @@ export default async function GuidePage() {
                   <span>
                     <span className="block text-2xl font-semibold transition-colors group-hover:text-primary">{text(article.title)}</span>
                     <span className="mt-1 block max-w-[64ch] text-lg text-foreground/65">{text(article.intro)}</span>
-                    <span className="mt-1 block text-foreground/50">{text({ en: `${article.minutes} minutes`, de: `${article.minutes} Minuten` })}</span>
+                    <span className="mt-1 block text-foreground/60">{text({ en: `${article.minutes} minutes`, de: `${article.minutes} Minuten` })}</span>
                   </span>
-                  <ArrowRight className="text-foreground/50 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                  <ArrowRight className="text-foreground/60 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                 </Link>
               </li>
             ))}

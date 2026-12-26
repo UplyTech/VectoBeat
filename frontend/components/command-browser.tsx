@@ -53,7 +53,7 @@ export function CommandBrowser({ groups: unsorted }: { groups: BotCommandGroup[]
       <div className="sticky top-16 z-10 -mx-5 border-b border-border bg-background/92 px-5 py-4 backdrop-blur-lg xl:mx-0 xl:px-0">
         <label className="relative block max-w-xl">
           <span className="sr-only">{text({ en: "Search commands", de: "Befehle durchsuchen" })}</span>
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/50" />
+          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/60" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text({ en: "What would you like to do?", de: "Was möchtest du tun?" })} className="field pl-11" type="search" />
         </label>
         <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 xl:mx-0 xl:flex-wrap xl:px-0">
@@ -82,7 +82,7 @@ export function CommandBrowser({ groups: unsorted }: { groups: BotCommandGroup[]
       {shown.map((group) => (
         <section key={group.category} className="pt-14">
           <h2 className="text-3xl font-extrabold sm:text-4xl">
-            <T>{group.category}</T> <span className="font-sans text-xl font-normal text-foreground/50">{group.commands.length}</span>
+            <T>{group.category}</T> <span className="font-sans text-xl font-normal text-foreground/60">{group.commands.length}</span>
           </h2>
           <ul className="mt-5 border-t border-border">
             {group.commands.map((command) => {

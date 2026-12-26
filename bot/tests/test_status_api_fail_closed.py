@@ -26,7 +26,7 @@ def _request(headers=None, query=None):
     return req
 
 
-WRITE_HANDLERS = ["_handle_reconcile", "_handle_reconcile_settings", "_handle_reconcile_defaults", "_handle_control_action"]
+WRITE_HANDLERS = ["_handle_guild_action", "_handle_reconcile", "_handle_reconcile_settings", "_handle_reconcile_defaults", "_handle_control_action"]
 
 
 @pytest.mark.asyncio

@@ -676,20 +676,20 @@ export function SupportDeskPanel() {
         </div>
         <div className="grid gap-4">
           {sessionError && (
-            <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg">{sessionError}</p>
+            <p className="text-sm text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg">{sessionError}</p>
           )}
           <div className="rounded-lg border border-border/60 bg-card px-3 py-3 text-sm text-left space-y-1">
             <p className="text-foreground/60">Signed in as</p>
             <p className="font-semibold text-foreground">{name}</p>
             {sessionInfo.email ? (
-              <p className="text-foreground/70 text-xs">{sessionInfo.email}</p>
+              <p className="text-foreground/70 text-sm">{sessionInfo.email}</p>
             ) : (
               <div className="space-y-1">
-                <p className="text-xs text-foreground/60">Provide an email so we can follow up about your ticket.</p>
+                <p className="text-sm text-foreground/60">Provide an email so we can follow up about your ticket.</p>
                 <input
                   type="email"
                   placeholder="your@email.com"
-                  className="w-full border border-border/60 bg-background/80 px-3 py-2 text-xs rounded-lg"
+                  className="w-full border border-border/60 bg-background/80 px-3 py-2 text-sm rounded-lg"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value)
@@ -839,7 +839,7 @@ export function SupportDeskPanel() {
                       </span>
                     </button>
                     {isExpanded && (
-                      <div className="space-y-3 border-t border-border/40 px-4 py-3 text-xs text-foreground/70">
+                      <div className="space-y-3 border-t border-border/40 px-4 py-3 text-sm text-foreground/70">
                         <div className="flex items-center justify-between text-foreground/60">
                           <span>{formatDate(ticket.updatedAt)}</span>
                           <span className={`px-2 py-0.5 rounded-full font-semibold ${statusBadgeClass(ticket.status)}`}>
@@ -907,13 +907,13 @@ export function SupportDeskPanel() {
                   <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                     <div>
                       <p className="text-lg font-semibold">{selectedTicket.subject || "Support Ticket"}</p>
-                      <p className="text-xs text-foreground/60">Opened {formatDate(selectedTicket.createdAt)}</p>
+                      <p className="text-sm text-foreground/60">Opened {formatDate(selectedTicket.createdAt)}</p>
                     </div>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${statusBadgeClass(replyStatus)}`}>
+                    <span className={`px-3 py-1 text-sm font-semibold rounded-full ${statusBadgeClass(replyStatus)}`}>
                       {replyStatus}
                     </span>
                   </div>
-                  <p className="text-xs text-foreground/60">
+                  <p className="text-sm text-foreground/60">
                     Last updated {formatDate(thread?.updatedAt ?? selectedTicket.updatedAt)}
                   </p>
                 </div>
@@ -942,19 +942,19 @@ export function SupportDeskPanel() {
                           }`}
                         >
                           <div
-                        className={`flex items-center justify-between text-xs text-foreground/60 ${
+                        className={`flex items-center justify-between text-sm text-foreground/60 ${
                           isMember ? "pl-4" : "pr-4"
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{label}</span>
                           {!isMember && (
-                            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-sm font-semibold text-primary">
                               {formatRoleLabel(entry.role)}
                             </span>
                           )}
                           {isMember && (
-                            <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-semibold text-green-400 capitalize">
+                            <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-sm font-semibold text-green-400 capitalize">
                               {tierLabel || "free"} plan
                             </span>
                           )}
@@ -984,7 +984,7 @@ export function SupportDeskPanel() {
                                   return (
                                     <div
                                       key={`${entry.id}-attachment-${index}`}
-                                      className="space-y-2 rounded-lg border border-border/40 bg-card p-3 text-xs text-foreground/70"
+                                      className="space-y-2 rounded-lg border border-border/40 bg-card p-3 text-sm text-foreground/70"
                                     >
                                       <div className="border border-border/30 bg-card p-2 rounded-lg">
                                         {image ? (
@@ -999,16 +999,16 @@ export function SupportDeskPanel() {
                                         ) : pdf ? (
                                           <iframe src={dataUrl} title={file.name || "PDF attachment"} className="h-32 w-full rounded-md bg-white" />
                                         ) : text ? (
-                                          <pre className="h-32 overflow-auto rounded-md bg-card/80 p-2 font-mono text-xs leading-relaxed text-foreground">
+                                          <pre className="h-32 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
                                             {textContent || "Attachment content unavailable."}
                                           </pre>
                                         ) : (
-                                          <p className="text-center text-xs text-foreground/60">
+                                          <p className="text-center text-sm text-foreground/60">
                                             Preview unavailable. Use the buttons below to open the file.
                                           </p>
                                         )}
                                       </div>
-                                      <div className="flex items-center justify-between text-xs text-foreground/60">
+                                      <div className="flex items-center justify-between text-sm text-foreground/60">
                                         <span className="font-semibold text-foreground">{file.name || `Attachment ${index + 1}`}</span>
                                         {file.size ? <span>{formatFileSize(file.size)}</span> : null}
                                       </div>
@@ -1046,12 +1046,12 @@ export function SupportDeskPanel() {
 
                 <form onSubmit={handleReplySubmit} className="border-t border-border/40 pt-4 space-y-3">
                   {toolkitMacros.length > 0 && (
-                    <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-card p-3 text-xs text-foreground/70">
+                    <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-card p-3 text-sm text-foreground/70">
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-foreground font-semibold">Moderator toolkit</span>
                         {toolkitStage ? (
                           <span
-                            className={`rounded-full px-2 py-1 text-[11px] font-semibold ${
+                            className={`rounded-full px-2 py-1 text-sm font-semibold ${
                               toolkitStage === "alpha"
                                 ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
                                 : "bg-sky-500/10 text-sky-400 border border-sky-500/30"
@@ -1088,7 +1088,7 @@ export function SupportDeskPanel() {
                           {toolkitBadges.map((badge) => (
                             <span
                               key={badge.id}
-                              className="rounded-full bg-green-500/10 px-2 py-1 text-xs font-semibold text-green-400 border border-green-500/30"
+                              className="rounded-full bg-green-500/10 px-2 py-1 text-sm font-semibold text-green-400 border border-green-500/30"
                               title={badge.description}
                             >
                               {badge.label}
@@ -1120,7 +1120,7 @@ export function SupportDeskPanel() {
                         className="hidden"
                         onChange={handleAttachmentChange}
                       />
-                      <p className="text-xs text-foreground/60">
+                      <p className="text-sm text-foreground/60">
                         Attachments run through an automated malware scan before they reach support.
                       </p>
                       <select
@@ -1167,7 +1167,7 @@ export function SupportDeskPanel() {
                         return (
                           <div
                             key={preview.id}
-                            className="space-y-3 rounded-lg border border-border/40 bg-card p-3 text-xs text-foreground/70"
+                            className="space-y-3 rounded-lg border border-border/40 bg-card p-3 text-sm text-foreground/70"
                           >
                             <div className="relative rounded-lg border border-border/30 bg-card p-2">
                               {showContent ? (
@@ -1183,23 +1183,23 @@ export function SupportDeskPanel() {
                                 ) : pdf ? (
                                   <iframe src={preview.url} title={preview.name} className="h-40 w-full rounded-md bg-white" />
                                 ) : text ? (
-                                  <pre className="h-40 overflow-auto rounded-md bg-card/80 p-2 font-mono text-xs leading-relaxed text-foreground">
+                                  <pre className="h-40 overflow-auto rounded-md bg-card/80 p-2 font-mono text-sm leading-relaxed text-foreground">
                                     {preview.textContent || "Attachment content unavailable."}
                                   </pre>
                                 ) : (
-                                  <p className="text-center text-xs text-foreground/60">
+                                  <p className="text-center text-sm text-foreground/60">
                                     Preview unavailable. The file will still be delivered to support.
                                   </p>
                                 )
                               ) : preview.status === "blocked" ? (
-                                <p className="text-center text-xs text-destructive">
+                                <p className="text-center text-sm text-destructive">
                                   {preview.error || "Blocked by security policy."}
                                 </p>
                               ) : (
-                                <p className="text-center text-xs text-foreground/60">Scanning attachment…</p>
+                                <p className="text-center text-sm text-foreground/60">Scanning attachment…</p>
                               )}
                               {preview.status === "scanning" && (
-                                <div className="absolute inset-0 rounded-lg bg-background/70 backdrop-blur-sm flex items-center justify-center text-xs font-semibold text-foreground">
+                                <div className="absolute inset-0 rounded-lg bg-background/70 backdrop-blur-sm flex items-center justify-center text-sm font-semibold text-foreground">
                                   Running security scan…
                                 </div>
                               )}
@@ -1208,11 +1208,11 @@ export function SupportDeskPanel() {
                               <div className="space-y-1">
                                 <p className="text-sm font-semibold text-foreground">{preview.name}</p>
                                 <p>{formatFileSize(preview.size)}</p>
-                                <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusTone}`}>
+                                <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-sm font-semibold ${statusTone}`}>
                                   {statusLabel}
                                 </span>
                                 {preview.warnings && preview.warnings.length > 0 && (
-                                  <ul className="list-disc space-y-1 pl-5 text-xs text-amber-400">
+                                  <ul className="list-disc space-y-1 pl-5 text-sm text-amber-400">
                                     {preview.warnings.map((warning, index) => (
                                       <li key={`${preview.id}-warning-${index}`}>{warning}</li>
                                     ))}
@@ -1231,10 +1231,10 @@ export function SupportDeskPanel() {
                         )
                       })}
                       {scanInProgress && (
-                        <p className="text-xs text-foreground/60">Hold tight—attachments are finishing their security scan.</p>
+                        <p className="text-sm text-foreground/60">Hold tight—attachments are finishing their security scan.</p>
                       )}
                       {hasBlockedAttachment && (
-                        <p className="text-xs text-destructive">
+                        <p className="text-sm text-destructive">
                           Remove blocked files before sending your update.
                         </p>
                       )}

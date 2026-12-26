@@ -191,7 +191,7 @@ export default async function Home() {
                     <span className="font-display block text-2xl font-extrabold transition-colors group-hover:text-primary sm:text-4xl">{text(place.label)}</span>
                     <span className="mt-1 block text-foreground/70 sm:text-lg">{place.line}</span>
                   </span>
-                  <ArrowRight className="hidden text-foreground/50 transition-transform group-hover:translate-x-1.5 group-hover:text-primary sm:block" size={30} />
+                  <ArrowRight className="hidden text-foreground/60 transition-transform group-hover:translate-x-1.5 group-hover:text-primary sm:block" size={30} />
                 </Link>
               </li>
             ))}

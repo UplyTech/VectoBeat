@@ -62,7 +62,7 @@ export function AdminComplianceManager() {
                 <p className="text-xs text-foreground/60">Requested on: {new Date(req.createdAt).toLocaleString()}</p>
               </div>
               <div className="flex items-center gap-3">
-                <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide ${req.status === 'completed' ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
+                <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${req.status === 'completed' ? 'bg-primary/10 text-primary' : 'bg-foreground/10 text-foreground/60'}`}>
                   {req.status}
                 </span>
               </div>
