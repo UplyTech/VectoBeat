@@ -24,6 +24,7 @@ const STATIC_ROUTES = [
   "/reviews",
   "/refer",
   "/press",
+  "/permissions",
   "/status",
   "/guide",
   ...GUIDE.map((article) => `/guide/${article.slug}`),

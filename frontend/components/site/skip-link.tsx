@@ -7,7 +7,7 @@ export function SkipLink() {
   const text = useText()
   return (
     <a
-      href="#main"
+      href="#page"
       className="skip-link"
       onClick={(event) => {
         event.preventDefault()

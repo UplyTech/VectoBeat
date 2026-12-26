@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 from lavalink.errors import ClientError
 
 from src.services.lavalink_service import LavalinkVoiceClient
+from src.services.profile_service import start_volume
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.permissions import permission_label, permission_lines
@@ -73,15 +74,12 @@ class ConnectionCommands(commands.Cog):
         """Apply guild-specific settings to the player after connection."""
         player.store("text_channel_id", channel.id)
         manager = getattr(self.bot, "profile_manager", None)
-        settings_service = getattr(self.bot, "server_settings", None)
 
         if manager:
             profile = manager.get(guild.id)
             player.store("autoplay_enabled", profile.autoplay)
             player.store("announcement_style", profile.announcement_style)
-            desired_volume = (
-                settings_service.global_default_volume() if settings_service else None
-            ) or profile.default_volume
+            desired_volume = start_volume(self.bot, guild.id)
 
             if player.volume != desired_volume:
                 await player.set_volume(desired_volume)

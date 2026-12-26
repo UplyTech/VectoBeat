@@ -658,15 +658,12 @@ class StatusAPIService:
                 self.logger.debug("Failed to reapply playback quality for guild %s: %s", guild_id, exc)
 
         # Volume defaults
-        desired_volume = None
-        if settings_service:
-            desired_volume = settings_service.global_default_volume()
-        if desired_volume is None and profile_manager:
+        desired_volume = settings_service.global_default_volume() if settings_service else None
+        if profile_manager:
             try:
-                profile = profile_manager.get(guild_id)
-                desired_volume = getattr(profile, "default_volume", None)
-            except Exception:
-                desired_volume = None
+                desired_volume = start_volume(self.bot, guild_id)
+            except Exception as exc:  # pragma: no cover - best effort
+                self.logger.debug("Failed to read the volume of guild %s: %s", guild_id, exc)
         if desired_volume is not None and player.volume != desired_volume:
             try:
                 await player.set_volume(int(desired_volume))

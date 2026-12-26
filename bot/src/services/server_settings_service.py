@@ -30,6 +30,7 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "lavalinkRegion": "auto",
     "queueLimit": 100,
     "collaborativeQueue": True,
+    "skipMode": "auto",
     "playlistSync": False,
     "analyticsMode": "basic",
     "aiRecommendations": False,
@@ -53,6 +54,9 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "assetPackUrl": "",
     "mailFromAddress": "",
 }
+
+# "auto" keeps the rule from before the setting: DJ roles decide, and without one everyone may skip.
+SKIP_MODES = ("auto", "everyone", "vote", "dj")
 
 SOURCE_ACCESS_POLICIES: Dict[str, Optional[Set[str]]] = {
     "core": {
@@ -261,6 +265,12 @@ class ServerSettingsService:
         state = await self.get_settings(guild_id)
         value = state.settings.get("collaborativeQueue")
         return bool(value)
+
+    async def skip_mode(self, guild_id: int) -> str:
+        """Return who may skip songs: ``auto``, ``everyone``, ``vote`` or ``dj``."""
+        state = await self.get_settings(guild_id)
+        mode = str(state.settings.get("skipMode") or "auto")
+        return mode if mode in SKIP_MODES else "auto"
 
     async def analytics_mode(self, guild_id: int) -> str:
         """Return the analytics mode configured for ``guild_id``."""

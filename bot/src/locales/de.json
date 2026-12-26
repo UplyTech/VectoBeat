@@ -217,7 +217,6 @@
   "Online for {time}": "Online seit {time}",
   "Region: {region}": "Region: {region}",
   "Voice": "Sprache",
-  "Whole server": "Ganzer Server",
   "Permission number": "Berechtigungszahl",
   "Internal delay": "Interne Verzögerung",
   "Storage": "Speicher",
@@ -585,5 +584,6 @@
   "Deafen Members": "Ein- und Ausgabe von Mitgliedern deaktivieren",
   "Administrator": "Administrator",
   "Manage Server": "Server verwalten",
-  "Manage Roles": "Rollen verwalten"
+  "Manage Roles": "Rollen verwalten",
+  "Send Messages in Threads": "Nachrichten in Threads senden"
 }

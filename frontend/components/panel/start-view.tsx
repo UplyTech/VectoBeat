@@ -78,7 +78,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (vi
         <Block
           title={text({ en: "Played lately", de: "Zuletzt gelaufen" })}
           actions={
-            <button type="button" onClick={() => onOpen("history")} className="font-medium text-primary hover:underline">
+            <button type="button" onClick={() => onOpen("history")} className="relative min-w-6 font-medium text-primary hover:underline">
               {text({ en: "All", de: "Alle" })} <span className="sr-only">{text({ en: "songs in the history", de: "Songs im Verlauf" })}</span>
             </button>
           }

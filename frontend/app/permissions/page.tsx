@@ -1,0 +1,71 @@
+import { Check, X } from "lucide-react"
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { DiscordInvite } from "@/components/site/discord-invite"
+import { PageHeader } from "@/components/site/page-header"
+import { SmartLink } from "@/components/site/smart-link"
+import { BOT_PERMISSIONS, NOT_ASKED } from "@/lib/bot-permissions"
+import { discordInviteWords } from "@/lib/invite-words"
+import { buildPageMetadata } from "@/lib/seo"
+import { LINKS } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
+
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "What the bot may do on your server | VectoBeat", de: "Was der Bot auf deinem Server darf | VectoBeat" }),
+    description: text({ en: "The nine rights VectoBeat asks for when you invite it, each with its reason. No administrator rights.", de: "Die neun Rechte, die VectoBeat beim Einladen braucht, jedes mit Begründung. Keine Administrator-Rechte." }),
+    path: "/permissions",
+    language: text.language,
+  })
+}
+
+export default async function PermissionsPage() {
+  const text = await getText()
+  return (
+    <div className="overflow-x-clip">
+      <Navigation />
+      <main>
+        <PageHeader
+          object="lock"
+          title={text({ en: "He plays music. That is all he may do.", de: "Er spielt Musik. Mehr darf er nicht." })}
+          intro={text({ en: "Discord shows you a list before a bot joins. Here is the same list with the reason for each line.", de: "Bevor ein Bot beitritt, zeigt dir Discord eine Liste. Hier ist dieselbe Liste, mit dem Grund für jede Zeile." })}
+          actions={<SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />}
+        />
+
+        <section className="wrap grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <ul className="space-y-6">
+            {BOT_PERMISSIONS.map((right) => (
+              <li key={right.name.en} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
+                <Check aria-hidden className="mt-1 text-emerald-400" size={22} />
+                <div>
+                  <h2 className="font-sans text-xl font-semibold tracking-normal">{text(right.name)}</h2>
+                  <p className="mt-0.5 text-lg text-foreground/70">{text(right.why)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <DiscordInvite rights={BOT_PERMISSIONS.slice(0, 6).map((right) => text(right.name))} words={text(discordInviteWords)} className="lg:sticky lg:top-24" />
+        </section>
+
+        <section className="wrap pt-28">
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What he never asks for", de: "Wonach er nie fragt" })}</h2>
+          <ul className="mt-8 grid gap-x-12 gap-y-4 text-xl sm:grid-cols-2">
+            {text(NOT_ASKED).map((right) => (
+              <li key={right} className="flex items-center gap-3"><X aria-hidden size={24} className="shrink-0 text-red-400" />{right}</li>
+            ))}
+          </ul>
+          <p className="mt-8 max-w-[62ch] text-lg text-foreground/75">
+            {text({
+              en: "If you want him gone, right-click his name and remove him, like any member. The music stops, and nothing stays behind on your server.",
+              de: "Wenn du ihn loswerden willst: Rechtsklick auf seinen Namen, entfernen, wie bei jedem Mitglied. Die Musik stoppt, und auf deinem Server bleibt nichts zurück.",
+            })}
+          </p>
+        </section>
+        <ClosingCta />
+      </main>
+      <Footer />
+    </div>
+  )
+}

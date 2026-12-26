@@ -28,7 +28,7 @@ export function SettingRow({ id, label, description, lockedBy, wide, children }:
           </p>
         )}
         {lockedBy && (
-          <Link href={lockedBy === "enterprise" ? "/enterprise" : `/pricing#${lockedBy}`} className="mt-1 inline-flex items-center gap-1.5 text-[15px] font-medium text-primary hover:underline">
+          <Link href={lockedBy === "enterprise" ? "/enterprise" : `/pricing#${lockedBy}`} className="mt-1 inline-flex min-h-6 items-center gap-1.5 text-[15px] font-medium text-primary hover:underline">
             <Lock size={14} /> {text({ en: `With ${MEMBERSHIP_TIERS[lockedBy].name}`, de: `Mit ${MEMBERSHIP_TIERS[lockedBy].name}` })}
           </Link>
         )}

@@ -13,6 +13,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.lavalink_service import LavalinkVoiceClient
+from src.services.profile_service import start_volume
 from src.services.server_settings_service import QueueCapacity, ServerSettingsService
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
@@ -45,6 +46,7 @@ URL_REGEX = re.compile(r"https?://", re.IGNORECASE)
 VOICE_PERMISSIONS = ("connect", "speak", "view_channel")
 # Discord wants an answer within three seconds.
 MEMBER_LOOKUP_SECONDS = 1.5
+SETTINGS_LOOKUP_SECONDS = 1.0
 # Discord accepts changes to an answer for 15 minutes.
 VOTE_BUTTON_SECONDS = 600
 
@@ -465,8 +467,27 @@ class MusicControls(commands.Cog):
     def _dj_manager(self) -> Optional[DJPermissionManager]:
         return getattr(self.bot, "dj_permissions", None)
 
-    def _require_dj(self, inter: discord.Interaction) -> Optional[str]:
-        """Return an error message if the invoker lacks DJ permissions."""
+    async def _skip_mode(self, inter: discord.Interaction) -> str:
+        """Return the server's rule for skipping. Without an answer in time the DJ roles decide."""
+        service = self._settings_service()
+        if not service or not inter.guild:
+            return "auto"
+        lookup = asyncio.ensure_future(service.skip_mode(inter.guild.id))
+        try:
+            # Shielded: a slow answer still reaches the cache and counts for the next skip.
+            return await asyncio.wait_for(asyncio.shield(lookup), SETTINGS_LOOKUP_SECONDS)
+        except Exception as exc:
+            lookup.add_done_callback(lambda done: done.cancelled() or done.exception())
+            bot_logger = getattr(self.bot, "logger", None)
+            if bot_logger:
+                bot_logger.warning("Could not read who may skip in guild %s: %r", inter.guild.id, exc)
+            return "auto"
+
+    def _require_dj(self, inter: discord.Interaction, *, strict: bool = False) -> Optional[str]:
+        """Return an error message if the invoker lacks DJ permissions.
+
+        Without DJ roles everyone passes, unless ``strict`` leaves it to admins.
+        """
         lang = language_for(inter)
         if not inter.guild:
             return t(MSG_GUILD_ONLY, lang)
@@ -476,7 +497,8 @@ class MusicControls(commands.Cog):
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
             return t(MSG_MEMBER_UNKNOWN, lang)
-        if manager.has_access(inter.guild.id, member):
+        allowed = manager.is_dj if strict else manager.has_access
+        if allowed(inter.guild.id, member):
             return None
         role_ids = manager.get_roles(inter.guild.id)
         mentions = []
@@ -491,13 +513,13 @@ class MusicControls(commands.Cog):
             )
         return t("Only DJs can do this. An admin can choose the DJ roles with `/dj add-role`.", lang)
 
-    async def _prepare_dj_command(self, inter: discord.Interaction, *, check_playing: bool = True) -> tuple[Optional[EmbedFactory], Optional[lavalink.DefaultPlayer]]:
+    async def _prepare_dj_command(self, inter: discord.Interaction, *, check_playing: bool = True, rule: str = "auto") -> tuple[Optional[EmbedFactory], Optional[lavalink.DefaultPlayer]]:
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
             await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
             return None, None
-        if (error := self._require_dj(inter)) is not None:
+        if rule != "everyone" and (error := self._require_dj(inter, strict=rule == "dj")) is not None:
             await inter.response.send_message(embed=factory.error(error), ephemeral=True)
             return None, None
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
@@ -735,14 +757,11 @@ class MusicControls(commands.Cog):
 
         player.text_channel_id = getattr(inter.channel, "id", None)
         manager = getattr(self.bot, "profile_manager", None)
-        settings_service = getattr(self.bot, "server_settings", None)
         if manager:
             profile = manager.get(inter.guild.id)
             player.store("autoplay_enabled", profile.autoplay)
             player.store("announcement_style", profile.announcement_style)
-            desired_volume = (
-                settings_service.global_default_volume() if settings_service else None
-            ) or profile.default_volume
+            desired_volume = start_volume(self.bot, inter.guild.id)
             if player.volume != desired_volume:
                 await player.set_volume(desired_volume)
         await self._apply_player_region(inter.guild.id, player)
@@ -909,8 +928,12 @@ class MusicControls(commands.Cog):
 
     @app_commands.command(name="skip", description="Skip the current song.")
     async def skip(self, inter: discord.Interaction) -> None:
-        """Skip the active track and continue with the next track in queue."""
-        factory, player = await self._prepare_dj_command(inter, check_playing=True)
+        """Skip the active track, or count a vote if the server has chosen that."""
+        mode = await self._skip_mode(inter)
+        if mode == "vote":
+            await self.vote_to_skip(inter)
+            return
+        factory, player = await self._prepare_dj_command(inter, check_playing=True, rule=mode)
         if not factory or not player:
             return
         current = getattr(player, "current", None)
@@ -976,6 +999,9 @@ class MusicControls(commands.Cog):
         manager = self._dj_manager()
         if manager and manager.is_dj(inter.guild.id, member):
             await self._skip_by_vote(inter, player, current, view, action="skip")
+            return
+        if await self._skip_mode(inter) == "dj" and (error := self._require_dj(inter, strict=True)) is not None:
+            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
             return
 
         channel = inter.guild.get_channel(player.channel_id) if player.channel_id else None

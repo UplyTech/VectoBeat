@@ -22,12 +22,19 @@ from redis import RedisError
 
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.playlist_service import PlaylistStorageError
+from src.services.profile_service import start_volume
 
 HISTORY_LENGTH = 200
 SCHEDULE_LIMIT = 25
 # Shown in the DJ log, next to the same actions from Discord.
 LOGGED_ACTIONS = {"skip", "stop", "clear", "remove", "move", "shuffle", "playlist-load"}
 LOOP_MODES = {"off": 0, "track": 1, "queue": 2}
+# Playlist for a new server, made from a few searches. Long mixes and radio streams are left out.
+STARTER_SEARCHES = 6
+STARTER_SONGS_PER_SEARCH = 6
+STARTER_SONG_MS = (60_000, 12 * 60_000)
+STARTER_SECONDS = 8
+STARTER_MARK = {"createdBy": "welcome"}
 
 
 class PanelError(Exception):
@@ -85,6 +92,8 @@ class PanelService:
             "schedule": self._schedule,
             "schedule-save": self._schedule_save,
             "schedule-delete": self._schedule_delete,
+            "setup": self._setup,
+            "setup-save": self._setup_save,
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -141,23 +150,48 @@ class PanelService:
             raise PanelError("nothing_playing")
         return player
 
+    def _listeners(self, channel: Any) -> int:
+        """Count the people in a voice channel.
+
+        The bot keeps no members in memory, so ``members`` is usually empty. The voice states
+        are always there, but only this bot can be told apart from people in them.
+        """
+        if channel.members:
+            return sum(1 for member in channel.members if not member.bot)
+        return sum(1 for user_id in getattr(channel, "voice_states", {}) if user_id != self.bot.user.id)
+
+    def _channels(self, guild: discord.Guild) -> List[Dict[str, Any]]:
+        return [
+            {"id": str(channel.id), "name": channel.name, "listeners": self._listeners(channel)}
+            for channel in guild.voice_channels
+        ]
+
+    @staticmethod
+    def _roles(guild: discord.Guild) -> List[discord.Role]:
+        """Roles that can become a DJ role, highest first."""
+        return [role for role in reversed(guild.roles) if not role.is_default() and not role.managed]
+
     async def _connect(self, guild: discord.Guild, channel_id: Any) -> Any:
-        """Use the running player, or join the chosen channel, or the fullest one."""
+        """Use the running player, or join the chosen channel, the usual one or the fullest one."""
         player = self._find(guild)
         if player is not None and getattr(player, "is_connected", False):
             return player
         channels = list(guild.voice_channels)
         channel = next((entry for entry in channels if str(entry.id) == str(channel_id)), None)
         if channel is None:
-            occupied = [entry for entry in channels if any(not member.bot for member in entry.members)]
-            channel = max(occupied, key=lambda entry: len(entry.members), default=None)
+            wanted = str(self.bot.profile_manager.get(guild.id).home_channel_id)
+            home = next((entry for entry in channels if str(entry.id) == wanted), None)
+            occupied = [entry for entry in channels if self._listeners(entry)]
+            channel = home if home in occupied else max(occupied, key=self._listeners, default=home)
         if channel is None:
             raise PanelError("no_voice_channel")
         rights = channel.permissions_for(guild.me)
         if not (rights.connect and rights.speak):
             raise PanelError("missing_permission")
         await channel.connect(cls=LavalinkVoiceClient, self_deaf=True)
-        return self.bot.lavalink.player_manager.create(guild.id)
+        player = self.bot.lavalink.player_manager.create(guild.id)
+        await player.set_volume(start_volume(self.bot, guild.id))
+        return player
 
     async def _publish(self, player: Any, reason: str) -> None:
         sync = getattr(self.bot, "queue_sync", None)
@@ -191,10 +225,7 @@ class PanelService:
         return {
             "connected": connected,
             "channelId": channel_id,
-            "channels": [
-                {"id": str(channel.id), "name": channel.name, "listeners": sum(1 for member in channel.members if not member.bot)}
-                for channel in guild.voice_channels
-            ],
+            "channels": self._channels(guild),
             "paused": bool(player.paused) if connected else False,
             "volume": int(player.volume) if connected else None,
             "loop": modes.get(int(getattr(player, "loop", 0) or 0), "off") if connected else "off",
@@ -232,7 +263,23 @@ class PanelService:
         await player.set_pause(False)
         await self._publish(player, "resumed")
 
-    async def _skip(self, guild: discord.Guild, _data: Dict[str, Any]) -> None:
+    async def _check_skip(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        """Hold team members of the panel to the server's rule. Who manages the server may always skip."""
+        if not data.get("teamMember"):
+            return
+        mode = await self.bot.server_settings.skip_mode(guild.id)
+        if mode not in ("vote", "dj"):
+            return
+        user_id = int(data.get("actorId") or 0)
+        try:
+            member = guild.get_member(user_id) or await guild.fetch_member(user_id)
+        except discord.HTTPException:
+            member = None
+        if member is None or not self.bot.dj_permissions.is_dj(guild.id, member):
+            raise PanelError("skip_by_vote" if mode == "vote" else "skip_dj_only", 403)
+
+    async def _skip(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
+        await self._check_skip(guild, data)
         player = self._player(guild, playing=True)
         await player.skip()
         await self._publish(player, "skipped")
@@ -366,8 +413,7 @@ class PanelService:
             "selected": [str(role_id) for role_id in config.roles],
             "roles": [
                 {"id": str(role.id), "name": role.name, "colour": str(role.colour), "members": len(role.members)}
-                for role in reversed(guild.roles)
-                if not role.is_default() and not role.managed
+                for role in self._roles(guild)
             ],
             "log": [
                 {**entry, "user": self._member_name(guild, entry.get("user_id"))}
@@ -380,6 +426,86 @@ class PanelService:
         wanted = [int(role_id) for role_id in data.get("roles", []) if str(role_id).isdigit()]
         await self.bot.dj_permissions.set_roles(guild.id, [role_id for role_id in wanted if role_id in known])
         return await self._dj(guild, data)
+
+    # ------------------------------------------------------------------ first setup (/welcome on the website)
+    async def _setup(self, guild: discord.Guild, _data: Dict[str, Any]) -> Dict[str, Any]:
+        profile = self.bot.profile_manager.get(guild.id)
+        return {
+            "channels": self._channels(guild),
+            "homeChannelId": profile.home_channel_id or None,
+            "roles": [{"id": str(role.id), "name": role.name, "colour": str(role.colour)} for role in self._roles(guild)],
+            "djRoles": [str(role_id) for role_id in self.bot.dj_permissions.config(guild.id).roles],
+            "volume": profile.default_volume,
+            "autoplay": profile.autoplay,
+        }
+
+    async def _setup_save(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Store the answers. A missing key is a skipped question and changes nothing."""
+        changes: Dict[str, Any] = {}
+        if "channelId" in data:
+            channel_id = str(data["channelId"] or "")
+            if channel_id and not any(str(channel.id) == channel_id for channel in guild.voice_channels):
+                raise PanelError("channel_missing")
+            changes["home_channel_id"] = channel_id
+        if "volume" in data:
+            changes["volume"] = int(data["volume"])
+        if "autoplay" in data:
+            changes["autoplay"] = bool(data["autoplay"])
+        roles: Optional[List[int]] = None
+        if "djRoles" in data:
+            wanted = {str(role_id) for role_id in data["djRoles"]}
+            roles = [role.id for role in self._roles(guild) if str(role.id) in wanted]
+            if not roles or len(roles) != len(wanted):
+                raise PanelError("role_missing")
+
+        # Everything is checked. From here on it is written.
+        if roles is not None:
+            await self.bot.dj_permissions.set_roles(guild.id, roles)
+        if changes:
+            await self.bot.profile_manager.update(guild.id, **changes)
+        player = self._find(guild)
+        if player is not None and "autoplay" in changes:
+            player.store("autoplay_enabled", changes["autoplay"])
+        wish = data.get("playlist")
+        return {"playlist": await self._starter_playlist(guild, wish, data) if isinstance(wish, dict) else None}
+
+    async def _starter_playlist(self, guild: discord.Guild, wish: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:
+        """Search songs and save them. A failure is reported, the other answers stay stored."""
+        name = self._name(wish)
+        service = self.bot.playlist_service
+        try:
+            existing, meta = await service.load_playlist(guild.id, name)
+            if existing and (meta or {}).get("createdBy") != STARTER_MARK["createdBy"]:
+                return {"name": name, "status": "kept", "count": len(existing)}
+            songs = await self._starter_songs(guild, [str(query)[:100] for query in wish.get("queries", [])])
+            if songs:
+                requester = int(data["actorId"]) if str(data.get("actorId") or "").isdigit() else 0
+                for song in songs:
+                    song.requester = requester
+                count = await service.save_playlist(guild.id, name, songs, metadata=dict(STARTER_MARK))
+                return {"name": name, "status": "saved", "count": count}
+        except PlaylistStorageError as exc:
+            self.logger.error("Starter playlist not stored for %s: %s", guild.id, exc)
+        return {"name": name, "status": "failed", "count": 0}
+
+    async def _starter_songs(self, guild: discord.Guild, queries: List[str]) -> List[Any]:
+        async def search(query: str) -> List[Any]:
+            try:
+                result = await asyncio.wait_for(self.bot.lavalink.get_tracks(f"ytsearch:{query}"), STARTER_SECONDS)
+            except Exception as exc:
+                self.logger.warning("Starter search failed for %s: %r", guild.id, exc)
+                return []
+            shortest, longest = STARTER_SONG_MS
+            fitting = [
+                song for song in result.tracks
+                if not getattr(song, "is_stream", False) and shortest <= int(song.duration or 0) <= longest
+            ]
+            return fitting[:STARTER_SONGS_PER_SEARCH]
+
+        found = await asyncio.gather(*(search(query) for query in queries[:STARTER_SEARCHES]))
+        songs = {song.identifier: song for group in found for song in group}
+        allowed, _sources, _level = await self.bot.server_settings.filter_tracks_for_guild(guild.id, list(songs.values()))
+        return allowed
 
     # ------------------------------------------------------------------ schedule
     @staticmethod

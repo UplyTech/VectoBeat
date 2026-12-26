@@ -584,7 +584,7 @@ class InfoCommands(commands.Cog):
         website_url = "https://vectobeat.uplytech.de"
         invite_url = (
             f"https://discord.com/api/oauth2/authorize?client_id={app_info.id}"
-            "&permissions=36768832&scope=bot%20applications.commands%20identify"
+            "&permissions=274914724864&scope=bot%20applications.commands%20identify"
         )
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label=t("Website", lang)))
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite the bot", lang)))
@@ -814,7 +814,7 @@ class InfoCommands(commands.Cog):
         bot_id = self.bot.user.id if self.bot.user else 0
         invite_url = (
             f"https://discord.com/api/oauth2/authorize?client_id={bot_id}"
-            "&permissions=36768832&scope=bot%20applications.commands%20identify"
+            "&permissions=274914724864&scope=bot%20applications.commands%20identify"
         )
         view = discord.ui.View()
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite again with all permissions", lang)))

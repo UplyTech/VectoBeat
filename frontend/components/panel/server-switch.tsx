@@ -25,13 +25,14 @@ export function ServerIcon({ server, className }: { server: Pick<PanelServer, "i
 export function ServerSwitch({ server, collapsed, onOpen }: { server: PanelServer; collapsed: boolean; onOpen: () => void }) {
   const text = useText()
   return (
-    <button type="button" onClick={onOpen} title={server.name} aria-label={text({ en: `Server ${server.name}, change`, de: `Server ${server.name}, wechseln` })} className={cn("flex w-full items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:border-primary", collapsed && "justify-center border-0 bg-transparent p-1")}>
+    <button type="button" onClick={onOpen} title={server.name} aria-label={collapsed ? text({ en: `Server ${server.name}, change`, de: `Server ${server.name}, wechseln` }) : undefined} className={cn("relative flex w-full items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:border-primary", collapsed && "justify-center border-0 bg-transparent p-1")}>
       <ServerIcon server={server} />
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{server.name}</span>
             <span className="block text-sm text-foreground/60">{server.plan}</span>
+            <span className="sr-only">{text({ en: "Change server", de: "Server wechseln" })}</span>
           </span>
           <ChevronsUpDown size={18} className="shrink-0 text-foreground/55" />
         </>

@@ -96,7 +96,7 @@ export default async function RootLayout({
           <SkipLink />
           {/* Ahead of the page, so that the keyboard meets the question first. */}
           <CookieBanner />
-          <div className="relative z-[1]">{children}</div>
+          <div id="page" className="relative z-[1]">{children}</div>
         </UiLanguageProvider>
         {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
         {/* Loaded only after analytics consent from the cookie banner. */}

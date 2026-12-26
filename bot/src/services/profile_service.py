@@ -25,6 +25,10 @@ class GuildProfile:
     adaptive_mastering: bool = False
     compliance_mode: bool = False
     language: str = AUTOMATIC
+    # True once somebody has set the volume for this server. Then it beats the shared default.
+    volume_chosen: bool = False
+    # Voice channel for music that is started in the browser. Empty: wherever people are.
+    home_channel_id: str = ""
 
     def validate(self) -> None:
         """Normalise values to safe bounds."""
@@ -88,11 +92,13 @@ class GuildProfileManager:
         adaptive_mastering: bool | None = None,
         compliance_mode: bool | None = None,
         language: str | None = None,
+        home_channel_id: str | None = None,
     ) -> GuildProfile:
         """Mutate the stored profile and return the latest state."""
         profile = self.get(guild_id)
         if volume is not None:
             profile.default_volume = volume
+            profile.volume_chosen = True
         if autoplay is not None:
             profile.autoplay = autoplay
         if announcement_style is not None:
@@ -103,6 +109,16 @@ class GuildProfileManager:
             profile.compliance_mode = compliance_mode
         if language is not None:
             profile.language = language
+        if home_channel_id is not None:
+            profile.home_channel_id = home_channel_id
         profile.validate()
         await self.save()
         return profile
+
+
+def start_volume(bot: Any, guild_id: int) -> int:
+    """Return the volume the bot starts with on a server."""
+    profile = bot.profile_manager.get(guild_id)
+    settings = getattr(bot, "server_settings", None)
+    shared = settings.global_default_volume() if settings and not profile.volume_chosen else None
+    return profile.default_volume if shared is None else shared
