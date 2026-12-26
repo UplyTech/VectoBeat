@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, TYPE_CHECKING
 from urllib.parse import urlparse
 
@@ -11,13 +11,13 @@ import lavalink
 from discord import app_commands
 from discord.ext import commands
 
-from src.services.playlist_service import PlaylistService, PlaylistStorageError
+from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService, PlaylistStorageError
 from src.services.server_settings_service import QueueCapacity
 from src.services.song_rules import ask_listeners, mode_of, verdict
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.time import ms_to_clock
-from src.utils.tracks import LOOP_NAMES
+from src.utils.tracks import LOOP_NAMES, load_kind
 from src.utils.progress import SlashProgress
 from src.utils.pagination import EmbedPaginator
 
@@ -51,12 +51,6 @@ def shuffle_tracks(tracks: list) -> None:
         j = secrets.randbelow(i + 1)
         tracks[i], tracks[j] = tracks[j], tracks[i]
 
-PLAYLIST_STORAGE_LIMITS = {
-    "free": 0,
-    "starter": 50,
-    "pro": math.inf,
-    "enterprise": math.inf,
-}
 
 PLAN_LABELS = {
     "free": "Free",
@@ -343,7 +337,7 @@ class QueueCommands(commands.Cog):
             **metadata,
             "sync": {
                 **sync_info,
-                "loadType": result.load_type,
+                "loadType": load_kind(result),
                 "lastSyncedAt": datetime.utcnow().isoformat(),
                 "trackCount": len(refreshed),
             },
@@ -873,7 +867,9 @@ class QueueCommands(commands.Cog):
             return
 
         try:
-            count = await service.save_playlist(inter.guild.id, cleaned, tracks)
+            # The Control Panel shows who changed a playlist last.
+            change = {"by": str(inter.user.id), "at": datetime.now(timezone.utc).isoformat(), "what": "created", "count": len(tracks), "title": ""}
+            count = await service.save_playlist(inter.guild.id, cleaned, tracks, metadata={"title": cleaned, "change": change})
             if self.bot.logger:
                 self.bot.logger.info(
                     "Playlist saved with %s track(s) for guild %s by user %s",
@@ -1191,7 +1187,7 @@ class QueueCommands(commands.Cog):
         metadata = {
             "sync": {
                 "source": normalised_url,
-                "loadType": result.load_type,
+                "loadType": load_kind(result),
                 "lastSyncedAt": datetime.utcnow().isoformat(),
                 "trackCount": len(remote_tracks),
             }

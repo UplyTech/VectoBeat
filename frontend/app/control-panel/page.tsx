@@ -53,6 +53,7 @@ import { DjView } from "@/components/panel/dj-view"
 import { FeatureSettings, SettingRow } from "@/components/panel/feature-settings"
 import { HistoryView } from "@/components/panel/history-view"
 import { PlanView } from "@/components/panel/plan-view"
+import { PanelRoom } from "@/components/panel/panel-room"
 import { PlayerView } from "@/components/panel/player-view"
 import { PlaylistsView } from "@/components/panel/playlists-view"
 import { ScheduleView } from "@/components/panel/schedule-view"
@@ -69,7 +70,7 @@ import { T } from "@/components/site/t"
 import { useText, useTr } from "@/lib/ui-language"
 import { API_SCOPE_DEFINITIONS, DEFAULT_API_SCOPES } from "@/lib/api-scopes"
 
-import { PluginMarketplace } from "@/components/plugin-marketplace"
+import { PluginMarketplace, usePluginsOffered } from "@/components/plugin-marketplace"
 import { apiClient } from "@/lib/api-client"
 import { bindGuildRoom, socketAuthCallback } from "@/lib/socket-client-auth"
 
@@ -471,6 +472,8 @@ export default function ControlPanelPage() {
       ? buildDiscordLoginUrl(`${window.location.origin}/api/auth/discord/callback`)
       : buildDiscordLoginUrl()
 
+  /** Until then no plan is named: a wrong "Free" would frighten people who pay. */
+  const [plansKnown, setPlansKnown] = useState(false)
   const fetchSubscriptionsForUser = useCallback(async (discordId: string) => {
     try {
       const payload = await apiClient<any>(`/api/subscriptions?userId=${discordId}`, {
@@ -488,6 +491,7 @@ export default function ControlPanelPage() {
           discordServerId: sub.discordServerId || sub.guild_id,
         })),
       )
+      setPlansKnown(true)
     } catch (error) {
       console.error("Failed to load subscriptions:", error)
       setSubscriptions([])
@@ -973,9 +977,10 @@ export default function ControlPanelPage() {
           : []
         setAdminGuilds(guildsWithAdmin)
 
-        void fetchSubscriptionsForUser(resolvedUserId)
         void fetchOverviewData(resolvedUserId)
         void fetchBotSettings(resolvedUserId)
+        // The panel opens with the right plan, not with locks that vanish a moment later.
+        await fetchSubscriptionsForUser(resolvedUserId)
       } catch (error) {
         console.error("Auth check failed:", error)
         setAuthToken(null)
@@ -3602,7 +3607,7 @@ Target: ${dnsRecord}`}
       id: String(guild.id),
       name: guild.name,
       icon: guild.icon ?? null,
-      plan: MEMBERSHIP_TIERS[subscriptionTierByGuild.get(guild.id) ?? "free"].name,
+      plan: plansKnown ? MEMBERSHIP_TIERS[subscriptionTierByGuild.get(guild.id) ?? "free"].name : null,
       hasBot: Boolean(guild.hasBot || botGuildIdSet.has(String(guild.id))),
     })),
     ...teamServers
@@ -3654,6 +3659,9 @@ Target: ${dnsRecord}`}
   const known = groups.some((group) => group.items.some((item) => item.id === view))
   const shown = known ? view : "start"
 
+  const pluginsOffered = usePluginsOffered()
+  const menu = pluginsOffered ? groups : groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== "plugins") }))
+
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center" role="status">
@@ -3690,7 +3698,7 @@ Target: ${dnsRecord}`}
   }
 
   if (picking || !server) {
-    return <ServerPicker servers={servers} inviteUrl={buildGuildInviteUrl} name={user?.discordUsername} onPick={(id) => go(id, "start")} onLogout={handleLogout} />
+    return <ServerPicker servers={servers} inviteUrl={buildGuildInviteUrl} name={user?.discordUsername} onPick={(id) => go(id, "start")} onCheck={() => user?.id && void fetchOverviewData(user.id)} onLogout={handleLogout} />
   }
 
   const featureProps = {
@@ -3708,10 +3716,21 @@ Target: ${dnsRecord}`}
   )
 
   return (
-    <div className="muted-scrollbar">
+    <PanelRoom
+      server={server}
+      servers={servers}
+      groups={menu}
+      userId={user?.id ?? ""}
+      socket={settingsSocket}
+      accent={has("starter") ? serverSettings.brandingAccentColor : null}
+      playlists={has("starter")}
+      active={shown}
+      onSelect={(id) => go(server.id, id)}
+      onServer={(id) => go(id, "start")}
+    >
       <PanelShell
         contentId={MAIN_CONTENT_ID}
-        groups={groups}
+        groups={menu}
         active={shown}
         onSelect={(id) => go(server.id, id)}
         top={(collapsed) => <ServerSwitch server={server} collapsed={collapsed} onOpen={() => go(null, "start")} />}
@@ -3724,7 +3743,7 @@ Target: ${dnsRecord}`}
         ]}
       >
         {shown === "start" && <StartView key={server.id} server={server} onOpen={(id) => go(server.id, id)} />}
-        {shown === "player" && <PlayerView key={server.id} guildId={server.id} />}
+        {shown === "player" && <PlayerView key={server.id} server={server} />}
         {shown === "playlists" && <PlaylistsView key={server.id} guildId={server.id} unlocked={has("starter")} />}
         {shown === "history" && <HistoryView key={server.id} guildId={server.id} />}
         {shown === "schedule" && <ScheduleView key={server.id} guildId={server.id} unlocked={has("pro")} />}
@@ -3852,6 +3871,6 @@ Target: ${dnsRecord}`}
           </>
         )}
       </PanelShell>
-    </div>
+    </PanelRoom>
   )
 }

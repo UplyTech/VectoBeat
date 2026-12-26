@@ -1,0 +1,98 @@
+"""Everyone decides about the statistics with their name."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+from typing import Any, Dict
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from src.services.panel_errors import PanelError
+from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for, t, tn
+
+SERVERS_SHOWN = 10
+
+
+class PrivacyCommands(commands.Cog):
+    """The same choice as on the website, for people who only use Discord."""
+
+    def __init__(self, bot: Any) -> None:
+        self.bot = bot
+        self.logger = logging.getLogger("VectoBeat.Privacy")
+
+    privacy = app_commands.Group(name="privacy", description="Decide what I count about you.")
+
+    @privacy.command(name="stats", description="Your own statistics: switch them on or off, look at them or delete them.")
+    @app_commands.describe(action="What should happen?")
+    @app_commands.choices(action=[
+        app_commands.Choice(name="on: count my songs under my name", value="on"),
+        app_commands.Choice(name="off: only count me without a name", value="off"),
+        app_commands.Choice(name="show: what is stored about me", value="show"),
+        app_commands.Choice(name="delete: delete everything about me", value="delete"),
+    ])
+    async def stats(self, inter: discord.Interaction, action: str) -> None:
+        """Answer only to the person who asked."""
+        await self.answer(inter, action)
+
+    async def answer(self, inter: discord.Interaction, action: str) -> None:
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
+        await inter.response.defer(ephemeral=True)
+        steps: Dict[str, tuple[str, Dict[str, Any]]] = {
+            "on": ("me-stats-set", {"on": True}),
+            "off": ("me-stats-set", {"on": False}),
+            "delete": ("me-stats-delete", {}),
+            "show": ("me-stats", {}),
+        }
+        name, data = steps[action]
+        try:
+            own = await self.bot.panel.handle(0, name, {**data, "actorId": str(inter.user.id)})
+        except PanelError as exc:
+            self.logger.warning("Own statistics not available: %s", exc.code)
+            text = t("I can't reach the statistics right now. Nothing was changed. Please try again later.", lang)
+            await inter.followup.send(embed=factory.error(text), ephemeral=True)
+            return
+        await inter.followup.send(embed=self._embed(factory, action, own, lang), ephemeral=True)
+
+    @staticmethod
+    def _embed(factory: EmbedFactory, action: str, own: Dict[str, Any], lang: str) -> discord.Embed:
+        if action == "on":
+            return factory.success(
+                t("Your statistics are on", lang),
+                t("From now on I count which server you add how many songs on, and your name shows up there. `/privacy stats off` ends it.", lang),
+            )
+        if action == "off":
+            return factory.success(
+                t("Your statistics are off", lang),
+                t("I have deleted your counts. Your songs only count in the sum of a server, without your name.", lang),
+            )
+        if action == "delete":
+            return factory.success(
+                t("Everything is deleted", lang),
+                t("Your counts are gone and your ID is no longer in the song history of any server. Your statistics are off.", lang),
+            )
+        if not own["on"]:
+            return factory.primary(
+                t("Your statistics are off", lang),
+                t("I count nothing under your name. The song history of a server still shows who added a song, until 500 newer ones have played. `/privacy stats delete` removes you there too.", lang),
+            )
+        since = f"<t:{int(datetime.fromisoformat(own['since']).timestamp())}:D>"
+        embed = factory.primary(
+            t("Your statistics are on", lang),
+            tn("Since {since} you have added {count} song.", "Since {since} you have added {count} songs.", own["songs"], lang, since=since),
+        )
+        lines = [
+            f"**{discord.utils.escape_markdown(entry['name'] or t('A server I have left', lang))}**: {entry['songs']}"
+            for entry in own["servers"][:SERVERS_SHOWN]
+        ]
+        if lines:
+            embed.add_field(name=t("Songs per server", lang), value="\n".join(lines), inline=False)
+        return embed
+
+
+async def setup(bot: Any) -> None:
+    await bot.add_cog(PrivacyCommands(bot))

@@ -33,17 +33,32 @@ export const MUSIC_ACTIONS: Record<string, MembershipTier> = {
   history: "free",
   dj: "free",
   "dj-set": "free",
+  stats: "free",
+  "me-stats": "free",
+  "me-stats-set": "free",
+  "me-stats-delete": "free",
+  recap: "free",
+  "recap-options": "free",
   playlists: "starter",
+  playlist: "starter",
   "playlist-save": "starter",
   "playlist-load": "starter",
+  "playlist-edit": "starter",
   "playlist-delete": "starter",
+  "playlist-undo": "starter",
+  "playlist-from-evening": "starter",
+  "playlist-share": "starter",
+  "playlist-import": "starter",
+  "playlist-sources": "starter",
   schedule: "pro",
+  "schedule-board": "pro",
   "schedule-save": "pro",
   "schedule-delete": "pro",
+  "schedule-options": "pro",
 }
 
 /** Only people who manage the server may change these; team members may not. */
-const MANAGER_ONLY = new Set(["dj-set", "label", "schedule-save", "schedule-delete"])
+const MANAGER_ONLY = new Set(["dj-set", "label", "schedule-save", "schedule-delete", "schedule-options", "recap-options"])
 
 export const tierCovers = (tier: MembershipTier, needed: MembershipTier) => TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf(needed)
 

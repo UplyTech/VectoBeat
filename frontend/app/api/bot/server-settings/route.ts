@@ -187,7 +187,7 @@ export const sanitizeSettingsForTier = (
         break
       }
       case "multiselect": {
-        const allowed = new Set(option.options ?? [])
+        const allowed = new Set((option.options ?? []).map((entry) => entry.value))
         const values = Array.isArray(value)
           ? value
               .map((entry) => (typeof entry === "string" ? entry : null))
@@ -222,6 +222,10 @@ export const sanitizeSettingsForTier = (
         target[key] = defaultServerFeatureSettings[key]
     }
   }
+
+  // Two older switches follow the settings that replaced them.
+  safe.multiSourceStreaming = safe.sourceAccessLevel !== "core"
+  safe.collaborativeQueue = safe.addMode === "auto" ? incoming.collaborativeQueue !== false : safe.addMode !== "dj"
 
   // Additional safeguards that depend on other fields
   safe.queueLimit = clampQueueLimit(Number(safe.queueLimit), tier)
@@ -310,7 +314,12 @@ export const sanitizeSettingsForTier = (
       : "pending"
   safe.assetPackUrl = sanitizeUrlInput((incoming as any)?.assetPackUrl)
   safe.mailFromAddress = sanitizeEmailInput((incoming as any)?.mailFromAddress)
-  safe.embedAccentColor = sanitizeHexColor((incoming as any)?.embedAccentColor)
+  // There used to be a second colour that won over the first. Now there is one.
+  const secondColour = sanitizeHexColor((incoming as any)?.embedAccentColor)
+  if (secondColour && hasTierAccess(tier, "starter") && safe.brandingAccentColor === defaultServerFeatureSettings.brandingAccentColor) {
+    safe.brandingAccentColor = secondColour.toUpperCase()
+  }
+  safe.embedAccentColor = ""
   safe.embedLogoUrl = sanitizeUrlInput((incoming as any)?.embedLogoUrl)
   safe.embedCtaLabel =
     typeof (incoming as any)?.embedCtaLabel === "string"

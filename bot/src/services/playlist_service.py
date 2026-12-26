@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import ssl
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -13,6 +14,10 @@ from redis import RedisError
 
 from src.configs.schema import RedisConfig
 from src.utils.tracks import track_from_payload, track_payload
+
+
+# How many playlists a server may keep, by plan.
+PLAYLIST_STORAGE_LIMITS: Dict[str, float] = {"free": 0, "starter": 50, "pro": math.inf, "enterprise": math.inf}
 
 
 class PlaylistStorageError(RuntimeError):

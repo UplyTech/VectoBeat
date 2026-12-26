@@ -46,7 +46,8 @@ test("strangers and signed-out visitors are refused before the bot is asked", as
 test("team members use the music but do not change DJ roles or the schedule", async () => {
   const { handler } = setup({ team: true, tier: "pro" })
   assert.equal((await handler(request, { ...base, action: "pause" })).status, 200)
-  for (const action of ["dj-set", "schedule-save", "schedule-delete"]) {
+  assert.equal((await handler(request, { ...base, action: "playlist-edit" })).status, 200)
+  for (const action of ["dj-set", "schedule-save", "schedule-delete", "schedule-options", "recap-options"]) {
     assert.deepEqual((await handler(request, { ...base, action })).body, { error: "managers_only" })
   }
 })
@@ -55,6 +56,12 @@ test("playlists need Starter and the schedule needs Pro", async () => {
   assert.equal((await setup({ manager: true }).handler(request, { ...base, action: "playlists" })).status, 402)
   assert.equal((await setup({ manager: true, tier: "starter" }).handler(request, { ...base, action: "playlists" })).status, 200)
   assert.equal((await setup({ manager: true, tier: "starter" }).handler(request, { ...base, action: "schedule" })).status, 402)
+})
+
+test("everyone in the panel decides about their own statistics, on every plan", async () => {
+  const { handler, calls } = setup({ team: true })
+  assert.equal((await handler(request, { ...base, action: "me-stats-set", data: { on: true, actorId: "1" } })).status, 200)
+  assert.deepEqual(calls[0][2], { on: true, teamMember: true, actorId: MEMBER })
 })
 
 test("only known actions and numeric server ids reach the bot", async () => {

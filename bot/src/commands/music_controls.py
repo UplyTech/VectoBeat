@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-import secrets
 from types import SimpleNamespace
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
@@ -21,7 +20,7 @@ from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import permission_lines
 from src.utils.replies import send_private
 from src.utils.time import ms_to_clock
-from src.utils.tracks import LOOP_NAMES
+from src.utils.tracks import LOOP_NAMES, load_kind
 from lavalink.errors import ClientError
 
 MSG_GUILD_ONLY = mark("This command only works on a server.")
@@ -843,7 +842,8 @@ class MusicControls(commands.Cog):
             return
 
         results = await self._resolve(query)
-        if results.load_type == "LOAD_FAILED":
+        kind = load_kind(results)
+        if kind == "error":
             await send_private(inter, factory.error(t("I couldn't load this song.", lang)))
             return
         if not results.tracks:
@@ -852,12 +852,12 @@ class MusicControls(commands.Cog):
 
         requester = inter.user if isinstance(inter.user, discord.abc.User) else None
         tracks = self._tag_tracks(results.tracks, requester)
-        is_playlist = results.load_type == "PLAYLIST_LOADED"
+        is_playlist = kind == "playlist"
         playlist_name = None
         if is_playlist:
             playlist_info = getattr(results, "playlist_info", None)
             playlist_name = getattr(playlist_info, "name", None)
-            selected_idx = getattr(playlist_info, "selectedTrack", -1)
+            selected_idx = getattr(playlist_info, "selected_track", -1)
             if isinstance(selected_idx, int) and 0 <= selected_idx < len(tracks):
                 # Align order to the playlist selection while keeping the original sequence intact.
                 tracks = tracks[selected_idx:] + tracks[:selected_idx]
@@ -877,14 +877,7 @@ class MusicControls(commands.Cog):
                 removed = original_track_count - len(tracks)
                 policy_hint = self._source_policy_warning(removed, allowed_sources, public_lang)
 
-        if results.load_type == "PLAYLIST_LOADED":
-            selected = tracks
-        elif results.load_type == "SEARCH_RESULT":
-            count = min(3, len(tracks))
-            indices = secrets.SystemRandom().sample(range(len(tracks)), count)  # NOSONAR
-            selected = [tracks[i] for i in indices]
-        else:
-            selected = tracks[:1]
+        selected = tracks if is_playlist else tracks[:1]
 
         if not selected:
             await send_private(inter, factory.warning(t("I found nothing that I can play.", lang)))
@@ -900,10 +893,15 @@ class MusicControls(commands.Cog):
                 inter.guild.id, len(player.queue), len(selected)
             )
             if not allowed and capacity:
-                warning = factory.warning(t("Not enough room in the queue", lang), self._queue_limit_message(capacity, lang))
                 await self._notify_capacity_block(inter.guild.id, capacity)
-                await send_private(inter, warning)
-                return
+                if not is_playlist or capacity.remaining <= 0:
+                    warning = factory.warning(t("Not enough room in the queue", lang), self._queue_limit_message(capacity, lang))
+                    await send_private(inter, warning)
+                    return
+                # The start of a long playlist is better than nothing.
+                selected = selected[: int(capacity.remaining)]
+                room = self._queue_limit_message(capacity, public_lang)
+                limit_hint = f"{limit_hint}\n{room}" if limit_hint else room
 
         first = selected[0]
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user

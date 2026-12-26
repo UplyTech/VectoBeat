@@ -29,7 +29,7 @@ export const sortItems = <I extends { id: string }>(items: I[], order: string[])
 }
 
 /** The menu the way this person has arranged it. */
-export const arrangeMenu = <I extends { id: string }, G extends { items: I[] }>(groups: G[], prefs: MenuPrefs, active: string) => {
+export const arrangeMenu = <I extends { id: string }>(groups: Array<{ label: string; items: I[] }>, prefs: MenuPrefs, active: string) => {
   const all = groups.flatMap((group) => group.items)
   const pinned = prefs.pinned.flatMap((id) => all.find((item) => item.id === id) ?? [])
   const shown = (item: I) => !pinned.includes(item) && (!prefs.hidden.includes(item.id) || item.id === active)

@@ -1,24 +1,23 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Check, Undo2, X } from "lucide-react"
+import { Check, TriangleAlert, Undo2, X } from "lucide-react"
 import { useText } from "@/lib/ui-language"
 
 type Undo = () => unknown
-type Note = { id: number; message: string; undo?: Undo }
+type Note = { id: number; message: string; undo?: Undo; failed?: boolean }
 type Say = (message: string, undo?: Undo) => void
+type Notes = { say: Say; complain: (message: string) => void }
 
 const SECONDS = 8
-const UndoContext = createContext<Say>(() => undefined)
+const UndoContext = createContext<Notes>({ say: () => undefined, complain: () => undefined })
 
 /**
  * Confirmation after something was saved: `const { say } = useUndo()`, then `say("Saved", () => putBack())`.
- * It goes away after 8 seconds, but not while the pointer or the focus is on it.
+ * `complain("Did not work")` shows a failure in the same place.
+ * Both go away after 8 seconds, but not while the pointer or the focus is on them.
  */
-export function useUndo() {
-  const say = useContext(UndoContext)
-  return useMemo(() => ({ say }), [say])
-}
+export const useUndo = () => useContext(UndoContext)
 
 export function UndoProvider({ children }: { children: ReactNode }) {
   const text = useText()
@@ -26,11 +25,12 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   const [held, setHeld] = useState(false)
   const count = useRef(0)
 
-  const say = useCallback<Say>((message, undo) => {
+  const show = useCallback((next: Omit<Note, "id">) => {
     count.current += 1
     setHeld(false)
-    setNote({ id: count.current, message, undo })
+    setNote({ ...next, id: count.current })
   }, [])
+  const notes = useMemo<Notes>(() => ({ say: (message, undo) => show({ message, undo }), complain: (message) => show({ message, failed: true }) }), [show])
 
   useEffect(() => {
     if (!note || held) return
@@ -45,7 +45,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <UndoContext.Provider value={say}>
+    <UndoContext.Provider value={notes}>
       {children}
       {/* Always in the page, so that screen readers read out what appears in it. */}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--panel-dock,0px)+0.75rem)] z-[70] flex justify-center px-3">
@@ -58,7 +58,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             onBlur={() => setHeld(false)}
             className="pointer-events-auto flex max-w-full items-center gap-3 rounded-xl border border-border bg-[#1d1824] py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
           >
-            <Check aria-hidden size={18} className="shrink-0 text-emerald-400" />
+            {note.failed ? <TriangleAlert aria-hidden size={18} className="shrink-0 text-amber-400" /> : <Check aria-hidden size={18} className="shrink-0 text-emerald-400" />}
             <span className="min-w-0 py-1.5">{note.message}</span>
             {note.undo && (
               <button type="button" onClick={undo} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 font-semibold text-primary hover:bg-foreground/6 sm:min-h-9">

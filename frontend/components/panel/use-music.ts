@@ -1,11 +1,15 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { ApiError, apiClient } from "@/lib/api-client"
 import { readSocketClientAuth } from "@/lib/socket-client-auth"
 import { useText } from "@/lib/ui-language"
+import { LIBRARY_WORDS } from "./library-words"
 
 export type Track = { title: string; author: string; duration: number; uri?: string | null; artworkUrl?: string | null; source?: string | null; requester?: string | null; requesterName?: string | null; playedAt?: string }
+export type Listener = { id: string; name: string | null; avatar: string | null }
+export type RecordLabel = "cover" | "logo" | "server"
+export type Sound = "off" | "bass" | "voice" | "night"
 export type PlayerState = {
   connected: boolean
   channelId: string | null
@@ -17,14 +21,24 @@ export type PlayerState = {
   nowPlaying: Track | null
   queue: Track[]
   queueLength: number
+  /* Missing while an older bot is running. */
+  listeners?: Listener[]
+  label?: RecordLabel
+  sound?: Sound
+  volumeChosen?: boolean
 }
 
 const WORDS: Record<string, { en: string; de: string }> = {
+  ...LIBRARY_WORDS,
   bot_unreachable: { en: "The bot is not answering. Try again in a moment.", de: "Der Bot antwortet nicht. Versuch es gleich noch einmal." },
   bot_not_on_server: { en: "The bot is not on this server.", de: "Der Bot ist nicht auf diesem Server." },
   not_connected: { en: "The bot is not in a voice channel. Start a song first.", de: "Der Bot ist in keinem Sprachkanal. Starte zuerst einen Song." },
   nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },
-  no_voice_channel: { en: "Nobody is in a voice channel. Pick one below.", de: "Niemand ist in einem Sprachkanal. Wähle unten einen aus." },
+  no_voice_channel: { en: "Nobody is in a voice channel.", de: "Niemand ist in einem Sprachkanal." },
+  channel_missing: { en: "This voice channel no longer exists.", de: "Diesen Sprachkanal gibt es nicht mehr." },
+  too_fast: { en: "That was very fast. Wait a few seconds.", de: "Das war sehr schnell. Warte ein paar Sekunden." },
+  undo_gone: { en: "That can no longer be undone.", de: "Das lässt sich nicht mehr rückgängig machen." },
+  unknown_action: { en: "The bot can do this after its next update.", de: "Das kann der Bot nach seinem nächsten Update." },
   missing_permission: { en: "The bot may not join or speak in that channel.", de: "Der Bot darf diesen Kanal nicht betreten oder dort nicht sprechen." },
   nothing_found: { en: "Nothing found. Try another title or a link.", de: "Nichts gefunden. Versuch einen anderen Titel oder einen Link." },
   source_not_in_plan: { en: "This source is not part of your plan.", de: "Diese Quelle gehört nicht zu deinem Plan." },
@@ -42,34 +56,42 @@ const WORDS: Record<string, { en: string; de: string }> = {
   unauthorized: { en: "Please sign in again.", de: "Bitte melde dich neu an." },
 }
 
-const codeOf = (error: unknown) => {
-  if (!(error instanceof ApiError)) return "bot_unreachable"
-  return error.message
+export const codeOf = (error: unknown) => (error instanceof ApiError ? error.message : "bot_unreachable")
+
+/** Turns the code of an error into a sentence. */
+export function useBotWords() {
+  const text = useText()
+  return useCallback((code: string) => text(WORDS[code] ?? { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }), [text])
+}
+
+/** Sends one action to the bot. Throws, and `codeOf` names the reason. */
+export const callBot = async <R,>(guildId: string, action: string, data?: Record<string, unknown>): Promise<R> => {
+  const { token, discordId } = readSocketClientAuth()
+  const answer = await apiClient<{ result: R }>("/api/control-panel/music", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ guildId, discordId, action, data }),
+  })
+  return answer.result ?? (true as R)
 }
 
 /** `run("skip")` sends one action to the bot. Errors come back as a readable sentence. */
 export function useMusic(guildId: string) {
-  const text = useText()
+  const words = useBotWords()
   const [error, setError] = useState<string | null>(null)
   const run = useCallback(
     async <R,>(action: string, data?: Record<string, unknown>): Promise<R | null> => {
-      const { token, discordId } = readSocketClientAuth()
       try {
-        const answer = await apiClient<{ result: R }>("/api/control-panel/music", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ guildId, discordId, action, data }),
-        })
+        const result = await callBot<R>(guildId, action, data)
         setError(null)
-        return answer.result ?? (true as R)
+        return result
       } catch (failure) {
-        const code = codeOf(failure)
-        setError(text(WORDS[code] ?? { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }))
+        setError(words(codeOf(failure)))
         return null
       }
     },
-    [guildId, text],
+    [guildId, words],
   )
   return { run, error, clearError: useCallback(() => setError(null), []) }
 }
@@ -88,40 +110,6 @@ export function useMusicList<R>(guildId: string, action: string, enabled = true)
     if (enabled) void reload()
   }, [enabled, reload])
   return { value, setValue, loading, reload, run, error, clearError }
-}
-
-/** The player, refreshed every three seconds and counted on in between. */
-export function usePlayer(guildId: string) {
-  const { value: state, setValue, loading, reload, run, error, clearError } = useMusicList<PlayerState>(guildId, "state")
-  const [position, setPosition] = useState(0)
-  const base = useRef({ at: 0, position: 0 })
-
-  useEffect(() => {
-    if (!state) return
-    base.current = { at: performance.now(), position: state.position }
-    setPosition(state.position)
-  }, [state])
-  useEffect(() => {
-    const poll = window.setInterval(() => document.visibilityState === "visible" && void reload(), 3000)
-    return () => window.clearInterval(poll)
-  }, [reload])
-  useEffect(() => {
-    if (!state?.nowPlaying || state.paused) return
-    const end = state.nowPlaying.duration
-    const tick = window.setInterval(() => setPosition(Math.min(end, base.current.position + performance.now() - base.current.at)), 500)
-    return () => window.clearInterval(tick)
-  }, [state])
-
-  const act = useCallback(
-    async (action: string, data?: Record<string, unknown>, guess?: Partial<PlayerState>) => {
-      if (guess) setValue((old) => (old ? { ...old, ...guess } : old))
-      const answer = await run(action, data)
-      await reload()
-      return answer
-    },
-    [run, reload, setValue],
-  )
-  return { state, position, loading, act, error, clearError }
 }
 
 export const clock = (ms: number) => {

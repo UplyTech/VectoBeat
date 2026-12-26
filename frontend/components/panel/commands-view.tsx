@@ -9,6 +9,16 @@ import { T } from "@/components/site/t"
 import { apiClient } from "@/lib/api-client"
 import type { BotCommandGroup } from "@/lib/commands"
 import { useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
+
+/** Used most, with an example of what comes after them. */
+const POPULAR = ["play", "queue", "skip", "volume", "nowplaying", "playlist save"]
+const EXAMPLES: Record<string, { en: string; de: string }> = {
+  play: { en: "Rooftop Static", de: "Rooftop Static" },
+  volume: { en: "60", de: "60" },
+  "dj add-role": { en: "Crew", de: "Crew" },
+  "playlist save": { en: "friday", de: "freitag" },
+}
 
 /** Commands with an answer worth showing. The rest get their description. */
 const FIRST = ["play", "queue", "nowplaying", "volume", "skip", "dj add-role", "playlist save"]
@@ -32,6 +42,10 @@ export function CommandsView({ accent }: { accent: string }) {
     const rank = (entry: string) => (FIRST.includes(entry) ? FIRST.indexOf(entry) : FIRST.length)
     return [...known].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
   }, [groups])
+  const pick = (next: string) => {
+    setName(next)
+    setArgument(EXAMPLES[next] ? text(EXAMPLES[next]) : "")
+  }
   const command = commands.find((entry) => entry.name === name)
   const full = `/${name}${argument.trim() ? ` ${argument.trim()}` : ""}`
 
@@ -49,6 +63,13 @@ export function CommandsView({ accent }: { accent: string }) {
   return (
     <>
       <ViewHeader title={text({ en: "Commands", de: "Befehle" })} intro={text({ en: "Put a command together and see how the answer looks on your server. Nothing is sent.", de: "Setz einen Befehl zusammen und sieh, wie die Antwort auf deinem Server aussieht. Es wird nichts abgeschickt." })} />
+      <div role="group" aria-label={text({ en: "Used most", de: "Am häufigsten gebraucht" })} className="mb-5 flex flex-wrap gap-2.5">
+        {POPULAR.map((entry) => (
+          <button key={entry} type="button" aria-pressed={entry === name} onClick={() => pick(entry)} className={cn("min-h-12 rounded-xl border px-5 font-mono text-lg transition-colors", entry === name ? "border-primary bg-primary/15 text-primary" : "border-border bg-card hover:border-primary")}>
+            /{entry}
+          </button>
+        ))}
+      </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Block>
           <div className="grid gap-4">
@@ -56,10 +77,7 @@ export function CommandsView({ accent }: { accent: string }) {
               {text({ en: "Command", de: "Befehl" })}
               <select
                 value={name}
-                onChange={(event) => {
-                  setName(event.target.value)
-                  setArgument("")
-                }}
+                onChange={(event) => pick(event.target.value)}
                 className="field font-mono"
               >
                 {commands.map((entry) => (

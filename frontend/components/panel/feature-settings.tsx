@@ -1,14 +1,15 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { Lock } from "lucide-react"
+import { aheadOfUtc, fromUtcWindow, toUtcWindow } from "./hours"
 import { Block, Switch } from "./ui"
 import { T } from "@/components/site/t"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { getQueueLimitCap } from "@/lib/plan-capabilities"
-import { SERVER_FEATURE_GROUPS, TIER_SEQUENCE, defaultServerFeatureSettings, type ServerFeatureOption, type ServerFeatureSettings } from "@/lib/server-settings"
-import { useText, useTr } from "@/lib/ui-language"
+import { PLAN_SONG_MINUTES, SERVER_FEATURE_GROUPS, TIER_SEQUENCE, defaultServerFeatureSettings, type ServerFeatureOption, type ServerFeatureSettings } from "@/lib/server-settings"
+import { useLocale, useText, useTr } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 const covers = (tier: MembershipTier, needed?: MembershipTier) => !needed || TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf(needed)
@@ -38,42 +39,70 @@ export function SettingRow({ id, label, description, lockedBy, wide, children }:
   )
 }
 
-type Props = {
-  groups: string[]
+type Common = {
   settings: ServerFeatureSettings
   tier: MembershipTier
-  saving: boolean
+  onChange: (_updates: Partial<ServerFeatureSettings>) => void
+}
+type Props = Common & {
+  groups: string[]
   loading: boolean
-  onChange: <K extends keyof ServerFeatureSettings>(key: K, value: ServerFeatureSettings[K]) => void
-  onToggleEvent: (event: string) => void
+  /** Settings that are not shown, for example because they need another one first. */
+  hide?: Array<keyof ServerFeatureSettings>
+  /** More rows at the end of a group. */
+  extra?: Record<string, ReactNode>
 }
 
-export function FeatureSettings({ groups, ...rest }: Props) {
-  const text = useText()
-  if (rest.loading) return <p className="text-foreground/60">{text({ en: "Loading settings …", de: "Einstellungen werden geladen …" })}</p>
+export function FeatureSettings({ groups, loading, hide = [], extra = {}, ...rest }: Props) {
+  if (loading) return <SettingsLoading />
   return (
     <>
       {SERVER_FEATURE_GROUPS.filter((group) => groups.includes(group.id)).map((group) => (
         <Block key={group.id} title={group.title} note={group.description}>
-          {group.options.map((option) => (
+          {group.options.filter((option) => !hide.includes(option.key)).map((option) => (
             <Option key={option.key} option={option} {...rest} />
           ))}
+          {extra[group.id]}
         </Block>
       ))}
     </>
   )
 }
 
-function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { option: ServerFeatureOption } & Omit<Props, "groups" | "loading">) {
+/** Grey rows of about the height of the settings. */
+export function SettingsLoading() {
+  const text = useText()
+  return (
+    <div role="status" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+      <span className="sr-only">{text({ en: "Loading settings", de: "Einstellungen werden geladen" })}</span>
+      {[0, 1, 2].map((row) => (
+        <div key={row} aria-hidden className="flex items-center justify-between gap-8 border-b border-border/70 py-5 last:border-0">
+          <span className="h-4 w-48 rounded bg-foreground/10" />
+          <span className="h-9 w-28 rounded-lg bg-foreground/10" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Option({ option, settings, tier, onChange }: { option: ServerFeatureOption } & Common) {
   const tr = useTr()
   const id = `setting-${option.key}`
   const unlocked = covers(tier, option.minTier)
   const value = settings[option.key]
-  const disabled = !unlocked || saving
+  const disabled = !unlocked
   // The type of a value is fixed by its option; the settings object itself is a union.
-  const change = (next: unknown) => onChange(option.key, next as never)
+  const change = (next: unknown) => onChange({ [option.key]: next } as Partial<ServerFeatureSettings>)
   const row = { id, label: <T>{option.label}</T>, description: <T>{option.description}</T>, lockedBy: unlocked ? undefined : option.minTier }
 
+  if (option.key === "automationWindow") return <HoursSetting row={row} value={String(value)} disabled={disabled} onCommit={change} />
+  if (option.key === "maxSongMinutes" || option.key === "songsPerPerson") {
+    return (
+      <SettingRow {...row} wide>
+        <LimitSetting id={id} kind={option.key} value={Number(value)} tier={tier} onCommit={change} />
+      </SettingRow>
+    )
+  }
   if (option.type === "boolean") {
     return (
       <SettingRow {...row}>
@@ -97,22 +126,21 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
     )
   }
   if (option.type === "range") {
-    const cap = getQueueLimitCap(tier)
     return (
       <SettingRow {...row} wide>
-        <NumberSetting id={id} value={Number(value)} min={option.min ?? 0} max={cap ?? 250_000} disabled={disabled} onCommit={change} />
+        <NumberSetting id={id} value={Number(value)} min={option.min ?? 0} max={getQueueLimitCap(tier) ?? option.max ?? 50_000} disabled={disabled} onCommit={change} />
       </SettingRow>
     )
   }
   if (option.type === "multiselect") {
-    const chosen = settings.webhookEvents
+    const chosen = settings[option.key] as string[]
     return (
       <SettingRow {...row}>
         <div id={id} role="group" aria-label={tr(option.label)} aria-describedby={`${id}-hint`} className="flex flex-wrap gap-2">
-          {(option.options ?? []).map((event) => (
-            <button key={event} type="button" aria-pressed={chosen.includes(event)} disabled={disabled} onClick={() => onToggleEvent(event)} className={cn("min-h-9 rounded-md border px-3 text-[15px] disabled:opacity-50", chosen.includes(event) ? "border-primary bg-primary/15 text-primary" : "border-border text-foreground/70")}>
-              <T>{event.replace(/_/g, " ")}</T>
-            </button>
+          {(option.options ?? []).map((entry) => (
+            <Choice key={entry.value} on={chosen.includes(entry.value)} disabled={disabled} onClick={() => change(chosen.includes(entry.value) ? chosen.filter((other) => other !== entry.value) : [...chosen, entry.value])}>
+              <T>{entry.label}</T>
+            </Choice>
           ))}
         </div>
       </SettingRow>
@@ -122,10 +150,7 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
     const colour = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : String(defaultServerFeatureSettings[option.key])
     return (
       <SettingRow {...row}>
-        <span className="flex items-center gap-3">
-          <code className="font-mono text-foreground/70">{colour.toUpperCase()}</code>
-          <input id={id} type="color" aria-describedby={`${id}-hint`} value={colour} disabled={disabled} onChange={(event) => change(event.target.value.toUpperCase())} className="h-11 w-16 cursor-pointer rounded-lg border border-border bg-transparent p-1 disabled:opacity-50" />
-        </span>
+        <ColourSetting id={id} value={colour} disabled={disabled} onCommit={change} />
       </SettingRow>
     )
   }
@@ -136,33 +161,115 @@ function Option({ option, settings, tier, saving, onChange, onToggleEvent }: { o
   )
 }
 
-/** Saved when the field is left, not on every key. */
-function TextSetting({ id, value, placeholder, maxLength, disabled, onCommit }: { id: string; value: string; placeholder?: string; maxLength: number; disabled: boolean; onCommit: (value: string) => void }) {
+/** One of several answers, next to each other. */
+export function Choice({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} className={cn("min-h-11 rounded-md border px-3.5 text-[15px] disabled:opacity-50 sm:min-h-9", on ? "border-primary bg-primary/15 text-primary" : "border-border text-foreground/75 hover:border-foreground/40")}>
+      {children}
+    </button>
+  )
+}
+
+/** Saved when the field is left or Enter is pressed, not on every key. */
+export function TextSetting({ id, value, placeholder, maxLength, disabled = false, type = "text", onCommit }: { id: string; value: string; placeholder?: string; maxLength: number; disabled?: boolean; type?: "text" | "url" | "email"; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
-  return <input id={id} value={draft} placeholder={placeholder} maxLength={maxLength} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onBlur={() => draft.trim() !== value && onCommit(draft.trim())} className="field disabled:opacity-50" />
+  return <input id={id} type={type} value={draft} placeholder={placeholder} maxLength={maxLength} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} onBlur={() => draft.trim() !== value && onCommit(draft.trim())} className="field disabled:opacity-50" />
+}
+
+/** The picker reports every step on the way to a colour. The last one is saved. */
+function ColourSetting({ id, value, disabled, onCommit }: { id: string; value: string; disabled: boolean; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  const commit = useRef(onCommit)
+  useEffect(() => {
+    commit.current = onCommit
+  })
+  useEffect(() => setDraft(value), [value])
+  useEffect(() => {
+    if (draft.toUpperCase() === value.toUpperCase()) return
+    const timer = window.setTimeout(() => commit.current(draft.toUpperCase()), 600)
+    return () => window.clearTimeout(timer)
+  }, [draft, value])
+  return (
+    <span className="flex items-center gap-3">
+      <code className="font-mono text-foreground/70">{draft.toUpperCase()}</code>
+      <input id={id} type="color" aria-describedby={`${id}-hint`} value={draft} disabled={disabled} onChange={(event) => setDraft(event.target.value)} className="h-11 w-16 cursor-pointer rounded-lg border border-border bg-transparent p-1 disabled:opacity-50" />
+    </span>
+  )
 }
 
 function NumberSetting({ id, value, min, max, disabled, onCommit }: { id: string; value: number; min: number; max: number; disabled: boolean; onCommit: (value: number) => void }) {
   const text = useText()
+  const locale = useLocale()
   const [draft, setDraft] = useState(String(value))
   useEffect(() => setDraft(String(value)), [value])
-  const commit = (next: number) => {
-    const safe = Math.min(max, Math.max(min, Math.round(next) || min))
+  const commit = () => {
+    const safe = Math.min(max, Math.max(min, Math.round(Number(draft)) || min))
     setDraft(String(safe))
     if (safe !== value) onCommit(safe)
   }
+  const most = max.toLocaleString(locale)
   return (
     <div>
-      <div className="flex gap-2">
-        <input id={id} type="number" inputMode="numeric" min={min} max={max} value={draft} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onBlur={() => commit(Number(draft))} className="field min-w-0 disabled:opacity-50" />
-        {[100, 500].filter((preset) => preset <= max).map((preset) => (
-          <button key={preset} type="button" disabled={disabled} onClick={() => commit(preset)} className="btn btn-sm btn-line">
-            {preset}
-          </button>
-        ))}
-      </div>
-      <p className="mt-1.5 text-sm text-foreground/55">{max >= 250_000 ? text({ en: `At least ${min}, no upper limit in your plan`, de: `Mindestens ${min}, dein Plan hat keine Obergrenze` }) : text({ en: `${min} to ${max} songs in your plan`, de: `${min} bis ${max} Songs in deinem Plan` })}</p>
+      <input id={id} type="number" inputMode="numeric" min={min} max={max} value={draft} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} onBlur={commit} className="field disabled:opacity-50" />
+      <p className="mt-1.5 text-sm text-foreground/60">{text({ en: `${min} to ${most} songs`, de: `${min} bis ${most} Songs` })}</p>
     </div>
+  )
+}
+
+const LIMITS = { maxSongMinutes: [5, 7, 10, 15, 20, 30, 60, 120, 180], songsPerPerson: [1, 2, 3, 5, 10, 20, 50] }
+
+/** A handful of sensible limits instead of a number field. */
+function LimitSetting({ id, kind, value, tier, onCommit }: { id: string; kind: keyof typeof LIMITS; value: number; tier: MembershipTier; onCommit: (value: number) => void }) {
+  const text = useText()
+  const cap = kind === "maxSongMinutes" ? PLAN_SONG_MINUTES[tier] : null
+  const steps = [...new Set([...LIMITS[kind], ...(value > 0 ? [value] : [])])].filter((step) => cap === null || step < cap || step === value).sort((a, b) => a - b)
+  const none = cap === null ? text({ en: "No limit", de: "Keine Grenze" }) : text({ en: `${cap} minutes, the most in this plan`, de: `${cap} Minuten, mehr geht in diesem Plan nicht` })
+  const name = (step: number) =>
+    kind === "maxSongMinutes" ? text({ en: `${step} minutes`, de: `${step} Minuten` }) : step === 1 ? text({ en: "1 song", de: "1 Song" }) : text({ en: `${step} songs`, de: `${step} Songs` })
+  return (
+    <select id={id} value={value} aria-describedby={`${id}-hint`} onChange={(event) => onCommit(Number(event.target.value))} className="field">
+      <option value={0}>{none}</option>
+      {steps.map((step) => (
+        <option key={step} value={step}>
+          {name(step)}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/** The bot counts in UTC. People see and enter the time on their own clock. */
+function HoursSetting({ row, value, disabled, onCommit }: { row: { id: string; label: ReactNode; description: ReactNode; lockedBy?: MembershipTier }; value: string; disabled: boolean; onCommit: (value: string) => void }) {
+  const text = useText()
+  const tr = useTr()
+  const [hours, setHours] = useState<[string, string] | null>(null)
+  useEffect(() => setHours(fromUtcWindow(value, aheadOfUtc())), [value])
+  const store = (next: [string, string] | null) => {
+    setHours(next)
+    const stored = next ? toUtcWindow(next[0], next[1], aheadOfUtc()) : ""
+    if (stored !== value) onCommit(stored)
+  }
+  const names = [text({ en: "From", de: "Von" }), text({ en: "Until", de: "Bis" })]
+  return (
+    <SettingRow {...row}>
+      <div className="flex flex-wrap items-end gap-4">
+        {hours &&
+          ([0, 1] as const).map((side) => (
+            <label key={side} className="grid gap-1 text-sm text-foreground/70">
+              {names[side]}
+              <input
+                type="time"
+                value={hours[side]}
+                disabled={disabled}
+                onChange={(event) => event.target.value && setHours(side === 0 ? [event.target.value, hours[1]] : [hours[0], event.target.value])}
+                onBlur={() => store(hours)}
+                className="field w-32 disabled:opacity-50"
+              />
+            </label>
+          ))}
+        <Switch id={row.id} describedBy={`${row.id}-hint`} checked={Boolean(hours)} disabled={disabled} onChange={(on) => store(on ? ["00:00", "06:00"] : null)} label={tr("Only at certain times")} />
+      </div>
+    </SettingRow>
   )
 }

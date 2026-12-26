@@ -25,6 +25,7 @@ CATEGORIES = {
     "membership_commands": mark("Plan"),
     "info_commands": mark("About the bot"),
     "moderator_toolkit": mark("Moderation"),
+    "privacy_commands": mark("Privacy"),
     "compliance_commands": mark("Activity log"),
     "concierge_commands": mark("Concierge"),
     "success_pod_commands": mark("Your support team"),

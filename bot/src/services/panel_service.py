@@ -16,18 +16,21 @@ from collections import deque
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Awaitable, Callable, Deque, Dict, Iterable, List, Optional
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import discord
 import lavalink
 from redis import RedisError
 
 from src.services.lavalink_service import LavalinkVoiceClient
+from src.services.listening_stats_service import ListeningStats
+from src.services.panel_errors import PanelError as PanelError
+from src.services.playlist_library_service import PlaylistLibrary
 from src.services.playlist_service import PlaylistStorageError
 from src.services.profile_service import start_volume
+from src.services.recap_service import RecapService
+from src.services.schedule_service import ScheduleService
 
-HISTORY_LENGTH = 200
-SCHEDULE_LIMIT = 25
+HISTORY_LENGTH = 500
 # Shown in the DJ log, next to the same actions from Discord.
 LOGGED_ACTIONS = {"skip", "stop", "clear", "remove", "move", "shuffle", "playlist-load"}
 LOOP_MODES = {"off": 0, "track": 1, "queue": 2}
@@ -58,15 +61,6 @@ SOUNDS: Dict[str, List[float]] = {
     "voice": [-0.2, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.15, 0.15, 0.1, 0, 0, -0.05],
     "night": [-0.25, -0.25, -0.2, -0.12, -0.06, 0, 0, 0, 0, 0, 0, -0.03, -0.06, -0.1, -0.15],
 }
-
-
-class PanelError(Exception):
-    """A request that cannot be carried out. ``code`` is shown to the website."""
-
-    def __init__(self, code: str, status: int = 409) -> None:
-        super().__init__(code)
-        self.code = code
-        self.status = status
 
 
 def _track(track: Any) -> Optional[Dict[str, Any]]:
@@ -115,19 +109,20 @@ class PanelService:
             "sound": self._sound,
             "channel": self._channel,
             "label": self._label,
-            "playlists": self._playlists,
-            "playlist-save": self._playlist_save,
             "playlist-load": self._playlist_load,
-            "playlist-delete": self._playlist_delete,
             "history": self._history,
             "dj": self._dj,
             "dj-set": self._dj_set,
-            "schedule": self._schedule,
-            "schedule-save": self._schedule_save,
-            "schedule-delete": self._schedule_delete,
             "setup": self._setup,
             "setup-save": self._setup_save,
         }
+        # Larger parts of the panel have a service of their own.
+        self.library = PlaylistLibrary(self)
+        self.schedule = ScheduleService(self)
+        self.stats = ListeningStats(self)
+        self.recap = RecapService(self, self.stats)
+        for part in (self.library, self.schedule, self.stats, self.recap):
+            self._actions.update(part.actions)
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
@@ -149,6 +144,12 @@ class PanelService:
 
     async def handle(self, guild_id: int, action: str, data: Dict[str, Any]) -> Any:
         """Run one action for one guild."""
+        if action in self.stats.personal:
+            try:
+                return await self.stats.personal[action](data)
+            except RedisError as exc:
+                self.logger.error("Personal action %s failed: %s", action, exc)
+                raise PanelError("storage_unavailable", 503) from exc
         handler = self._actions.get(action)
         if handler is None:
             raise PanelError("unknown_action", 404)
@@ -580,29 +581,6 @@ class PanelService:
             raise PanelError("invalid_name", 400)
         return name
 
-    async def _playlists(self, guild: discord.Guild, _data: Dict[str, Any]) -> List[Dict[str, Any]]:
-        service = self.bot.playlist_service
-        result = []
-        for name in await service.list_playlists(guild.id):
-            tracks, _meta = await service.load_playlist(guild.id, name)
-            result.append(
-                {
-                    "name": name,
-                    "count": len(tracks),
-                    "duration": sum(int(track.duration or 0) for track in tracks),
-                    "tracks": [_track(track) for track in tracks[:100]],
-                }
-            )
-        return result
-
-    async def _playlist_save(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
-        name = self._name(data)
-        player = self._player(guild)
-        tracks = ([player.current] if player.current else []) + list(player.queue)
-        if not tracks:
-            raise PanelError("nothing_playing")
-        return {"count": await self.bot.playlist_service.save_playlist(guild.id, name, tracks)}
-
     async def _playlist_load(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
         tracks, _meta = await self.bot.playlist_service.load_playlist(guild.id, self._name(data))
         if not tracks:
@@ -610,27 +588,41 @@ class PanelService:
         player = await self._connect(guild, data.get("channelId"))
         return {"added": await self._add(guild, player, tracks, "playlist_loaded")}
 
-    async def _playlist_delete(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
-        if not await self.bot.playlist_service.delete_playlist(guild.id, self._name(data)):
-            raise PanelError("playlist_missing", 404)
-
     # ------------------------------------------------------------------ history
     @lavalink.listener(lavalink.events.TrackStartEvent)
     async def on_track_start(self, event: lavalink.events.TrackStartEvent) -> None:
         entry = _track(getattr(event, "track", None))
         if entry is None:
             return
-        entry["playedAt"] = datetime.now(timezone.utc).isoformat()
-        key = f"panel:history:{event.player.guild_id}"
+        guild_id = int(event.player.guild_id)
+        now = datetime.now(timezone.utc)
+        # "encoded" lets a playlist be made of an evening without searching every song again.
+        entry.update({"playedAt": now.isoformat(), "encoded": getattr(event.track, "track", None), "identifier": getattr(event.track, "identifier", None)})
+        key = f"panel:history:{guild_id}"
         try:
+            await self.stats.started(guild_id, entry, now)
             await self._redis.lpush(key, json.dumps(entry))
             await self._redis.ltrim(key, 0, HISTORY_LENGTH - 1)
         except RedisError as exc:
             self.logger.debug("History entry not stored: %s", exc)
 
+    @lavalink.listener(lavalink.events.TrackEndEvent)
+    async def on_track_end(self, event: lavalink.events.TrackEndEvent) -> None:
+        try:
+            await self.stats.ended(int(event.player.guild_id))
+        except RedisError as exc:
+            self.logger.debug("Playing time not stored: %s", exc)
+
+    async def stored_history(self, guild_id: int) -> List[Dict[str, Any]]:
+        """Return the last songs of a server, newest first."""
+        rows = await self._redis.lrange(f"panel:history:{guild_id}", 0, HISTORY_LENGTH - 1)
+        return [json.loads(row) for row in rows]
+
     async def _history(self, guild: discord.Guild, _data: Dict[str, Any]) -> List[Dict[str, Any]]:
-        rows = await self._redis.lrange(f"panel:history:{guild.id}", 0, HISTORY_LENGTH - 1)
-        entries = [json.loads(row) for row in rows]
+        entries = [
+            {key: value for key, value in entry.items() if key not in ("encoded", "identifier")}
+            for entry in await self.stored_history(guild.id)
+        ]
         people = await self._look_up(guild, filter(None, (self._user_id(entry.get("requester")) for entry in entries)))
         for entry in entries:
             entry["requesterName"] = people.get(self._user_id(entry.get("requester")), {}).get("name")
@@ -740,65 +732,45 @@ class PanelService:
         allowed, _sources, _level = await self.bot.server_settings.filter_tracks_for_guild(guild.id, list(songs.values()))
         return allowed
 
-    # ------------------------------------------------------------------ schedule
+    # ------------------------------------------------------------------ messages in a text channel
     @staticmethod
-    def _schedule_key(guild_id: int) -> str:
-        return f"panel:schedule:{guild_id}"
+    def _may_write(guild: discord.Guild, channel: Any) -> bool:
+        rights = channel.permissions_for(guild.me)
+        return bool(rights.view_channel and rights.send_messages and rights.embed_links)
 
-    async def _schedule(self, guild: discord.Guild, _data: Dict[str, Any]) -> List[Dict[str, Any]]:
-        rows = await self._redis.hvals(self._schedule_key(guild.id))
-        return sorted((json.loads(row) for row in rows), key=lambda entry: (entry["time"], entry["id"]))
+    def text_channels(self, guild: discord.Guild) -> List[Dict[str, str]]:
+        """Return the text channels the bot may write in."""
+        return [{"id": str(channel.id), "name": channel.name} for channel in guild.text_channels if self._may_write(guild, channel)]
 
-    async def _schedule_save(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
-        key = self._schedule_key(guild.id)
-        entry_id = str(data.get("id") or uuid.uuid4().hex[:12])[:12]
-        if not await self._redis.hexists(key, entry_id) and await self._redis.hlen(key) >= SCHEDULE_LIMIT:
-            raise PanelError("schedule_full")
-        days = sorted({int(day) for day in data.get("days", []) if str(day) in "0123456" and str(day)})
+    def check_text_channel(self, guild: discord.Guild, channel_id: Any) -> Any:
+        channel = next((entry for entry in guild.text_channels if str(entry.id) == str(channel_id)), None)
+        if channel is None:
+            raise PanelError("text_channel_missing")
+        if not self._may_write(guild, channel):
+            raise PanelError("may_not_write")
+        return channel
+
+    async def write(self, guild: discord.Guild, channel_id: Any, **message: Any) -> bool:
+        """Post a message that nobody asked for in this moment. It pings nobody, and a failure is only logged."""
         try:
-            time = datetime.strptime(str(data.get("time")), "%H:%M").strftime("%H:%M")
-            zone = str(ZoneInfo(str(data.get("timezone") or "Europe/Berlin")))
-        except (ValueError, ZoneInfoNotFoundError) as exc:
-            raise PanelError("invalid_time", 400) from exc
-        channel_id = str(data.get("channelId") or "")
-        if not days or not any(str(channel.id) == channel_id for channel in guild.voice_channels):
-            raise PanelError("schedule_incomplete", 400)
-        entry = {
-            "id": entry_id,
-            "playlist": self._name({"name": data.get("playlist")}),
-            "days": days,
-            "time": time,
-            "timezone": zone,
-            "channelId": channel_id,
-            "enabled": bool(data.get("enabled", True)),
-        }
-        await self._redis.hset(key, entry_id, json.dumps(entry))
-        return entry
+            channel = self.check_text_channel(guild, channel_id)
+            await channel.send(allowed_mentions=discord.AllowedMentions.none(), **message)
+            return True
+        except (PanelError, discord.HTTPException) as exc:
+            self.logger.warning("Message not posted in %s: %s", guild.id, exc)
+            return False
 
-    async def _schedule_delete(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
-        await self._redis.hdel(self._schedule_key(guild.id), str(data.get("id") or ""))
-
-    @staticmethod
-    def is_due(entry: Dict[str, Any], now: datetime) -> bool:
-        """True during the minute an entry is meant for, in the entry's own time zone."""
-        local = now.astimezone(ZoneInfo(entry["timezone"]))
-        return bool(entry["enabled"]) and local.weekday() in entry["days"] and local.strftime("%H:%M") == entry["time"]
-
+    # ------------------------------------------------------------------ what happens by itself
     async def run_due(self, now: datetime) -> int:
-        """Start every scheduled playlist of this minute once. Returns how many were started."""
-        started = 0
+        """Start what is planned for this minute and post recaps. Returns how many starts there were."""
+        started = await self.schedule.run_all(now)
         for guild in list(self.bot.guilds):
-            for entry in await self._schedule(guild, {}):
-                if not self.is_due(entry, now):
-                    continue
-                marker = f"panel:ran:{guild.id}:{entry['id']}:{now.strftime('%Y%m%d%H%M')}"
-                if not await self._redis.set(marker, "1", nx=True, ex=300):
-                    continue
-                try:
-                    await self._playlist_load(guild, {"name": entry["playlist"], "channelId": entry["channelId"]})
-                    started += 1
-                except (PanelError, PlaylistStorageError, discord.DiscordException) as exc:
-                    self.logger.warning("Scheduled playlist failed for %s: %s", guild.id, exc)
+            try:
+                await self.recap.run(guild, now)
+            except RedisError:
+                raise
+            except Exception:
+                self.logger.exception("Recap failed for %s", guild.id)
         return started
 
     async def _schedule_loop(self) -> None:

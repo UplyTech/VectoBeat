@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Plus } from "lucide-react"
@@ -10,10 +11,20 @@ import { LINKS } from "@/lib/site-links"
 import { useText } from "@/lib/ui-language"
 
 /** First thing after signing in: which server is it about? */
-export function ServerPicker({ servers, inviteUrl, name, onPick, onLogout }: { servers: PanelServer[]; inviteUrl: (id: string) => string; name?: string | null; onPick: (id: string) => void; onLogout: () => void }) {
+export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogout }: { servers: PanelServer[]; inviteUrl: (id: string) => string; name?: string | null; onPick: (id: string) => void; /** Looks again which servers have the bot */ onCheck: () => void; onLogout: () => void }) {
   const text = useText()
   const ready = servers.filter((server) => server.hasBot)
   const missing = servers.filter((server) => !server.hasBot)
+  // People come back from Discord after inviting the bot.
+  const check = useRef(onCheck)
+  useEffect(() => {
+    check.current = onCheck
+  })
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && check.current()
+    document.addEventListener("visibilitychange", back)
+    return () => document.removeEventListener("visibilitychange", back)
+  }, [])
   return (
     <div className="wrap flex min-h-dvh flex-col py-6">
       <header className="flex items-center justify-between gap-4">
@@ -67,7 +78,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onLogout }: { s
             </li>
           )}
         </ul>
-        {missing.length > 0 && <p className="mt-4 text-foreground/60">{text({ en: "After inviting, reload this page once. Then the server moves up.", de: "Lade diese Seite nach dem Einladen einmal neu. Dann rückt der Server nach oben." })}</p>}
+        {missing.length > 0 && <p className="mt-4 text-foreground/60">{text({ en: "After inviting, come back to this tab. The server moves up within half a minute.", de: "Komm nach dem Einladen in diesen Tab zurück. Der Server rückt binnen einer halben Minute nach oben." })}</p>}
       </main>
     </div>
   )

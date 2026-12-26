@@ -16,6 +16,18 @@ if TYPE_CHECKING:
 LOOP_NAMES = {0: mark("Off"), 1: mark("Song"), 2: mark("Queue")}
 
 
+# Names of Lavalink 3 for the kinds of an answer. Lavalink 4 has "track", "playlist", "search", "empty" and "error".
+_OLD_KINDS = {
+    "track_loaded": "track", "playlist_loaded": "playlist", "search_result": "search", "no_matches": "empty", "load_failed": "error",
+}
+
+
+def load_kind(result: Any) -> str:
+    """Return what Lavalink found: ``track``, ``playlist``, ``search``, ``empty`` or ``error``."""
+    kind = str(getattr(result.load_type, "value", result.load_type)).lower()
+    return _OLD_KINDS.get(kind, kind)
+
+
 def source_name(track: Union["AudioTrack", "DeferredAudioTrack"]) -> str:
     """Return the lower-case source identifier for a Lavalink track."""
 

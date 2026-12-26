@@ -4,7 +4,7 @@ import { ChevronsUpDown } from "lucide-react"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
-export type PanelServer = { id: string; name: string; icon?: string | null; plan: string; hasBot: boolean; team?: boolean }
+export type PanelServer = { id: string; name: string; icon?: string | null; /** null until it is known */ plan: string | null; hasBot: boolean; team?: boolean }
 
 const TINTS = ["#ff8a1e", "#8f5bff", "#5ec8b8", "#ff5f7a", "#f3c13a", "#5aa2ff"]
 
@@ -31,7 +31,7 @@ export function ServerSwitch({ server, collapsed, onOpen }: { server: PanelServe
         <>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{server.name}</span>
-            <span className="block text-sm text-foreground/60">{server.plan}</span>
+            {server.plan && <span className="block text-sm text-foreground/60">{server.plan}</span>}
             <span className="sr-only">{text({ en: "Change server", de: "Server wechseln" })}</span>
           </span>
           <ChevronsUpDown size={18} className="shrink-0 text-foreground/55" />

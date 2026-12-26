@@ -1,17 +1,16 @@
 "use client"
 
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
+import { Download, Search, ShieldCheck, Star, Trash2 } from "lucide-react"
+import { Empty } from "@/components/panel/ui"
+import { useUndo } from "@/components/panel/undo"
 import { RecordLoader } from "@/components/site/record-loader"
 import { T } from "@/components/site/t"
-import { useTr } from "@/lib/ui-language"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Search, Download, Star, ShieldCheck, Loader2, Trash2 } from "lucide-react"
-import { useEffect, useState } from "react"
 import { apiClient } from "@/lib/api-client"
+import { useText } from "@/lib/ui-language"
 
-interface Plugin {
+type Plugin = {
   id: string
   name: string
   description: string | null
@@ -24,167 +23,101 @@ interface Plugin {
   installed?: boolean
 }
 
-interface PluginMarketplaceProps {
-  guildId: string | null
+/** The menu shows "Plugins" only once there are any. */
+export function usePluginsOffered() {
+  const [offered, setOffered] = useState(false)
+  useEffect(() => {
+    apiClient<Plugin[]>("/api/plugins")
+      .then((plugins) => setOffered(Array.isArray(plugins) && plugins.length > 0))
+      .catch(() => undefined)
+  }, [])
+  return offered
 }
 
-export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
-  const tr = useTr()
-  const [plugins, setPlugins] = useState<Plugin[]>([])
+export function PluginMarketplace({ guildId }: { guildId: string }) {
+  const text = useText()
+  const { say } = useUndo()
+  /** null: the list could not be loaded */
+  const [plugins, setPlugins] = useState<Plugin[] | null>([])
   const [loading, setLoading] = useState(true)
-  const [processing, setProcessing] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
   const [search, setSearch] = useState("")
 
-  useEffect(() => {
-    // If no guild selected, we can still fetch plugins, but without installation status
-    const url = guildId ? `/api/plugins?guildId=${guildId}` : "/api/plugins"
+  const load = useCallback(async () => {
     setLoading(true)
-    apiClient<Plugin[]>(url)
-      .then((data) => {
-        setPlugins(data)
-      })
-      .catch((err) => {
-        console.error(err)
-      })
-      .finally(() => setLoading(false))
-  }, [guildId])
-
-  const handleAction = async (pluginId: string, action: "install" | "uninstall") => {
-    if (!guildId) {
-      // Should not happen if button is disabled, but good safety check
-      return
-    }
-    setProcessing(pluginId)
     try {
-      await apiClient<any>("/api/plugins/install", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pluginId, guildId, action }),
-      })
-
-      // Update local state
-      setPlugins((prev) =>
-        prev.map((p) => (p.id === pluginId ? { ...p, installed: action === "install" } : p)),
-      )
-    } catch (error) {
-      console.error(error)
-      // Ideally show a toast notification here
+      setPlugins(await apiClient<Plugin[]>(`/api/plugins?guildId=${guildId}`))
+    } catch {
+      setPlugins(null)
     } finally {
-      setProcessing(null)
+      setLoading(false)
+    }
+  }, [guildId])
+  useEffect(() => void load(), [load])
+
+  const change = async (plugin: Plugin, install: boolean, quiet = false) => {
+    setBusy(plugin.id)
+    setFailed(null)
+    try {
+      await apiClient("/api/plugins/install", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pluginId: plugin.id, guildId, action: install ? "install" : "uninstall" }) })
+      setPlugins((old) => old?.map((entry) => (entry.id === plugin.id ? { ...entry, installed: install } : entry)) ?? null)
+      if (!quiet) say(install ? text({ en: `${plugin.name} is installed`, de: `${plugin.name} ist installiert` }) : text({ en: `${plugin.name} is removed`, de: `${plugin.name} ist entfernt` }), () => change(plugin, !install, true))
+    } catch {
+      setFailed(plugin.id)
+    } finally {
+      setBusy(null)
     }
   }
 
-  const filteredPlugins = plugins.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.description?.toLowerCase().includes(search.toLowerCase()),
-  )
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="relative w-full md:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input aria-label={tr("Search plugins...")}
-            placeholder={tr("Search plugins...")}
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+  if (loading) return <div className="flex justify-center py-20"><RecordLoader /></div>
+  if (!plugins) {
+    return (
+      <div role="alert">
+        <Empty title={text({ en: "The list cannot be reached", de: "Die Liste ist nicht erreichbar" })} action={<button type="button" onClick={() => void load()} className="btn btn-line">{text({ en: "Try again", de: "Noch einmal versuchen" })}</button>}>
+          {text({ en: "Your installed plugins keep working.", de: "Deine installierten Plugins laufen weiter." })}
+        </Empty>
       </div>
-
-      {!guildId && (
-        <div className="rounded-lg border border-primary/30 bg-primary/5 text-primary p-4 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" />
-          <span><T>Select a server from the settings tab to manage installations.</T></span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <RecordLoader />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPlugins.map((plugin) => (
-            <Card key={plugin.id} className="flex flex-col border-border/50 bg-card/40">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <CardTitle className="text-lg">{plugin.name}</CardTitle>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>v{plugin.version}</span>
-                      <span>•</span>
-                      <span>{plugin.author}</span>
-                    </div>
-                  </div>
-                  {plugin.verified && (
-                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-sm h-5">
-                      <ShieldCheck className="h-3 w-3 mr-1" /> <T>Verified</T>
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                  <T>{plugin.description || "No description available."}</T>
-                </p>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center">
-                    <Download className="h-3 w-3 mr-1" />
-                    {plugin.downloads}
-                  </div>
-                  <div className="flex items-center">
-                    <Star className="h-3 w-3 mr-1 fill-yellow-500 text-amber-400" />
-                    {plugin.rating}
-                  </div>
-                  <div className="font-medium text-foreground ml-auto">
-                    {plugin.price}
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="pt-0">
-                {plugin.installed ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full border-red-500/30 hover:bg-red-500/10 hover:text-destructive text-destructive"
-                    disabled={!!processing || !guildId}
-                    onClick={() => handleAction(plugin.id, "uninstall")}
-                  >
-                    {processing === plugin.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin mr-2" />
-                    ) : (
-                      <Trash2 className="h-3 w-3 mr-2" />
-                    )}
-                    <T>Uninstall</T>
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    disabled={!!processing || !guildId}
-                    onClick={() => handleAction(plugin.id, "install")}
-                  >
-                    {processing === plugin.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin mr-2" />
-                    ) : (
-                      <Download className="h-3 w-3 mr-2" />
-                    )}
-                    <T>Install</T>
-                  </Button>
-                )}
-              </CardFooter>
-            </Card>
-          ))}
-          {filteredPlugins.length === 0 && (
-            <div className="col-span-full text-center py-12 text-muted-foreground">
-              <T>No plugins found matching your search.</T>
+    )
+  }
+  if (!plugins.length) {
+    return (
+      <Empty title={text({ en: "No plugins yet", de: "Noch keine Plugins" })} action={<Link href="/forum" className="btn btn-line">{text({ en: "Suggest a plugin", de: "Plugin vorschlagen" })}</Link>}>
+        {text({ en: "Tell us what your server is missing. The first ones come from such wishes.", de: "Sag uns, was deinem Server fehlt. Aus solchen Wünschen entstehen die ersten." })}
+      </Empty>
+    )
+  }
+  const needle = search.trim().toLowerCase()
+  const shown = plugins.filter((plugin) => `${plugin.name} ${plugin.description ?? ""}`.toLowerCase().includes(needle))
+  return (
+    <>
+      <div className="relative mb-6 md:w-80">
+        <Search aria-hidden size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/55" />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={text({ en: "Search plugins", de: "Plugins suchen" })} placeholder={text({ en: "Search plugins", de: "Plugins suchen" })} className="field pl-11" />
+      </div>
+      {shown.length === 0 && <p className="text-foreground/70">{text({ en: `No plugin matches “${search.trim()}”.`, de: `Kein Plugin passt zu „${search.trim()}“.` })}</p>}
+      <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {shown.map((plugin) => (
+          <li key={plugin.id} className="flex flex-col rounded-xl border border-border bg-card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="font-sans text-lg font-semibold tracking-normal">{plugin.name}</h2>
+              {plugin.verified && <span className="flex shrink-0 items-center gap-1.5 text-sm text-sky-400"><ShieldCheck aria-hidden size={16} /> {text({ en: "Checked", de: "Geprüft" })}</span>}
             </div>
-          )}
-        </div>
-      )}
-    </div>
+            <p className="mt-0.5 flex gap-3 text-sm text-foreground/60"><span>{text({ en: `by ${plugin.author}`, de: `von ${plugin.author}` })}</span> <span>{text({ en: `Version ${plugin.version}`, de: `Version ${plugin.version}` })}</span></p>
+            {plugin.description && <p className="mt-3 line-clamp-4 text-foreground/75"><T>{plugin.description}</T></p>}
+            <p className="mt-auto flex items-center gap-4 pt-4 text-sm text-foreground/65">
+              <span className="flex items-center gap-1.5"><Download aria-hidden size={15} /> <span className="sr-only">{text({ en: "Installed", de: "Installiert" })}</span> {plugin.downloads}</span>
+              {plugin.rating > 0 && <span className="flex items-center gap-1.5"><Star aria-hidden size={15} className="text-amber-400" /> <span className="sr-only">{text({ en: "Rating", de: "Bewertung" })}</span> {plugin.rating}</span>}
+              <span className="ml-auto font-semibold text-foreground">{plugin.price}</span>
+            </p>
+            <button type="button" disabled={busy !== null} onClick={() => void change(plugin, !plugin.installed)} className="btn btn-line mt-4 disabled:opacity-50">
+              {plugin.installed ? <Trash2 aria-hidden size={17} /> : <Download aria-hidden size={17} />}
+              {busy === plugin.id ? text({ en: "One moment …", de: "Einen Moment …" }) : plugin.installed ? text({ en: "Remove", de: "Entfernen" }) : text({ en: "Install", de: "Installieren" })}
+            </button>
+            {failed === plugin.id && <p role="alert" className="mt-3 text-red-400">{text({ en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." })}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

@@ -8,46 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from src.services.panel_service import PanelError, PanelService
-
-
-class FakeRedis:
-    """Just the few commands the service uses."""
-
-    def __init__(self):
-        self.lists, self.hashes, self.keys = {}, {}, {}
-
-    async def lpush(self, key, value):
-        self.lists.setdefault(key, []).insert(0, value)
-
-    async def ltrim(self, key, start, end):
-        self.lists[key] = self.lists[key][start : end + 1]
-
-    async def lrange(self, key, start, end):
-        return self.lists.get(key, [])[start : end + 1]
-
-    async def hvals(self, key):
-        return list(self.hashes.get(key, {}).values())
-
-    async def hget(self, key, field):
-        return self.hashes.get(key, {}).get(field)
-
-    async def hexists(self, key, field):
-        return field in self.hashes.get(key, {})
-
-    async def hlen(self, key):
-        return len(self.hashes.get(key, {}))
-
-    async def hset(self, key, field, value):
-        self.hashes.setdefault(key, {})[field] = value
-
-    async def hdel(self, key, field):
-        self.hashes.get(key, {}).pop(field, None)
-
-    async def set(self, key, value, nx=False, ex=None):
-        if nx and key in self.keys:
-            return None
-        self.keys[key] = value
-        return True
+from tests.fake_redis import FakeRedis
 
 
 def track(title, duration=1000):
@@ -61,9 +22,14 @@ def make(queue=(), current=None, connected=True, allowed=True, remaining=0):
     player.add.side_effect = lambda item: player.queue.append(item)
     for name in ("set_pause", "skip", "stop", "set_volume", "seek", "play"):
         setattr(player, name, AsyncMock())
+    kept = {}
+    player.fetch.side_effect, player.store.side_effect = kept.get, kept.__setitem__
+    player.set_volume.side_effect = lambda level: setattr(player, "volume", level)
     channel = SimpleNamespace(id=11, name="Living room", members=[SimpleNamespace(bot=False)])
-    guild = MagicMock(id=1, voice_channels=[channel], roles=[SimpleNamespace(id=5), SimpleNamespace(id=6)])
+    guild = MagicMock(id=1, voice_channels=[channel], text_channels=[], scheduled_events=[], roles=[SimpleNamespace(id=5), SimpleNamespace(id=6)])
+    guild.name = "Friday Lounge"
     bot = MagicMock(guilds=[guild])
+    bot.user.id = 99
     bot.get_guild.side_effect = lambda guild_id: guild if guild_id == 1 else None
     bot.lavalink.player_manager.get.return_value = player
     bot.lavalink.get_tracks = AsyncMock()

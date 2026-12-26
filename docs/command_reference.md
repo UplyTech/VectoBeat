@@ -37,6 +37,7 @@
 | `/playlist load` | Add a saved playlist to the queue. | `src/commands/queue_commands.py::QueueCommands.playlist_load` |
 | `/playlist save` | Save the current queue as a playlist. | `src/commands/queue_commands.py::QueueCommands.playlist_save` |
 | `/playlist sync` | Link a playlist from another service. It stays up to date by itself. | `src/commands/queue_commands.py::QueueCommands.playlist_sync` |
+| `/privacy stats` | Your own statistics: switch them on or off, look at them or delete them. | `src/commands/privacy_commands.py::PrivacyCommands.stats` |
 | `/profile set-announcement` | Choose what the message for a new song looks like. | `src/commands/profile_commands.py::ProfileCommands.set_announcement` |
 | `/profile set-autoplay` | Let me add matching songs when the queue is empty. | `src/commands/profile_commands.py::ProfileCommands.set_autoplay` |
 | `/profile set-compliance` | Keep an activity log that you can export. | `src/commands/profile_commands.py::ProfileCommands.set_compliance` |

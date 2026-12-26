@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { authorizeRequest } from "@/lib/api-auth"
-import { getServerSettings, updateServerSettings, getGuildSubscriptionTier } from "@/lib/db"
+import { getServerSettings, recordAutomationAction, updateServerSettings, getGuildSubscriptionTier } from "@/lib/db"
+import { changedSettings, settingsChangedEntry } from "@/lib/settings-changes"
 import { sanitizeSettingsForTier } from "@/app/api/bot/server-settings/route"
 import type { ServerFeatureSettings } from "@/lib/server-settings"
 import type { MembershipTier } from "@/lib/memberships"
@@ -24,22 +25,29 @@ const sanitizeForGuild = async (
   guildId: string,
   updates?: Partial<ServerFeatureSettings>,
   tierOverride?: MembershipTier,
-): Promise<{ tier: MembershipTier; settings: ServerFeatureSettings }> => {
+  readSettings = getServerSettings,
+): Promise<{ tier: MembershipTier; settings: ServerFeatureSettings; before: ServerFeatureSettings }> => {
   const [tier, current] = await Promise.all([
     tierOverride ? Promise.resolve(tierOverride) : getGuildSubscriptionTier(guildId),
-    getServerSettings(guildId),
+    readSettings(guildId),
   ])
   const merged: ServerFeatureSettings = { ...current, ...(updates || {}) }
   const settings = sanitizeSettingsForTier(merged, tier)
-  return { tier, settings }
+  return { tier, settings, before: sanitizeSettingsForTier(current, tier) }
 }
 
 type RouteDeps = {
   verifyAccess?: typeof verifyControlPanelGuildAccess
+  readSettings?: typeof getServerSettings
+  saveSettings?: typeof updateServerSettings
+  log?: typeof recordAutomationAction
 }
 
 export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
   const verifyAccess = deps.verifyAccess ?? verifyControlPanelGuildAccess
+  const readSettings = deps.readSettings ?? getServerSettings
+  const saveSettings = deps.saveSettings ?? updateServerSettings
+  const log = deps.log ?? recordAutomationAction
 
   const getHandler = async (request: NextRequest) => {
     try {
@@ -82,12 +90,14 @@ export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
       }
 
       let tierOverride: MembershipTier | undefined
+      let actorName: string | null = null
       if (!tokenAuthorized) {
         const access = await verifyAccess(request, discordId, guildId)
         if (!access.ok) {
           return NextResponse.json({ error: access.code }, { status: access.status })
         }
         tierOverride = access.tier
+        actorName = access.user?.displayName ?? access.user?.username ?? null
       }
       const actorId = discordId || (tokenAuthorized ? "panel-system" : "")
       if (!actorId) {
@@ -95,8 +105,10 @@ export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
       }
       const includesRegionUpdate =
         settings && typeof settings === "object" && Object.prototype.hasOwnProperty.call(settings, "lavalinkRegion")
-      const { settings: sanitized, tier } = await sanitizeForGuild(guildId, settings, tierOverride)
-      const merged = await updateServerSettings(guildId, actorId, sanitized)
+      const { settings: sanitized, tier, before } = await sanitizeForGuild(guildId, settings, tierOverride, readSettings)
+      const merged = await saveSettings(guildId, actorId, sanitized)
+      const changes = changedSettings(before, sanitized)
+      if (changes.length) await log(settingsChangedEntry(guildId, { id: actorId, name: actorName }, changes))
       emitServerSettingsUpdate(guildId, merged, tier).catch((error) =>
         console.error("[VectoBeat] Failed to emit server settings update:", error),
       )
