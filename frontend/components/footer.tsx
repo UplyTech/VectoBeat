@@ -249,7 +249,12 @@ export default function Footer() {
       <div className="border-t border-border/60">
         <div className="wrap flex flex-col gap-5 py-6 text-sm text-foreground/60 md:flex-row md:items-center md:justify-between">
           <p>
-            © 2021–{currentYear} UplyTech.{" "}
+            © 2021–{currentYear} VectoBeat.{" "}
+            {text({ en: "Distributed by", de: "Vertrieben von" })}{" "}
+            <a href={COMPANY_WEBSITE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-primary">
+              UplyTech
+            </a>
+            .{" "}
             {text({ en: "Not affiliated with Discord Inc.", de: "Keine Verbindung zu Discord Inc." })}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">

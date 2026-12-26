@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="../assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Lavalink Installation Guide</h1>
   <p>Deploy a resilient Lavalink v4 node suitable for VectoBeat or any enterprise music bot.</p>
 </div>

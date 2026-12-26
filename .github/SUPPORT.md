@@ -86,7 +86,7 @@
 <ol>
   <li><strong>Community Support:</strong> Discord thread with diagnostics + reproduction steps.</li>
   <li><strong>GitHub Issue:</strong> If the problem requires a code change, open a templated issue and link the Discord context.</li>
-  <li><strong>Maintainer Escalation:</strong> Ping <code>@VectoDE/maintainers</code> on the issue for blockers or incident-level events.</li>
+  <li><strong>Maintainer Escalation:</strong> Ping <code>@UplyTech/maintainers</code> on the issue for blockers or incident-level events.</li>
 </ol>
 
 <p align="center"><em>High-quality diagnostics accelerate fixes. Thank you for keeping requests actionable and sanitized.</em></p>

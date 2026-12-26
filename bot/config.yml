@@ -15,10 +15,10 @@ theme:
   color_warning: 16763904 # yellow-ish
   color_error: 15548997 # red-ish
   footer_text: "VectoBeat"
-  footer_icon_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
+  footer_icon_url: "https://vectobeat.uplytech.de/logo.png"
   author_name: "VectoDE"
-  author_icon_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
-  thumbnail_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
+  author_icon_url: "https://vectobeat.uplytech.de/logo.png"
+  thumbnail_url: "https://vectobeat.uplytech.de/logo.png"
 
 branding:
   guild_overrides: {} # future: per-guild brand overrides

@@ -202,7 +202,7 @@ export class PdfGenerator {
     })
 
     // Left: Branding
-    this.page.drawText("UplyTech | VectoBeat", {
+    this.page.drawText(pick({ en: "Distributed by UplyTech | VectoBeat", de: "Vertrieben von UplyTech | VectoBeat" }, this.language), {
       x: MARGIN,
       y: footerY,
       size: 8,
