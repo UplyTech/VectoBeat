@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { Mail, MessageSquare, ShieldCheck, Clock, LifeBuoy } from "lucide-react"
+import { Heart, Mail } from "lucide-react"
 import {
   SiGithub,
   SiGitlab,
@@ -13,44 +13,21 @@ import {
   SiYoutube,
 } from "react-icons/si"
 import { useEffect, useState } from "react"
-import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
+import { BotStatus } from "@/components/site/bot-status"
+import { LanguageSwitch } from "@/components/site/language-switch"
+import { SmartLink } from "@/components/site/smart-link"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiClient } from "@/lib/api-client"
 import { openConsentSettings } from "@/lib/consent"
-import { COMPANY_WEBSITE, COMPANY_WEBSITE_LABEL, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
-import { legalHref, useUiLanguage, type UiLanguage } from "@/lib/ui-language"
-
-type FooterLink = { label: string; href: string; external?: boolean; legal?: boolean }
+import { COMPANY_WEBSITE, SUPPORT_EMAIL } from "@/lib/legal/company"
+import { FOOTER_GROUPS, LINKS } from "@/lib/site-links"
+import { useText, useUiLanguage } from "@/lib/ui-language"
 
 const COPY = {
   de: {
-    tagline: "Musik für deinen Discord-Server",
-    about:
-      "VectoBeat spielt Musik in Discord-Sprachkanälen. Im Panel verwaltest du Server-Einstellungen, Playlists und deinen Plan. Die Zahlen auf der Statistikseite kommen direkt vom Bot.",
-    projectOf: "VectoBeat ist ein Projekt von UplyTech:",
-    statsTitle: "Live-Statistik",
-    statsText: "Latenz, Laufzeit und aktive Streams siehst du unter",
-    securityTitle: "Sicherheit",
-    securityText: "Zwei-Faktor-Anmeldung, Sitzungen und Zugriffe verwaltest du in deinem",
-    account: "Konto",
-    support: "Support",
-    privacy: "Datenschutz und Recht",
-    contactForm: "Kontaktformular",
-    contactFormValue: "Schreib uns ohne Anmeldung",
-    supportTitle: "Antwortzeit",
-    supportText: "Wir antworten in der Regel binnen 2 Werktagen. Anfragen zu bezahlten Plänen beantworten wir zuerst.",
-    groups: { product: "Produkt", company: "Über uns", resources: "Hilfe", legal: "Rechtliches", community: "Community" },
-    links: {
-      home: "Startseite", pricing: "Preise", features: "Funktionen", commands: "Befehle", blog: "Blog", security: "Sicherheit",
-      about: "Über VectoBeat", contact: "Kontakt", technology: "Technik, die wir nutzen", roadmap: "Roadmap",
-      stats: "Statistik", supportDesk: "Support und Kontakt", developer: "Entwickler",
-      imprint: "Impressum", privacyPolicy: "Datenschutzerklärung", terms: "AGB", withdrawal: "Widerrufsbelehrung",
-      forum: "Forum", changelog: "Changelog", docs: "Dokumentation", invite: "Zu Discord hinzufügen",
-      controlPanel: "Control Panel", accountLink: "Konto",
-    },
     consentSettings: "Datenschutz-Einstellungen",
     supportButton: "Unterstützen",
     supportOpening: "Stripe wird geöffnet …",
@@ -74,30 +51,6 @@ const COPY = {
     },
   },
   en: {
-    tagline: "Music for your Discord server",
-    about:
-      "VectoBeat plays music in Discord voice channels. In the panel you manage server settings, playlists and your plan. The numbers on the statistics page come straight from the bot.",
-    projectOf: "VectoBeat is a project of UplyTech:",
-    statsTitle: "Live statistics",
-    statsText: "See latency, uptime and active streams at",
-    securityTitle: "Security",
-    securityText: "Manage two-factor sign-in, sessions and access in your",
-    account: "account",
-    support: "Support",
-    privacy: "Privacy and legal",
-    contactForm: "Contact form",
-    contactFormValue: "Write to us without signing in",
-    supportTitle: "Response time",
-    supportText: "We usually reply within 2 working days. Requests about paid plans are answered first.",
-    groups: { product: "Product", company: "Company", resources: "Help", legal: "Legal", community: "Community" },
-    links: {
-      home: "Home", pricing: "Pricing", features: "Features", commands: "Commands", blog: "Blog", security: "Security",
-      about: "About", contact: "Contact", technology: "Technology we use", roadmap: "Roadmap",
-      stats: "Statistics", supportDesk: "Support and contact", developer: "Developer",
-      imprint: "Legal notice", privacyPolicy: "Privacy policy", terms: "Terms", withdrawal: "Withdrawal notice",
-      forum: "Forum", changelog: "Changelog", docs: "Documentation", invite: "Add to Discord",
-      controlPanel: "Control panel", accountLink: "Account",
-    },
     consentSettings: "Privacy settings",
     supportButton: "Support us",
     supportOpening: "Opening Stripe …",
@@ -122,63 +75,22 @@ const COPY = {
   },
 } as const
 
-const buildLinkGroups = (language: UiLanguage) => {
-  const t = COPY[language].links
-  const groups: { key: keyof (typeof COPY)["de"]["groups"]; links: FooterLink[] }[] = [
-    {
-      key: "product",
-      links: [
-        { label: t.home, href: "/" },
-        { label: t.pricing, href: "/pricing" },
-        { label: t.features, href: "/features" },
-        { label: t.commands, href: "/commands" },
-        { label: t.blog, href: "/blog" },
-        { label: t.security, href: "/security-patches" },
-      ],
-    },
-    {
-      key: "company",
-      links: [
-        { label: t.about, href: "/about" },
-        { label: t.technology, href: "/technik", legal: true },
-        { label: t.roadmap, href: "/roadmap" },
-      ],
-    },
-    {
-      key: "resources",
-      links: [
-        { label: t.stats, href: "/stats" },
-        { label: t.supportDesk, href: "/support-desk" },
-        { label: t.developer, href: "/developer" },
-      ],
-    },
-    {
-      key: "legal",
-      links: [
-        { label: t.imprint, href: "/imprint", legal: true },
-        { label: t.privacyPolicy, href: "/privacy", legal: true },
-        { label: t.terms, href: "/terms", legal: true },
-        { label: t.withdrawal, href: "/widerrufsbelehrung", legal: true },
-      ],
-    },
-    {
-      key: "community",
-      links: [
-        { label: t.forum, href: "/forum" },
-        { label: "GitHub", href: "https://github.com/UplyTech/VectoBeat", external: true },
-        { label: t.changelog, href: "/changelog" },
-        { label: t.docs, href: "https://github.com/UplyTech/VectoBeat#readme", external: true },
-        { label: t.invite, href: DISCORD_BOT_INVITE_URL, external: true },
-      ],
-    },
-  ]
-  return groups
-}
+const SOCIALS = [
+  { Icon: SiYoutube, href: "https://youtube.com/@vectode", label: "YouTube" },
+  { Icon: SiTwitch, href: "https://twitch.tv/VectoDE", label: "Twitch" },
+  { Icon: SiInstagram, href: "https://www.instagram.com/vecto_de", label: "Instagram" },
+  { Icon: SiX, href: "https://x.com/vecto_de", label: "X" },
+  { Icon: SiGithub, href: "https://github.com/UplyTech/VectoBeat", label: "GitHub" },
+  { Icon: SiGitlab, href: "https://gitlab.com/timhauke99", label: "GitLab" },
+  { Icon: SiLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
+  { Icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: SUPPORT_EMAIL },
+]
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
   const language = useUiLanguage()
   const t = COPY[language]
+  const text = useText()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userProfile, setUserProfile] = useState<{ id?: string; name?: string; email?: string }>({})
   const [donationDialogOpen, setDonationDialogOpen] = useState(false)
@@ -274,182 +186,73 @@ export default function Footer() {
     }
   }
 
-  const contactItems = [
-    { label: t.support, value: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}`, Icon: LifeBuoy },
-    { label: t.privacy, value: PRIVACY_EMAIL, href: `mailto:${PRIVACY_EMAIL}`, Icon: Mail },
-    { label: t.contactForm, value: t.contactFormValue, href: "/support-desk#contact", Icon: MessageSquare },
-  ]
-
   return (
-    <footer className="bg-card/60 border-t border-border/80">
-      <div className="max-w-6xl mx-auto px-4 xl:px-0 py-16 space-y-14">
-        <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <div className="space-y-6">
-            <div className="rounded-lg border border-border/50 bg-background/60 p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Image src="/logo.png" alt="VectoBeat" width={32} height={32} className="h-8 w-8 rounded-md" />
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">VectoBeat</p>
-                  <p className="text-lg font-semibold text-foreground">{t.tagline}</p>
-                </div>
-              </div>
-              <p className="text-foreground/70 text-sm leading-relaxed">{t.about}</p>
-              <p className="mt-3 text-foreground/70 text-sm">
-                {t.projectOf}{" "}
-                <a href={COMPANY_WEBSITE} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline underline-offset-2">
-                  {COMPANY_WEBSITE_LABEL}
+    <footer className="relative mt-24 border-t border-border/80 bg-background/90">
+      <div className="wrap grid gap-12 py-16 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
+        <div className="space-y-6">
+          <Link href="/" className="inline-flex items-center gap-3" aria-label="VectoBeat">
+            <Image src="/logo.png" alt="" width={64} height={64} className="size-16" />
+            <span className="font-display text-3xl font-extrabold tracking-tight">VectoBeat</span>
+          </Link>
+          <p className="max-w-[34ch] text-foreground/70">
+            {text({ en: "Music for your Discord server. A project of ", de: "Musik für deinen Discord-Server. Ein Projekt von " })}
+            <a href={COMPANY_WEBSITE} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline decoration-primary underline-offset-4">
+              UplyTech
+            </a>
+            .
+          </p>
+          <BotStatus />
+          <div className="flex flex-wrap gap-3">
+            <SmartLink link={LINKS.invite} className="btn btn-flow" />
+          </div>
+          <ul className="-ml-2.5 flex flex-wrap">
+            {SOCIALS.map(({ Icon, href, label }) => (
+              <li key={href}>
+                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex size-10 items-center justify-center rounded-lg text-foreground/70 transition-colors hover:text-primary">
+                  <Icon size={20} />
                 </a>
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-primary mb-2">
-                  <Clock size={16} />
-                  {t.statsTitle}
-                </div>
-                <p className="text-xs text-foreground/70 leading-relaxed">
-                  {t.statsText}{" "}
-                  <Link href="/stats" className="text-primary hover:underline underline-offset-2">
-                    vectobeat.uplytech.de/stats
-                  </Link>
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-violet-400 mb-2">
-                  <ShieldCheck size={16} />
-                  {t.securityTitle}
-                </div>
-                <p className="text-xs text-foreground/70 leading-relaxed">
-                  {t.securityText}{" "}
-                  <Link href="/account" className="text-violet-400 hover:underline underline-offset-2">
-                    {t.account}
-                  </Link>
-                  .
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3 text-sm">
-              {contactItems.map(({ label, value, href, Icon }) => (
-                <div key={label} className="rounded-lg border border-border/50 bg-card/30 p-4">
-                  <div className="flex items-center gap-2 text-foreground font-semibold mb-1">
-                    <Icon size={14} className="text-primary" />
-                    {label}
-                  </div>
-                  {href.startsWith("/") ? (
-                    <Link href={href} className="text-foreground/60 text-xs hover:text-primary">
-                      {value}
-                    </Link>
-                  ) : (
-                    <a href={href} className="text-foreground/60 text-xs hover:text-primary break-all">
-                      {value}
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border/50 bg-background/60 p-6 space-y-3">
-            <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{t.supportTitle}</p>
-            <p className="text-sm text-foreground/80 leading-relaxed">{t.supportText}</p>
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
-          {buildLinkGroups(language).map((group) => (
-            <div key={group.key}>
-              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-3">{t.groups[group.key]}</p>
-              <ul className="space-y-2 text-sm text-foreground/70">
-                {group.links.map((link) =>
-                  link.external ? (
-                    <li key={link.href}>
-                      <a href={link.href} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        {link.label}
-                      </a>
-                    </li>
-                  ) : (
-                    <li key={link.href}>
-                      <Link href={link.legal ? legalHref(link.href, language) : link.href} className="hover:text-primary transition-colors">
-                        {link.label}
-                      </Link>
-                    </li>
-                  ),
-                )}
-                {group.key === "legal" && (
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
+          {FOOTER_GROUPS.map((group) => (
+            <div key={group.label.en}>
+              <h2 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">{text(group.label)}</h2>
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <SmartLink link={link} className="inline-flex min-h-9 items-center text-[15px] text-foreground/65 transition-colors hover:text-primary" />
+                  </li>
+                ))}
+                {group.label.en === "Legal" && (
                   <li>
-                    <button
-                      type="button"
-                      onClick={openConsentSettings}
-                      className="text-left hover:text-primary transition-colors"
-                    >
+                    <button type="button" onClick={openConsentSettings} className="inline-flex min-h-9 items-center text-left text-[15px] text-foreground/65 transition-colors hover:text-primary">
                       {t.consentSettings}
                     </button>
-                  </li>
-                )}
-                {group.key === "resources" && isLoggedIn && (
-                  <li>
-                    <Link href="/control-panel" className="hover:text-primary transition-colors">
-                      {t.links.controlPanel}
-                    </Link>
-                  </li>
-                )}
-                {group.key === "resources" && isLoggedIn && (
-                  <li>
-                    <Link href="/account" className="hover:text-primary transition-colors">
-                      {t.links.accountLink}
-                    </Link>
                   </li>
                 )}
               </ul>
             </div>
           ))}
         </div>
+      </div>
 
-        <div className="border-t border-border/30 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <p className="text-foreground/70 text-sm">© 2021–{currentYear} UplyTech</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" onClick={openDonationDialog} disabled={donationLoading} aria-describedby="support-no-receipt">
-                  {donationLoading ? t.supportOpening : t.supportButton}
-                </Button>
-                <span id="support-no-receipt" className="text-xs text-foreground/60">
-                  {t.noReceipt}
-                </span>
-                {donationError && !donationDialogOpen && <span className="text-xs text-destructive">{donationError}</span>}
-              </div>
-            </div>
-
-            {/* Social Links */}
-            <div className="flex gap-4">
-              {[
-                { icon: SiYoutube, href: "https://youtube.com/@vectode", label: "YouTube" },
-                { icon: SiTwitch, href: "https://twitch.tv/VectoDE", label: "Twitch" },
-                { icon: SiInstagram, href: "https://www.instagram.com/vecto_de", label: "Instagram" },
-                { icon: SiX, href: "https://x.com/vecto_de", label: "X (Twitter)" },
-                { icon: SiGithub, href: "https://github.com/UplyTech/VectoBeat", label: "GitHub" },
-                { icon: SiGitlab, href: "https://gitlab.com/timhauke99", label: "GitLab" },
-                { icon: SiLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
-                { icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: `E-Mail: ${SUPPORT_EMAIL}` },
-              ].map((social) => {
-                const Icon = social.icon
-                return (
-                  <a
-                    key={social.href}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-foreground/70 hover:text-primary transition-colors"
-                    aria-label={social.label}
-                  >
-                    <Icon size={20} />
-                  </a>
-                )
-              })}
-            </div>
+      <div className="border-t border-border/60">
+        <div className="wrap flex flex-col gap-5 py-6 text-sm text-foreground/60 md:flex-row md:items-center md:justify-between">
+          <p>
+            © 2021–{currentYear} UplyTech.{" "}
+            {text({ en: "Not affiliated with Discord Inc.", de: "Keine Verbindung zu Discord Inc." })}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <span id="support-no-receipt">{t.noReceipt}</span>
+            <button type="button" onClick={openDonationDialog} disabled={donationLoading} aria-describedby="support-no-receipt" className="btn btn-sm btn-line">
+              <Heart size={16} /> {donationLoading ? t.supportOpening : t.supportButton}
+            </button>
+            <LanguageSwitch />
           </div>
+          {donationError && !donationDialogOpen && <span className="text-destructive">{donationError}</span>}
         </div>
       </div>
 

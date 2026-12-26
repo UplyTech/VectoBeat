@@ -1,13 +1,17 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Anybody, Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
 import { ConsentGatedInsights } from "@/components/consent-gated-insights"
+import { Backdrop } from "@/components/site/backdrop"
+import { UiLanguageProvider } from "@/lib/ui-language"
+import { getUiLanguage } from "@/lib/ui-language-server"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
 const _geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
+const _anybody = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anybody" })
 const _geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
@@ -71,13 +75,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const language = "en"
+  const language = await getUiLanguage()
   return (
     <html
       lang={language}
       suppressHydrationWarning
       data-language={language}
-      className={`${_geist.variable} ${_geistMono.variable}`}
+      className={`${_geist.variable} ${_geistMono.variable} ${_anybody.variable}`}
     >
       <head>
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -85,8 +89,11 @@ export default async function RootLayout({
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
       <body className={`font-sans antialiased`}>
-        {children}
-        <CookieBanner />
+        <UiLanguageProvider language={language}>
+          <Backdrop />
+          <div className="relative z-[1]">{children}</div>
+          <CookieBanner />
+        </UiLanguageProvider>
         {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
         {/* Loaded only after analytics consent from the cookie banner. */}
         {process.env.VERCEL ? <ConsentGatedInsights /> : null}

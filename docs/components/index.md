@@ -82,7 +82,7 @@ components/
 ├── hero.tsx               # Hero section component
 ├── cta.tsx                # Call-to-action component
 ├── home-metrics.tsx       # Homepage metrics display
-├── home-plan-carousel.tsx # Pricing plan carousel
+├── plans.tsx              # The four plans and the order dialog
 ├── newsletter-signup.tsx  # Newsletter subscription
 ├── discord-widget.tsx     # Discord server widget
 ├── markdown-content.tsx   # Markdown content renderer

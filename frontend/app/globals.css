@@ -11,21 +11,21 @@
   --card-foreground: oklch(0.95 0 0);
   --popover: oklch(0.12 0 0);
   --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.62 0.25 39);
-  --primary-foreground: oklch(0.12 0 0);
-  --secondary: oklch(0.35 0.18 280);
+  --primary: #ff8a1e;
+  --primary-foreground: #1a0b02;
+  --secondary: #6d3bd1;
   --secondary-foreground: oklch(0.95 0 0);
   --muted: oklch(0.35 0 0);
   --muted-foreground: oklch(0.7 0 0);
-  --accent: oklch(0.62 0.25 39);
-  --accent-foreground: oklch(0.12 0 0);
+  --accent: #ff8a1e;
+  --accent-foreground: #1a0b02;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.95 0 0);
   --border: oklch(0.25 0 0);
   --input: oklch(0.15 0 0);
-  --ring: oklch(0.62 0.25 39);
-  --chart-1: oklch(0.62 0.25 39);
-  --chart-2: oklch(0.35 0.18 280);
+  --ring: #ff8a1e;
+  --chart-1: #ff8a1e;
+  --chart-2: #a874ff;
   --chart-3: oklch(0.5 0.15 350);
   --chart-4: oklch(0.45 0.12 260);
   --chart-5: oklch(0.55 0.2 30);
@@ -47,21 +47,21 @@
   --card-foreground: oklch(0.95 0 0);
   --popover: oklch(0.12 0 0);
   --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.62 0.25 39);
-  --primary-foreground: oklch(0.12 0 0);
-  --secondary: oklch(0.35 0.18 280);
+  --primary: #ff8a1e;
+  --primary-foreground: #1a0b02;
+  --secondary: #6d3bd1;
   --secondary-foreground: oklch(0.95 0 0);
   --muted: oklch(0.35 0 0);
   --muted-foreground: oklch(0.7 0 0);
-  --accent: oklch(0.62 0.25 39);
-  --accent-foreground: oklch(0.12 0 0);
+  --accent: #ff8a1e;
+  --accent-foreground: #1a0b02;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.95 0 0);
   --border: oklch(0.25 0 0);
   --input: oklch(0.15 0 0);
-  --ring: oklch(0.62 0.25 39);
-  --chart-1: oklch(0.62 0.25 39);
-  --chart-2: oklch(0.35 0.18 280);
+  --ring: #ff8a1e;
+  --chart-1: #ff8a1e;
+  --chart-2: #a874ff;
   --chart-3: oklch(0.5 0.15 350);
   --chart-4: oklch(0.45 0.12 260);
   --chart-5: oklch(0.55 0.2 30);
@@ -76,6 +76,9 @@
 }
 
 @theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-anybody), var(--font-geist-sans), sans-serif;
   /* optional: --font-sans, --font-serif, --font-mono if they are applied in the layout.tsx */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -121,6 +124,22 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 108;
+    letter-spacing: -0.015em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select {
+    cursor: pointer;
   }
 }
 
@@ -1067,4 +1086,75 @@ body {
   z-index: 100;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
   outline: 3px solid var(--ring);
+}
+
+/* ------------------------------------------------------------------ */
+/* Building blocks                                                     */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-5 xl:px-0;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center text-[15px] font-semibold leading-tight transition-[transform,background-color,border-color,color] duration-200;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-lg {
+    @apply min-h-14 px-7 py-3.5 text-lg;
+  }
+  .btn-sm {
+    @apply min-h-9 rounded-md px-3.5 py-1.5 text-sm;
+  }
+  /* The one main action of a section: orange running into violet. */
+  .btn-flow {
+    color: #1a0b02;
+    background: linear-gradient(100deg, #ff8a1e 0%, #ff9a3c 22%, #ffb07a 36%, #b98cff 58%, #9d70ff 74%, #ff9a3c 100%);
+    background-size: 190% 100%;
+    background-position: 30% 50%;
+    animation: flow 9s ease-in-out infinite alternate;
+  }
+  .btn-flow:hover {
+    transform: translateY(-2px);
+  }
+  .btn-line {
+    @apply border border-foreground/20 text-foreground hover:border-primary hover:text-primary;
+  }
+  .btn-quiet {
+    @apply text-foreground/75 hover:bg-foreground/5 hover:text-foreground;
+  }
+  .panel {
+    @apply rounded-xl border border-border/70 bg-card/70;
+  }
+  .field {
+    @apply w-full min-h-11 rounded-lg border border-border bg-background/80 px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-foreground/45 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40;
+  }
+}
+
+@keyframes flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes level { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes strip { to { transform: translateX(-50%); } }
+
+.backdrop-turn { animation: turn 90s linear infinite; transform-origin: center; }
+.backdrop-turn-slow { animation: turn 160s linear infinite reverse; transform-origin: center; }
+.level-bar { animation: level 1.6s ease-in-out infinite; transform-origin: bottom; }
+.drift { animation: drift 6s ease-in-out infinite; }
+.strip { animation: strip 40s linear infinite; }
+
+/* Content slides up a little while it enters the screen. Without support it just stands there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .enter { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+@keyframes enter { from { transform: translateY(46px); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-flow, .backdrop-turn, .backdrop-turn-slow, .level-bar, .drift, .strip { animation: none; }
 }

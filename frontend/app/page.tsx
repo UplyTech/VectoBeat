@@ -1,565 +1,231 @@
 export const dynamic = "force-dynamic"
 
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
+import Image from "next/image"
 import Link from "next/link"
-import Script from "next/script"
+import { ArrowRight } from "lucide-react"
 import DiscordWidget from "@/components/discord-widget"
-import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
-import { HomeMetricsPanel } from "@/components/home-metrics"
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { Plans } from "@/components/plans"
+import { BotMessage } from "@/components/site/bot-message"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { DiscordDemo } from "@/components/site/discord-demo"
+import { LiveNumbers } from "@/components/site/live-numbers"
+import { Prop3D, type PropName } from "@/components/site/prop-3d"
+import { QueueList } from "@/components/site/queue-list"
+import { ReviewWall } from "@/components/site/review-wall"
+import { Room } from "@/components/site/room"
+import { SmartLink } from "@/components/site/smart-link"
+import { getBotCommands } from "@/lib/commands"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
-import { formatCountWithPlus } from "@/lib/format-number"
-import { Music, Zap, Radio, BarChart3, Users, Shield, AlertCircle, TrendingUp, GitBranch, Clock, Lock } from "lucide-react"
-import { buildPageMetadata } from "@/lib/seo"
-
-const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
-  if (!template) return ""
-  return Object.entries(vars).reduce(
-    (text, [token, value]) => text.replaceAll(`{{${token}}}`, String(value)),
-    template,
-  )
-}
+import { buildPageMetadata, siteUrl } from "@/lib/seo"
+import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
 
 export const metadata = buildPageMetadata({
-  title: "VectoBeat | Discord Music Bot with Premium Audio & Analytics",
-  description:
-    "Stream high-fidelity music on Discord with VectoBeat. Premium audio, smart automation, telemetry, and control panel insights built for growing communities.",
+  title: "VectoBeat | Free music bot for your Discord server",
+  description: "Invite the bot, join a voice channel, type /play. VectoBeat brings music, queues, playlists and a browser control panel to your Discord server. Free to start.",
   path: "/",
-  keywords: [
-    "discord music bot",
-    "premium discord bot",
-    "lavalink v4",
-    "discord audio streaming",
-    "discord analytics",
-    "discord automation",
-    "vectobeat",
-    "24/7 discord radio",
-    "discord playback automation",
-    "discord bot observability",
-    "discord music analytics",
-  ],
-  image: {
-    url: "/logo.png",
-    width: 1200,
-    height: 630,
-    alt: "VectoBeat Discord music bot dashboard preview",
-  },
+  keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "24/7 discord music", "vectobeat"],
+  image: { url: "/logo.png", width: 1200, height: 630, alt: "VectoBeat, music bot for Discord" },
 })
 
+const structuredData = [
+  { "@context": "https://schema.org", "@type": "Organization", name: "VectoBeat", url: siteUrl, logo: `${siteUrl}/logo.png`, sameAs: [REPOSITORY_URL, DISCORD_SERVER_URL] },
+  { "@context": "https://schema.org", "@type": "WebSite", url: siteUrl, name: "VectoBeat" },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "VectoBeat",
+    operatingSystem: "Discord",
+    applicationCategory: "MultimediaApplication",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", url: `${siteUrl}/pricing` },
+  },
+]
+
 export default async function Home() {
-  const metrics = await fetchHomeMetrics()
-  const filteredStats =
-    metrics && Array.isArray(metrics.stats)
-      ? metrics.stats.filter((stat) => stat.label !== "Commands Executed" && stat.label !== "Streams Processed")
-      : []
-  const filteredMetrics = metrics ? { ...metrics, stats: filteredStats } : null
+  const [text, metrics, groups] = await Promise.all([getText(), fetchHomeMetrics(), getBotCommands().catch(() => [])])
+  const commandCount = groups.reduce((sum, group) => sum + group.commands.length, 0)
 
-  const serverCountDisplay = formatCountWithPlus(metrics?.totals.serverCount)
-  const userCountDisplay = formatCountWithPlus(metrics?.totals.activeUsers)
-  const streamsDisplay = formatCountWithPlus(metrics?.totals.totalStreams)
-  const responseTimeValue = metrics?.totals.responseTimeMs
-  const avgResponse =
-    typeof responseTimeValue === "number" && Number.isFinite(responseTimeValue)
-      ? `${Math.max(Math.round(responseTimeValue), 0)}ms`
-      : "0ms"
-  const uptimeValue = metrics?.totals.uptimeLabel ?? "0%"
-
-  const templateVars = {
-    servers: serverCountDisplay,
-    listeners: userCountDisplay,
-    streams: streamsDisplay,
-    latency: avgResponse,
-    uptime: uptimeValue,
-    guilds: serverCountDisplay,
-    serverMembers: userCountDisplay,
-  }
-
-  const render = (template?: string, extraVars: Record<string, string | number> = {}) =>
-    formatTemplate(template, { ...templateVars, ...extraVars })
-
-  const serverCountValue = typeof metrics?.totals.serverCount === "number" ? metrics.totals.serverCount : 0
-  const activeListenersValue = typeof metrics?.totals.activeUsers === "number" ? metrics.totals.activeUsers : 0
-  const totalStreamsValue = typeof metrics?.totals.totalStreams === "number" ? metrics.totals.totalStreams : 0
-
-  const structuredData = [
+  const steps: Array<{ object: PropName; title: string; body: string }> = [
     {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      name: "VectoBeat",
-      url: "https://vectobeat.uplytech.de/",
-      logo: "https://vectobeat.uplytech.de/logo.png",
-      sameAs: [
-        "https://twitter.com/vectobeat",
-        "https://github.com/UplyTech/VectoBeat",
-        "https://discord.gg/RkZWWHW9hk",
-      ],
+      object: "badge",
+      title: text({ en: "Invite the bot", de: "Bot einladen" }),
+      body: text({ en: "Press “Add to Discord”, pick your server, confirm the rights. No account, no card.", de: "Auf „Zu Discord hinzufügen“ drücken, Server wählen, Rechte bestätigen. Ohne Konto, ohne Karte." }),
     },
     {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      url: "https://vectobeat.uplytech.de/",
-      name: "VectoBeat Discord Music Bot",
-      potentialAction: {
-        "@type": "SearchAction",
-        target: "https://vectobeat.uplytech.de/search?q={search_term_string}",
-        "query-input": "required name=search_term_string",
-      },
+      object: "headphones",
+      title: text({ en: "Join a voice channel", de: "Sprachkanal betreten" }),
+      body: text({ en: "Any channel will do. The bot comes to wherever you are sitting.", de: "Irgendeinen. Der Bot kommt dorthin, wo du gerade sitzt." }),
     },
     {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "VectoBeat Discord Music Bot",
-      operatingSystem: "Discord",
-      applicationCategory: "MultimediaApplication",
-      audience: {
-        "@type": "Audience",
-        audienceType: "Discord communities, creators, education servers",
-      },
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "EUR",
-        url: "https://vectobeat.uplytech.de/pricing",
-      },
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: "4.9",
-        ratingCount: Math.max(serverCountValue || 0, 120),
-      },
-      interactionStatistic: [
-        {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/ListenAction",
-          userInteractionCount: totalStreamsValue || 0,
-        },
-        {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/InstallAction",
-          userInteractionCount: activeListenersValue || 0,
-        },
-      ],
+      object: "record",
+      title: text({ en: "Type /play", de: "/play tippen" }),
+      body: text({ en: "Add a title or a link and press Enter. The music starts for everyone in the channel.", de: "Titel oder Link dahinter, Enter. Die Musik läuft für alle im Kanal." }),
     },
   ]
 
+  const everyday = text({
+    en: ["Shuffle", "Lyrics", "Loop", "Saved playlists", "DJ roles", "Plays around the clock", "Volume", "Jump to a minute", "Queue up to 100 songs for free", "Autoplay"],
+    de: ["Zufallswiedergabe", "Songtexte", "Schleife", "Eigene Playlists", "DJ-Rollen", "Läuft rund um die Uhr", "Lautstärke", "Zu einer Minute springen", "Bis zu 100 Songs gratis in der Warteschlange", "Autoplay"],
+  })
+
+  const places = [
+    { ...LINKS.gaming, object: "gamepad" as const, line: text({ en: "One queue for the lobby, the match and the hour after it.", de: "Eine Warteschlange für die Lobby, das Match und die Stunde danach." }) },
+    { ...LINKS.study, object: "lamp" as const, line: text({ en: "Soft music that keeps going while nobody touches it.", de: "Leise Musik, die weiterläuft, ohne dass jemand sie anfasst." }) },
+    { ...LINKS.creators, object: "cassette" as const, line: text({ en: "Your viewers add songs, your moderators keep control.", de: "Deine Zuschauer wünschen sich Songs, deine Mods behalten die Kontrolle." }) },
+  ]
 
   return (
-    <>
-      <Script id="vectobeat-home-schema" type="application/ld+json" strategy="afterInteractive">
-        {JSON.stringify(structuredData)}
-      </Script>
-      <div className="min-h-screen bg-background overflow-x-hidden">
-        <Navigation />
-        <main>
-
-        <section
-          className="relative w-full px-4 overflow-hidden pt-32 pb-20"
-          aria-labelledby="vectobeat-hero-heading"
-        >
-          <div className="absolute inset-0 overflow-hidden">
-            <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-2xl h-168 bg-primary/25 rounded-full blur-[160px] opacity-50 animate-hero-glow" />
-            <div className="absolute bottom-0 left-6 w-72 h-72 bg-secondary/30 rounded-full blur-[120px] opacity-40 animate-hero-glow animation-delay-2000" />
-            <div className="absolute top-16 right-0 w-64 h-64 bg-green-500/10 rounded-full blur-[140px] opacity-30 animate-hero-glow animation-delay-1000" />
-          </div>
-
-          <div className="relative max-w-6xl mx-auto text-center">
-            <div className="mb-8 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 rounded-full animate-fade-in">
-              <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-              <span className="text-sm font-medium text-primary">Live telemetry</span>
-            </div>
-
-            <h1
-              id="vectobeat-hero-heading"
-              className="text-5xl md:text-6xl font-bold mb-6 text-balance animate-fade-in-up"
-            >
-              VectoBeat: Enterprise Discord music bot for hi-fi streaming &amp; automation
+    <div className="overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <Navigation />
+      <main>
+        <section className="wrap grid items-center gap-10 pb-16 pt-24 md:pt-28 lg:min-h-[min(900px,100dvh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
+          <div>
+            <h1 className="text-[2.75rem] font-extrabold leading-[0.98] sm:text-6xl xl:text-[4.6rem]">
+              {text({ en: "Your server deserves better than silence.", de: "Dein Server hat was Besseres verdient als Stille." })}
             </h1>
-
-            <p className="text-xl text-foreground/70 mb-6 max-w-3xl mx-auto text-pretty animate-fade-in-up animation-delay-200">
-              Lossless playback, analytics, and safety tooling for Discord communities of every size.
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-foreground/75 sm:text-xl">
+              {text({
+                en: "VectoBeat plays music in your Discord voice channel. Free, set up in three steps, and everyone hears the same song at the same time.",
+                de: "VectoBeat spielt Musik in deinem Discord-Sprachkanal. Kostenlos, in drei Schritten startklar, und alle hören denselben Song zur selben Zeit.",
+              })}
             </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />
+              <SmartLink link={LINKS.guide} className="btn btn-lg btn-line">
+                {text({ en: "See how it works", de: "So geht's" })}
+              </SmartLink>
+            </div>
+          </div>
+          <div id="try">
+            <p className="mb-3 font-semibold text-foreground/80">{text({ en: "Try it right here. Turn your sound on.", de: "Probier es gleich hier aus. Mach den Ton an." })}</p>
+            <DiscordDemo />
+          </div>
+        </section>
 
-            <p className="text-sm text-foreground/50 mb-12 max-w-2xl mx-auto animate-fade-in-up animation-delay-400">
-              {render(
-                "Live from the bot: {{uptime}} uptime and {{latency}} response time.",
-              )}
+        <Room />
+
+        <section className="wrap pt-28">
+          <h2 className="max-w-[16ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "Three steps, then it plays.", de: "Drei Schritte, dann läuft's." })}</h2>
+          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+            {steps.map((step, i) => (
+              <li key={step.title} className="enter grid grid-cols-[112px_minmax(0,1fr)] items-center gap-5 md:block">
+                <Prop3D name={step.object} start={2 + i * 4} className="w-28 md:w-64" />
+                <div>
+                  <h3 className="font-display text-2xl font-extrabold md:mt-2 md:text-3xl">
+                    <span className="mr-2.5 text-primary">{i + 1}</span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 max-w-[36ch] text-foreground/70">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow mt-12" />
+        </section>
+
+        <section className="wrap pt-32">
+          <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Run it all from your browser.", de: "Alles vom Browser aus steuern." })}</h2>
+            <p className="text-lg text-foreground/70">
+              {text({
+                en: "See what is playing, sort the queue, decide who is a DJ. The Control Panel belongs to every plan, on your phone as well.",
+                de: "Sieh, was gerade läuft, sortiere die Warteschlange, bestimme, wer DJ ist. Das Control Panel gehört zu jedem Plan, auch auf dem Handy.",
+              })}
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16 animate-fade-in-up animation-delay-400">
-              <a
-                href={DISCORD_BOT_INVITE_URL}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2 from-primary via-primary to-secondary">
-                <Music className="w-5 h-5" />
-                Add to Discord
-              </a>
-              <Link
-                href="/pricing"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-              >
-                View pricing
-                <Zap className="w-5 h-5" />
-              </Link>
-            </div>
           </div>
+          <div className="enter relative mt-10">
+            <Image src="/shots/panel-player.webp" alt={text({ en: "Player and queue in the Control Panel", de: "Player und Warteschlange im Control Panel" })} width={1440} height={900} className="w-full rounded-xl border border-border shadow-2xl shadow-black/60" />
+            <Image src="/shots/panel-player-phone.webp" alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} width={390} height={844} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
+          </div>
+          <Link href="/control-panel" className="btn btn-line mt-16 sm:mt-10">
+            {text({ en: "Open the Control Panel", de: "Control Panel öffnen" })} <ArrowRight size={18} />
+          </Link>
         </section>
 
-
-        <section className="w-full px-4 border-y border-border py-20">
-          <div className="max-w-6xl mx-auto mb-6">
-            <h2 className="text-2xl font-bold">Live telemetry overview</h2>
-            <p className="text-sm text-foreground/60">These numbers come straight from the running bot.</p>
+        <section className="wrap grid items-center gap-10 pt-32 lg:grid-cols-2 lg:gap-16">
+          <div className="enter space-y-4">
+            <BotMessage command="/queue" title={text({ en: "Queue", de: "Warteschlange" })}>
+              <QueueList />
+            </BotMessage>
+            <BotMessage command="/dj add-role @Crew" title={text({ en: "The role Crew can now skip, stop and sort.", de: "Die Rolle Crew darf jetzt überspringen, stoppen und sortieren." })} tint="#a874ff" className="lg:ml-16" />
           </div>
-          {filteredMetrics ? (
-            <HomeMetricsPanel initialMetrics={filteredMetrics} />
-          ) : (
-            <p className="text-center text-sm text-foreground/60">
-              Live metrics are temporarily unavailable. Please check back soon.
+          <div>
+            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Everyone adds, DJs decide.", de: "Alle wünschen, DJs entscheiden." })}</h2>
+            <p className="mt-5 max-w-[50ch] text-lg text-foreground/70">
+              {text({
+                en: "Friends put their songs into one queue. Give your crew the DJ role and only they can skip, stop or change the order.",
+                de: "Freunde legen ihre Songs in eine gemeinsame Warteschlange. Gib deiner Crew die DJ-Rolle, und nur sie kann überspringen, stoppen oder umsortieren.",
+              })}
             </p>
-          )}
-        </section>
-
-        <section className="w-full px-4 bg-card/20 border-y border-border py-20">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2">
-                <h2 className="text-4xl font-bold mb-4">Join the VectoBeat community</h2>
-                <p className="text-foreground/70 mb-6">
-                  Connect with thousands of server admins, get support, share tips, and stay updated with the latest news about
-                  VectoBeat.
-                </p>
-                <div className="space-y-2 text-sm text-foreground/70 mb-6">
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-semibold">✓</span>
-                    <span>Real-time help from the core team</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-semibold">✓</span>
-                    <span>Feature announcements and release updates</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-semibold">✓</span>
-                    <span>Tips, best practices, and setup guides</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-semibold">✓</span>
-                    <span>Community events, contests, and showcases</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-semibold">✓</span>
-                    <span>Direct feedback channel for roadmap input</span>
-                  </div>
-                </div>
-              </div>
-              <div className="self-center">
-                <DiscordWidget />
-              </div>
-            </div>
+            <SmartLink link={LINKS.commands} className="btn btn-line mt-7">
+              {commandCount > 0
+                ? text({ en: `All ${commandCount} commands`, de: `Alle ${commandCount} Befehle` })
+                : text({ en: "All commands", de: "Alle Befehle" })}
+              <ArrowRight size={18} />
+            </SmartLink>
           </div>
         </section>
 
-        <section className="w-full py-20 px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl font-bold mb-4">Why choose VectoBeat?</h2>
-              <p className="text-xl text-foreground/70">
-                Built for communities that demand reliability, performance, and advanced features. No compromises.
-              </p>
-            </div>
+        <div className="mt-28 overflow-hidden border-y border-border py-6" aria-label={text({ en: "Also included", de: "Auch dabei" })}>
+          <ul className="strip flex w-max">
+            {[...everyday, ...everyday].map((item, i) => (
+              <li key={i} aria-hidden={i >= everyday.length} className="font-display flex items-center whitespace-nowrap text-2xl font-bold text-foreground/85 sm:text-3xl">
+                {item}
+                <span className="mx-7 size-2.5 rounded-full bg-primary" />
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Zap className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Lightning performance</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  {render("Commands respond in {{latency}} on tuned Lavalink clusters.")}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <BarChart3 className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Real-time analytics</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Follow playback events as they happen, with privacy-first telemetry.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <TrendingUp className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Operational insights</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Queue health, incidents, uptime and maintenance notices in one place.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Users className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Community focused</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Collaborative queues, shared playlists, and voting tools keep every member involved.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Shield className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Enterprise security</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  GDPR-compliant processing, encryption, and audit-ready controls protect your community data.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Radio className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Global scale</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Multi-region routing keeps latency low and grows with your servers.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Clock className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Support Desk</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  We usually reply within 2 working days; requests about paid plans are answered first.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <GitBranch className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Forum & roadmap</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Curated forum access and transparent roadmaps keep moderators ahead of releases.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Lock className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Role-safe controls</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Granular permissions ensure only trusted DJs or staff can change automation settings.
-                </p>
-              </div>
-            </div>
-          </div>
+        <section className="wrap pt-28">
+          <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "What is your server about?", de: "Worum geht es auf deinem Server?" })}</h2>
+          <ul className="mt-10 border-t border-border">
+            {places.map((place) => (
+              <li key={place.href} className="border-b border-border">
+                <Link href={place.href} className="group grid grid-cols-[88px_minmax(0,1fr)] items-center gap-5 py-4 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:gap-10">
+                  <Prop3D name={place.object} className="w-full" />
+                  <span>
+                    <span className="font-display block text-2xl font-extrabold transition-colors group-hover:text-primary sm:text-4xl">{text(place.label)}</span>
+                    <span className="mt-1 block text-foreground/70 sm:text-lg">{place.line}</span>
+                  </span>
+                  <ArrowRight className="hidden text-foreground/50 transition-transform group-hover:translate-x-1.5 group-hover:text-primary sm:block" size={30} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="w-full py-20 px-4">
-          <div className="max-w-6xl mx-auto text-center mb-10">
-            <h2 className="text-4xl font-bold mb-4">Flexible plans for every community</h2>
-            <p className="text-xl text-foreground/70">Start free and upgrade as you grow. Paid plans start at €6.99 a month and can be cancelled anytime.</p>
-          </div>
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center">
-              <Link
-                href="/pricing"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
-              >
-                Compare all plans
-                <Zap className="w-5 h-5" />
-              </Link>
-            </div>
-          </div>
+        <LiveNumbers metrics={metrics} className="wrap pt-28" />
+
+        <section className="wrap pt-28">
+          <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Free. Or a bit more.", de: "Kostenlos. Oder etwas mehr." })}</h2>
+          <p className="mb-8 mt-4 max-w-[56ch] text-lg text-foreground/70">
+            {text({ en: "Most servers are fine with Free. If yours grows, you upgrade that one server and cancel whenever you like.", de: "Vielen Servern reicht Free. Wächst deiner, buchst du für diesen einen Server mehr dazu und kündigst, wann du willst." })}
+          </p>
+          <Plans compact />
         </section>
 
+        <ReviewWall className="wrap pt-28" />
 
-
-
-        <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">
-              Loved by server communities
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;VectoBeat keeps our tournament broadcasts smooth—no lag, no downtime, and analytics that prove it.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Esports lead</p>
-                  <p className="text-sm text-foreground/60">Weekly tournament</p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;The live uptime telemetry gave us confidence to make VectoBeat the official music bot for our
-                  organization.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Server owner</p>
-                  <p className="text-sm text-foreground/60">Community network</p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Support helped us wire custom automations in days instead of weeks.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Technical lead</p>
-                  <p className="text-sm text-foreground/60">Professional server</p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Setup was incredibly easy. Within minutes we had professional-grade streaming running.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">New server admin</p>
-                  <p className="text-sm text-foreground/60">Growing community</p>
-                </div>
-              </div>
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, starIndex) => (
-                    <span key={starIndex} className="text-primary text-lg">
-                      ★
-                    </span>
-                  ))}
-                </div>
-                <p className="text-foreground/80 mb-4 italic">
-                  &ldquo;Multi-source support means we never run out of music, and streaming is copyright-safe.&rdquo;
-                </p>
-                <div>
-                  <p className="font-semibold text-primary">Content creator</p>
-                  <p className="text-sm text-foreground/60">Streaming community</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-
-
-
-        <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">Get started in minutes</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-12">
-              <div className="relative text-center px-2">
-                <div className="mb-4 mx-auto w-16 h-16 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center text-2xl font-bold text-primary shrink-0">
-                  1
-                </div>
-                <div className="flex justify-center mb-3">
-                  <Music className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Add bot</h3>
-                <p className="text-foreground/60 text-xs md:text-sm mb-2">One-click OAuth integration with Discord.</p>
-                <p className="text-xs text-primary font-semibold">30s</p>
-                <div className="hidden lg:block absolute top-8 left-[60%] w-[calc(40%-12px)] h-0.5 bg-linear-to-r from-primary/50 to-transparent" />
-              </div>
-              <div className="relative text-center px-2">
-                <div className="mb-4 mx-auto w-16 h-16 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center text-2xl font-bold text-primary shrink-0">
-                  2
-                </div>
-                <div className="flex justify-center mb-3">
-                  <Lock className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Permissions</h3>
-                <p className="text-foreground/60 text-xs md:text-sm mb-2">Automatic permission setup and validation.</p>
-                <p className="text-xs text-primary font-semibold">30s</p>
-                <div className="hidden lg:block absolute top-8 left-[60%] w-[calc(40%-12px)] h-0.5 bg-linear-to-r from-primary/50 to-transparent" />
-              </div>
-              <div className="relative text-center px-2">
-                <div className="mb-4 mx-auto w-16 h-16 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center text-2xl font-bold text-primary shrink-0">
-                  3
-                </div>
-                <div className="flex justify-center mb-3">
-                  <BarChart3 className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Configure</h3>
-                <p className="text-foreground/60 text-xs md:text-sm mb-2">Customize settings for your server needs.</p>
-                <p className="text-xs text-primary font-semibold">2 min</p>
-                <div className="hidden lg:block absolute top-8 left-[60%] w-[calc(40%-12px)] h-0.5 bg-linear-to-r from-primary/50 to-transparent" />
-              </div>
-              <div className="relative text-center px-2">
-                <div className="mb-4 mx-auto w-16 h-16 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center text-2xl font-bold text-primary shrink-0">
-                  4
-                </div>
-                <div className="flex justify-center mb-3">
-                  <Zap className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Play</h3>
-                <p className="text-foreground/60 text-xs md:text-sm mb-2">Start enjoying music instantly with commands.</p>
-                <p className="text-xs text-primary font-semibold">Immediate</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-
-        <section className="w-full py-20 px-4">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-4xl font-bold mb-6 animate-fade-in-up">
-              Ready to bring professional music automation to your Discord?
-            </h2>
-            <p className="text-xl text-foreground/70 mb-8 animate-fade-in-up animation-delay-200">
-              Add the bot for free, join a voice channel and type /play.
+        <section className="wrap grid items-center gap-10 pt-28 md:grid-cols-[minmax(0,1fr)_380px]">
+          <div>
+            <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-5xl">{text({ en: "Stuck? Ask people who run servers too.", de: "Kommst du nicht weiter? Frag Leute mit eigenem Server." })}</h2>
+            <p className="mt-4 max-w-[54ch] text-lg text-foreground/70">
+              {text({
+                en: "On our Discord server you reach the developer directly, hear about new versions first and can say what should come next.",
+                de: "Auf unserem Discord-Server erreichst du den Entwickler direkt, erfährst zuerst von neuen Versionen und kannst mitreden, was als Nächstes kommt.",
+              })}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <a
-                href={DISCORD_BOT_INVITE_URL}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-              >
-                <Music className="w-5 h-5" />
-                Add to Discord
-              </a>
-              <Link
-                href="/pricing"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-              >
-                Compare pricing
-                <Zap className="w-5 h-5" />
-              </Link>
-              <Link
-                href="/features"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-              >
-                Explore features
-                <Zap className="w-5 h-5" />
-              </Link>
-            </div>
-            <p className="text-foreground/60 text-sm">No setup fees. Cancel anytime inside the Control Panel.</p>
           </div>
+          <DiscordWidget />
         </section>
 
-        </main>
-        <Footer />
-      </div>
-    </>
+        <ClosingCta />
+      </main>
+      <Footer />
+    </div>
   )
 }

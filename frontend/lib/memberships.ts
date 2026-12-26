@@ -73,7 +73,7 @@ export const MEMBERSHIP_TIERS = {
     monthlyPrice: 14.99,
     yearlyPrice: 149.99,
     description: "For established communities with premium features",
-    tagline: "Most popular - Best value",
+    tagline: "Recommended for most servers",
     value: [
       "All Starter features",
       "Unlimited everything",

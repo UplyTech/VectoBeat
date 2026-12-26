@@ -1,0 +1,292 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import Image from "next/image"
+import { Hash, Pause, Play, SkipForward, Square, Volume2 } from "lucide-react"
+import { SmartLink } from "./smart-link"
+import { LINKS } from "@/lib/site-links"
+import { useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
+
+type Song = { id: string; title: string; mood: { en: string; de: string }; seconds: number; tint: string }
+
+// Made for VectoBeat, so the demo may really play them.
+const SONGS: Song[] = [
+  { id: "rooftop", title: "Rooftop Static", mood: { en: "Funk", de: "Funk" }, seconds: 174, tint: "#ff8a1e" },
+  { id: "low-tide", title: "Low Tide", mood: { en: "Lo-fi", de: "Lo-fi" }, seconds: 141, tint: "#5ec8b8" },
+  { id: "last-train", title: "Last Train Home", mood: { en: "Synthwave", de: "Synthwave" }, seconds: 203, tint: "#a874ff" },
+]
+const MEMBERS = [
+  { name: "Mila", tint: "#ff8a1e" },
+  { name: "Kaya", tint: "#a874ff" },
+  { name: "Jonas", tint: "#5ec8b8" },
+]
+
+type Entry =
+  | { id: number; kind: "chat"; author: number; text: string }
+  | { id: number; kind: "command"; text: string }
+  | { id: number; kind: "reply"; text: string }
+  | { id: number; kind: "song"; song: Song; next: Song[] }
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`
+
+const Face = ({ member, className }: { member: (typeof MEMBERS)[number]; className?: string }) => (
+  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-black", className)} style={{ background: member.tint }}>
+    {member.name[0]}
+  </span>
+)
+
+const Bars = ({ active, tint }: { active: boolean; tint: string }) => (
+  <span aria-hidden className="flex h-4 items-end gap-[3px]">
+    {[0, 1, 2, 3].map((i) => (
+      <span key={i} className={cn("w-[3px] rounded-sm", active && "level-bar")} style={{ height: active ? "100%" : "25%", background: tint, animationDuration: `${0.7 + i * 0.13}s` }} />
+    ))}
+  </span>
+)
+
+/** A small Discord channel. Whoever types /play really hears music. */
+export function DiscordDemo({ className }: { className?: string }) {
+  const text = useText()
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [queue, setQueue] = useState<Song[]>([])
+  const [paused, setPaused] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [value, setValue] = useState("/play Rooftop Static")
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const chat = useRef<HTMLDivElement>(null)
+  const counter = useRef(1)
+  const current = queue[0] ?? null
+
+  const add = useCallback((...items: Array<Entry extends infer E ? (E extends Entry ? Omit<E, "id"> : never) : never>) => {
+    setEntries((old) => [...old, ...items.map((item) => ({ ...item, id: counter.current++ }) as Entry)].slice(-12))
+  }, [])
+
+  useEffect(() => {
+    chat.current?.scrollTo({ top: chat.current.scrollHeight })
+  }, [entries])
+
+  useEffect(() => () => audio.current?.pause(), [])
+
+  useEffect(() => {
+    if (!current || paused) return
+    const timer = window.setInterval(() => setElapsed((seconds) => Math.min(seconds + 1, current.seconds)), 1000)
+    return () => window.clearInterval(timer)
+  }, [current, paused])
+
+  const start = (list: Song[]) => {
+    const player = (audio.current ??= new Audio())
+    player.src = `/demo/${list[0].id}.mp3`
+    player.loop = true
+    if (player.volume === 1) player.volume = 0.6
+    player.play().catch(() => undefined)
+    setPaused(false)
+    setElapsed(0)
+    setQueue(list)
+    add({ kind: "song", song: list[0], next: list.slice(1) })
+  }
+
+  const run = (raw: string) => {
+    const input = raw.trim()
+    if (!input) return
+    const [name, ...rest] = input.replace(/^\//, "").split(/\s+/)
+    const argument = rest.join(" ").toLowerCase()
+    add({ kind: "command", text: input.startsWith("/") ? input : `/${input}` })
+    switch (name.toLowerCase()) {
+      case "play": {
+        const song = SONGS.find((entry) => argument && entry.title.toLowerCase().includes(argument)) ?? SONGS.find((entry) => !queue.includes(entry)) ?? SONGS[0]
+        if (!queue.length) return start([song])
+        if (paused && song === current) {
+          void audio.current?.play()
+          setPaused(false)
+          return
+        }
+        if (!queue.includes(song)) setQueue([...queue, song])
+        return add({ kind: "reply", text: text({ en: `Added to the queue: ${song.title}`, de: `In der Warteschlange: ${song.title}` }) })
+      }
+      case "pause":
+        audio.current?.pause()
+        setPaused(true)
+        return add({ kind: "reply", text: text({ en: "Paused. Continue with /resume.", de: "Pausiert. Weiter geht es mit /resume." }) })
+      case "resume":
+        if (current) void audio.current?.play()
+        setPaused(false)
+        return add({ kind: "reply", text: text({ en: "And on it goes.", de: "Weiter geht's." }) })
+      case "skip": {
+        if (!current) break
+        const rest = queue.slice(1)
+        return start(rest.length ? rest : [SONGS[(SONGS.indexOf(current) + 1) % SONGS.length]])
+      }
+      case "volume": {
+        const level = Math.min(200, Math.max(0, Number.parseInt(argument, 10) || 100))
+        if (audio.current) audio.current.volume = Math.min(1, level / 170)
+        return add({ kind: "reply", text: text({ en: `Volume: ${level}%`, de: `Lautstärke: ${level} %` }) })
+      }
+      case "stop":
+        audio.current?.pause()
+        setQueue([])
+        return add({ kind: "reply", text: text({ en: "Stopped. The queue is empty.", de: "Gestoppt. Die Warteschlange ist leer." }) })
+      case "queue":
+        return add({ kind: "reply", text: queue.length ? queue.map((song, i) => `${i + 1}. ${song.title}`).join("   ") : text({ en: "The queue is empty. Try /play.", de: "Die Warteschlange ist leer. Versuch /play." }) })
+    }
+    add({ kind: "reply", text: text({ en: "In this demo: /play, /pause, /resume, /skip, /queue, /volume, /stop", de: "In dieser Demo: /play, /pause, /resume, /skip, /queue, /volume, /stop" }) })
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    run(value)
+    setValue("")
+  }
+
+  const playing = Boolean(current) && !paused
+
+  // The room on the home page switches its lights on together with the music, and has its own play button.
+  const runRef = useRef(run)
+  useEffect(() => {
+    runRef.current = run
+  })
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("demo:state", { detail: playing }))
+  }, [playing])
+  useEffect(() => {
+    const listen = (event: Event) => runRef.current((event as CustomEvent<string>).detail)
+    window.addEventListener("demo:run", listen)
+    return () => window.removeEventListener("demo:run", listen)
+  }, [])
+  const controls = [
+    paused
+      ? { command: "/resume", label: text({ en: "Resume", de: "Weiter" }), Icon: Play }
+      : { command: "/pause", label: text({ en: "Pause", de: "Pause" }), Icon: Pause },
+    { command: "/skip", label: text({ en: "Skip", de: "Überspringen" }), Icon: SkipForward },
+    { command: "/stop", label: text({ en: "Stop", de: "Stopp" }), Icon: Square },
+  ]
+
+  return (
+    <div className={cn("overflow-hidden rounded-2xl border border-white/10 bg-[#1b1b20] text-left shadow-2xl shadow-black/70", className)}>
+      <div className="grid sm:grid-cols-[190px_minmax(0,1fr)]">
+        <div className="border-b border-black/50 bg-[#141418] p-3 sm:border-b-0 sm:border-r">
+          <p className="hidden items-center gap-2 rounded-md bg-white/8 px-2 py-1.5 text-[15px] font-medium text-white sm:flex">
+            <Hash size={18} className="text-white/50" /> {text({ en: "music", de: "musik" })}
+          </p>
+          <p className="flex items-center gap-2 px-2 py-1.5 text-[15px] font-medium text-white/80 sm:mt-2">
+            <Volume2 size={18} className="text-white/50" /> {text({ en: "Living room", de: "Wohnzimmer" })}
+          </p>
+          <ul className="flex gap-2 pl-2 sm:block sm:space-y-1 sm:pl-8">
+            {MEMBERS.map((member) => (
+              <li key={member.name} className="flex items-center gap-2 py-0.5 text-sm text-white/70">
+                <Face member={member} className={cn("size-6 text-[11px]", playing && "ring-2 ring-emerald-400")} />
+                <span className="max-sm:sr-only">{member.name}</span>
+              </li>
+            ))}
+            {current && (
+              <li className="flex items-center gap-2 py-0.5 text-sm text-white">
+                <Image src="/logo.png" alt="" width={24} height={24} className={cn("size-6 rounded-full", playing && "ring-2 ring-emerald-400")} />
+                <span>VectoBeat</span>
+              </li>
+            )}
+          </ul>
+        </div>
+
+        <div className="flex min-w-0 flex-col">
+          <div ref={chat} aria-live="polite" className="h-[340px] space-y-4 overflow-y-auto p-4">
+            <div className="flex gap-3">
+              <Face member={MEMBERS[1]} />
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-[#c9a7ff]">Kaya</p>
+                <p className="text-[15px] text-white/85">{text({ en: "everyone is here and it is dead quiet", de: "alle sind da und es ist totenstill" })}</p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Face member={MEMBERS[2]} />
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-[#7fe0d2]">Jonas</p>
+                <p className="text-[15px] text-white/85">{text({ en: "Mila, put something on", de: "Mila, mach mal was an" })}</p>
+              </div>
+            </div>
+            {entries.map((entry) => {
+              if (entry.kind === "command" || entry.kind === "chat") {
+                return (
+                  <p key={entry.id} className="flex flex-wrap items-center gap-x-1.5 text-sm text-white/60">
+                    <Face member={MEMBERS[0]} className="mr-1 size-6 text-[11px]" />
+                    <span className="font-semibold text-primary">Mila</span> {text({ en: "used", de: "nutzt" })} <span className="rounded bg-[#5865f2]/25 px-1.5 py-0.5 font-medium text-[#c5caff]">{entry.text}</span>
+                  </p>
+                )
+              }
+              const live = entry.kind === "song" && entry.song === current && entry === entries.findLast((other) => other.kind === "song")
+              return (
+                <div key={entry.id} className="flex gap-3">
+                  <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold text-white">
+                      VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-[10px] font-bold">APP</span>
+                    </p>
+                    {entry.kind === "reply" ? (
+                      <p className="text-[15px] text-white/85">{entry.text}</p>
+                    ) : (
+                      <div className="mt-1.5 max-w-[430px] rounded-md border-l-4 bg-[#121215] p-3.5" style={{ borderColor: entry.song.tint }}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-white">{entry.song.title}</p>
+                            <p className="text-sm text-white/60">{text(entry.song.mood)}</p>
+                          </div>
+                          <Bars active={live && playing} tint={entry.song.tint} />
+                        </div>
+                        {live && (
+                          <>
+                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/12">
+                              <div className="h-full rounded-full" style={{ width: `${(elapsed / entry.song.seconds) * 100}%`, background: entry.song.tint }} />
+                            </div>
+                            <p className="mt-1.5 flex justify-between text-xs tabular-nums text-white/55">
+                              <span>{clock(elapsed)}</span>
+                              <span>{clock(entry.song.seconds)}</span>
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              {controls.map(({ command, label, Icon }) => (
+                                <button key={command} type="button" onClick={() => run(command)} className="flex min-h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/18">
+                                  <Icon size={15} /> {label}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="space-y-2.5 border-t border-black/40 p-3">
+            <div className="flex flex-wrap gap-2">
+              {SONGS.map((song) => (
+                <button key={song.id} type="button" onClick={() => run(`/play ${song.title}`)} className="rounded-md bg-white/7 px-2.5 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/15 hover:text-white">
+                  {song.title}
+                </button>
+              ))}
+            </div>
+            <form onSubmit={submit} className="flex gap-2">
+              <input
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                aria-label={text({ en: "Command", de: "Befehl" })}
+                placeholder="/play"
+                autoComplete="off"
+                spellCheck={false}
+                className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+              <button type="submit" className="btn btn-flow">
+                <Play size={17} /> {text({ en: "Play", de: "Abspielen" })}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {current && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/50 bg-[#141418] px-4 py-3">
+          <p className="text-[15px] text-white/80">{text({ en: "It is exactly this easy on your own server.", de: "Genau so einfach ist es auf deinem eigenen Server." })}</p>
+          <SmartLink link={LINKS.invite} className="btn btn-sm btn-line text-white" />
+        </div>
+      )}
+    </div>
+  )
+}
