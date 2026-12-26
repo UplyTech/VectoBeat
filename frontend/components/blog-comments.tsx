@@ -74,7 +74,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
   }
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card/30 p-6 mt-16">
+    <div className="rounded-lg border border-border/50 bg-card p-6 mt-16">
       <h2 className="text-2xl font-bold mb-2">Comments</h2>
       <p className="text-sm text-foreground/60 mb-6">
         Share your thoughts—questions, requests, and feedback are all welcome.
@@ -93,7 +93,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
               id="comment-message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              className="w-full rounded-lg border border-border/60 bg-background/60 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50 min-h-[120px]"
+              className="field min-h-[120px]"
               maxLength={2000}
               placeholder="What would you like to share?"
               required
@@ -103,7 +103,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
           <button
             type="submit"
             disabled={submitting}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center disabled:opacity-60"
+            className="btn btn-sm btn-flow disabled:opacity-60"
           >
             {submitting ? "Sending..." : "Post comment"}
           </button>
@@ -112,12 +112,12 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
           {success && <p className="text-sm text-primary">{success}</p>}
         </form>
       ) : (
-        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-4 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-4 text-sm text-foreground/70">
           <p className="mb-3">You need to be signed in to write a comment.</p>
           {loginUrl && (
             <a
               href={loginUrl}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center"
+              className="btn btn-sm btn-flow"
             >
               Sign in with Discord
             </a>
@@ -128,7 +128,7 @@ export function BlogComments({ postIdentifier, initialComments }: BlogCommentsPr
       <div className="mt-8 space-y-4">
         {comments.length === 0 && <p className="text-foreground/60 text-sm">No comments yet.</p>}
         {comments.map((comment) => (
-          <div key={comment.id} className="rounded-lg border border-border/50 bg-background/60 p-4">
+          <div key={comment.id} className="rounded-lg border border-border/50 bg-card p-4">
             <div className="flex items-center justify-between mb-2">
               <p className="font-semibold">{comment.author}</p>
               <p className="text-xs text-foreground/60">

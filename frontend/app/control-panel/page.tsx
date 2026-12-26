@@ -1970,7 +1970,7 @@ export default function ControlPanelPage() {
                     ).map((setting) => (
                       <label
                         key={setting.key}
-                        className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-colors"
+                        className="flex items-start gap-3 p-3 rounded-lg border border-border/50 bg-card hover:bg-card transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -1986,7 +1986,7 @@ export default function ControlPanelPage() {
                       </label>
                     ))}
 
-                    <div className="rounded-lg border border-border/50 bg-card/30 p-4">
+                    <div className="rounded-lg border border-border/50 bg-card p-4">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold">Default volume</p>
                         <span className="text-sm text-foreground/70">{botSettings.defaultVolume}%</span>
@@ -2002,7 +2002,7 @@ export default function ControlPanelPage() {
                         className="w-full"
                         style={{ accentColor: "var(--primary)" }}
                       />
-                      <div className="flex justify-between text-[11px] text-foreground/60 mt-1">
+                      <div className="flex justify-between text-xs text-foreground/60 mt-1">
                         <span>0%</span>
                         <span>100%</span>
                         <span>200%</span>
@@ -2097,7 +2097,7 @@ export default function ControlPanelPage() {
                                 onChange={(e) =>
                                   handleServerFeatureChange(option.key, e.target.value as ServerFeatureSettings[typeof option.key])
                                 }
-                                className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                                className="field"
                                 aria-describedby={descriptionId}
                               >
                                 {choices.map((choice) => (
@@ -2135,7 +2135,7 @@ export default function ControlPanelPage() {
                           const sliderDescriptionText = option.description?.trim()
                           const sliderDescribedBy = sliderDescriptionText ? `${valueId} ${descriptionId}` : valueId
                           return (
-                            <div key={option.key} className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-3">
+                            <div key={option.key} className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
                               <div className="flex items-center justify-between">
                                 <label htmlFor={optionId} className="font-semibold">
                                   {option.label}
@@ -2264,7 +2264,7 @@ export default function ControlPanelPage() {
                                     (sanitized || fallbackValue) as ServerFeatureSettings[typeof option.key],
                                   )
                                 }}
-                                className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                                className="field"
                               />
                               {!unlocked && option.minTier && (
                                 <p className="text-xs text-primary">
@@ -2331,7 +2331,7 @@ export default function ControlPanelPage() {
 
     if (guildsWithBot.length > 0) {
       return (
-        <div className="rounded-lg border border-border/50 bg-card/30 p-6 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card p-6 text-sm text-foreground/70">
           <p className="font-semibold mb-2">No configurable server selected</p>
           <p>
             Invite VectoBeat to one of your Discord servers or select a server with the bot installed to unlock feature
@@ -2340,7 +2340,7 @@ export default function ControlPanelPage() {
           <div className="mt-4 flex gap-3 flex-wrap">
             <a
               href={DISCORD_BOT_INVITE_URL}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+              className="btn btn-sm btn-flow"
             >
               Add VectoBeat to Discord
             </a>
@@ -2380,7 +2380,7 @@ export default function ControlPanelPage() {
       )
     }
     return (
-      <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-3">
+      <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-primary">Automation engine audit</p>
@@ -2408,7 +2408,7 @@ export default function ControlPanelPage() {
                 {automationActions.slice(0, 5).map((action) => (
                   <li
                     key={action.id}
-                    className="flex items-start justify-between gap-4 rounded border border-border/30 bg-background/40 px-3 py-2"
+                    className="flex items-start justify-between gap-4 rounded border border-border/30 bg-card px-3 py-2"
                   >
                     <div>
                       <p className="text-sm font-semibold">{automationActionLabel(action.action)}</p>
@@ -2435,7 +2435,7 @@ export default function ControlPanelPage() {
     }
     if (!selectedPlan.features.concierge) {
       return (
-        <div className="rounded-lg border border-border/50 bg-card/30 border-dashed p-6 space-y-2 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
               <ShieldCheck className="text-primary" size={18} />
@@ -2537,7 +2537,7 @@ export default function ControlPanelPage() {
           )}
           <button
             type="submit"
-            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+            className="btn btn-sm btn-flow disabled:opacity-60"
             disabled={conciergeStatus === "submitting" || quotaDepleted}
           >
             {conciergeStatus === "submitting" ? "Sending..." : "Submit concierge request"}
@@ -2564,7 +2564,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Account manager</p>
+            <p className="text-sm text-primary/70 mb-1 font-medium">Account manager</p>
             <h3 className="text-lg font-semibold">Escalation & coverage</h3>
             <p className="text-sm text-foreground/60">
               Reach your account team anytime and follow the documented escalation path for urgent incidents.
@@ -2593,7 +2593,7 @@ export default function ControlPanelPage() {
           </p>
         )}
         {hasContact && (
-          <div className="border border-border/40 bg-background/60 p-4 space-y-2 rounded-lg">
+          <div className="border border-border/40 bg-card p-4 space-y-2 rounded-lg">
             <div>
               <p className="text-sm font-semibold text-primary">{managerName}</p>
               {scaleContact?.managerEmail && (
@@ -2628,7 +2628,7 @@ export default function ControlPanelPage() {
     }
     if (!planAllowsRegionalRouting) {
       return (
-        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-6 space-y-2 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
               <Globe size={18} className="text-primary" />
@@ -2668,7 +2668,7 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Regional routing</p>
+            <p className="text-sm text-primary/70 mb-1 font-medium">Regional routing</p>
             <h3 className="text-lg font-semibold">Pin playback to your preferred region</h3>
             <p className="text-sm text-foreground/60">
               When you change the region or a node fails, we seamlessly move players without interrupting tracks.
@@ -2693,14 +2693,14 @@ export default function ControlPanelPage() {
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="border border-border/40 bg-background/50 p-4 space-y-1 rounded-lg">
+          <div className="border border-border/40 bg-card p-4 space-y-1 rounded-lg">
             <p className="text-sm font-semibold text-foreground/80">Preferred region</p>
             <p className="text-lg font-bold text-primary">{desiredLabel}</p>
             <p className="text-xs text-foreground/60">
               Last sync {lastSyncLabel}. We poll the bot every few seconds to keep routing aligned.
             </p>
           </div>
-          <div className="border border-border/40 bg-background/50 p-4 space-y-1 rounded-lg">
+          <div className="border border-border/40 bg-card p-4 space-y-1 rounded-lg">
             <p className="text-sm font-semibold text-foreground/80">Active node</p>
             {currentNodeName ? (
               <p className="text-lg font-semibold">
@@ -2723,7 +2723,7 @@ export default function ControlPanelPage() {
           </div>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2 flex items-center gap-2">
+          <p className="text-sm text-foreground/60 mb-2 flex items-center gap-2 font-medium">
             <Server size={14} /> Cluster health
           </p>
           {routingNodes.length === 0 ? (
@@ -2735,7 +2735,7 @@ export default function ControlPanelPage() {
               {routingNodes.map((node) => (
                 <div
                   key={node.name}
-                  className="border border-border/40 bg-background/50 px-3 py-2 text-sm space-y-1 rounded-lg"
+                  className="border border-border/40 bg-card px-3 py-2 text-sm space-y-1 rounded-lg"
                 >
                   <div className="flex items-center justify-between font-semibold">
                     <span>{node.name}</span>
@@ -2785,7 +2785,7 @@ export default function ControlPanelPage() {
             <label className="text-sm font-semibold text-foreground/80">Force a rebalance</label>
             <button
               type="button"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+              className="btn btn-sm btn-flow disabled:opacity-60"
               disabled={routingRebalanceStatus === "running"}
               onClick={() => {
                 if (routingRebalanceStatus === "running") return
@@ -2835,9 +2835,9 @@ export default function ControlPanelPage() {
       )
     }
     return (
-      <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Success pod</p>
+          <p className="text-sm text-primary/70 mb-1 font-medium">Success pod</p>
           <h3 className="text-lg font-semibold">Coordinate with your success pod</h3>
           <p className="text-sm text-foreground/70">
             Submit a request and your success pod will reach out with a migration plan or escalation bridge.
@@ -2876,7 +2876,7 @@ export default function ControlPanelPage() {
           )}
           <button
             type="submit"
-            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+            className="btn btn-sm btn-flow disabled:opacity-60"
             disabled={successStatus === "submitting"}
           >
             {successStatus === "submitting" ? "Sending..." : "Send request"}
@@ -2917,7 +2917,7 @@ export default function ControlPanelPage() {
               {successPodRequests.map((request) => (
                 <div
                   key={request.id}
-                  className="rounded-lg border border-border/40 bg-background/50 p-3 space-y-2 shadow-inner"
+                  className="rounded-lg border border-border/40 bg-card p-3 space-y-2 shadow-inner"
                 >
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div>
@@ -2958,7 +2958,7 @@ export default function ControlPanelPage() {
                             </span>
                           </p>
                           {entry.note && <p>{entry.note}</p>}
-                          {entry.actor && <p className="text-[11px] text-foreground/50">By {entry.actor}</p>}
+                          {entry.actor && <p className="text-xs text-foreground/60">By {entry.actor}</p>}
                         </div>
                       </li>
                     ))}
@@ -2978,7 +2978,7 @@ export default function ControlPanelPage() {
     }
     if (!planAllowsApiTokens) {
       return (
-        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-6 space-y-2 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
           <p className="font-semibold">API access</p>
           <p>Your current plan does not include API tokens. Upgrade to unlock programmatic access for automation.</p>
           <Link href="/pricing" className="inline-flex text-primary text-sm font-semibold hover:underline">
@@ -2988,10 +2988,10 @@ export default function ControlPanelPage() {
       )
     }
     return (
-      <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">API access</p>
+            <p className="text-sm text-primary/70 mb-1 font-medium">API access</p>
             <h3 className="text-lg font-semibold">API tokens</h3>
             <p className="text-sm text-foreground/70">
               Starter and higher plans can generate scoped API tokens for automation, queue sync, and integrations.
@@ -3001,7 +3001,7 @@ export default function ControlPanelPage() {
             {apiTokenLoading ? "Loading tokens..." : `${apiTokens.length}/10 tokens`}
           </span>
         </div>
-        <div className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+        <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
           <div>
             <p className="text-sm font-semibold">Token lifecycle policy</p>
             <p className="text-xs text-foreground/60">
@@ -3024,7 +3024,7 @@ export default function ControlPanelPage() {
             <button
               type="submit"
               disabled={apiTokenPolicySaving}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+              className="btn btn-sm btn-flow disabled:opacity-60"
             >
               {apiTokenPolicySaving ? "Saving…" : "Save policy"}
             </button>
@@ -3058,7 +3058,7 @@ export default function ControlPanelPage() {
             <button
               type="submit"
               disabled={apiTokenLoading}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+              className="btn btn-sm btn-flow disabled:opacity-60"
             >
               {apiTokenLoading ? "Working..." : "Generate token"}
             </button>
@@ -3116,7 +3116,7 @@ export default function ControlPanelPage() {
               return (
                 <div
                   key={token.id}
-                  className="rounded-lg border border-border/40 bg-background/30 p-3 space-y-3"
+                  className="rounded-lg border border-border/40 bg-card p-3 space-y-3"
                 >
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div>
@@ -3125,12 +3125,12 @@ export default function ControlPanelPage() {
                         Created {new Date(token.createdAt).toLocaleString()} · ends with {token.lastFour}
                       </p>
                       {token.rotatedAt && (
-                        <p className="text-[11px] text-foreground/50">
+                        <p className="text-xs text-foreground/60">
                           Rotated {new Date(token.rotatedAt).toLocaleString()}
                         </p>
                       )}
                       {token.lastUsedAt && (
-                        <p className="text-[11px] text-foreground/50">
+                        <p className="text-xs text-foreground/60">
                           Last used {new Date(token.lastUsedAt).toLocaleString()}
                         </p>
                       )}
@@ -3183,7 +3183,7 @@ export default function ControlPanelPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-[11px] text-foreground/70">
+                  <div className="flex flex-wrap gap-2 text-xs text-foreground/70">
                     <span
                       className={`px-2 py-1 rounded-full border ${token.status === "active"
                         ? "border-green-500/30 text-green-400 bg-green-500/10"
@@ -3203,7 +3203,7 @@ export default function ControlPanelPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 text-[11px] text-foreground/70">
+                  <div className="flex flex-wrap gap-2 text-xs text-foreground/70">
                     {token.scopes.map((scope) => {
                       const scopeDef = API_SCOPE_DEFINITIONS.find((definition) => definition.value === scope)
                       return (
@@ -3231,7 +3231,7 @@ export default function ControlPanelPage() {
                         <button
                           type="button"
                           onClick={() => void handleApplyTokenExpiry(token.id)}
-                          className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+                          className="btn btn-sm btn-line disabled:opacity-50"
                           disabled={lifecycleBusy && lifecycleAction === "set_expiry"}
                         >
                           {lifecycleBusy && lifecycleAction === "set_expiry" ? "Saving…" : "Save expiry"}
@@ -3239,7 +3239,7 @@ export default function ControlPanelPage() {
                         <button
                           type="button"
                           onClick={() => void handleClearTokenExpiry(token.id)}
-                          className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+                          className="btn btn-sm btn-line disabled:opacity-50"
                           disabled={lifecycleBusy && lifecycleAction === "set_expiry"}
                         >
                           Clear
@@ -3252,7 +3252,7 @@ export default function ControlPanelPage() {
             })
           )}
         </div>
-        <div className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+        <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p className="text-sm font-semibold">Audit log</p>
@@ -3279,7 +3279,7 @@ export default function ControlPanelPage() {
           ) : (
             <ul className="space-y-2">
               {apiTokenAudit.map((event) => (
-                <li key={event.id} className="border border-border/40 bg-background/50 px-3 py-2 text-xs rounded-lg">
+                <li key={event.id} className="border border-border/40 bg-card px-3 py-2 text-xs rounded-lg">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <span className="font-semibold text-foreground">{event.action}</span>
                     <span className="text-foreground/60">{new Date(event.createdAt).toLocaleString()}</span>
@@ -3303,7 +3303,7 @@ export default function ControlPanelPage() {
     }
     if (!planAllowsSecurityDesk) {
       return (
-        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-6 space-y-2 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 space-y-2 text-sm text-foreground/70">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-full border border-primary/20 bg-primary/10 flex items-center justify-center">
               <ShieldAlert className="text-primary" size={18} />
@@ -3323,10 +3323,10 @@ export default function ControlPanelPage() {
     }
     const hasEvents = securityEvents.length > 0
     return (
-      <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-1">Security &amp; compliance desk</p>
+            <p className="text-sm text-primary/70 mb-1 font-medium">Security &amp; compliance desk</p>
             <h3 className="text-lg font-semibold">Audit log exports</h3>
             <p className="text-sm text-foreground/70">
               Filter commands, API calls, and admin actions by actor or date range. Export JSONL or CSV for investigations.
@@ -3336,7 +3336,7 @@ export default function ControlPanelPage() {
             <button
               type="button"
               onClick={() => void handleSecurityExport("csv")}
-              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-50"
+              className="btn btn-sm btn-line disabled:opacity-50"
               disabled={securityExporting !== null}
             >
               <FileDown size={14} />
@@ -3345,7 +3345,7 @@ export default function ControlPanelPage() {
             <button
               type="button"
               onClick={() => void handleSecurityExport("jsonl")}
-              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-50"
+              className="btn btn-sm btn-line disabled:opacity-50"
               disabled={securityExporting !== null}
             >
               <FileDown size={14} />
@@ -3402,20 +3402,20 @@ export default function ControlPanelPage() {
           <button
             type="button"
             onClick={handleApplySecurityFilters}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+            className="btn btn-sm btn-flow"
           >
             Apply filters
           </button>
           <button
             type="button"
             onClick={handleResetSecurityFilters}
-            className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+            className="btn btn-sm btn-line"
           >
             Reset
           </button>
           <button
             type="button"
-            className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+            className="btn btn-sm btn-line disabled:opacity-50"
             disabled={securityLoading}
             onClick={() => void fetchSecurityAuditEvents()}
           >
@@ -3432,9 +3432,9 @@ export default function ControlPanelPage() {
         ) : !hasEvents ? (
           <p className="text-sm text-foreground/60">No audit events match the selected filters.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border/40 bg-background/20">
+          <div className="overflow-x-auto rounded-lg border border-border/40 bg-card">
             <table className="min-w-full divide-y divide-border/40 text-sm">
-              <thead className="text-xs uppercase tracking-[0.3em] text-foreground/50 bg-background/40">
+              <thead className="text-sm text-foreground/60 bg-background/40 font-medium">
                 <tr>
                   <th className="px-3 py-2 text-left">Type</th>
                   <th className="px-3 py-2 text-left">Source</th>
@@ -3472,13 +3472,13 @@ export default function ControlPanelPage() {
                           {event.actorId && <p className="text-xs text-foreground/60">{event.actorId}</p>}
                         </>
                       ) : (
-                        <p className="text-xs text-foreground/50">System</p>
+                        <p className="text-xs text-foreground/60">System</p>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       <p className="text-foreground/80">{event.description || "No description"}</p>
                       {event.metadata && Object.keys(event.metadata).length > 0 && (
-                        <pre className="mt-2 rounded bg-background/70 p-2 text-[11px] text-foreground/70 overflow-x-auto">
+                        <pre className="mt-2 rounded bg-background/70 p-2 text-xs text-foreground/70 overflow-x-auto">
                           {JSON.stringify(event.metadata, null, 2)}
                         </pre>
                       )}
@@ -3537,20 +3537,20 @@ export default function ControlPanelPage() {
             <button
               type="button"
               onClick={handleApplyAccessFilters}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+              className="btn btn-sm btn-flow"
             >
               Apply filters
             </button>
             <button
               type="button"
               onClick={handleResetAccessFilters}
-              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+              className="btn btn-sm btn-line"
             >
               Reset
             </button>
             <button
               type="button"
-              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+              className="btn btn-sm btn-line disabled:opacity-50"
               disabled={securityAccessLoading}
               onClick={() => void fetchSecurityAccessLogs()}
             >
@@ -3567,9 +3567,9 @@ export default function ControlPanelPage() {
         ) : securityAccessLogs.length === 0 ? (
           <p className="text-sm text-foreground/60">No access events recorded for the selected window.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border/40 bg-background/30">
+          <div className="overflow-x-auto rounded-lg border border-border/40 bg-card">
             <table className="min-w-full divide-y divide-border/40 text-sm">
-              <thead className="text-xs uppercase tracking-[0.3em] text-foreground/50 bg-background/40">
+              <thead className="text-sm text-foreground/60 bg-background/40 font-medium">
                 <tr>
                   <th className="px-3 py-2 text-left">Event</th>
                   <th className="px-3 py-2 text-left">Actor</th>
@@ -3599,7 +3599,7 @@ export default function ControlPanelPage() {
                     <td className="px-3 py-2 text-sm text-foreground/70">
                       <p>{log.source || "N/A"}</p>
                       {log.userAgent && (
-                        <p className="text-[11px] text-foreground/50 break-all">{log.userAgent}</p>
+                        <p className="text-xs text-foreground/60 break-all">{log.userAgent}</p>
                       )}
                     </td>
                     <td className="px-3 py-2 text-sm text-foreground/70">{formatSecurityTimestamp(log.createdAt)}</td>
@@ -3620,7 +3620,7 @@ export default function ControlPanelPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+            className="btn btn-sm btn-line disabled:opacity-50"
             disabled={residencyLoading}
             onClick={() => void fetchResidencyProofs()}
           >
@@ -3639,7 +3639,7 @@ export default function ControlPanelPage() {
         ) : (
           <div className="grid gap-4">
             {residencyProofs.map((proof) => (
-              <div key={proof.id} className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+              <div key={proof.id} className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{proof.region}</p>
@@ -3651,7 +3651,7 @@ export default function ControlPanelPage() {
                   <button
                     type="button"
                     onClick={() => void handleDownloadResidencyAttestation(proof.id)}
-                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-50"
+                    className="btn btn-sm btn-line disabled:opacity-50"
                     disabled={residencyDownloading === proof.id}
                   >
                     <FileText size={14} />
@@ -3707,10 +3707,10 @@ export default function ControlPanelPage() {
     }
     const showActivate = serverSettings.customDomain && domainStatus !== "verified"
     return (
-      <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Domain branding</p>
+            <p className="text-sm text-primary/70 font-medium">Domain branding</p>
             <h3 className="text-lg font-semibold">Custom CNAME + mail branding</h3>
             <p className="text-sm text-foreground/70">
               Point your own domain at VectoBeat dashboards and send concierge mailers from a trusted address.
@@ -3731,10 +3731,10 @@ export default function ControlPanelPage() {
               Create a CNAME pointing to <code>{dnsRecord}</code>.
             </span>
           </label>
-          <div className="border border-border/50 bg-background/50 px-3 py-2 text-xs text-foreground/70 mt-2 md:mt-0 rounded-lg">
+          <div className="border border-border/50 bg-card px-3 py-2 text-xs text-foreground/70 mt-2 md:mt-0 rounded-lg">
             <p className="font-semibold text-foreground mb-1">DNS instructions</p>
             <p>Add a CNAME record:</p>
-            <pre className="bg-card/50 rounded px-2 py-1 mt-2">
+            <pre className="bg-card rounded px-2 py-1 mt-2">
               {`Host: ${customDomainInput || "example.yourdomain.com"}
 Target: ${dnsRecord}`}
             </pre>
@@ -3815,7 +3815,7 @@ Target: ${dnsRecord}`}
             />
           </label>
         </div>
-        <div className="border border-border/40 bg-background/40 p-4 text-sm rounded-lg">
+        <div className="border border-border/40 bg-card p-4 text-sm rounded-lg">
           <p className="font-semibold text-foreground">Status</p>
           <p className="text-xs text-foreground/60">
             Domain: <span className="font-semibold text-foreground">{statusCopy[domainStatus] ?? domainStatus}</span>
@@ -3844,7 +3844,7 @@ Target: ${dnsRecord}`}
             type="button"
             onClick={handleDomainSave}
             disabled={domainSaving}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+            className="btn btn-sm btn-flow disabled:opacity-60"
           >
             {domainSaving ? "Saving…" : "Save & request TLS"}
           </button>
@@ -3853,7 +3853,7 @@ Target: ${dnsRecord}`}
               type="button"
               onClick={handleDomainActivate}
               disabled={domainSaving}
-              className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
+              className="btn btn-sm btn-line disabled:opacity-60"
             >
               Mark domain active
             </button>
@@ -3876,7 +3876,7 @@ Target: ${dnsRecord}`}
   const renderAdvancedAnalyticsContent = () => {
     if (!planAllowsAdvancedAnalytics) {
       return (
-        <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-6 text-sm text-foreground/70">
+        <div className="rounded-lg border border-border/50 bg-card border-dashed p-6 text-sm text-foreground/70">
           Your current plan only includes read-only analytics. Upgrade to unlock traffic breakdowns, engagement metrics,
           analytics exports, and queue history archives.
           <Link href="/pricing" className="inline-flex text-primary font-semibold ml-2">
@@ -3896,7 +3896,7 @@ Target: ${dnsRecord}`}
           </p>
           <button
             onClick={handleRefreshAnalytics}
-            className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+            className="btn btn-sm btn-line"
           >
             Try again
           </button>
@@ -3928,9 +3928,9 @@ Target: ${dnsRecord}`}
             {summaryCards.map((card: any) => (
               <div
                 key={card.label}
-                className="rounded-lg border border-border/40 bg-background/40 px-4 py-3 flex flex-col gap-1"
+                className="rounded-lg border border-border/40 bg-card px-4 py-3 flex flex-col gap-1"
               >
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{card.label}</p>
+                <p className="text-sm text-foreground/60 font-medium">{card.label}</p>
                 <p className="text-2xl font-semibold">{card.value}</p>
                 {card.change && <p className="text-xs text-primary">{card.change}</p>}
                 {card.detail && <p className="text-xs text-foreground/60">{card.detail}</p>}
@@ -3939,7 +3939,7 @@ Target: ${dnsRecord}`}
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+          <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
             <p className="text-sm font-semibold">Engagement metrics</p>
             <dl className="space-y-2">
               {engagementMetrics.map((metric: any) => (
@@ -3950,7 +3950,7 @@ Target: ${dnsRecord}`}
               ))}
             </dl>
           </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+          <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
             <p className="text-sm font-semibold">Performance snapshot</p>
             <dl className="space-y-2">
               {performanceMetrics.map((metric: any) => (
@@ -3965,7 +3965,7 @@ Target: ${dnsRecord}`}
         {(topPages.length > 0 || sourceDistribution.length > 0) && (
           <div className="grid gap-4 sm:grid-cols-2">
             {topPages.length > 0 && (
-              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+              <div className="rounded-lg border border-border/50 bg-card p-4">
                 <p className="text-sm font-semibold mb-3">Top pages</p>
                 <ul className="space-y-2 text-sm">
                   {topPages.map((page: any) => (
@@ -3978,7 +3978,7 @@ Target: ${dnsRecord}`}
               </div>
             )}
             {sourceDistribution.length > 0 && (
-              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+              <div className="rounded-lg border border-border/50 bg-card p-4">
                 <p className="text-sm font-semibold mb-3">Source distribution</p>
                 <div className="flex flex-wrap gap-2">
                   {sourceDistribution.map((source: any) => (
@@ -4005,7 +4005,7 @@ Target: ${dnsRecord}`}
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen">
         <Navigation />
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
@@ -4020,20 +4020,20 @@ Target: ${dnsRecord}`}
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-background muted-scrollbar flex flex-col">
+      <div className="min-h-screen muted-scrollbar flex flex-col">
         <a href={skipHref} className="skip-link">
           Skip to control panel content
         </a>
         <Navigation />
         <main id={MAIN_CONTENT_ID} role="main" className="flex-1 w-full py-20 px-4">
           <div className="max-w-2xl mx-auto text-center">
-            <h1 className="text-4xl font-bold mb-4">Sign-in required</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl mb-4">Sign-in required</h1>
             <p className="text-foreground/70 mb-6">
               {authError || "Sign in with Discord to open the control panel."}
             </p>
             <a
               href={loginHref || "#"}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex"
+              className="btn btn-flow"
             >
               Sign in with Discord
             </a>
@@ -4045,7 +4045,7 @@ Target: ${dnsRecord}`}
   }
 
   return (
-    <div className="control-panel-root min-h-screen bg-background flex flex-col muted-scrollbar">
+    <div className="control-panel-root min-h-screen flex flex-col muted-scrollbar">
       <a href={skipHref} className="skip-link">
         Skip to control panel content
       </a>
@@ -4055,7 +4055,7 @@ Target: ${dnsRecord}`}
         <div className="max-w-6xl mx-auto space-y-10">
           {/* Header */}
           <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-2">Control Panel</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl mb-2">Control Panel</h1>
             <p className="text-foreground/70">Supervise your VectoBeat deployments, server automation, and premium features.</p>
           </div>
 
@@ -4125,7 +4125,7 @@ Target: ${dnsRecord}`}
             >
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 mb-8">
                 {/* Bot Reach Card */}
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                <div className="rounded-lg border border-border/50 bg-card p-6">
                   <div className="flex items-center gap-4 mb-6">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <ShieldCheck size={24} className="text-primary" />
@@ -4139,14 +4139,14 @@ Target: ${dnsRecord}`}
                     Players online: {botActivePlayers != null ? botActivePlayers : "No data yet"}
                   </p>
                   {botUptimeLabel ? (
-                    <p className="text-xs text-foreground/50 mt-2">Uptime: {botUptimeLabel}</p>
+                    <p className="text-xs text-foreground/60 mt-2">Uptime: {botUptimeLabel}</p>
                   ) : (
-                    <p className="text-xs text-foreground/50 mt-2">Uptime: No telemetry</p>
+                    <p className="text-xs text-foreground/60 mt-2">Uptime: No telemetry</p>
                   )}
                 </div>
 
                 {/* Active Subscriptions Card */}
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                <div className="rounded-lg border border-border/50 bg-card p-6">
                   <div className="flex items-center gap-4 mb-6">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <CreditCard size={24} className="text-primary" />
@@ -4164,7 +4164,7 @@ Target: ${dnsRecord}`}
                 </div>
 
                 {/* Quota Card */}
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                <div className="rounded-lg border border-border/50 bg-card p-6">
                   <div className="flex items-center gap-4 mb-6">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <Clock size={24} className="text-primary" />
@@ -4180,7 +4180,7 @@ Target: ${dnsRecord}`}
                   {showPayNowButton && (
                     <button
                       onClick={handleRenewalPayment}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors w-full"
+                      className="btn btn-sm btn-flow w-full"
                     >
                       Pay now
                     </button>
@@ -4189,7 +4189,7 @@ Target: ${dnsRecord}`}
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-12">
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                <div className="rounded-lg border border-border/50 bg-card p-6">
                   <div className="flex items-center gap-4 mb-4">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <ShieldCheck size={24} className="text-primary" />
@@ -4208,7 +4208,7 @@ Target: ${dnsRecord}`}
                         </div>
                         <Link
                           href={buildManageHref(guild.id)}
-                          className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           Manage
                         </Link>
@@ -4219,7 +4219,7 @@ Target: ${dnsRecord}`}
                     )}
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                <div className="rounded-lg border border-border/50 bg-card p-6">
                   <div className="flex items-center gap-4 mb-4">
                     <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
                       <ShieldAlert size={24} className="text-destructive" />
@@ -4238,7 +4238,7 @@ Target: ${dnsRecord}`}
                         </div>
                         <a
                           href={buildGuildInviteUrl(guild.id)}
-                          className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           Add bot
                         </a>
@@ -4250,7 +4250,7 @@ Target: ${dnsRecord}`}
                   </div>
                 </div>
               </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 mb-12 space-y-4">
+              <div className="rounded-lg border border-border/50 bg-card p-6 mb-12 space-y-4">
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div>
                     <p className="text-sm text-foreground/70">Advanced analytics &amp; reports</p>
@@ -4261,7 +4261,7 @@ Target: ${dnsRecord}`}
                   {planAllowsAdvancedAnalytics && (
                     <button
                       onClick={handleRefreshAnalytics}
-                      className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+                      className="btn btn-sm btn-line"
                     >
                       Refresh
                     </button>
@@ -4281,7 +4281,7 @@ Target: ${dnsRecord}`}
                         Included
                       </span>
                     </div>
-                    <div className="bg-card/40 border border-border/40 px-3 py-2 font-mono text-xs text-foreground/80 break-all rounded-lg">
+                    <div className="bg-card border border-border/40 px-3 py-2 font-mono text-xs text-foreground/80 break-all rounded-lg">
                       {integrationCurl}
                     </div>
                     <p className="text-xs text-foreground/60">
@@ -4300,7 +4300,7 @@ Target: ${dnsRecord}`}
                         Pro
                       </span>
                     </div>
-                    <pre className="rounded bg-card/40 border border-border/40 px-3 py-2 text-[11px] text-foreground/80 overflow-x-auto">
+                    <pre className="rounded bg-card border border-border/40 px-3 py-2 text-xs text-foreground/80 overflow-x-auto">
                       {`{"event":"queue_trim","data":{"removed":2,"remaining":148},"ts":"2024-03-28T19:23:41.102Z"}`}
                       {"\n"}
                       {`{"event":"play","data":{"source":"spotify","requester":"347118042382","track":"abc123"},"ts":"2024-03-28T19:25:02.889Z"}`}
@@ -4312,12 +4312,12 @@ Target: ${dnsRecord}`}
                       <a
                         href={analyticsExportUrl}
                         download
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+                        className="btn btn-sm btn-flow"
                       >
                         Download JSONL
                       </a>
                     </div>
-                    <p className="text-xs text-foreground/50">
+                    <p className="text-xs text-foreground/60">
                       Tip: schedule a cron job with `curl {window.location.origin}{analyticsExportUrl}` to keep exports in sync.
                     </p>
                   </div>
@@ -4325,7 +4325,7 @@ Target: ${dnsRecord}`}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -4348,7 +4348,7 @@ Target: ${dnsRecord}`}
                       topSubscriptions.map((sub) => (
                         <div
                           key={sub.id}
-                          className="flex items-center justify-between rounded-lg border border-border/40 bg-background/40 px-4 py-2"
+                          className="flex items-center justify-between rounded-lg border border-border/40 bg-card px-4 py-2"
                         >
                           <div>
                             <p className="text-sm font-semibold">{sub.name}</p>
@@ -4372,13 +4372,13 @@ Target: ${dnsRecord}`}
                     )}
                   </div>
                   {subscriptions.length > topSubscriptions.length && (
-                    <p className="text-xs text-foreground/50">
+                    <p className="text-xs text-foreground/60">
                       Showing {topSubscriptions.length} of {subscriptions.length} subscriptions.
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                       <Sparkles size={22} className="text-primary" />
@@ -4389,20 +4389,20 @@ Target: ${dnsRecord}`}
                     </div>
                   </div>
                   <dl className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="rounded-lg border border-border/40 bg-background/40 px-3 py-2">
-                      <dt className="text-xs uppercase tracking-[0.3em] text-foreground/50">Active players</dt>
+                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
+                      <dt className="text-sm text-foreground/60 font-medium">Active players</dt>
                       <dd className="font-semibold">{botActivePlayers ?? "—"}</dd>
                     </div>
-                    <div className="rounded-lg border border-border/40 bg-background/40 px-3 py-2">
-                      <dt className="text-xs uppercase tracking-[0.3em] text-foreground/50">Uptime</dt>
+                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
+                      <dt className="text-sm text-foreground/60 font-medium">Uptime</dt>
                       <dd className="font-semibold">{botUptimeLabel ?? "—"}</dd>
                     </div>
-                    <div className="rounded-lg border border-border/40 bg-background/40 px-3 py-2">
-                      <dt className="text-xs uppercase tracking-[0.3em] text-foreground/50">With bot</dt>
+                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
+                      <dt className="text-sm text-foreground/60 font-medium">With bot</dt>
                       <dd className="font-semibold">{guildsWithBot.length}</dd>
                     </div>
-                    <div className="rounded-lg border border-border/40 bg-background/40 px-3 py-2">
-                      <dt className="text-xs uppercase tracking-[0.3em] text-foreground/50">Needs install</dt>
+                    <div className="rounded-lg border border-border/40 bg-card px-3 py-2">
+                      <dt className="text-sm text-foreground/60 font-medium">Needs install</dt>
                       <dd className="font-semibold">{guildsWithoutBot.length}</dd>
                     </div>
                   </dl>
@@ -4440,7 +4440,7 @@ Target: ${dnsRecord}`}
                         id={GUILD_SELECT_ID}
                         value={selectedGuildId ?? ""}
                         onChange={(event) => setSelectedGuildId(event.target.value)}
-                        className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors"
+                        className="field"
                         aria-label="Select a Discord server to configure"
                       >
                         {guildsWithBot.map((guild) => (
@@ -4451,7 +4451,7 @@ Target: ${dnsRecord}`}
                       </select>
                       <a
                         href={DISCORD_BOT_INVITE_URL}
-                        className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                        className="btn btn-sm btn-line"
                       >
                         Add server
                       </a>
@@ -4472,7 +4472,7 @@ Target: ${dnsRecord}`}
                       <div className={`${SETTINGS_CARD_CLASS} p-4 flex flex-col gap-2`}>
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Active plan</p>
+                            <p className="text-sm text-foreground/60 font-medium">Active plan</p>
                             <p className="font-semibold">{tierDefinition.name}</p>
                           </div>
                           <Link href="/pricing" className="text-xs text-primary hover:underline">
@@ -4491,7 +4491,7 @@ Target: ${dnsRecord}`}
                   </p>
                   <a
                       href={DISCORD_BOT_INVITE_URL}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 mt-4"
+                      className="btn btn-sm btn-flow mt-4"
                     >
                       Add VectoBeat to Discord
                     </a>
@@ -4509,7 +4509,7 @@ Target: ${dnsRecord}`}
                   </p>
                   <a
                     href={DISCORD_BOT_INVITE_URL}
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 mt-4"
+                    className="btn btn-sm btn-flow mt-4"
                   >
                     Add VectoBeat to Discord
                   </a>
@@ -4525,7 +4525,7 @@ Target: ${dnsRecord}`}
                     <p>
                       Upgrade to a plan with queue sync to stream live queue updates across devices. Any API tokens you
                       generated stay valid and will begin returning queue data via{" "}
-                      <code className="px-1 py-0.5 bg-card/60 rounded">/api/external/queue</code> as soon as your server
+                      <code className="px-1 py-0.5 bg-card rounded">/api/external/queue</code> as soon as your server
                       unlocks this capability.
                     </p>
                     <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
@@ -4575,12 +4575,12 @@ Target: ${dnsRecord}`}
                                 {unlocked ? (
                                   <CheckCircle2 size={16} className="text-green-400" />
                                 ) : (
-                                  <Lock size={16} className="text-foreground/50" />
+                                  <Lock size={16} className="text-foreground/60" />
                                 )}
                                 <span>{option.label}</span>
                               </div>
                               {unlocked ? (
-                                <span className="text-xs uppercase tracking-[0.3em] text-foreground/50 text-green-400">Available</span>
+                                <span className="text-sm text-foreground/60 text-green-400 font-medium">Available</span>
                               ) : (
                                 <span className="text-xs text-foreground/60">Requires {requiredTier}</span>
                               )}

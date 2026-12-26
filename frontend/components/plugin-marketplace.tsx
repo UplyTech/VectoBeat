@@ -122,7 +122,7 @@ export function PluginMarketplace({ guildId }: PluginMarketplaceProps) {
                     </div>
                   </div>
                   {plugin.verified && (
-                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-[10px] h-5">
+                    <Badge variant="secondary" className="bg-sky-500/10 text-sky-400 hover:bg-sky-500/10 text-xs h-5">
                       <ShieldCheck className="h-3 w-3 mr-1" /> Verified
                     </Badge>
                   )}

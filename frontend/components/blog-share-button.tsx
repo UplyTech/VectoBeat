@@ -69,15 +69,15 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/50 hover:bg-card/50 hover:border-primary/30 transition-all duration-200"
+        className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/50 hover:bg-card hover:border-primary/30 transition-all duration-200"
       >
         <Share2 size={18} />
         Share
       </button>
 
       {open && (
-        <div className="rounded-lg border border-border/50 bg-card/30 absolute right-0 mt-2 w-64 p-4 space-y-3 z-50">
-          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Share article</p>
+        <div className="rounded-lg border border-border/50 bg-card absolute right-0 mt-2 w-64 p-4 space-y-3 z-50">
+          <p className="text-sm text-foreground/60 font-medium">Share article</p>
           <button
             type="button"
             onClick={handleCopy}
@@ -95,7 +95,7 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
                   href={target.buildUrl(safeUrl, title)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                  className="btn btn-sm btn-line"
                 >
                   <Icon size={16} />
                   <span>{target.label}</span>
@@ -103,7 +103,7 @@ export function BlogShareButton({ url, title }: BlogShareButtonProps) {
               )
             })}
           </div>
-          <div className="text-[11px] text-foreground/50 text-center">Links open in a new tab.</div>
+          <div className="text-xs text-foreground/60 text-center">Links open in a new tab.</div>
         </div>
       )}
     </div>

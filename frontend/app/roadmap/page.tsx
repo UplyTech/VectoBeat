@@ -1,246 +1,122 @@
-"use client"
-
-import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { GitBranch, Hammer, Shield } from "lucide-react"
+import Navigation from "@/components/navigation"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { PageHeader } from "@/components/site/page-header"
+import { SmartLink } from "@/components/site/smart-link"
+import { buildPageMetadata } from "@/lib/seo"
+import { LINKS, REPOSITORY_URL } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
 
-type Initiative = {
-  title: string
-  description: string
-  status: "planned" | "building" | "alpha" | "beta" | "concept" | "live"
-}
+export const metadata = buildPageMetadata({
+  title: "Roadmap | VectoBeat, the Discord music bot",
+  description: "What is being built for VectoBeat right now, what comes next and what is already live.",
+  path: "/roadmap",
+})
 
-const telemetryComplianceInitiatives: Initiative[] = [
-  {
-    title: "Adaptive mastering pipeline",
-    description: "Normalize perceived loudness per track to keep playlists consistent.",
-    status: "live",
-  },
-  {
-    title: "Compliance mode",
-    description: "Export-ready safety logs, GDPR tooling, and data residency controls.",
-    status: "live",
-  },
-  {
-    title: "Enterprise hardening pack",
-    description: "SSO/SAML, SCIM lifecycle, and hardened audit/event signing for regulated tenants.",
-    status: "live",
-  },
-  {
-    title: "Trust & safety exports",
-    description: "One-click bundles with consent receipts, permissions, and retention records.",
-    status: "live",
-  },
-]
+type Item = { title: string; body: string; issue?: number }
 
-const longTermVision: Initiative[] = [
-  {
-    title: "Bot-to-bot federation",
-    description: "Coordinate multiple VectoBeat instances for mega-events without manual sharding.",
-    status: "live",
-  },
-  {
-    title: "Predictive health scoring",
-    description: "Signal queue or region degradation before listeners notice.",
-    status: "live",
-  },
-  {
-    title: "Plugin marketplace",
-    description: "Publish automation add-ons, analytics templates, and moderation packs.",
-    status: "live",
-  },
-  {
-    title: "Full white-label mode",
-    description: "Custom domains, embeds, and branding for enterprise deployments.",
-    status: "live",
-  },
-]
+export default async function RoadmapPage() {
+  const text = await getText()
 
-const statusToken: Record<
-  Initiative["status"],
-  { label: string; className: string }
-> = {
-  planned: {
-    label: "Planned",
-    className: "bg-primary/10 border-primary/20 text-primary",
-  },
-  building: {
-    label: "Building",
-    className: "bg-amber-500/10 border-amber-500/30 text-amber-400",
-  },
-  alpha: {
-    label: "Private alpha",
-    className: "bg-sky-500/10 border-sky-500/30 text-sky-400",
-  },
-  beta: {
-    label: "Beta",
-    className: "bg-green-500/10 border-green-500/30 text-green-400",
-  },
-  concept: {
-    label: "Concept",
-    className: "bg-foreground/10 border-border text-foreground/70",
-  },
-  live: {
-    label: "Live",
-    className: "bg-green-500/10 border-green-500/30 text-green-400",
-  },
-}
+  const now: Item[] = text({
+    en: [
+      { title: "One look for website, panel and bot", body: "The same colours, buttons and wording on every page and in every message.", issue: 49 },
+      { title: "More languages", body: "Website and panel already speak German and English. The bot is next.", issue: 52 },
+      { title: "Playback commands", body: "Fixes for /timeshift and /replay, and for servers with their own branding.", issue: 54 },
+    ],
+    de: [
+      { title: "Ein Aussehen für Website, Panel und Bot", body: "Dieselben Farben, Knöpfe und Wörter auf jeder Seite und in jeder Nachricht.", issue: 49 },
+      { title: "Mehr Sprachen", body: "Website und Panel sprechen schon Deutsch und Englisch. Als Nächstes folgt der Bot.", issue: 52 },
+      { title: "Befehle zur Wiedergabe", body: "Korrekturen für /timeshift und /replay und für Server mit eigenem Branding.", issue: 54 },
+    ],
+  })
+  const next: Item[] = text({
+    en: [
+      { title: "Control the player from the browser", body: "Play, pause, sort and delete straight from the Control Panel." },
+      { title: "Scheduled music", body: "Pick a playlist, a day and a time. The bot joins by itself." },
+      { title: "Skip by vote", body: "The room decides together whether a song stays." },
+      { title: "Invite programme", body: "Pro days for everyone who brings a new server." },
+    ],
+    de: [
+      { title: "Den Player vom Browser aus steuern", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
+      { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
+      { title: "Überspringen per Abstimmung", body: "Die Runde entscheidet gemeinsam, ob ein Song bleibt." },
+      { title: "Einladungsprogramm", body: "Pro-Tage für alle, die einen neuen Server bringen." },
+    ],
+  })
+  const live: Item[] = text({
+    en: [
+      { title: "Even volume", body: "Loud and quiet songs are levelled." },
+      { title: "Safety logs and exports", body: "Records for your team, with retention you set yourself." },
+      { title: "Plugin list", body: "Extensions for automation, statistics and moderation." },
+      { title: "Own name and logo", body: "White-label for Enterprise servers." },
+      { title: "Several bots, one event", body: "Instances work together on very large evenings." },
+      { title: "Early warnings", body: "The team hears about a weak region before listeners do." },
+      { title: "Sign-in for organisations", body: "SSO and signed audit events for Enterprise." },
+      { title: "Data export in one click", body: "Consents, rights and retention in one bundle." },
+    ],
+    de: [
+      { title: "Gleiche Lautstärke", body: "Laute und leise Songs werden angeglichen." },
+      { title: "Sicherheitsprotokolle und Exporte", body: "Nachweise für dein Team, mit einer Aufbewahrung, die du festlegst." },
+      { title: "Plugin-Liste", body: "Erweiterungen für Automatik, Statistik und Moderation." },
+      { title: "Eigener Name und eigenes Logo", body: "White-Label für Enterprise-Server." },
+      { title: "Mehrere Bots, ein Event", body: "Instanzen arbeiten an sehr großen Abenden zusammen." },
+      { title: "Frühe Warnungen", body: "Das Team erfährt von einer schwachen Region, bevor es jemand hört." },
+      { title: "Anmeldung für Organisationen", body: "SSO und signierte Protokolle für Enterprise." },
+      { title: "Datenexport mit einem Klick", body: "Einwilligungen, Rechte und Aufbewahrung in einem Paket." },
+    ],
+  })
 
-const statusDot: Record<Initiative["status"], string> = {
-  live: "bg-green-500",
-  beta: "bg-sky-500",
-  alpha: "bg-violet-500",
-  building: "bg-amber-500",
-  planned: "bg-slate-500/70",
-  concept: "bg-slate-600/70",
-}
-
-const inProgress: Initiative[] = [
-  {
-    title: "One design for panel and bot",
-    description: "The same colours, buttons, and wording on every page and in every embed. GitHub issue 49.",
-    status: "building",
-  },
-  {
-    title: "More languages",
-    description: "Website, panel, and bot in the language of your server. GitHub issue 52.",
-    status: "building",
-  },
-  {
-    title: "Playback commands",
-    description: "Fixes for /timeshift and /replay and for white-label servers. GitHub issue 54.",
-    status: "building",
-  },
-]
-
-const roadmapPhases = [
-  {
-    phase: "In progress",
-    note: "Open issues on GitHub",
-    icon: Hammer,
-    features: inProgress,
-  },
-  {
-    phase: "Telemetry & compliance",
-    icon: Shield,
-    note: "Live since January 2026",
-    features: telemetryComplianceInitiatives,
-  },
-  {
-    phase: "Long-term vision",
-    icon: GitBranch,
-    note: "Live since January 2026",
-    features: longTermVision,
-  },
-]
-
-export default function Roadmap() {
+  const lanes = [
+    { title: text({ en: "In the works", de: "In Arbeit" }), note: text({ en: "Open on GitHub", de: "Offen auf GitHub" }), dot: "bg-primary", items: now },
+    { title: text({ en: "Up next", de: "Als Nächstes" }), note: text({ en: "Planned, no date yet", de: "Geplant, noch ohne Termin" }), dot: "bg-[#a874ff]", items: next },
+    { title: text({ en: "Already live", de: "Schon da" }), note: text({ en: "Since January 2026", de: "Seit Januar 2026" }), dot: "bg-emerald-400", items: live },
+  ]
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="overflow-x-clip">
       <Navigation />
-
-      {/* Hero Section */}
-      <section className="relative w-full px-4 overflow-hidden pt-32 pb-20">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40 animate-pulse" />
-          <div className="absolute bottom-0 left-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl opacity-30 animate-pulse animation-delay-2000" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 text-balance animate-fade-in-up">
-            VectoBeat roadmap
-          </h1>
-
-          <p className="text-xl text-foreground/70 mb-8 max-w-3xl mx-auto text-pretty animate-fade-in-up animation-delay-200">
-            What we are working on and what is already live. Your feedback decides what comes next.
-          </p>
-        </div>
-      </section>
-
-      {/* Roadmap Phases */}
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="space-y-16">
-            {roadmapPhases.map((phase, phaseIdx) => {
-              const IconComponent = phase.icon
-              return (
-                <div key={phaseIdx} className="animate-fade-in-up" style={{ animationDelay: `${phaseIdx * 100}ms` }}>
-                  <div className="flex items-center gap-4 mb-8">
-                    <div className="p-3 rounded-lg bg-primary/10">
-                      <IconComponent size={28} className="text-primary" />
-                    </div>
-                    <div>
-                      <h2 className="text-4xl font-bold">{phase.phase}</h2>
-                      <p className="text-foreground/60 text-sm mt-1">{phase.note}</p>
-                    </div>
+      <main>
+        <PageHeader
+          object="cassette"
+          title={text({ en: "What comes next", de: "Was als Nächstes kommt" })}
+          intro={text({ en: "Here is what we are working on. Missing something? Say so, most ideas come from server owners.", de: "Daran arbeiten wir. Fehlt dir etwas? Sag es uns, die meisten Ideen kommen von Serverbesitzern." })}
+          actions={
+            <>
+              <a href={`${REPOSITORY_URL}/issues`} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
+                {text({ en: "Suggest something", de: "Idee vorschlagen" })}
+              </a>
+              <SmartLink link={LINKS.changelog} className="btn btn-line" />
+            </>
+          }
+        />
+        {lanes.map((lane) => (
+          <section key={lane.title} className="wrap grid gap-x-14 gap-y-6 pb-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 className="text-3xl font-extrabold sm:text-4xl">{lane.title}</h2>
+              <p className="mt-2 flex items-center gap-2.5 text-foreground/65">
+                <span className={`size-2.5 rounded-full ${lane.dot}`} /> {lane.note}
+              </p>
+            </div>
+            <ul className="border-t border-border">
+              {lane.items.map((item) => (
+                <li key={item.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border py-5">
+                  <div className="min-w-0 flex-1 basis-72">
+                    <h3 className="text-xl font-semibold">{item.title}</h3>
+                    <p className="mt-1 text-lg text-foreground/70">{item.body}</p>
                   </div>
-
-                  <div className="grid md:grid-cols-2 gap-6">
-                    {phase.features.map((feature, featureIdx) => {
-                      const badge = statusToken[feature.status]
-                      return (
-                      <div
-                        key={featureIdx}
-                        className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 hover:bg-card/50 transition-all duration-300 group"
-                        style={{ animationDelay: `${phaseIdx * 100 + featureIdx * 50}ms` }}
-                      >
-                        <div className="flex items-start gap-3 mb-3">
-                          <span
-                            className={`mt-1 h-4 w-4 shrink-0 rounded-full ${statusDot[feature.status] ?? "bg-slate-500"}`}
-                            aria-hidden="true"
-                          />
-                          <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
-                            {feature.title}
-                          </h3>
-                        </div>
-                        <p className="text-foreground/70 text-sm">{feature.description}</p>
-                        <div className="mt-4 pt-4 border-t border-border/30">
-                          <span
-                            className={`inline-block px-3 py-1 border text-xs font-semibold rounded-full ${
-                              badge?.className ?? "bg-primary/10 border-primary/20 text-primary"
-                            }`}
-                          >
-                            {badge?.label ?? "Planned"}
-                          </span>
-                        </div>
-                      </div>
-                    )})}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-
-      {/* Call to Action */}
-      <section className="w-full py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Have feature requests?</h2>
-          <p className="text-xl text-foreground/70 mb-8">
-            Your feedback shapes our roadmap. Suggest features, report bugs, or contribute directly on GitHub.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="https://github.com/UplyTech/VectoBeat/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-            >
-              GitHub issues
-            </a>
-            <a
-              href="https://discord.gg/RkZWWHW9hk"
-              className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
-            >
-              Join Discord community
-            </a>
-          </div>
-        </div>
-      </section>
-
+                  {item.issue && (
+                    <a href={`${REPOSITORY_URL}/issues/${item.issue}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4">
+                      #{item.issue}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <ClosingCta second={LINKS.discord} />
+      </main>
       <Footer />
     </div>
   )

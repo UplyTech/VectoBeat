@@ -1,3 +1,4 @@
+import { T } from "@/components/site/t"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
@@ -79,7 +80,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
   })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       <script
         type="application/ld+json"
@@ -87,40 +88,21 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
         className="sr-only"
       />
 
-      <section className="w-full px-4 bg-linear-to-b from-primary/5 via-background to-background pt-32 pb-20">
-        <div className="max-w-6xl mx-auto flex flex-col gap-4">
-          <div className="text-xs text-foreground/60 flex items-center gap-2">
-            <Link href="/forum" className="hover:text-primary font-semibold">
-              Forum
-            </Link>
-            <span>/</span>
-            <span className="text-foreground">{category.title}</span>
-          </div>
-          <div className="flex flex-col gap-3">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{safeCategoryPath}</p>
-            <h1 className="text-5xl md:text-6xl font-bold text-foreground">{category.title}</h1>
-            <p className="text-foreground/70 text-base md:text-lg">
-              {category.description ?? "VectoBeat discussions, playbooks, and troubleshooting threads for this category."}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/60">
-              <span className="rounded-full bg-green-500/10 text-green-400 px-3 py-1 border border-green-500/30">
-                {category.threadCount} Threads
-              </span>
-              <span className="rounded-full bg-slate-500/10 text-slate-200 px-3 py-1 border border-slate-500/30">
-                Pro+ & team can post · everyone else learns in read-only mode
-              </span>
-            </div>
-          </div>
-        </div>
+      <section className="wrap pb-12 pt-28 md:pt-36">
+        <p className="text-foreground/60">
+          <Link href="/forum" className="hover:text-primary">Forum</Link>
+        </p>
+        <h1 className="mt-3 text-4xl font-extrabold sm:text-6xl"><T>{category.title}</T></h1>
+        {category.description && <p className="mt-4 max-w-[58ch] text-lg text-foreground/70"><T>{category.description}</T></p>}
       </section>
 
       <section className="w-full px-4 pb-16">
         <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-4">
+            <div className="rounded-lg border border-border/50 bg-card p-4">
               <div className="flex items-center justify-between mb-4">
                 <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Threads</p>
+              <p className="text-sm text-primary/70 font-medium">Threads</p>
               <h2 className="text-2xl font-bold text-foreground">Discussions in this topic</h2>
               <p className="text-sm text-foreground/60">
                 Pick a thread under {safeCategoryPath}/&lt;thread&gt; to swap setups, fixes, and ideas.
@@ -139,7 +121,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
                   <Link
                     key={thread.id}
                     href={buildThreadPath(thread.id)}
-                    className="block border border-border/50 bg-card/30 px-4 py-3 hover:border-primary/40 transition-colors rounded-lg"
+                    className="block border border-border/50 bg-card px-4 py-3 hover:border-primary/40 transition-colors rounded-lg"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div>
@@ -151,7 +133,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
                           {thread.tags?.slice(0, 3).map((tag) => (
                             <span
                               key={tag}
-                              className="text-[11px] rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
+                              className="text-xs rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
                             >
                               {tag}
                             </span>
@@ -168,7 +150,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
               </div>
             </div>
 
-              <div className="rounded-lg border border-border/50 bg-card/30 p-4">
+              <div className="rounded-lg border border-border/50 bg-card p-4">
                 <h3 className="text-lg font-semibold text-foreground mb-2">More topics</h3>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => (
@@ -198,7 +180,7 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
             {viewer.canPost ? (
               <ForumComposer discordId={viewer.discordId ?? ""} categories={composerCategories} />
             ) : (
-              <div className="rounded-lg border border-border/50 bg-card/30 p-5 space-y-3">
+              <div className="rounded-lg border border-border/50 bg-card p-5 space-y-3">
                 <h3 className="text-lg font-semibold text-foreground">Start your own threads</h3>
                 <p className="text-sm text-foreground/60">
                   Sign in and upgrade to Pro+ to open threads directly in {safeCategoryPath}. Admins/operators already have posting
@@ -208,14 +190,14 @@ export default async function ForumCategoryPage({ params }: { params: Promise<Pa
                   <Link href="/account" className="text-primary font-semibold hover:text-primary/80">
                     Sign in
                   </Link>
-                  <span className="text-foreground/50">·</span>
+                  <span className="text-foreground/60">·</span>
                   <Link href="/pricing" className="text-primary font-semibold hover:text-primary/80">
                     View plans
                   </Link>
                 </div>
               </div>
             )}
-            <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-2 text-sm text-foreground/70">
+            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2 text-sm text-foreground/70">
               <p>• All readers: read-only access</p>
               <p>• Pro+ & team: create threads and topics</p>
               <p>• Team: curate, moderate, and step in anytime</p>

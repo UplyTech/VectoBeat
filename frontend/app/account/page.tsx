@@ -1293,7 +1293,7 @@ const profileShareUrl = profileShareSlug
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen">
         <Navigation />
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
@@ -1308,17 +1308,17 @@ const profileShareUrl = profileShareSlug
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen">
         <Navigation />
         <div className="flex-1 w-full py-20 px-4">
           <div className="max-w-2xl mx-auto text-center">
-            <h1 className="text-4xl font-bold mb-4">Session required</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl mb-4">Session required</h1>
             <p className="text-foreground/70 mb-6">
               {authError || "Sign in with Discord to open your account settings."}
             </p>
             <a
               href={loginHref}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex"
+              className="btn btn-flow"
             >
               Sign in with Discord
             </a>
@@ -1331,7 +1331,7 @@ const profileShareUrl = profileShareSlug
 
   return (
     <>
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <Navigation />
 
       <div className="flex-1 w-full pt-24 pb-12 px-4">
@@ -1339,7 +1339,7 @@ const profileShareUrl = profileShareSlug
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-4xl font-bold">Account settings</h1>
+              <h1 className="text-4xl font-extrabold sm:text-5xl">Account settings</h1>
               <RoleBadge role={userRole} />
             </div>
             <p className="text-foreground/70">Manage your VectoBeat account and preferences</p>
@@ -1379,7 +1379,7 @@ const profileShareUrl = profileShareSlug
               {/* Profile Tab */}
               {activeTab === "profile" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-20 h-20 rounded-full bg-primary/10 overflow-hidden flex items-center justify-center text-2xl font-semibold text-primary">
                         {profileMeta.avatarUrl ? (
@@ -1407,14 +1407,14 @@ const profileShareUrl = profileShareSlug
                       <button
                         onClick={handleCopyProfileLink}
                         disabled={!profileShareUrl}
-                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                        className="btn btn-sm btn-line flex-1 disabled:opacity-60"
                       >
                         <LinkIcon size={16} />
                         Copy profile link
                       </button>
                       <Link
                         href="/support-desk"
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center"
+                        className="btn btn-sm btn-flow flex-1"
                       >
                         Contact support
                       </Link>
@@ -1427,7 +1427,7 @@ const profileShareUrl = profileShareSlug
                     </div>
                   )}
 
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold">Profile details</h3>
                       <p className="text-sm text-foreground/60">
@@ -1444,7 +1444,7 @@ const profileShareUrl = profileShareSlug
                             setProfileSettings((prev) => ({ ...prev, displayName: e.target.value }))
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60"
+                          className="field disabled:opacity-60"
                           placeholder={profileMeta.displayName || "Community Member"}
                         />
                       </div>
@@ -1457,7 +1457,7 @@ const profileShareUrl = profileShareSlug
                             setProfileSettings((prev) => ({ ...prev, headline: e.target.value }))
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60"
+                          className="field disabled:opacity-60"
                           placeholder="Automation lead @ OrbitLab"
                         />
                       </div>
@@ -1470,7 +1470,7 @@ const profileShareUrl = profileShareSlug
                           setProfileSettings((prev) => ({ ...prev, bio: e.target.value }))
                         }
                         disabled={profileSettingsLoading || profileSettingsSaving}
-                        className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60 min-h-[140px]"
+                        className="field disabled:opacity-60 min-h-[140px]"
                         placeholder="Share what you build with VectoBeat."
                       />
                     </div>
@@ -1484,7 +1484,7 @@ const profileShareUrl = profileShareSlug
                             setProfileSettings((prev) => ({ ...prev, location: e.target.value }))
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60"
+                          className="field disabled:opacity-60"
                           placeholder="Berlin, Germany"
                         />
                       </div>
@@ -1497,7 +1497,7 @@ const profileShareUrl = profileShareSlug
                             setProfileSettings((prev) => ({ ...prev, website: e.target.value }))
                           }
                           disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60"
+                          className="field disabled:opacity-60"
                           placeholder="https://vectobeat.uplytech.de"
                         />
                       </div>
@@ -1505,7 +1505,7 @@ const profileShareUrl = profileShareSlug
                     <div className="space-y-2">
                       <label className="block text-sm font-semibold">Profile handle</label>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm text-foreground/50">/profile/</span>
+                        <span className="text-sm text-foreground/60">/profile/</span>
                         <input
                           type="text"
                           value={profileSettings.handle ?? ""}
@@ -1517,7 +1517,7 @@ const profileShareUrl = profileShareSlug
                             }))
                           }}
                           disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="flex-1 px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm disabled:opacity-60"
+                          className="field flex-1 disabled:opacity-60"
                           placeholder={profileMeta.username || formData.discordId}
                         />
                       </div>
@@ -1529,13 +1529,13 @@ const profileShareUrl = profileShareSlug
                     <button
                       onClick={handleSaveProfileSettings}
                       disabled={profileSettingsSaving || profileSettingsLoading}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center disabled:opacity-60"
+                      className="btn btn-sm btn-flow disabled:opacity-60"
                     >
                       {profileSettingsSaving ? "Saving…" : "Save profile"}
                     </button>
                   </div>
 
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-6">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <h3 className="text-lg font-semibold">Server overview</h3>
@@ -1545,7 +1545,7 @@ const profileShareUrl = profileShareSlug
                       </div>
                       <Link
                         href="/control-panel"
-                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+                        className="btn btn-sm btn-line"
                       >
                         Open Control Panel
                       </Link>
@@ -1556,8 +1556,8 @@ const profileShareUrl = profileShareSlug
                         { label: "Admin servers", value: guildMetrics.adminGuildCount },
                         { label: "Bot installations", value: guildMetrics.botGuildCount },
                       ].map((stat) => (
-                        <div key={stat.label} className="rounded-lg border border-border/50 bg-background/60 p-4 text-center">
-                          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{stat.label}</p>
+                        <div key={stat.label} className="rounded-lg border border-border/50 bg-card p-4 text-center">
+                          <p className="text-sm text-foreground/60 font-medium">{stat.label}</p>
                           <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
                         </div>
                       ))}
@@ -1568,7 +1568,7 @@ const profileShareUrl = profileShareSlug
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-lg font-semibold">Visibility</h3>
@@ -1577,7 +1577,7 @@ const profileShareUrl = profileShareSlug
                         </p>
                       </div>
                     </div>
-                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card/40 transition-colors">
+                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card transition-colors">
                       <input
                         type="checkbox"
                         className="mt-1 w-5 h-5 rounded cursor-pointer"
@@ -1591,7 +1591,7 @@ const profileShareUrl = profileShareSlug
                         </p>
                       </div>
                     </label>
-                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card/40 transition-colors">
+                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card transition-colors">
                       <input
                         type="checkbox"
                         className="mt-1 w-5 h-5 rounded cursor-pointer"
@@ -1611,7 +1611,7 @@ const profileShareUrl = profileShareSlug
               {/* Settings Tab */}
               {activeTab === "settings" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-6">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
                     <div>
                       <h2 className="text-2xl font-bold mb-2">Preferences</h2>
                       <p className="text-sm text-foreground/60">
@@ -1635,7 +1635,7 @@ const profileShareUrl = profileShareSlug
                           type="tel"
                           value={formData.phone ?? ""}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                          className="field"
                           placeholder="+49 160 00000000"
                         />
                         <p className="text-xs text-foreground/60">
@@ -1646,7 +1646,7 @@ const profileShareUrl = profileShareSlug
                         <button
                           onClick={handleSaveContact}
                           disabled={contactSaving || contactLoading}
-                          className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-60"
+                          className="btn btn-sm btn-flow disabled:opacity-60"
                         >
                           {contactSaving ? "Saving…" : "Save phone"}
                         </button>
@@ -1659,7 +1659,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.fullName ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, fullName: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="Jane Doe"
                           />
                         </div>
@@ -1670,7 +1670,7 @@ const profileShareUrl = profileShareSlug
                               type="date"
                               value={preferences.birthDate || ""}
                               onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
-                              className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                              className="field"
                             />
                             <input
                               type="text"
@@ -1679,7 +1679,7 @@ const profileShareUrl = profileShareSlug
                               placeholder="YYYY-MM-DD"
                               value={preferences.birthDate || ""}
                               onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
-                              className="w-36 px-3 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                              className="field w-36"
                             />
                           </div>
                           <p className="text-xs text-foreground/60">Pick a date or type it manually (YYYY-MM-DD).</p>
@@ -1690,7 +1690,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressCountry ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCountry: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="Germany"
                           />
                         </div>
@@ -1700,7 +1700,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressState ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressState: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="Schleswig-Holstein"
                           />
                         </div>
@@ -1710,7 +1710,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressCity ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressCity: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="Musterstadt"
                           />
                         </div>
@@ -1720,7 +1720,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressStreet ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressStreet: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="Musterstraße"
                           />
                         </div>
@@ -1730,7 +1730,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressHouseNumber ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressHouseNumber: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="15"
                           />
                         </div>
@@ -1740,7 +1740,7 @@ const profileShareUrl = profileShareSlug
                             type="text"
                             value={preferences.addressPostalCode ?? ""}
                             onChange={(e) => setPreferences((prev) => ({ ...prev, addressPostalCode: e.target.value }))}
-                            className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                            className="field"
                             placeholder="25524"
                           />
                         </div>
@@ -1750,14 +1750,14 @@ const profileShareUrl = profileShareSlug
                       <button
                         onClick={handleBillingPreferenceSave}
                         disabled={billingSaving}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-60"
+                        className="btn btn-sm btn-flow disabled:opacity-60"
                       >
                         {billingSaving ? "Saving…" : "Save billing details"}
                       </button>
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div>
                       <h3 className="text-lg font-semibold">Language</h3>
                       <p className="text-sm text-foreground/60">
@@ -1770,7 +1770,7 @@ const profileShareUrl = profileShareSlug
                         value={preferences.preferredLanguage ?? "en"}
                         onChange={(e) => handleLanguageChange(e.target.value)}
                         disabled={languageSaving}
-                        className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                        className="field"
                       >
                         <option value="en">English</option>
                         <option value="de">German</option>
@@ -1796,7 +1796,7 @@ const profileShareUrl = profileShareSlug
                     </div>
                     <Link
                       href="/pricing"
-                      className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                      className="btn btn-sm btn-line"
                     >
                       Upgrade / add plan
                     </Link>
@@ -1821,7 +1821,7 @@ const profileShareUrl = profileShareSlug
                         return (
                           <div
                             key={sub.id}
-                            className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 transition-colors"
+                            className="rounded-lg border border-border/50 bg-card p-6 hover:bg-card transition-colors"
                           >
                           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
                             <div>
@@ -1866,13 +1866,13 @@ const profileShareUrl = profileShareSlug
                             <button
                               type="button"
                               onClick={() => setSubscriptionPreview(sub)}
-                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                              className="btn btn-sm btn-line"
                             >
                               View details
                             </button>
                             <Link
                               href={buildGuildManageHref(sub.discordServerId)}
-                              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2"
+                              className="btn btn-sm btn-flow flex-1"
                             >
                               Manage in Control Panel
                             </Link>
@@ -1882,7 +1882,7 @@ const profileShareUrl = profileShareSlug
                                   ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`
                                   : "#"
                               }
-                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                              className="btn btn-sm btn-line"
                             >
                               PDF invoice
                             </a>
@@ -1891,14 +1891,14 @@ const profileShareUrl = profileShareSlug
                                 type="button"
                                 onClick={() => handleSubscriptionPayment(sub)}
                                 disabled={renewingSubscriptionId === sub.id}
-                                className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                                className="btn btn-sm btn-line flex-1 disabled:opacity-60"
                               >
                                 {renewingSubscriptionId === sub.id ? "Opening…" : "Pay membership"}
                               </button>
                             )}
                             <Link
                               href="/support-desk"
-                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
+                              className="btn btn-sm btn-line"
                             >
                               Contact support
                             </Link>
@@ -1913,11 +1913,11 @@ const profileShareUrl = profileShareSlug
                       })}
                     </div>
                   ) : (
-                    <div className="text-center py-12 rounded-lg border border-border/50 bg-card/20">
+                    <div className="text-center py-12 rounded-lg border border-border/50 bg-card">
                       <p className="text-foreground/70 mb-4">You don’t have an active plan yet.</p>
                       <Link
                         href="/pricing"
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                        className="btn btn-sm btn-flow"
                       >
                         View plans
                       </Link>
@@ -1929,7 +1929,7 @@ const profileShareUrl = profileShareSlug
               {/* Security Tab */}
               {activeTab === "security" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                  <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Security settings</h2>
                       {securitySaving && <span className="text-xs text-foreground/60">Saving...</span>}
@@ -1940,7 +1940,7 @@ const profileShareUrl = profileShareSlug
                       <p className="text-sm text-foreground/60">Loading security data...</p>
                     ) : (
                       <div className="space-y-4">
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -1963,13 +1963,13 @@ const profileShareUrl = profileShareSlug
                             onClick={() =>
                               appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)
                             }
-                            className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card/50 transition-colors"
+                            className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card transition-colors"
                           >
                             Set up 2FA
                           </button>
                         </label>
 
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -1995,21 +1995,21 @@ const profileShareUrl = profileShareSlug
                             <div className="flex flex-wrap gap-2">
                               <button
                                 onClick={handleRevealBackupCodes}
-                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                                className="btn btn-sm btn-line"
                               >
                                 {backupCodesVisible ? "Hide codes" : "Reveal codes"}
                               </button>
                               <button
                                 onClick={handleRegenerateBackupCodes}
                                 disabled={backupCodesLoading}
-                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
+                                className="btn btn-sm btn-line disabled:opacity-60"
                               >
                                 {backupCodesLoading ? "Regenerating..." : "Regenerate"}
                               </button>
                               <button
                                 onClick={handleDownloadBackupCodes}
                                 disabled={!backupCodes.length}
-                                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
+                                className="btn btn-sm btn-line disabled:opacity-60"
                               >
                                 Download
                               </button>
@@ -2053,7 +2053,7 @@ const profileShareUrl = profileShareSlug
                             </div>
                             <button
                               onClick={() => formData.discordId && authToken && fetchSessions(formData.discordId, authToken)}
-                              className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                              className="btn btn-sm btn-line"
                             >
                               Refresh
                             </button>
@@ -2119,7 +2119,7 @@ const profileShareUrl = profileShareSlug
                                             {browser} on {device}
                                           </p>
                                           {isCurrent && (
-                                            <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider">
+                                            <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-sm font-bold">
                                               Current
                                             </span>
                                           )}
@@ -2131,7 +2131,7 @@ const profileShareUrl = profileShareSlug
                                               {session.location || "Unknown Location"} • {session.ipAddress || "No IP logged"}
                                             </span>
                                           </div>
-                                          <div className="flex items-center gap-1.5 text-xs text-foreground/50">
+                                          <div className="flex items-center gap-1.5 text-xs text-foreground/60">
                                             <Clock size={12} className="shrink-0" />
                                             <span>
                                               Accessed: {new Date(session.lastActive).toLocaleString()}
@@ -2167,7 +2167,7 @@ const profileShareUrl = profileShareSlug
               {/* Notifications Tab */}
               {activeTab === "notifications" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                  <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Notification preferences</h2>
                       {notificationsSaving && <span className="text-xs text-foreground/60">Saving...</span>}
@@ -2214,7 +2214,7 @@ const profileShareUrl = profileShareSlug
                         ).map((item) => (
                           <label
                             key={item.key}
-                            className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors"
+                            className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors"
                           >
                             <input
                               type="checkbox"
@@ -2237,7 +2237,7 @@ const profileShareUrl = profileShareSlug
               {/* Privacy Tab */}
               {activeTab === "privacy" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+                  <div className="rounded-lg border border-border/50 bg-card p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="text-2xl font-bold">Privacy settings</h2>
                       {privacySaving && <span className="text-xs text-foreground/60">Saving...</span>}
@@ -2248,7 +2248,7 @@ const profileShareUrl = profileShareSlug
                       <p className="text-sm text-foreground/60">Loading privacy settings...</p>
                     ) : (
                       <div className="space-y-4">
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -2261,7 +2261,7 @@ const profileShareUrl = profileShareSlug
                           </div>
                         </label>
 
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -2274,7 +2274,7 @@ const profileShareUrl = profileShareSlug
                           </div>
                         </label>
 
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -2287,7 +2287,7 @@ const profileShareUrl = profileShareSlug
                           </div>
                         </label>
 
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card/50 transition-colors">
+                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
                           <input
                             type="checkbox"
                             className="w-5 h-5 rounded cursor-pointer"
@@ -2305,7 +2305,7 @@ const profileShareUrl = profileShareSlug
                           <button
                             onClick={handleDownloadData}
                             disabled={downloadingData}
-                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card/50 transition-colors text-left disabled:opacity-60"
+                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card transition-colors text-left disabled:opacity-60"
                           >
                             {downloadingData ? "Preparing PDF export..." : "Download my data (PDF)"}
                           </button>
@@ -2322,7 +2322,7 @@ const profileShareUrl = profileShareSlug
               {/* Linked Accounts Tab */}
               {activeTab === "linked" && (
                 <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <h2 className="text-2xl font-bold">Primary Discord account</h2>
                     <div className="grid sm:grid-cols-2 gap-4 text-sm">
                       <div>
@@ -2356,7 +2356,7 @@ const profileShareUrl = profileShareSlug
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <h2 className="text-2xl font-bold">Additional linked accounts</h2>
@@ -2399,7 +2399,7 @@ const profileShareUrl = profileShareSlug
                                 ) : (
                                   <p className="text-xs text-foreground/60 break-all">@{account.handle}</p>
                                 )}
-                                <p className="text-[11px] text-foreground/50">
+                                <p className="text-xs text-foreground/60">
                                   Linked {new Date(account.createdAt).toLocaleDateString()}
                                 </p>
                               </div>
@@ -2425,7 +2425,7 @@ const profileShareUrl = profileShareSlug
                           onChange={(event) =>
                             setLinkedAccountForm((prev) => ({ ...prev, provider: event.target.value }))
                           }
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                          className="field"
                         >
                           {LINKED_ACCOUNT_PROVIDERS.map((provider) => (
                             <option key={provider.value} value={provider.value}>
@@ -2442,16 +2442,16 @@ const profileShareUrl = profileShareSlug
                             setLinkedAccountForm((prev) => ({ ...prev, handle: event.target.value }))
                           }
                           placeholder={activeLinkedProvider?.placeholder ?? "Profile URL or handle"}
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 focus:border-primary/50 focus:outline-none transition-colors text-sm"
+                          className="field"
                         />
                         {activeLinkedProvider?.helper && (
-                          <p className="text-xs text-foreground/50">{activeLinkedProvider.helper}</p>
+                          <p className="text-xs text-foreground/60">{activeLinkedProvider.helper}</p>
                         )}
                       </div>
                       <button
                         type="submit"
                         disabled={linkedAccountSaving || !linkedAccountForm.handle.trim()}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-60"
+                        className="btn btn-sm btn-flow disabled:opacity-60"
                       >
                         Link account
                       </button>
@@ -2483,7 +2483,7 @@ const profileShareUrl = profileShareSlug
           <div className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Subscription</p>
+                <p className="text-sm text-foreground/60 font-medium">Subscription</p>
                 <p className="text-xl font-semibold">{subscriptionPreview.tier} • {subscriptionPreview.name}</p>
               </div>
               <button
@@ -2497,23 +2497,23 @@ const profileShareUrl = profileShareSlug
             <div className="px-6 py-5 space-y-4 text-sm text-foreground/80">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Server</p>
+                  <p className="text-sm text-foreground/60 font-medium">Server</p>
                   <p className="font-semibold">{subscriptionPreview.name}</p>
                   <p className="text-xs text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Owner</p>
+                  <p className="text-sm text-foreground/60 font-medium">Owner</p>
                   <p className="font-semibold">{subscriptionOwnerName}</p>
                   <p className="text-xs text-foreground/60">Status: {subscriptionPreview.status}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Current period</p>
+                  <p className="text-sm text-foreground/60 font-medium">Current period</p>
                   <p className="font-semibold">
                     {formatDate(subscriptionPreview.currentPeriodStart)} → {formatDate(subscriptionPreview.currentPeriodEnd)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Monthly price</p>
+                  <p className="text-sm text-foreground/60 font-medium">Monthly price</p>
                   <p className="font-semibold">{formatEuros(subscriptionPreview.pricePerMonth)}</p>
                 </div>
               </div>
@@ -2524,7 +2524,7 @@ const profileShareUrl = profileShareSlug
                       ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(subscriptionPreview.id)}`
                       : "#"
                   }
-                  className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                  className="btn btn-sm btn-line"
                 >
                   Download PDF
                 </a>
@@ -2537,7 +2537,7 @@ const profileShareUrl = profileShareSlug
                       handleSubscriptionPayment(preview)
                     }
                   }}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                  className="btn btn-sm btn-flow"
                 >
                   Open billing portal
                 </button>

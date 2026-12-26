@@ -160,19 +160,19 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
     !realtime && state?.updatedAt ? `Last snapshot ${new Date(state.updatedAt).toLocaleTimeString()}` : null
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+    <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold">Real-time queue sync</h3>
           <p className="text-sm text-foreground/60">{description}</p>
-          {updatedAtLabel && <p className="text-xs text-foreground/50">{updatedAtLabel}</p>}
+          {updatedAtLabel && <p className="text-xs text-foreground/60">{updatedAtLabel}</p>}
         </div>
         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${badgeClasses}`}>{badgeLabel}</span>
       </div>
 
       {state?.nowPlaying ? (
-        <div className="rounded-lg border border-border/50 bg-background/60 p-4">
-          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">Now playing</p>
+        <div className="rounded-lg border border-border/50 bg-card p-4">
+          <p className="text-sm text-foreground/60 mb-2 font-medium">Now playing</p>
           <p className="text-lg font-semibold">{state.nowPlaying.title}</p>
           <p className="text-sm text-foreground/70">{state.nowPlaying.author}</p>
           <p className="text-xs text-foreground/60 mt-1">
@@ -185,7 +185,7 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
       )}
 
       <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">Queue</p>
+        <p className="text-sm text-foreground/60 mb-2 font-medium">Queue</p>
         {state && state.queue.length > 0 ? (
           <ol className="space-y-2 text-sm text-foreground/80">
             {state.queue.slice(0, 10).map((track, index) => (
@@ -199,11 +199,11 @@ export function QueueSyncPanel({ guildId, enabled, realtime = true }: QueueSyncP
                     {requesterLabel(track)}
                   </p>
                 </div>
-                <span className="text-xs text-foreground/50">{formatDuration(track.duration)}</span>
+                <span className="text-xs text-foreground/60">{formatDuration(track.duration)}</span>
               </li>
             ))}
             {state.queue.length > 10 && (
-              <li className="text-xs text-foreground/50">+{state.queue.length - 10} more</li>
+              <li className="text-xs text-foreground/60">+{state.queue.length - 10} more</li>
             )}
           </ol>
         ) : (

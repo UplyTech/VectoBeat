@@ -1,304 +1,125 @@
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
-import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
-import { Users, Zap, Shield, GitBranch, Code2, Award } from "lucide-react"
-import Link from "next/link"
-import Image from "next/image"
-import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
-import { buildPageMetadata } from "@/lib/seo"
-
-export const metadata = buildPageMetadata({
-  title: "About VectoBeat | mission, reliability, and community",
-  description:
-    "Discover how VectoBeat delivers premium Discord audio, automation, and analytics with a reliability-first engineering approach and an active community.",
-  path: "/about",
-  keywords: ["about vectobeat", "discord music bot team", "discord analytics", "discord automation"],
-})
-
 export const dynamic = "force-dynamic"
 
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { LiveNumbers } from "@/components/site/live-numbers"
+import { PageHeader } from "@/components/site/page-header"
+import { SmartLink } from "@/components/site/smart-link"
+import { COMPANY_WEBSITE } from "@/lib/legal/company"
+import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
+import { buildPageMetadata } from "@/lib/seo"
+import { LINKS } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
+
+export const metadata = buildPageMetadata({
+  title: "About | VectoBeat, the Discord music bot",
+  description: "Who builds VectoBeat, why it exists and what it runs on. An open project by UplyTech.",
+  path: "/about",
+  keywords: ["about vectobeat", "uplytech", "discord music bot open source"],
+})
+
 export default async function AboutPage() {
-  const metrics = await fetchHomeMetrics()
-  const uptimeValue = metrics?.totals.uptimeLabel ?? "0%"
-  const responseTimeValue = metrics?.totals.responseTimeMs
-  const avgResponse =
-    typeof responseTimeValue === "number" && Number.isFinite(responseTimeValue)
-      ? `${Math.max(Math.round(responseTimeValue), 0)}ms`
-      : "0ms"
+  const [text, metrics] = await Promise.all([getText(), fetchHomeMetrics()])
 
-  const values = [
-    {
-      icon: Zap,
-      title: "Performance first",
-      description: `Lightning-fast audio streaming with ${avgResponse} latency, powered by Lavalink v4 and live telemetry.`,
-    },
-    {
-      icon: Shield,
-      title: "Reliability & security",
-      description:
-        "End-to-end encrypted connections, no data logging, and full compliance with Discord’s terms of service.",
-    },
-    {
-      icon: Code2,
-      title: "Open development",
-      description:
-        "Open-source codebase on GitHub. Community-driven development with transparent roadmap and feature requests.",
-    },
-    {
-      icon: Award,
-      title: "Production ready",
-      description: `${uptimeValue} uptime telemetry, comprehensive monitoring, and professional-grade infrastructure support.`,
-    },
-    {
-      icon: Users,
-      title: "Community focused",
-      description: `Built by developers, for developers. Questions and ideas are welcome on Discord and GitHub.`,
-    },
-    {
-      icon: GitBranch,
-      title: "Constantly evolving",
-      description: "Regular updates with new features, improvements, and optimizations based on community feedback.",
-    },
-  ]
+  const promises = text({
+    en: [
+      ["You can look inside", "The source code is on GitHub. Anyone can read it, report a bug or suggest a change."],
+      ["Real numbers", "What the statistics page shows comes straight from the running bot. If something is down, you see it there."],
+      ["Little data", "We store what the bot needs for your server. You export or delete it in your account."],
+      ["One developer you can reach", "Questions land with the person who wrote the code, not in a queue of canned answers."],
+    ],
+    de: [
+      ["Du kannst hineinschauen", "Der Quellcode liegt auf GitHub. Jeder kann ihn lesen, einen Fehler melden oder eine Änderung vorschlagen."],
+      ["Echte Zahlen", "Was die Statistikseite zeigt, kommt direkt vom laufenden Bot. Fällt etwas aus, siehst du es dort."],
+      ["Wenig Daten", "Wir speichern, was der Bot für deinen Server braucht. In deinem Konto kannst du es exportieren oder löschen."],
+      ["Ein Entwickler, den du erreichst", "Fragen landen bei dem, der den Code geschrieben hat, nicht bei Textbausteinen."],
+    ],
+  })
 
-  const team = [
-    {
-      role: "Lead Developer",
-      name: "VectoDE",
-      bio: "Passionate about building production-grade Discord bots with exceptional performance.",
-    },
-    {
-      role: "Architecture",
-      name: "Lavalink Community",
-      bio: "Leveraging the power of Lavalink v4 for world-class audio streaming capabilities.",
-    },
-  ]
-
-  const techStack = [
-    {
-      name: "Next.js 16 + React 19",
-      desc: "App Router UI with streaming SSR, server components, and real-time dashboards for the control panel.",
-    },
-    {
-      name: "TypeScript 5 & Zod",
-      desc: "End-to-end type safety for API routes, plan enforcement, Discord bridges, and runtime validation.",
-    },
-    {
-      name: "Tailwind CSS + Radix UI",
-      desc: "Accessible design system powering every modal, dropdown, tooltip, and responsive control surface.",
-    },
-    {
-      name: "React Hook Form & RHF Resolvers",
-      desc: "High-signal account settings, security flows, and concierge forms with instant schema feedback.",
-    },
-    {
-      name: "Three.js + React Three Fiber",
-      desc: "Hero visuals and animated scenes rendered on the GPU without blocking the rest of the app.",
-    },
-    {
-      name: "Prisma ORM + MySQL 8",
-      desc: "Normalized storage for account data, plan entitlements, audit logs, and regional residency controls.",
-    },
-    {
-      name: "Redis Durable Queue Store",
-      desc: "In-memory cache with TTL/eviction backing queue sync, analytics, and cross-worker socket broadcasts.",
-    },
-    {
-      name: "Python 3.11 + discord.py",
-      desc: "Auto-sharded bot runtime for slash commands, concierge automations, and governance tooling.",
-    },
-    {
-      name: "Lavalink v4 + yt-dlp",
-      desc: "Lossless audio transport with multi-source resolution, crossfade, and resilient reconnects.",
-    },
-    {
-      name: "Socket.IO Bridges",
-      desc: "Low-latency pipes between the bot, durable queue store, and Next.js APIs for telemetry streaming.",
-    },
-    {
-      name: "Stripe Billing + Webhooks",
-      desc: "Subscription management, invoices, and customer portal flows secured with signed webhooks.",
-    },
-    {
-      name: "Docker Compose + GitHub Actions",
-      desc: "Parity between local, staging, and production plus automated tests, scans, and documentation guards.",
-    },
-    { name: "PostgreSQL", desc: "Reliable storage with ACID compliance." },
-    { name: "Kubernetes", desc: "Cloud-native scaling next to Docker." },
-    { name: "Pydantic", desc: "Type-safe configuration management for the bot." },
-  ]
+  const stack = text({
+    en: [
+      ["The bot", "Python 3.11 with discord.py. It splits itself into shards as the number of servers grows."],
+      ["The music", "Lavalink v4 fetches and plays the songs, with fades between them and automatic reconnects."],
+      ["This website", "Next.js 16, React 19, TypeScript and Tailwind CSS."],
+      ["The data", "MySQL through Prisma, Redis for everything that has to be quick."],
+      ["Payment", "Stripe. We never see your card."],
+      ["Running it", "Docker Compose, tests and builds through GitHub Actions."],
+    ],
+    de: [
+      ["Der Bot", "Python 3.11 mit discord.py. Mit der Zahl der Server teilt er sich selbst in Shards auf."],
+      ["Die Musik", "Lavalink v4 holt und spielt die Songs, mit Überblendung und automatischem Neuverbinden."],
+      ["Diese Website", "Next.js 16, React 19, TypeScript und Tailwind CSS."],
+      ["Die Daten", "MySQL über Prisma, Redis für alles, was schnell gehen muss."],
+      ["Die Bezahlung", "Stripe. Deine Karte sehen wir nie."],
+      ["Der Betrieb", "Docker Compose, Tests und Builds über GitHub Actions."],
+    ],
+  })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="overflow-x-clip">
       <Navigation />
+      <main>
+        <PageHeader
+          object="headphones"
+          title={text({ en: "Built because other bots kept stopping.", de: "Entstanden, weil andere Bots ständig ausfielen." })}
+          intro={text({ en: "VectoBeat started in a voice channel where the music broke off once again. Today it is a bot, a control panel and an open project.", de: "VectoBeat begann in einem Sprachkanal, in dem die Musik wieder einmal abbrach. Heute ist es ein Bot, ein Control Panel und ein offenes Projekt." })}
+        />
 
-      {/* Hero Section */}
-      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">About VectoBeat</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            VectoBeat brings music, automation, and a web control panel to Discord servers. The numbers on this site come from the
-            running bot.
-          </p>
-        </div>
-      </section>
-
-      {/* Mission Section */}
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center mb-20">
-            <div>
-              <h2 className="text-4xl font-bold mb-6">Our mission</h2>
-              <p className="text-lg text-foreground/70 mb-4 leading-relaxed">
-                VectoBeat was created with a simple but ambitious goal: to deliver the most reliable, feature-rich, and
-                performant music bot for Discord communities worldwide.
-              </p>
-              <p className="text-lg text-foreground/70 mb-4 leading-relaxed">
-                Built on Lavalink v4 with meticulous attention to code quality, observability, and user experience,
-                VectoBeat combines professional-grade infrastructure with an intuitive interface that serves communities
-                of all sizes.
-              </p>
-              <p className="text-lg text-foreground/70 leading-relaxed">
-                We believe that every Discord community deserves access to a music bot that doesn&rsquo;t compromise on
-                performance, reliability, or features.
-              </p>
-            </div>
-            <div className="relative h-96 overflow-hidden border border-border/50 bg-card/30 rounded-lg">
-              <Image
-                src="/control-panel.webp"
-                alt="VectoBeat Control Panel with server list, plan and bot status"
-                fill
-                className="object-cover object-left-top"
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                priority={false}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Extended Story Section */}
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12">The VectoBeat story</h2>
-
-          <div className="space-y-6 text-lg text-foreground/70 leading-relaxed">
+        <section className="wrap grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "The story", de: "Die Geschichte" })}</h2>
+          <div className="max-w-[64ch] space-y-5 text-lg leading-relaxed text-foreground/80">
+            <p>{text({ en: "There were plenty of music bots. They lagged, went offline without a word, or put the volume control behind a paywall.", de: "Musikbots gab es genug. Sie ruckelten, gingen wortlos offline oder verlangten Geld für den Lautstärkeregler." })}</p>
+            <p>{text({ en: "So we wrote our own. First for one server, then for friends, then with a control panel, because nobody wants to learn fifty commands to change one setting.", de: "Also haben wir einen eigenen geschrieben. Erst für einen Server, dann für Freunde, dann mit einem Control Panel, denn niemand will fünfzig Befehle lernen, um eine Einstellung zu ändern." })}</p>
             <p>
-              VectoBeat was born from a simple observation: Discord music bots existed, but they didn&rsquo;t feel
-              production-ready. They lagged, they crashed, they lacked transparency. We believed communities deserved
-              better.
-            </p>
-            <p>
-              What started as a passion project by a small team of developers has evolved into a comprehensive platform for Discord communities. We didn&rsquo;t just build a music bot—we built an ecosystem that
-              prioritizes reliability, performance, and user experience.
-            </p>
-            <p>
-              Every feature was crafted with a specific purpose. The Lavalink v4 integration wasn&rsquo;t chosen randomly—we
-              spent months evaluating audio streaming solutions. Our analytics dashboard emerged from listening to what
-              server admins actually needed. Our support team is always available because we remember what it was like
-              to feel abandoned by a bot.
-            </p>
-            <p>
-              Today, VectoBeat powers music for gaming tournaments, study sessions, creator networks, and casual hangouts.
+              {text({ en: "VectoBeat is a project of ", de: "VectoBeat ist ein Projekt von " })}
+              <a href={COMPANY_WEBSITE} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-4">
+                UplyTech
+              </a>
+              {text({ en: ". The lead developer is VectoDE, who you also meet on the Discord server.", de: ". Hauptentwickler ist VectoDE, den du auch auf dem Discord-Server triffst." })}
             </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Values Section */}
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Our values</h2>
-            <p className="text-xl text-foreground/70">What drives our development and commitment to excellence</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {values.map((value, i) => {
-              const IconComponent = value.icon
-              return (
-                <div
-                  key={i}
-                  className="rounded-lg border border-border/50 bg-background/60 p-8 hover:bg-background/80 transition-colors"
-                >
-                  <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg">
-                    <IconComponent size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">{value.title}</h3>
-                  <p className="text-foreground/70">{value.description}</p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Team Section */}
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Team</h2>
-            <p className="text-xl text-foreground/70">Passionate developers dedicated to audio excellence</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            {team.map((member, i) => (
-              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-8">
-                <p className="text-sm font-semibold text-primary mb-2">{member.role}</p>
-                <h3 className="text-2xl font-bold mb-3">{member.name}</h3>
-                <p className="text-foreground/70">{member.bio}</p>
+        <section className="wrap pt-28">
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What we stick to", de: "Woran wir uns halten" })}</h2>
+          <dl className="mt-8 grid gap-x-14 border-t border-border md:grid-cols-2">
+            {promises.map(([title, body]) => (
+              <div key={title} className="border-b border-border py-6">
+                <dt className="text-xl font-semibold">{title}</dt>
+                <dd className="mt-1.5 text-lg text-foreground/70">{body}</dd>
               </div>
             ))}
+          </dl>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <SmartLink link={LINKS.github} className="btn btn-line" />
+            <SmartLink link={LINKS.roadmap} className="btn btn-line" />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Tech Stack Section */}
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Technology stack</h2>
-            <p className="text-xl text-foreground/70">Built with industry-leading tools and frameworks</p>
+        <LiveNumbers metrics={metrics} className="wrap pt-28" />
+
+        <section className="wrap grid gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Under the hood", de: "Unter der Haube" })}</h2>
+            <p className="mt-4 text-lg text-foreground/70">
+              <SmartLink link={LINKS.technology} className="font-medium text-primary underline underline-offset-4">
+                {text({ en: "Every library with its licence", de: "Alle Bibliotheken mit Lizenz" })}
+              </SmartLink>
+            </p>
           </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {techStack.map((tech) => (
-              <div key={tech.name} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
-                <h3 className="text-lg font-semibold mb-2">{tech.name}</h3>
-                <p className="text-sm text-foreground/70">{tech.desc}</p>
+          <dl className="border-t border-border">
+            {stack.map(([title, body]) => (
+              <div key={title} className="grid gap-x-8 gap-y-1 border-b border-border py-5 sm:grid-cols-[170px_minmax(0,1fr)]">
+                <dt className="text-lg font-semibold">{title}</dt>
+                <dd className="text-lg text-foreground/70">{body}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
+          </dl>
+        </section>
 
-
-      {/* CTA Section */}
-      <section className="w-full py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Join our community</h2>
-          <p className="text-xl text-foreground/70 mb-8">Experience the difference of professional music streaming</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href={DISCORD_BOT_INVITE_URL}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-            >
-              Add VectoBeat to Discord
-            </a>
-            <Link
-              href="/pricing"
-              className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-            >
-              View premium plans
-            </Link>
-          </div>
-        </div>
-      </section>
-
+        <ClosingCta second={LINKS.discord} />
+      </main>
       <Footer />
     </div>
   )

@@ -85,11 +85,11 @@ function TwoFactorSetupContent() {
   const qrImage = totpQrDataUrl(otpauth)
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navigation />
       <div className="flex-1 w-full pt-24 pb-12 px-4">
-        <div className="rounded-lg border border-border/50 bg-card/30 max-w-3xl mx-auto p-8">
-          <h1 className="text-4xl font-bold mb-2">
+        <div className="rounded-lg border border-border/50 bg-card max-w-3xl mx-auto p-8">
+          <h1 className="text-4xl font-extrabold sm:text-5xl mb-2">
             {isSetupMode ? "Set up Two-Factor Authentication" : "Two-Factor challenge"}
           </h1>
           <p className="text-foreground/70 mb-8">
@@ -105,7 +105,7 @@ function TwoFactorSetupContent() {
               <p className="text-sm text-foreground/60">Preparing your 2FA secret...</p>
             ) : (
               <div className="grid md:grid-cols-2 gap-6 mb-8">
-                <div className="rounded-lg border border-border/50 bg-card/30 flex flex-col items-center p-4">
+                <div className="rounded-lg border border-border/50 bg-card flex flex-col items-center p-4">
                   {qrImage ? (
                     <Image src={qrImage} alt="2FA QR" width={220} height={220} className="w-48 h-48" unoptimized />
                   ) : (
@@ -126,7 +126,7 @@ function TwoFactorSetupContent() {
               </div>
             )
           ) : (
-            <div className="rounded-lg border border-border/50 bg-card/30 mb-8 p-4">
+            <div className="rounded-lg border border-border/50 bg-card mb-8 p-4">
               <p className="text-sm text-foreground/70">
                 Two-factor authentication is enabled on your account. Enter the current code from your authenticator app to
                 continue logging in.
@@ -148,7 +148,7 @@ function TwoFactorSetupContent() {
                         : e.target.value.replace(/[^0-9a-fA-F-]/g, "").toUpperCase().slice(0, 11),
                     )
                   }
-                  className="w-full px-4 py-2 rounded-lg bg-background border border-border focus:border-primary/50 focus:outline-none tracking-widest text-center text-lg"
+                  className="field"
                   inputMode={isSetupMode ? "numeric" : "text"}
                   autoComplete="one-time-code"
                   placeholder="000000"
@@ -162,7 +162,7 @@ function TwoFactorSetupContent() {
               <button
                 onClick={handleVerify}
                 disabled={status === "verifying"}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full disabled:opacity-60"
+                className="btn btn-flow w-full disabled:opacity-60"
               >
                 {status === "verifying"
                   ? "Verifying..."
@@ -172,7 +172,7 @@ function TwoFactorSetupContent() {
               </button>
             </div>
           ) : (
-            <div className="rounded-lg border border-border/50 bg-card/30 mb-8 p-4">
+            <div className="rounded-lg border border-border/50 bg-card mb-8 p-4">
               <p className="text-sm text-foreground/70">
                 This session is already verified. Return to your previous screen to continue.
               </p>
@@ -193,7 +193,7 @@ export default function TwoFactorSetupPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex flex-col">
+        <div className="min-h-screen flex flex-col">
           <Navigation />
           <div className="flex-1 flex items-center justify-center">
             <p className="text-foreground/60">Preparing two-factor setup...</p>

@@ -112,10 +112,10 @@ export function BlogReactions({ postIdentifier, initialReactions }: BlogReaction
   )
 
   return (
-    <div className="border border-border/40 px-4 py-5 bg-card/30 backdrop-blur rounded-lg">
+    <div className="border border-border/40 px-4 py-5 bg-card backdrop-blur rounded-lg">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Reactions</p>
+          <p className="text-sm text-foreground/60 font-medium">Reactions</p>
           <p className="text-foreground/80 text-sm">{counts.up + counts.down} total - share your feedback</p>
         </div>
       </div>

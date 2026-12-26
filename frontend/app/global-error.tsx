@@ -36,20 +36,20 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
   return (
     <html>
-      <body className="min-h-screen bg-background text-foreground">
+      <body className="min-h-screen text-foreground">
         <div className="flex min-h-screen items-center justify-center px-4 py-12">
           <div className="w-full max-w-xl border border-border/50 bg-card/80 px-6 py-8 shadow-2xl backdrop-blur rounded-lg">
             <div className="space-y-1 text-center">
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Unexpected error</p>
-              <h1 className="text-4xl font-bold">We hit turbulence</h1>
+              <p className="text-sm text-primary/70 font-medium">Unexpected error</p>
+              <h1 className="text-4xl font-extrabold sm:text-5xl">We hit turbulence</h1>
               <p className="text-sm text-foreground/70">
                 Something went wrong while rendering the control panel. The incident below was logged so we can trace it.
               </p>
             </div>
 
-            <div className="rounded-lg border border-border/50 bg-background/60 mt-6 p-4 space-y-2">
+            <div className="rounded-lg border border-border/50 bg-card mt-6 p-4 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Correlation ID</p>
+                <p className="text-sm text-foreground/60 font-medium">Correlation ID</p>
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -59,7 +59,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                   {copied ? "Copied" : "Copy"}
                 </button>
               </div>
-              <code className="block rounded bg-card/60 px-3 py-2 text-sm text-primary break-all">{correlationId}</code>
+              <code className="block rounded bg-card px-3 py-2 text-sm text-primary break-all">{correlationId}</code>
               {error?.message && (
                 <p className="text-xs text-foreground/60">
                   {error.message.length > 160 ? `${error.message.slice(0, 160)}…` : error.message}
@@ -71,13 +71,13 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               <button
                 type="button"
                 onClick={() => reset()}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="btn btn-flow w-full"
               >
                 Retry loading
               </button>
               <Link
                 href={{ pathname: "/support-desk", query: { incident: incidentQuery } }}
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors w-full text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="btn btn-line w-full"
               >
                 Contact support
               </Link>

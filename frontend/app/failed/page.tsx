@@ -81,7 +81,7 @@ function FailedContent() {
 
   if (!sessionId) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4 py-20">
           <p className="text-foreground/70 text-sm">Redirecting to pricing…</p>
@@ -92,7 +92,7 @@ function FailedContent() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navigation />
 
       <div className="flex-1 flex items-center justify-center px-4 py-28">
@@ -101,13 +101,13 @@ function FailedContent() {
             <div className="mb-4 flex justify-center">
               <XCircle size={64} className="text-destructive" />
             </div>
-            <h1 className="text-4xl font-bold">Payment failed</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl">Payment failed</h1>
             {loading && <p className="text-sm text-foreground/60">Retrieving Stripe checkout details…</p>}
             <p className="text-lg text-foreground/70 max-w-2xl mx-auto">{statusMessage}</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <ShieldAlert size={24} className="text-primary" />
                 <div>
@@ -121,7 +121,7 @@ function FailedContent() {
                 <li>• If you saw a charge, do not retry—instead contact support with the reference ID.</li>
               </ul>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex items-center gap-3">
                 <Clock size={24} className="text-primary" />
                 <div>
@@ -134,7 +134,7 @@ function FailedContent() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/support-desk"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                  className="btn btn-sm btn-flow"
                 >
                   Contact support
                   <ArrowLeft size={16} />
@@ -147,8 +147,8 @@ function FailedContent() {
           </div>
 
           {checkoutInfo && (
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
-              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Stripe session details</p>
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4 text-sm text-foreground/80">
+              <p className="text-sm text-foreground/60 font-medium">Stripe session details</p>
               <div className="grid gap-3 md:grid-cols-2">
                 <div>
                   <p className="text-foreground/60">Session ID</p>
@@ -172,14 +172,14 @@ function FailedContent() {
             </div>
           )}
 
-          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-center">
+          <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4 text-center">
             <p className="text-foreground/70">
               Ready to try again? Return to the pricing page to restart checkout. No charges are made until confirmation succeeds.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/pricing"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                className="btn btn-flow"
               >
                 Retry checkout
                 <RefreshCcw size={18} />

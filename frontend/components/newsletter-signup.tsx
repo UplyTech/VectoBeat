@@ -28,8 +28,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   const resolvedCopy: NewsletterCopy =
     copy ?? {
       label: "Newsletter",
-      title: "Stay in Sync with VectoBeat",
-      description: "Be the first to hear about new features, incidents, and roadmap drops. We send no more than one update per week.",
+      title: "News by mail",
+      description: "New features, outages and what comes next. At most one mail a week.",
       namePlaceholder: "Name (optional)",
       emailPlaceholder: "you@server.com",
       submitIdle: "Subscribe",
@@ -60,9 +60,8 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   }
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card/30 p-8">
-      <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">{resolvedCopy.label}</p>
-      <h2 className="text-4xl font-bold mb-2">{resolvedCopy.title}</h2>
+    <div className="rounded-lg border border-border/50 bg-card p-8">
+      <h2 className="text-4xl font-extrabold sm:text-5xl mb-2">{resolvedCopy.title}</h2>
       <p className="text-foreground/70 mb-6">{resolvedCopy.description}</p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
         <input
@@ -70,7 +69,7 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
           placeholder={resolvedCopy.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="px-4 py-3 rounded-lg bg-background border border-border/50 focus:border-primary/50 outline-none text-sm md:col-span-1"
+          className="field"
         />
         <input
           type="email"
@@ -78,12 +77,12 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="px-4 py-3 rounded-lg bg-background border border-border/50 focus:border-primary/50 outline-none text-sm md:col-span-1"
+          className="field"
         />
         <button
           type="submit"
           disabled={status === "loading"}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 md:col-span-1"
+          className="btn btn-flow disabled:opacity-60 md:col-span-1"
         >
           {status === "loading" ? resolvedCopy.submitLoading : resolvedCopy.submitIdle}
         </button>

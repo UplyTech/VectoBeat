@@ -99,7 +99,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
   })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       <script
         type="application/ld+json"
@@ -120,7 +120,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
             <span>/</span>
             <span className="text-foreground">Thread</span>
           </div>
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{safeThreadPath}</p>
+          <p className="text-sm text-primary/70 font-medium">{safeThreadPath}</p>
           <div className="flex flex-col gap-2">
             <h1 className="text-5xl md:text-6xl font-bold text-foreground">{currentThread.title}</h1>
             {currentThread.summary ? <p className="text-foreground/70 text-base md:text-lg">{currentThread.summary}</p> : null}
@@ -134,7 +134,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
               {currentThread.tags?.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
-                  className="text-[11px] rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
+                  className="text-xs rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
                 >
                   {tag}
                 </span>
@@ -147,10 +147,10 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
       <section className="w-full px-4 pb-16">
         <div className="max-w-6xl mx-auto grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-4">
+            <div className="rounded-lg border border-border/50 bg-card p-4">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Posts</p>
+                  <p className="text-sm text-primary/70 font-medium">Posts</p>
                   <h2 className="text-2xl font-bold text-foreground">Inside this thread</h2>
                 </div>
                 {viewer.canPost ? (
@@ -167,7 +167,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
                   <p className="text-sm text-foreground/60">No replies yet. Start the conversation.</p>
                 ) : null}
                 {posts.map((post) => (
-                  <div key={post.id} className="rounded-lg border border-border/40 bg-card/30 p-3">
+                  <div key={post.id} className="rounded-lg border border-border/40 bg-card p-3">
                     <div className="flex items-center justify-between text-xs text-foreground/60">
                       <span>
                         {post.authorName || "Member"} · {post.role || "member"}
@@ -183,7 +183,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
                   <ForumReplyBox discordId={viewer.discordId ?? ""} threadId={currentThread.id} />
                 </div>
               ) : (
-                <div className="rounded-lg border border-border/60 bg-card/30 px-3 py-2 text-xs text-foreground/60 mt-4">
+                <div className="rounded-lg border border-border/60 bg-card px-3 py-2 text-xs text-foreground/60 mt-4">
                   {viewer.discordId
                     ? "Replies are limited to Pro+ members and operators/admins."
                     : "Sign in with Discord and upgrade to Pro+ to reply."}
@@ -193,7 +193,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
           </div>
 
           <aside className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-3">
+            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
               <h3 className="text-lg font-semibold text-foreground">More from {category.title}</h3>
               {otherThreads.length === 0 ? <p className="text-sm text-foreground/60">No more threads.</p> : null}
               <div className="space-y-2">
@@ -201,7 +201,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
                   <Link
                     key={entry.id}
                     href={buildThreadPath(entry.id)}
-                    className="block rounded-lg border border-border/40 bg-card/20 px-3 py-2 hover:border-primary/40 transition-colors"
+                    className="block rounded-lg border border-border/40 bg-card px-3 py-2 hover:border-primary/40 transition-colors"
                   >
                     <p className="text-sm font-semibold text-foreground line-clamp-1">{entry.title}</p>
                     {entry.summary ? <p className="text-xs text-foreground/60 line-clamp-2">{entry.summary}</p> : null}
@@ -215,7 +215,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<Para
                 Back to {safeCategoryPath} →
               </Link>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card/30 p-4 text-sm text-foreground/70 space-y-2">
+            <div className="rounded-lg border border-border/50 bg-card p-4 text-sm text-foreground/70 space-y-2">
               <p>• Public readers see everything; replies require sign-in.</p>
               <p>• Pro+ & VectoBeat team can start topics; the team moderates for VectoBeat quality and safety.</p>
               <p>• Every reply lives at /forum/{category.slug}/{currentThread.id} so you can link discussions easily.</p>

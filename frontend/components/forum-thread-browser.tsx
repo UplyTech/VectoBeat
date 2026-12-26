@@ -172,7 +172,7 @@ export function ForumThreadBrowser({
 
   return (
     <div className="grid lg:grid-cols-[1.1fr_1.2fr] gap-6">
-      <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-4 space-y-4">
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
@@ -211,7 +211,7 @@ export function ForumThreadBrowser({
                     {thread.tags?.slice(0, 2).map((tag) => (
                       <span
                         key={tag}
-                        className="text-[11px] rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
+                        className="text-xs rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
                       >
                         {tag}
                       </span>
@@ -225,12 +225,12 @@ export function ForumThreadBrowser({
         </div>
       </div>
 
-      <div className="rounded-lg border border-border/50 bg-card/30 p-4 space-y-4">
+      <div className="rounded-lg border border-border/50 bg-card p-4 space-y-4">
         {currentThread ? (
           <>
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{currentThread.categoryTitle || "Thread"}</p>
+                <p className="text-sm text-primary/70 font-medium">{currentThread.categoryTitle || "Thread"}</p>
                 <h3 className="text-lg font-semibold text-foreground">{currentThread.title}</h3>
                 {currentThread.summary ? <p className="text-sm text-foreground/70">{currentThread.summary}</p> : null}
                 {currentThread.categorySlug ? (
@@ -243,7 +243,7 @@ export function ForumThreadBrowser({
                 {canPost ? <ForumTopicStarter discordId={discordId} threadId={currentThread.id} /> : null}
                 {canModerate && discordId ? (
                   <div className="flex flex-col items-end">
-                    <label className="text-xs uppercase tracking-[0.3em] text-foreground/50">Thread status</label>
+                    <label className="text-sm text-foreground/60 font-medium">Thread status</label>
                     <select
                       value={currentStatus}
                       onChange={(event) => handleStatusChange(event.target.value)}
@@ -260,9 +260,9 @@ export function ForumThreadBrowser({
                       ) : null}
                     </select>
                     {moderationMessage ? (
-                      <span className="text-[10px] text-primary mt-1">{moderationMessage}</span>
+                      <span className="text-xs text-primary mt-1">{moderationMessage}</span>
                     ) : (
-                      <span className="text-[10px] text-foreground/40 mt-1">Visible to admins/operators</span>
+                      <span className="text-xs text-foreground/60 mt-1">Visible to admins/operators</span>
                     )}
                   </div>
                 ) : (
@@ -278,7 +278,7 @@ export function ForumThreadBrowser({
                 <p className="text-sm text-foreground/60">No replies yet. Start the conversation!</p>
               ) : null}
               {posts.map((post) => (
-                <div key={post.id} className="rounded-lg border border-border/40 bg-card/30 p-3">
+                <div key={post.id} className="rounded-lg border border-border/40 bg-card p-3">
                   <div className="flex items-center justify-between text-xs text-foreground/60">
                     <span>
                       {post.authorName || "Member"} · {post.role || "member"}
@@ -315,7 +315,7 @@ export function ForumThreadBrowser({
                 }}
               />
             ) : (
-              <div className="rounded-lg border border-border/60 bg-card/30 px-3 py-2 text-xs text-foreground/60">
+              <div className="rounded-lg border border-border/60 bg-card px-3 py-2 text-xs text-foreground/60">
                 {discordId
                   ? "Posting is limited to Pro+ members and the VectoBeat team. Upgrade to participate."
                   : "Sign in with Discord to unlock Pro+ posting access."}

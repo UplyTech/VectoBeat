@@ -1,7 +1,8 @@
+import { ClosingCta } from "@/components/site/closing-cta"
+import { getText } from "@/lib/ui-language-server"
 import { getBlogPostByIdentifier, getBlogPosts } from "@/lib/db"
 import { notFound } from "next/navigation"
 import Image from "next/image"
-import { Calendar, Clock, Eye } from "lucide-react"
 import Link from "next/link"
 import { buildBlogPostMetadata, defaultBlogPostMetadata } from "./metadata"
 import { sanitizeSlug, resolveParams } from "@/lib/utils"
@@ -48,104 +49,51 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
 
   const allPosts = await getBlogPosts()
   const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3)
-  const latestPosts = allPosts.slice(0, 3)
+
+  const text = await getText()
+  const dateOf = (value: string | Date) => new Date(value).toLocaleDateString(text.language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <BlogViewTracker identifier={post.id} />
       <Navigation />
-      <main className="py-20 px-4">
-        <article className="max-w-4xl mx-auto">
-          <header className="mb-12 text-center">
-            <h1 className="text-5xl md:text-6xl font-bold mb-4">{post.title}</h1>
-            <div className="flex items-center justify-center gap-4 text-sm text-foreground/60">
-              <span className="inline-flex items-center gap-2">
-                <Calendar size={14} />
-                {new Date(post.publishedAt).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </span>
-              {post.readTime && (
-                <span className="inline-flex items-center gap-2">
-                  <Clock size={14} />
-                  {post.readTime}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-2">
-                <Eye size={14} />
-                {post.views?.toLocaleString() ?? 0} views
-              </span>
-            </div>
-          </header>
-
-          {post.image && (
-            <div className="mb-12">
-              <Image 
-                src={post.image} 
-                alt={post.title} 
-                className="w-full h-auto rounded-lg" 
-                width={800}
-                height={450}
-                priority
-              />
-            </div>
-          )}
-
-          <div className="prose prose-lg dark:prose-invert mx-auto">
+      <main className="wrap pt-28 md:pt-36">
+        <article className="mx-auto max-w-[760px]">
+          <Link href="/blog" className="text-foreground/60 hover:text-primary">
+            ← Blog
+          </Link>
+          <h1 className="mt-5 text-4xl font-extrabold sm:text-6xl">{post.title}</h1>
+          <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-foreground/60">
+            <span>{post.author}</span>
+            <span>{dateOf(post.publishedAt)}</span>
+            {post.readTime && <span>{post.readTime}</span>}
+            <span>{text({ en: `${(post.views ?? 0).toLocaleString("en-GB")} views`, de: `${(post.views ?? 0).toLocaleString("de-DE")} Aufrufe` })}</span>
+          </p>
+          {post.image && <Image src={post.image} alt="" className="mt-10 h-auto w-full rounded-xl" width={800} height={450} priority />}
+          <div className="prose prose-lg prose-invert mt-10 max-w-none prose-headings:font-display prose-headings:font-extrabold prose-a:text-primary prose-pre:border prose-pre:border-border prose-pre:bg-card">
             <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[rehypeRaw]}>
               {post.content}
             </ReactMarkdown>
           </div>
         </article>
 
-        {/* Related Posts Section */}
-        <aside className="max-w-4xl mx-auto mt-20">
-          <h2 className="text-2xl font-bold mb-8 text-center">Related posts</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {otherPosts.map((p) => (
-              <Link
-                key={p.id}
-                href={`/blog/${p.slug}`}
-                className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
-              >
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
-                  <p className="text-sm text-foreground/70 line-clamp-3">{p.excerpt}</p>
-                  <div className="flex items-center gap-2 mt-4 text-xs text-foreground/60">
-                    <Calendar size={12} />
-                    {new Date(p.publishedAt).toLocaleDateString("en-US")}
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </aside>
-
-        {/* Latest Posts Section */}
-        <aside className="max-w-4xl mx-auto mt-20">
-          <h2 className="text-2xl font-bold mb-8 text-center">Latest posts</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {latestPosts.map((p) => (
-              <Link
-                key={p.id}
-                href={`/blog/${p.slug}`}
-                className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
-              >
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">{p.title}</h3>
-                  <p className="text-sm text-foreground/70 line-clamp-3">{p.excerpt}</p>
-                  <div className="flex items-center gap-2 mt-4 text-xs text-foreground/60">
-                    <Calendar size={12} />
-                    {new Date(p.publishedAt).toLocaleDateString("en-US")}
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </aside>
+        {otherPosts.length > 0 && (
+          <aside className="mx-auto max-w-[760px] pt-20">
+            <h2 className="text-3xl font-extrabold">{text({ en: "Read on", de: "Weiterlesen" })}</h2>
+            <ul className="mt-5 border-t border-border">
+              {otherPosts.map((entry) => (
+                <li key={entry.id} className="border-b border-border">
+                  <Link href={`/blog/${entry.slug}`} className="group block py-4">
+                    <span className="block text-xl font-semibold group-hover:text-primary">{entry.title}</span>
+                    <span className="text-foreground/60">{dateOf(entry.publishedAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
       </main>
+      <ClosingCta />
       <Footer />
     </div>
   )

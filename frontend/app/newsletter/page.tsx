@@ -1,3 +1,6 @@
+import { NewsletterSignup } from "@/components/newsletter-signup"
+import { getText } from "@/lib/ui-language-server"
+import { PageHeader } from "@/components/site/page-header"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { buildPageMetadata } from "@/lib/seo"
@@ -48,31 +51,29 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
         : { endpoint: "/api/newsletter/unsubscribe", de: "Vom Newsletter abmelden", en: "Unsubscribe from the newsletter" }
       : null
 
+  const text = await getText()
+
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <Navigation />
-      <main className="w-full px-4 pt-32 pb-20">
-        <div className="rounded-lg border border-border/50 bg-card/30 mx-auto max-w-xl p-8">
-          <h1 className="text-4xl font-bold mb-4">Newsletter</h1>
+      <main>
+        <PageHeader
+          object="bubble"
+          title="Newsletter"
+          intro={text({ en: "One mail when there is something worth reading. At most one a week.", de: "Eine Mail, wenn es etwas zu lesen gibt. Höchstens eine pro Woche." })}
+        />
+        <div className="wrap">
           {message ? (
-            <div className="space-y-3" role="status">
-              <p>{message.en}</p>
-            </div>
+            <p role="status" className="max-w-[60ch] text-xl">{text(message)}</p>
           ) : form ? (
-            <form method="post" action={form.endpoint} className="space-y-4">
+            <form method="post" action={form.endpoint}>
               <input type="hidden" name="token" value={token} />
-              <p>One click is enough.</p>
-              <button
-                type="submit"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors"
-              >
-                {form.en}
+              <button type="submit" className="btn btn-lg btn-flow">
+                {text(form)}
               </button>
             </form>
           ) : (
-            <div className="space-y-3">
-              <p>Open this page through the link in a newsletter email.</p>
-            </div>
+            <NewsletterSignup />
           )}
         </div>
       </main>

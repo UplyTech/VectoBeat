@@ -85,7 +85,7 @@ export function ContactSections() {
                       ? "noopener noreferrer"
                       : undefined
                   }
-                  className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all group"
+                  className="rounded-lg border border-border/50 bg-card p-6 hover:bg-card hover:border-primary/30 transition-all group"
                 >
                   <div className="mb-4 inline-flex p-3 bg-primary/10 group-hover:bg-primary/20 rounded-lg transition-colors">
                     <IconComponent size={24} className="text-primary" />
@@ -105,7 +105,7 @@ export function ContactSections() {
       {/* Support details (issue #55: no SLA, owner decision F11) */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Response times by plan</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl mb-12 text-center">Response times by plan</h2>
 
           <div className="grid md:grid-cols-2 gap-6">
             {[
@@ -126,15 +126,15 @@ export function ContactSections() {
                 <h3 className="text-lg font-semibold mb-4 text-primary">{tier.plan}</h3>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Response time</p>
+                    <p className="text-sm text-foreground/60 font-medium">Response time</p>
                     <p className="font-semibold">{tier.responseTime}</p>
                   </div>
                   <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Support channels</p>
+                    <p className="text-sm text-foreground/60 font-medium">Support channels</p>
                     <p className="text-sm text-foreground/70">{tier.channel}</p>
                   </div>
                   <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Availability</p>
+                    <p className="text-sm text-foreground/60 font-medium">Availability</p>
                     <p className="text-sm text-foreground/70">{tier.sla}</p>
                   </div>
                 </div>
@@ -147,7 +147,7 @@ export function ContactSections() {
       {/* Issue Categories & Resolution Times */}
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12">What we answer first</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl mb-12">What we answer first</h2>
 
           <div className="grid md:grid-cols-2 gap-6">
             {[
@@ -176,7 +176,7 @@ export function ContactSections() {
                 examples: ["Feature requests", "Documentation improvements", "General inquiries"],
               },
             ].map((issue, i) => (
-              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+              <div key={i} className="rounded-lg border border-border/50 bg-card p-6 hover:border-primary/30 transition-colors">
                 <div className="flex items-start justify-between mb-4">
                   <h3 className="text-lg font-semibold">{issue.category}</h3>
                   <span className="text-sm font-semibold text-primary">{issue.priority}</span>
@@ -184,7 +184,7 @@ export function ContactSections() {
                 <div className="mb-4 p-3 bg-primary/10 rounded text-sm font-semibold text-primary">
                   Response: {issue.responseTime}
                 </div>
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-2">Examples</p>
+                <p className="text-sm text-foreground/60 mb-2 font-medium">Examples</p>
                 <ul className="space-y-1">
                   {issue.examples.map((ex, j) => (
                     <li key={j} className="text-sm text-foreground/70">
@@ -202,7 +202,7 @@ export function ContactSections() {
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold mb-4">Write to us without signing in</h2>
+            <h2 className="text-4xl font-extrabold sm:text-5xl mb-4">Write to us without signing in</h2>
             <p className="text-foreground/70">The answer comes by email, usually within 2 working days.</p>
           </div>
 
@@ -215,7 +215,7 @@ export function ContactSections() {
                   placeholder="Your name"
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                  className="field"
                   required
                 />
               </div>
@@ -226,7 +226,7 @@ export function ContactSections() {
                   placeholder="your@email.com"
                   value={form.email}
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                  className="field"
                   required
                 />
               </div>
@@ -239,7 +239,7 @@ export function ContactSections() {
                 placeholder="Company or organization"
                 value={form.company}
                 onChange={(e) => setForm((prev) => ({ ...prev, company: e.target.value }))}
-                className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                className="field"
               />
             </div>
 
@@ -250,7 +250,7 @@ export function ContactSections() {
                 placeholder="How can we help?"
                 value={form.subject}
                 onChange={(e) => setForm((prev) => ({ ...prev, subject: e.target.value }))}
-                className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                className="field"
               />
             </div>
 
@@ -262,7 +262,7 @@ export function ContactSections() {
                   placeholder="e.g. Billing, Incident, Feature request"
                   value={form.topic}
                   onChange={(e) => setForm((prev) => ({ ...prev, topic: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors"
+                  className="field"
                   required
                 />
               </div>
@@ -271,7 +271,7 @@ export function ContactSections() {
                 <select
                   value={form.priority}
                   onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground focus:outline-none focus:border-primary/50 transition-colors"
+                  className="field"
                   required
                 >
                   <option value="low">Low</option>
@@ -289,7 +289,7 @@ export function ContactSections() {
                 rows={6}
                 value={form.message}
                 onChange={(e) => setForm((prev) => ({ ...prev, message: e.target.value }))}
-                className="w-full px-4 py-3 rounded-lg bg-background border border-border/50 text-foreground placeholder-foreground/50 focus:outline-none focus:border-primary/50 transition-colors resize-none"
+                className="field resize-none"
                 required
               />
             </div>
@@ -297,7 +297,7 @@ export function ContactSections() {
             <button
               type="submit"
               disabled={status === "loading"}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors w-full disabled:opacity-60"
+              className="btn btn-flow w-full disabled:opacity-60"
             >
               {status === "loading" ? "Sending" : "Send message"}
             </button>
@@ -312,7 +312,7 @@ export function ContactSections() {
       {/* Community Guidelines */}
       <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Community guidelines</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl mb-12 text-center">Community guidelines</h2>
 
           <div className="space-y-6">
             {[
@@ -347,7 +347,7 @@ export function ContactSections() {
                   "Don’t share personal information or server details publicly. Use private channels for sensitive discussions.",
               },
             ].map((guideline, i) => (
-              <div key={i} className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 transition-colors">
+              <div key={i} className="rounded-lg border border-border/50 bg-card p-6 hover:border-primary/30 transition-colors">
                 <h3 className="text-lg font-semibold mb-2">{guideline.title}</h3>
                 <p className="text-foreground/70">{guideline.content}</p>
               </div>

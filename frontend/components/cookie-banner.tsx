@@ -309,14 +309,14 @@ export function CookieBanner() {
       <div className="mx-auto max-w-6xl border border-border/70 bg-card/95 backdrop-blur-lg shadow-2xl rounded-lg">
         <div className="p-6 md:p-8 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">VectoBeat trust center</p>
+            <p className="text-sm text-primary/70 font-medium">VectoBeat trust center</p>
             <p className="text-2xl font-semibold text-foreground">Your privacy, your controls</p>
             <p className="text-sm text-foreground/70">
               We rely on two categories of cookies: essential services keep authentication, payments, and abuse-protection working;
               optional analytics cookies let us measure performance and shape the roadmap. Your selection is stored in your VectoBeat
               profile so every support touchpoint uses the same source of truth.
             </p>
-            <p className="text-xs text-foreground/50">
+            <p className="text-xs text-foreground/60">
               Manage these settings later via{" "}
               <Link href="/account#privacy" className="text-primary hover:underline">
                 Account → privacy
@@ -330,17 +330,17 @@ export function CookieBanner() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-background/60 p-4">
+            <div className="rounded-lg border border-border/50 bg-card p-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-semibold text-foreground">Essential services</p>
-                <span className="text-xs uppercase tracking-[0.3em] text-foreground/50">Always on</span>
+                <span className="text-sm text-foreground/60 font-medium">Always on</span>
               </div>
               <p className="text-xs text-foreground/70">
                 Required for Discord login, session security, CSRF protection, and regional load balancing. Cannot be switched off.
               </p>
             </div>
 
-            <div className="rounded-lg border border-border/50 bg-background/60 p-4 space-y-3">
+            <div className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-foreground">Product analytics</p>
@@ -360,7 +360,7 @@ export function CookieBanner() {
                   <span>{consent.analytics ? "Enabled" : "Disabled"}</span>
                 </label>
               </div>
-              <p className="text-[11px] text-foreground/60">
+              <p className="text-xs text-foreground/60">
                 When disabled we still monitor uptime using aggregated, cookie-free infrastructure logs.
               </p>
             </div>
@@ -381,7 +381,7 @@ export function CookieBanner() {
                 type="button"
                 onClick={handleDeclineAll}
                 disabled={saving}
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex justify-center disabled:opacity-60"
+                className="btn btn-sm btn-line disabled:opacity-60"
               >
                 Decline analytics
               </button>
@@ -389,7 +389,7 @@ export function CookieBanner() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex justify-center disabled:opacity-60"
+                className="btn btn-sm btn-line disabled:opacity-60"
               >
                 Save selection
               </button>
@@ -397,7 +397,7 @@ export function CookieBanner() {
                 type="button"
                 onClick={handleAcceptAll}
                 disabled={saving}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex justify-center disabled:opacity-60"
+                className="btn btn-sm btn-flow disabled:opacity-60"
               >
                 Accept all
               </button>

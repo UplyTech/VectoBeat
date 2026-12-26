@@ -93,21 +93,21 @@ function SuccessContent() {
 
   if (isDonation) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4 py-20">
           <div className="max-w-xl text-center space-y-4">
             <CheckCircle className="h-12 w-12 text-green-400 mx-auto" />
-            <h1 className="text-4xl font-bold">Thanks for your donation!</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl">Thanks for your donation!</h1>
             <p className="text-foreground/70 text-sm">
               Your payment was marked as a donation in Stripe. We use it to keep infrastructure, moderation, and new
               VectoBeat features running.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/pricing" className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2">
+              <Link href="/pricing" className="btn btn-sm btn-flow">
                 View memberships <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/stats" className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center gap-2">
+              <Link href="/stats" className="btn btn-sm btn-line">
                 Status & telemetry
               </Link>
             </div>
@@ -120,7 +120,7 @@ function SuccessContent() {
 
   if (!sessionId) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <Navigation />
         <div className="flex-1 flex items-center justify-center px-4 py-20">
           <p className="text-foreground/70 text-sm">Redirecting to pricing…</p>
@@ -147,7 +147,7 @@ function SuccessContent() {
   const invoiceLink = summary?.id ? `/api/billing/invoice?sessionId=${encodeURIComponent(summary.id)}` : null
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navigation />
 
       <div className="flex-1 flex items-center justify-center px-4 py-28">
@@ -156,7 +156,7 @@ function SuccessContent() {
             <div className="mb-4 flex justify-center">
               <CheckCircle size={64} className="text-green-400" />
             </div>
-            <h1 className="text-4xl font-bold">Payment successful!</h1>
+            <h1 className="text-4xl font-extrabold sm:text-5xl">Payment successful!</h1>
             <p className="text-lg text-foreground/70 max-w-2xl mx-auto">
               Thank you for upgrading to VectoBeat. Your control panel now reflects the new plan and every premium feature
               listed below is ready to use across your servers.
@@ -166,10 +166,10 @@ function SuccessContent() {
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4">
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Subscription summary</p>
+                  <p className="text-sm text-foreground/60 font-medium">Subscription summary</p>
                   <p className="text-2xl font-bold">{planName}</p>
                 </div>
                 <span className="text-3xl font-semibold text-primary">{amountDisplay}</span>
@@ -191,7 +191,7 @@ function SuccessContent() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/control-panel"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex flex-1 items-center justify-center gap-2"
+                  className="btn btn-sm btn-flow flex-1"
                 >
                   Go to Control Panel
                   <ArrowRight size={18} />
@@ -199,7 +199,7 @@ function SuccessContent() {
                 {invoiceAvailable && invoiceLink ? (
                   <a
                     href={invoiceLink}
-                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2"
+                    className="btn btn-sm btn-line"
                   >
                     <Download size={16} />
                     Download invoice
@@ -207,7 +207,7 @@ function SuccessContent() {
                 ) : (
                   <button
                     disabled
-                    className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors inline-flex items-center justify-center gap-2 opacity-60 cursor-not-allowed"
+                    className="btn btn-sm btn-line"
                   >
                     <Download size={16} />
                     Invoice available after payment
@@ -216,7 +216,7 @@ function SuccessContent() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+            <div className="rounded-lg border border-border/50 bg-card p-6">
               <div className="flex items-center gap-3 mb-3">
                 <FileText size={24} className="text-primary" />
                 <div>
@@ -237,24 +237,24 @@ function SuccessContent() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-6">
+          <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
             <div className="flex items-center gap-2">
               <Clock size={18} className="text-primary" />
-              <h3 className="text-xs uppercase tracking-[0.3em] text-foreground/50">Billing timeline</h3>
+              <h3 className="text-sm text-foreground/60 font-medium">Billing timeline</h3>
             </div>
             <div className="grid gap-4 md:grid-cols-3 text-sm">
-              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Activation</p>
+              <div className="rounded-lg border border-border/50 bg-card p-4">
+                <p className="text-sm text-foreground/60 font-medium">Activation</p>
                 <p className="font-semibold">{new Date().toLocaleDateString("en-US")}</p>
                 <p className="text-xs text-foreground/60">Premium features enabled immediately.</p>
               </div>
-              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Next invoice</p>
+              <div className="rounded-lg border border-border/50 bg-card p-4">
+                <p className="text-sm text-foreground/60 font-medium">Next invoice</p>
                 <p className="font-semibold">{nextBilling}</p>
                 <p className="text-xs text-foreground/60">Cancel or change anytime from the control panel.</p>
               </div>
-              <div className="rounded-lg border border-border/50 bg-background/60 p-4">
-                <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Download</p>
+              <div className="rounded-lg border border-border/50 bg-card p-4">
+                <p className="text-sm text-foreground/60 font-medium">Download</p>
                 <p className="font-semibold">{summary?.paymentStatus === "paid" ? "PDF available" : "Pending payment confirmation"}</p>
                 <p className="text-xs text-foreground/60">Every payment generates a VAT-compliant PDF.</p>
               </div>
@@ -262,8 +262,8 @@ function SuccessContent() {
           </div>
 
           {summary && (
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-4 text-sm text-foreground/80">
-              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Stripe session details</p>
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4 text-sm text-foreground/80">
+              <p className="text-sm text-foreground/60 font-medium">Stripe session details</p>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <p className="text-foreground/60">Session ID</p>
@@ -286,7 +286,7 @@ function SuccessContent() {
           )}
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6">
+            <div className="rounded-lg border border-border/50 bg-card p-6">
               <h3 className="text-lg font-semibold mb-3">Next steps</h3>
               <ul className="space-y-2 text-foreground/80 text-sm">
                 <li>✓ Invite VectoBeat to each production server</li>
@@ -295,7 +295,7 @@ function SuccessContent() {
                 <li>✓ Share the invoice with your finance or procurement team</li>
               </ul>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-3">
+            <div className="rounded-lg border border-border/50 bg-card p-6 space-y-3">
               <h3 className="text-lg font-semibold">Need help with onboarding?</h3>
               <p className="text-sm text-foreground/70">
                 Our Support Desk guides moderators through analytics, automation, and safety tooling. We usually reply within 2 working days; requests about paid plans are answered first.
@@ -323,14 +323,14 @@ function SuccessContent() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/control-panel"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                className="btn btn-flow"
               >
                 Open Control Panel
                 <ArrowRight size={18} />
               </Link>
               <Link
                 href="/roadmap"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+                className="btn btn-line"
               >
                 View roadmap
               </Link>

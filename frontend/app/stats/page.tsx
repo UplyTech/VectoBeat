@@ -22,7 +22,7 @@ export default async function StatsPage() {
   const analytics = await fetchAnalyticsData()
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       {analytics ? (
         <StatsControlPanel initialData={analytics} />

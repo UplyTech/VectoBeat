@@ -67,7 +67,7 @@ export function ForumTopicStarter({
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="rounded-lg border border-border/50 bg-card/30 relative z-10 w-full max-w-lg p-6 space-y-4">
+          <div className="rounded-lg border border-border/50 bg-card relative z-10 w-full max-w-lg p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-foreground">Start a new topic</h3>
               <button onClick={() => setOpen(false)} className="text-foreground/60 hover:text-foreground text-xl">
@@ -99,14 +99,14 @@ export function ForumTopicStarter({
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setOpen(false)}
-                  className="border border-primary/30 text-primary hover:bg-primary/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                  className="btn btn-sm btn-line"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={submit}
                   disabled={!canSubmit || submitting}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50"
+                  className="btn btn-sm btn-flow disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : "Create topic"}
                 </button>

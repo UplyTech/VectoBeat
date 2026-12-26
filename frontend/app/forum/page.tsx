@@ -1,5 +1,8 @@
 export const dynamic = "force-dynamic"
 
+import { getText } from "@/lib/ui-language-server"
+import { T } from "@/components/site/t"
+import { PageHeader } from "@/components/site/page-header"
 import Link from "next/link"
 
 import Footer from "@/components/footer"
@@ -13,16 +16,9 @@ import DOMPurify from "isomorphic-dompurify"
 const SUPPORT_DESK_LINK = "/support-desk"
 const ROADMAP_LINK = "/roadmap"
 
-const accentPalette = [
-  "from-emerald-500 to-cyan-500",
-  "from-sky-500 to-indigo-500",
-  "from-amber-500 to-rose-500",
-  "from-purple-500 to-pink-500",
-  "from-blue-500 to-emerald-500",
-  "from-slate-500 to-slate-700",
-]
 
 export default async function ForumPage() {
+  const text = await getText()
   const viewer = await getForumViewerContext()
   const categories = await listForumCategories()
   const allThreads = await listForumThreads()
@@ -71,7 +67,7 @@ export default async function ForumPage() {
   })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       <script
         type="application/ld+json"
@@ -79,178 +75,64 @@ export default async function ForumPage() {
         className="sr-only"
       />
 
-      <section className="relative w-full px-4 overflow-hidden pt-32 pb-20">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-10 right-10 w-80 h-80 bg-primary/15 rounded-full blur-3xl opacity-40" />
-          <div className="absolute -bottom-16 left-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl opacity-30" />
-        </div>
-        <div className="relative max-w-6xl mx-auto flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Forum · Pro+</p>
-            <h1 className="text-5xl md:text-6xl font-bold">VectoBeat community hub</h1>
-            <p className="text-foreground/70 text-lg">
-              Share playbooks for mixes, queue automations, and reliability fixes with the VectoBeat community. Browse topics,
-              learn from the team, and post your own setups or feedback. Everyone can read; Pro+ members and VectoBeat admins/operators
-              can open threads and new topics.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link
-                href={SUPPORT_DESK_LINK}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-              >
-                Request Pro+ access
-              </Link>
-              <Link
-                href={ROADMAP_LINK}
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-              >
-                View forum roadmap
-              </Link>
-            </div>
-          </div>
-          <div className="w-full lg:w-1/3">
-            <div className="rounded-lg border border-border/50 bg-card/30 p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-foreground">How it&apos;s organized</span>
-                <span className="text-xs rounded-full bg-green-500/10 text-green-400 px-3 py-1 font-semibold">
-                  Live
-                </span>
-              </div>
-              <ul className="space-y-2 text-sm text-foreground/70">
-                <li className="flex items-center gap-2">• Topic spaces for automations, sound design, and reliability</li>
-                <li className="flex items-center gap-2">• Threads curated by the team with playbooks and fixes</li>
-                <li className="flex items-center gap-2">• Pro+ & VectoBeat team post; guests & members read-only</li>
-                <li className="flex items-center gap-2">• Moderated to keep guidance VectoBeat-focused and current</li>
-              </ul>
-              <div className="mt-4 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-xs text-green-400">
-                Current state: public read access, Pro+/team posting, and team-moderated categories tailored to VectoBeat use cases.
-              </div>
-            </div>
-          </div>
-        </div>
+      <PageHeader
+        object="bubble"
+        title={text({ en: "Ask, answer, show your setup.", de: "Fragen, antworten, Setup zeigen." })}
+        intro={text({ en: "Everyone can read along. With Pro or Enterprise you write yourself, and the team answers here too.", de: "Mitlesen können alle. Mit Pro oder Enterprise schreibst du selbst, und auch das Team antwortet hier." })}
+        actions={
+          <>
+            <a href="#topics" className="btn btn-flow">{text({ en: "Pick a topic", de: "Thema wählen" })}</a>
+            <a href="https://discord.gg/RkZWWHW9hk" target="_blank" rel="noopener noreferrer" className="btn btn-line">{text({ en: "Ask on Discord instead", de: "Lieber auf Discord fragen" })}</a>
+          </>
+        }
+      />
+
+      <section id="topics" className="wrap scroll-mt-20 pb-20">
+        <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "Topics", de: "Themen" })}</h2>
+        <ul className="mt-6 border-t border-border">
+          {categories.map((cat) => {
+            const slug = typeof cat.slug === "string" ? cat.slug.trim() : ""
+            return (
+              <li key={cat.slug} className="border-b border-border">
+                <Link href={/^[A-Za-z0-9-_]+$/.test(slug) ? `/forum/${slug}` : "/forum"} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 py-5">
+                  <span>
+                    <span className="block text-2xl font-semibold transition-colors group-hover:text-primary"><T>{cat.title}</T></span>
+                    {cat.description && <span className="mt-1 block text-lg text-foreground/65"><T>{cat.description}</T></span>}
+                  </span>
+                  <span className="text-foreground/60">{cat.threadCount} {cat.threadCount === 1 ? text({ en: "thread", de: "Beitrag" }) : text({ en: "threads", de: "Beiträge" })}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
-      <section id="topics" className="w-full px-4 pb-16">
-        <div className="max-w-6xl mx-auto space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Categories</p>
-              <h2 className="text-2xl font-bold text-foreground">Pick your topic</h2>
-              <p className="text-sm text-foreground/60">
-                Automation, sound design, status & reliability, release previews, and moderation lounges — join the discussions that
-                matter to your VectoBeat setup.
-              </p>
-            </div>
-            <Link href="/support-desk" className="text-sm font-semibold text-primary hover:text-primary/80">
-              Get help from the team →
-            </Link>
-          </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            {categories.map((cat, idx) => {
-              const accent = accentPalette[idx % accentPalette.length]
-              return (
-                <div
-                  key={cat.slug}
-                  className="rounded-lg border border-border/50 bg-card/30 p-5 hover:border-primary/30 transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Topic</p>
-                      <h3 className="text-lg font-semibold text-foreground">{cat.title}</h3>
-                    </div>
-                    <div className={`h-10 w-10 rounded-full bg-linear-to-br ${accent} opacity-80 shadow-lg shadow-black/20`} />
-                  </div>
-                  <p className="mt-2 text-sm text-foreground/70">
-                    {cat.description ?? `${cat.threadCount} threads`} · VectoBeat community space
-                  </p>
-                  <div className="flex items-center justify-between mt-4 text-xs text-foreground/60">
-                    <span>{cat.threadCount} Threads</span>
-                    {(() => {
-                      const safeSlug = typeof cat.slug === "string" ? cat.slug.trim() : ""
-                      const href = /^[A-Za-z0-9-_]+$/.test(safeSlug) ? `/forum/${safeSlug}` : "/forum"
-                      return (
-                        <Link href={href} className="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary/80">
-                          Open →
-                        </Link>
-                      )
-                    })()}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full px-4 pb-16">
-        <div className="max-w-6xl mx-auto space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Latest threads</p>
-              <h3 className="text-2xl font-bold text-foreground">Fresh from the VectoBeat community</h3>
-            </div>
-            <Link href="/forum#topics" className="text-sm font-semibold text-primary hover:text-primary/80">
-              All topics →
-            </Link>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
+      {latestThreads.length > 0 && (
+        <section className="wrap pb-20">
+          <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "Just written", de: "Gerade geschrieben" })}</h2>
+          <ul className="mt-6 border-t border-border">
             {latestThreads.map((thread) => {
-              const safeCategory = typeof thread.categorySlug === "string" && /^[A-Za-z0-9-_]+$/.test(thread.categorySlug)
-                ? thread.categorySlug
-                : null
-              const safeThreadId = typeof thread.id === "string" && /^[A-Za-z0-9-_]+$/.test(thread.id) ? thread.id : null
-              const path = safeCategory && safeThreadId ? `/forum/${safeCategory}/${safeThreadId}` : "/forum"
+              const safe = [thread.categorySlug, thread.id].every((part) => typeof part === "string" && /^[A-Za-z0-9-_]+$/.test(part))
               return (
-                <div
-                  key={thread.id}
-                  className="rounded-lg border border-border/50 bg-card/30 p-5 flex flex-col gap-2 hover:border-primary/30 transition-colors"
-                >
-                  <div className="flex items-center justify-between text-xs text-foreground/60">
-                    <span>{thread.categoryTitle ?? "Thread"}</span>
-                    <span>{thread.replies} replies</span>
-                  </div>
-                  <h4 className="text-lg font-semibold text-foreground">{thread.title}</h4>
-                  {thread.summary ? <p className="text-sm text-foreground/70 line-clamp-2">{thread.summary}</p> : null}
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {thread.tags?.slice(0, 3).map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-[11px] rounded-full bg-slate-500/20 text-slate-100 px-2 py-0.5 border border-slate-500/40"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between text-sm">
-                    <span className="text-foreground/60">Status: {thread.status || "open"}</span>
-                    <Link href={path} className="text-primary font-semibold hover:text-primary/80">
-                      Open thread →
-                    </Link>
-                  </div>
-                </div>
+                <li key={thread.id} className="border-b border-border">
+                  <Link href={safe ? `/forum/${thread.categorySlug}/${thread.id}` : "/forum"} className="group block py-5">
+                    <span className="block text-xl font-semibold transition-colors group-hover:text-primary">{thread.title}</span>
+                    {thread.summary && <span className="mt-1 block text-lg text-foreground/65">{thread.summary}</span>}
+                    <span className="mt-1.5 block text-foreground/55">
+                      <T>{thread.categoryTitle ?? "Forum"}</T> · {thread.replies} {thread.replies === 1 ? text({ en: "reply", de: "Antwort" }) : text({ en: "replies", de: "Antworten" })}
+                    </span>
+                  </Link>
+                </li>
               )
             })}
-          </div>
-        </div>
-      </section>
+          </ul>
+        </section>
+      )}
 
       {categories.length > 0 ? (
         <section className="w-full px-4 pb-16">
-          <div className="rounded-lg border border-border/50 bg-card/30 max-w-6xl mx-auto space-y-6 p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Browse & open instantly</p>
-                <h3 className="text-2xl font-bold text-foreground">Direct access per category</h3>
-                <p className="text-sm text-foreground/60">
-                  Pick a category, jump into a thread, and follow along with the latest fixes and playbooks. Posting stays exclusive to
-                  Pro+ members and the VectoBeat team; everyone else enjoys read-only access.
-                </p>
-              </div>
-              <Link href={SUPPORT_DESK_LINK} className="text-sm font-semibold text-primary hover:text-primary/80 inline-flex items-center gap-2">
-                Contact support →
-              </Link>
-            </div>
+          <div className="rounded-lg border border-border/50 bg-card max-w-6xl mx-auto space-y-6 p-6">
+            <h2 className="text-3xl font-extrabold">{text({ en: "Read and reply here", de: "Hier lesen und antworten" })}</h2>
 
             <ForumThreadBrowser
               discordId={viewer.discordId}

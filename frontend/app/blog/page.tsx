@@ -1,7 +1,8 @@
+import { PageHeader } from "@/components/site/page-header"
+import { getText } from "@/lib/ui-language-server"
 import { buildBlogOverviewMetadata } from "./metadata"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { Calendar, Clock, Eye, BarChart3, Link2 } from "lucide-react"
 import Link from "next/link"
 import { headers } from "next/headers"
 import { getBlogPosts } from "@/lib/db"
@@ -12,28 +13,6 @@ import { apiClient } from "@/lib/api-client"
 export const dynamic = "force-dynamic"
 export const metadata = buildBlogOverviewMetadata()
 
-const BLOG_FAQ = [
-  {
-    question: "Which topics does the VectoBeat blog cover?",
-    answer:
-      "Guides about Discord music automation, release updates, telemetry best practices, and moderation playbooks—each post links back to live product context.",
-  },
-  {
-    question: "How often do you publish new articles?",
-    answer:
-      "After every major release we post a changelog plus a tactical article. Smaller fixes get quick updates, and once a quarter we package deeper lessons.",
-  },
-  {
-    question: "Can readers reuse the tutorials?",
-    answer:
-      "Absolutely. Please credit the source; most posts include automation and moderation templates you can adapt for your own servers.",
-  },
-  {
-    question: "How do I stay informed?",
-    answer:
-      "Subscribe to the newsletter at the bottom of this page or join the community forum. Every article links to the relevant feature, pricing, and support resources.",
-  },
-]
 
 const getBaseUrl = (runtimeOrigin?: string | null) => {
   const candidates = [
@@ -81,146 +60,61 @@ export default async function BlogPage() {
     console.error("[VectoBeat] Failed to load blog posts via API:", error)
   }
 
-  const totalViews = posts.reduce((sum, post) => sum + (post.views ?? 0), 0)
-  const categories = Array.from(new Set(posts.map((post) => post.category).filter((cat): cat is string => Boolean(cat))))
-  const latestPost = posts[0]
+  const text = await getText()
+  const [latest, ...older] = posts
+  const slugOf = (post: (typeof posts)[number]) => encodeURIComponent(post.slug?.trim() || String(post.id ?? ""))
+  const dateOf = (post: (typeof posts)[number]) =>
+    new Date(post.publishedAt).toLocaleDateString(text.language === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="overflow-x-clip">
       <Navigation />
+      <main>
+        <PageHeader
+          object="bubble"
+          title="Blog"
+          intro={text({ en: "Guides you can follow in ten minutes, and what changed in the bot.", de: "Anleitungen für zehn Minuten und was sich am Bot geändert hat." })}
+        />
 
-      <section className="relative w-full px-4 border-b border-border overflow-hidden pt-32 pb-20">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">VectoBeat blog & release notes</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            Fresh news, playbooks, and VectoBeat-backed Discord music automation guides. {posts.length} posts connect release updates,
-            roadmap signals, and support insights.
-          </p>
-          {latestPost ? (
-            <p className="text-sm text-foreground/60 mt-4">
-              Latest post:{" "}
-              <Link href={`/blog/${latestPost.slug}`} className="text-primary font-semibold hover:text-primary/80">
-                {latestPost.title}
-              </Link>{" "}
-              by {latestPost.author}
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="w-full px-4 border-b border-border bg-card/10 py-20">
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-3">
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Posts</p>
-            <h3 className="text-2xl font-bold text-foreground">{posts.length}</h3>
-            <p className="text-sm text-foreground/60">Curated articles on observability, automation, and community insights.</p>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Views</p>
-            <h3 className="text-2xl font-bold text-foreground">{totalViews.toLocaleString()}</h3>
-            <p className="text-sm text-foreground/60">Total page views across release notes and deep dives.</p>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Categories</p>
-            <h3 className="text-2xl font-bold text-foreground">{categories.length || 1}</h3>
-            <p className="text-sm text-foreground/60">From changelog to community—every story links to features and support.</p>
-          </div>
-        </div>
-      </section>
-
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          {posts.length ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {posts.map((post) => {
-                const rawSlug = typeof post.slug === "string" && post.slug.trim().length ? post.slug.trim() : String(post.id ?? "")
-                const safeSlug = /^[A-Za-z0-9-_]+$/.test(rawSlug) ? rawSlug : encodeURIComponent(rawSlug)
-                const href = `/blog/${safeSlug}`
-                return (
-                  <Link
-                    key={rawSlug}
-                    href={href}
-                    className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
-                  >
-                  <div className="p-6 h-full flex flex-col">
-                    <div className="mb-4">
-                      <span className="inline-flex px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-semibold">
-                        {post.category}
+        {latest ? (
+          <section className="wrap">
+            <Link href={`/blog/${slugOf(latest)}`} className="group grid gap-6 rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <span>
+                <span className="text-foreground/60">
+                  {latest.category} · {dateOf(latest)}
+                </span>
+                <span className="font-display mt-3 block max-w-[24ch] text-3xl font-extrabold leading-[1.05] transition-colors group-hover:text-primary sm:text-5xl">{latest.title}</span>
+                <span className="mt-4 block max-w-[62ch] text-lg text-foreground/70">{latest.excerpt}</span>
+              </span>
+              <span className="btn btn-flow">{text({ en: "Read", de: "Lesen" })}</span>
+            </Link>
+            {older.length > 0 && (
+              <ul className="mt-12 border-t border-border">
+                {older.map((post) => (
+                  <li key={post.id} className="border-b border-border">
+                    <Link href={`/blog/${slugOf(post)}`} className="group grid gap-x-8 gap-y-1.5 py-6 md:grid-cols-[190px_minmax(0,1fr)]">
+                      <span className="text-foreground/60">
+                        {dateOf(post)}
+                        <span className="block">{post.category}</span>
                       </span>
-                    </div>
+                      <span>
+                        <span className="block text-2xl font-semibold transition-colors group-hover:text-primary">{post.title}</span>
+                        <span className="mt-1.5 block max-w-[64ch] text-lg text-foreground/70">{post.excerpt}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <p className="wrap text-lg text-foreground/70">{text({ en: "The first article is being written.", de: "Der erste Artikel entsteht gerade." })}</p>
+        )}
 
-                    <h3 className="text-lg font-semibold mb-3 line-clamp-2 group-hover:text-primary transition-colors">
-                      {post.title}
-                    </h3>
-
-                    <p className="text-foreground/70 text-sm mb-6 grow line-clamp-3">{post.excerpt}</p>
-
-                    <div className="flex items-center justify-between text-xs text-foreground/60 border-t border-border/30 pt-4 gap-2">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar size={14} />
-                          {new Date(post.publishedAt).toLocaleDateString("en-US")}
-                        </span>
-                        {post.readTime && (
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={14} />
-                            {post.readTime}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1">
-                          <Eye size={14} />
-                          {post.views?.toLocaleString() ?? 0}
-                        </span>
-                      </div>
-                      <span className="font-semibold">{post.author}</span>
-                    </div>
-                  </div>
-                </Link>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-border/50 bg-card/30 p-8 text-center">
-              <h2 className="text-2xl font-bold mb-2">No posts available</h2>
-              <p className="text-foreground/70">
-                We&apos;re preparing fresh content. Check back soon for new guides and updates.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Blog FAQs</h2>
-          <div className="space-y-4">
-            {BLOG_FAQ.map((faq) => (
-              <details
-                key={faq.question}
-                className="rounded-lg border border-border/50 bg-background/60 group p-4 transition-colors hover:border-primary/30"
-              >
-                <summary className="flex items-center justify-between cursor-pointer font-semibold text-lg">
-                  {faq.question}
-                  <span className="text-primary group-open:rotate-180 transition-transform">▾</span>
-                </summary>
-                <p className="text-sm text-foreground/70 mt-3">{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-4xl mx-auto">
+        <section className="wrap pt-24">
           <NewsletterSignup />
-        </div>
-      </section>
-
+        </section>
+      </main>
       <Footer />
     </div>
   )

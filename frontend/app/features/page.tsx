@@ -1,387 +1,170 @@
 export const dynamic = "force-dynamic"
 
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
-import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
-import Script from "next/script"
-import {
-  Settings,
-  Volume2,
-  Radio,
-  Share2,
-  AudioWaveform as Waveform2,
-  Layers,
-  Shield,
-  GitBranch,
-  Gauge,
-  Check,
-  X,
-  ArrowRight,
-} from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
-import { buildPageMetadata, siteUrl } from "@/lib/seo"
+import { ArrowRight } from "lucide-react"
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { BotMessage } from "@/components/site/bot-message"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { PageHeader } from "@/components/site/page-header"
+import { Prop3D, type PropName } from "@/components/site/prop-3d"
+import { QueueList } from "@/components/site/queue-list"
+import { SmartLink } from "@/components/site/smart-link"
+import { buildPageMetadata } from "@/lib/seo"
+import { LINKS } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
 
 export const metadata = buildPageMetadata({
-  title: "Features | VectoBeat Discord Music Bot & Automation",
-  description:
-    "Explore VectoBeat capabilities: premium audio streaming, smart queue automation, telemetry, analytics, and secure control panel for Discord servers.",
+  title: "Features | VectoBeat, the Discord music bot",
+  description: "Queues, playlists, DJ roles, lyrics, 24/7 playback, a control panel in the browser, automation and an API. Everything VectoBeat does on your Discord server.",
   path: "/features",
-  keywords: ["vectobeat features", "discord bot features", "discord automation", "discord analytics", "lavalink v4"],
+  keywords: ["discord music bot features", "discord dj role", "discord playlist bot", "discord bot control panel", "discord music api"],
 })
-import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
-import { formatCountWithPlus } from "@/lib/format-number"
-import { getBotCommands } from "@/lib/commands"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
-
-const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
-  if (!template) return ""
-  return Object.entries(vars).reduce(
-    (text, [token, value]) => text.replaceAll(`{{${token}}}`, String(value)),
-    template,
-  )
-}
 
 export default async function FeaturesPage() {
-  const metrics = await fetchHomeMetrics()
-  const botCommands = await getBotCommands()
+  const text = await getText()
 
-  const serverCountDisplay = formatCountWithPlus(metrics?.totals.serverCount)
-  const serverCountValue = typeof metrics?.totals.serverCount === "number" ? metrics.totals.serverCount : 0
-  const userCountDisplay = formatCountWithPlus(metrics?.totals.activeUsers)
-  const streamsDisplay = formatCountWithPlus(metrics?.totals.totalStreams)
-  const totalStreamsValue = typeof metrics?.totals.totalStreams === "number" ? metrics.totals.totalStreams : 0
-  const uptimeValue = metrics?.totals.uptimeLabel ?? "0%"
-  const responseTimeValue = metrics?.totals.responseTimeMs
-  const avgResponse =
-    typeof responseTimeValue === "number" && Number.isFinite(responseTimeValue)
-      ? `${Math.max(Math.round(responseTimeValue), 0)}ms`
-      : "0ms"
-  const commandsCount = botCommands.reduce((sum, group) => sum + group.commands.length, 0)
-
-  const templateVars = {
-    servers: serverCountDisplay,
-    listeners: userCountDisplay,
-    streams: streamsDisplay,
-    uptime: uptimeValue,
-    latency: avgResponse,
-    commands: commandsCount,
-  }
-
-  const render = (template?: string, extraVars?: Record<string, string | number>) =>
-    formatTemplate(template, { ...templateVars, ...extraVars })
-
-  const structuredData = [
+  const chapters: Array<{ id: string; object: PropName; title: string; intro: string; items: Array<[string, string]> }> = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "VectoBeat Discord Bot Features",
-      description:
-        "Deep dive into VectoBeat features for hi-fi Discord streaming, automation, telemetry, and security. Explore how operators keep broadcasts resilient.",
-      url: `${siteUrl}/features`,
-      inLanguage: "en",
+      id: "sound",
+      object: "headphones",
+      title: text({ en: "Sound that stays clean", de: "Klang, der sauber bleibt" }),
+      intro: text({ en: "Music in full quality, at one volume, without cracks when a source fails.", de: "Musik in voller Qualität, auf einer Lautstärke, ohne Knacken, wenn eine Quelle ausfällt." }),
+      items: text({
+        en: [
+          ["Hi-fi presets", "Choose FLAC, AAC or Opus. The buffer adapts to the connection."],
+          ["Even volume", "Quiet and loud songs are levelled, so nobody grabs the volume control."],
+          ["Several sources", "YouTube, Spotify and SoundCloud. If one is stuck, the next one takes over."],
+          ["Around the clock", "The bot stays in the channel and plays on, even when the queue runs dry."],
+        ],
+        de: [
+          ["Hi-Fi-Voreinstellungen", "Wähle FLAC, AAC oder Opus. Der Puffer passt sich der Verbindung an."],
+          ["Gleiche Lautstärke", "Leise und laute Songs werden angeglichen, niemand muss nachregeln."],
+          ["Mehrere Quellen", "YouTube, Spotify und SoundCloud. Hängt eine, springt die nächste ein."],
+          ["Rund um die Uhr", "Der Bot bleibt im Kanal und spielt weiter, auch wenn die Warteschlange leer ist."],
+        ],
+      }) as Array<[string, string]>,
     },
     {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "VectoBeat",
-      applicationCategory: "MultimediaApplication",
-      operatingSystem: "Discord",
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: "4.9",
-        ratingCount: Math.max(serverCountValue, 120),
-      },
-      interactionStatistic: [
-        {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/ListenAction",
-          userInteractionCount: totalStreamsValue,
-        },
-      ],
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "EUR",
-        url: `${siteUrl}/pricing`,
-      },
-    },
-  ]
-
-  const integrationHighlights = [
-    {
-      heading: "From Discord to the Control Panel",
-      detail:
-        "Every request is verified with Discord's Ed25519 signature before a user reaches the dashboard with a single tap.",
-      link: { href: "/developer", label: "Developer docs" },
+      id: "control",
+      object: "lock",
+      title: text({ en: "Rules you set once", de: "Regeln, die du einmal festlegst" }),
+      intro: text({ en: "You decide who may skip, how long songs are and when music plays.", de: "Du bestimmst, wer überspringt, wie lang Songs sind und wann Musik läuft." }),
+      items: text({
+        en: [
+          ["DJ roles", "Give a role to the people who may stop, skip and sort. Every action is in the log."],
+          ["Shared playlists", "Everyone adds songs, you set voting, veto and limits per person."],
+          ["Automatic actions", "Commands start by role, by time or by webhook."],
+          ["Suggestions", "The bot fills the queue with songs that fit what you have been listening to."],
+        ],
+        de: [
+          ["DJ-Rollen", "Gib denen eine Rolle, die stoppen, überspringen und sortieren dürfen. Jede Aktion steht im Protokoll."],
+          ["Gemeinsame Playlists", "Alle legen Songs hinein, du legst Abstimmung, Veto und Limits pro Person fest."],
+          ["Automatische Aktionen", "Befehle starten nach Rolle, nach Uhrzeit oder per Webhook."],
+          ["Vorschläge", "Der Bot füllt die Warteschlange mit Songs, die zu eurem Verlauf passen."],
+        ],
+      }) as Array<[string, string]>,
     },
     {
-      heading: "Bot Usage API",
-      detail:
-        "Counters for commands, streams, and incidents are available at /api/bot/usage and survive redeploys.",
-      link: { href: "/developer", label: "REST reference" },
+      id: "large",
+      object: "server",
+      title: text({ en: "Still calm on big evenings", de: "Auch an großen Abenden ruhig" }),
+      intro: text({ en: "For servers with events, many channels and a team that wants to know what is going on.", de: "Für Server mit Events, vielen Kanälen und einem Team, das wissen will, was los ist." }),
+      items: text({
+        en: [
+          ["Spread across machines", "Queues are mirrored in Redis. If one part restarts, the music goes on."],
+          ["Alerts", "Set how long an answer may take and get a message when it takes longer."],
+          ["Statistics", "See what was played, by whom, and when the most people were listening."],
+          ["Audit log", "Every setting has a name and a time next to it."],
+        ],
+        de: [
+          ["Auf mehrere Rechner verteilt", "Warteschlangen werden in Redis gespiegelt. Startet ein Teil neu, läuft die Musik weiter."],
+          ["Meldungen", "Lege fest, wie lange eine Antwort dauern darf, und erhalte eine Nachricht, wenn es länger dauert."],
+          ["Statistik", "Sieh, was lief, von wem es kam und wann die meisten zugehört haben."],
+          ["Protokoll", "Neben jeder Änderung stehen Name und Uhrzeit."],
+        ],
+      }) as Array<[string, string]>,
     },
     {
-      heading: "Forum + plan-aware controls",
-      detail:
-        "Admins and operators moderate threads while Pro+ members write playbooks. Guests read along.",
-      link: { href: "/forum", label: "Visit the community" },
+      id: "build",
+      object: "code",
+      title: text({ en: "Connect your own tools", de: "Eigene Werkzeuge anschließen" }),
+      intro: text({ en: "From Pro on you can reach the queue from your own code.", de: "Ab Pro erreichst du die Warteschlange aus deinem eigenen Code." }),
+      items: text({
+        en: [
+          ["REST API", "Read queues, add songs, remove songs. With a key you can withdraw at any time."],
+          ["Webhooks", "Get a signed message when a song starts, the queue changes or an action fires."],
+          ["Plugins", "Add extensions from the plugin list in the Control Panel."],
+        ],
+        de: [
+          ["REST-API", "Warteschlangen lesen, Songs hinzufügen und entfernen. Mit einem Schlüssel, den du jederzeit zurückziehst."],
+          ["Webhooks", "Du bekommst eine signierte Nachricht, wenn ein Song startet, sich die Warteschlange ändert oder eine Aktion auslöst."],
+          ["Plugins", "Erweiterungen aus der Plugin-Liste im Control Panel hinzufügen."],
+        ],
+      }) as Array<[string, string]>,
     },
   ]
 
   return (
-    <div className="min-h-screen bg-background">
-      <Script id="vectobeat-features-schema" type="application/ld+json" strategy="afterInteractive">
-        {JSON.stringify(structuredData)}
-      </Script>
+    <div className="overflow-x-clip">
       <Navigation />
+      <main>
+        <PageHeader
+          object="cassette"
+          title={text({ en: "More than play and stop.", de: "Mehr als Play und Stopp." })}
+          intro={text({ en: "From the first song to the server with ten thousand members. Here is everything VectoBeat takes off your hands.", de: "Vom ersten Song bis zum Server mit zehntausend Mitgliedern. Das alles nimmt VectoBeat dir ab." })}
+          actions={
+            <>
+              <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />
+              <SmartLink link={LINKS.commands} className="btn btn-lg btn-line">
+                {text({ en: "All commands", de: "Alle Befehle" })}
+              </SmartLink>
+            </>
+          }
+        />
 
-      <section className="w-full px-4 border-b border-border bg-card/20 pt-32 pb-20" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">Every feature is built for production</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            From hi-fi playback to incident response, VectoBeat ships the tooling serious communities rely on. Right now the bot
-            runs with {uptimeValue} uptime and answers in {avgResponse}.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/pricing"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-            >
-              Compare plans
-            </Link>
-            <Link
-              href="/support-desk"
-              className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-            >
-              Talk to support
-            </Link>
-          </div>
-        </div>
-      </section>
+        <section className="wrap grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <figure className="enter overflow-hidden rounded-xl border border-border bg-card">
+            <Image src="/shots/panel-queue.webp" alt={text({ en: "Queue in the Control Panel", de: "Warteschlange im Control Panel" })} width={1440} height={900} className="w-full" />
+            <figcaption className="border-t border-border px-5 py-4 text-foreground/75">{text({ en: "In the browser: sort with the mouse, search, clear.", de: "Im Browser: mit der Maus sortieren, suchen, leeren." })}</figcaption>
+          </figure>
+          <figure className="enter">
+            <BotMessage command="/queue" title={text({ en: "Queue", de: "Warteschlange" })}>
+              <QueueList />
+            </BotMessage>
+            <figcaption className="px-1 py-4 text-foreground/75">{text({ en: "In Discord: the same queue, one command away.", de: "In Discord: dieselbe Warteschlange, einen Befehl entfernt." })}</figcaption>
+          </figure>
+        </section>
 
-
-
-      <section className="w-full px-4 border-b border-border bg-card/10 py-20" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Integrations &amp; APIs</p>
-            <h2 className="text-4xl font-bold mt-2 mb-3">Connected to every workflow</h2>
-            <p className="text-foreground/70 max-w-3xl mx-auto">
-              Every feature is backed by endpoints and logging, so you can connect your own automation.
-            </p>
-          </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            {integrationHighlights.map((highlight) => (
-              <div key={highlight.heading} className="rounded-lg border border-border/50 bg-background/60 p-6 flex flex-col gap-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">{highlight.heading}</h3>
-                  <p className="text-sm text-foreground/70 mt-2">{highlight.detail}</p>
-                </div>
-                <Link href={highlight.link.href} className="text-sm font-semibold text-primary hover:text-primary/80 inline-flex items-center gap-1">
-                  {highlight.link.label} <ArrowRight size={16} />
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto space-y-20">
-          <div className="space-y-8">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">01</p>
-              <h2 className="text-4xl font-bold mt-2 mb-3">Audio experience</h2>
-              <p className="text-foreground/70">Hi-fi playback with intelligent failover so your sound never cracks.</p>
+        {chapters.map((chapter, i) => (
+          <section key={chapter.id} id={chapter.id} className="wrap grid scroll-mt-24 gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <Prop3D name={chapter.object} start={(i * 3) % 8} className="w-36 lg:w-56" />
+              <h2 className="mt-3 max-w-[14ch] text-4xl font-extrabold sm:text-5xl">{chapter.title}</h2>
+              <p className="mt-4 max-w-[44ch] text-lg text-foreground/70">{chapter.intro}</p>
             </div>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Waveform2 className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Hi-fi presets</h3>
+            <dl className="border-t border-border">
+              {chapter.items.map(([title, body]) => (
+                <div key={title} className="enter grid gap-x-8 gap-y-1.5 border-b border-border py-6 sm:grid-cols-[210px_minmax(0,1fr)]">
+                  <dt className="text-xl font-semibold">{title}</dt>
+                  <dd className="text-lg leading-relaxed text-foreground/70">{body}</dd>
                 </div>
-                <p className="text-sm text-foreground/70">Choose FLAC, AAC, or Opus with adaptive buffering.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Volume2 className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Smart leveling</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Normalize volume across every source automatically.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Radio className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Multi-source routing</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Fallback between YouTube, Spotify, and SoundCloud instantly.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-8">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">02</p>
-              <h2 className="text-4xl font-bold mt-2 mb-3">Reliability &amp; automation</h2>
-              <p className="text-foreground/70">Operators get the tooling they need to run broadcasts like a production studio.</p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Settings className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Playbook builder</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Trigger commands based on roles, schedules, or webhooks, with machine learning-based recommendations.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Shard orchestration</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Scale across clusters with Redis-backed queue mirroring.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Gauge className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Telemetry budgets</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Set latency budgets and get paged when shards drift.</p>
-              </div>
-            </div>
-          </div>
-
-  <div className="space-y-8">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">03</p>
-              <h2 className="text-4xl font-bold mt-2 mb-3">Security &amp; collaboration</h2>
-              <p className="text-foreground/70">Granular access controls with the context your team needs to move fast.</p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Scoped roles</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Per-command permissions with audit logs and session tracing.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <Share2 className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Shared playlists</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Crowdsource queues with voting, veto, and tiered limits.</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                    <GitBranch className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Developer hooks</h3>
-                </div>
-                <p className="text-sm text-foreground/70">Typed webhooks and REST APIs for custom dashboards.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-
-      <section className="w-full py-20 px-4" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto grid gap-8 md:grid-cols-[1.2fr_0.8fr] items-center">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-3">Community forum</p>
-            <h2 className="text-4xl font-bold mb-4">A home for operators &amp; creators</h2>
-            <p className="text-foreground/70 text-lg leading-relaxed">
-              Follow releases, swap automation recipes, and talk directly with the VectoBeat team. Everyone can read, Pro+ members
-              can post.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 mt-6">
-              <Link
-                href="/forum"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-              >
-                Open the forum
-              </Link>
-              <Link
-                href="/roadmap"
-                className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
-              >
-                View the roadmap
-              </Link>
-            </div>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-6 space-y-3 text-sm text-foreground/70">
-            <p className="font-semibold text-foreground">Community forum</p>
-            <ul className="space-y-2">
-              {[
-                "Topics for automation, playbooks, reliability, and releases.",
-                "Read access for everyone, posting for Pro+ members and the team.",
-                "Moderated threads with fixes from the VectoBeat team.",
-              ].map((item, index) => (
-                <li key={`${item}-${index}`}>• {item}</li>
               ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+            </dl>
+          </section>
+        ))}
 
-      <section className="w-full py-20 px-4 bg-card/20 border-y border-border" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-4">{commandsCount > 0 ? `${commandsCount} commands` : "Commands"}</h2>
-          <p className="text-xl text-foreground/70 mb-8">
-            Type a slash in Discord and pick one. The full list has a description for each command.
-          </p>
-          <Link
-            href="/commands"
-            className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
-          >
-            Browse commands
+        <section className="wrap pt-28">
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Which plan has what?", de: "Was steckt in welchem Plan?" })}</h2>
+          <p className="mt-4 max-w-[58ch] text-lg text-foreground/70">{text({ en: "Music, queue, DJ roles and the Control Panel are free. Longer queues, exports and the API come with Starter, Pro and Enterprise.", de: "Musik, Warteschlange, DJ-Rollen und Control Panel sind kostenlos. Längere Warteschlangen, Exporte und die API kommen mit Starter, Pro und Enterprise." })}</p>
+          <Link href="/pricing#compare" className="btn btn-line mt-6">
+            {text({ en: "Compare plans", de: "Pläne vergleichen" })} <ArrowRight size={18} />
           </Link>
-        </div>
-      </section>
+        </section>
 
-      <section className="w-full py-20 px-4" data-animate-on-scroll="off">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">Experience the entire feature set today</h2>
-          <p className="text-xl text-foreground/70 mb-8">
-            Add VectoBeat to your Discord server and unlock telemetry-driven music automation.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href={DISCORD_BOT_INVITE_URL}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
-            >
-              Add to Discord
-              <ArrowRight size={20} />
-            </a>
-            <Link
-              href="/pricing"
-              className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
-            >
-              Explore pricing
-              <ArrowRight size={20} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
+        <ClosingCta object="badge" />
+      </main>
       <Footer />
     </div>
   )

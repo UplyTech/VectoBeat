@@ -115,7 +115,7 @@ const markdownComponents: Components = {
     }
 
     return (
-      <pre className="bg-card/60 border border-border/50 rounded-lg p-4 overflow-x-auto text-sm">
+      <pre className="bg-card border border-border/50 rounded-lg p-4 overflow-x-auto text-sm">
         <code className={className} {...props}>
           {children}
         </code>

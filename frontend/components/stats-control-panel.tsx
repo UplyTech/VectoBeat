@@ -1,5 +1,7 @@
 "use client"
 
+import { T } from "@/components/site/t"
+import { PageHeader } from "@/components/site/page-header"
 import { useEffect, useState } from "react"
 import { io, type Socket } from "socket.io-client"
 import {
@@ -179,32 +181,17 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
   const summaryCards = data.summaryCards
   return (
     <>
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden" data-animate-on-scroll="off">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40 animate-pulse" />
-          <div
-            className="absolute -bottom-20 left-1/3 w-80 h-80 bg-secondary/20 rounded-full blur-3xl opacity-30 animate-pulse"
-            style={{ animationDelay: "1s" }}
-          />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 animate-fade-in-up">Statistics & analytics</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto animate-fade-in-up animation-delay-200">
-            Live data that captures VectoBeat&apos;s reach, reliability, and user engagement across every touchpoint.
-          </p>
-          <p className="text-sm text-foreground/50 mt-6 animate-fade-in-up animation-delay-400">
-            Last updated {lastUpdated} · Status{" "}
-            <span className={connectionState === "connected" ? "text-primary" : "text-destructive"}>
-              {connectionState === "connected"
-                ? "Streaming live metrics"
-                : connectionState === "connecting"
-                  ? "Connecting..."
-                  : "Offline"}
-            </span>
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        object="server"
+        title={<T>The numbers, live</T>}
+        intro={<T>Everything here comes from the running bot and this website. Nothing is rounded up.</T>}
+      >
+        <p className="mt-6 flex items-center gap-2.5 text-foreground/65">
+          <span className={`size-2.5 rounded-full ${connectionState === "connected" ? "bg-emerald-400" : connectionState === "connecting" ? "bg-amber-400" : "bg-foreground/40"}`} />
+          <T>{connectionState === "connected" ? "Updating live" : connectionState === "connecting" ? "Connecting …" : "Refreshed every 30 seconds"}</T>
+          <span suppressHydrationWarning>· {lastUpdated}</span>
+        </p>
+      </PageHeader>
 
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto space-y-12">
@@ -217,10 +204,10 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
               >
                 <p className="text-foreground/60 text-sm font-medium mb-2">{stat.label}</p>
                 <div className="flex items-end justify-between mb-2">
-                  <div className="text-3xl md:text-4xl font-bold">{stat.value}</div>
+                  <div className="text-3xl md:text-4xl font-extrabold sm:text-5xl">{stat.value}</div>
                   {stat.change ? <span className="text-sm font-semibold text-primary/80">{stat.change}</span> : null}
                 </div>
-                {stat.detail ? <p className="text-foreground/50 text-xs">{stat.detail}</p> : null}
+                {stat.detail ? <p className="text-foreground/60 text-xs">{stat.detail}</p> : null}
               </div>
             ))}
           </div>
@@ -234,7 +221,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
               <div key={card.label} className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
                 <p className="text-sm text-foreground/60">{card.label}</p>
                 <p className="text-3xl font-bold mt-2">{formatNumber(card.value)}</p>
-                <p className="text-xs text-foreground/50 mt-1">{card.detail}</p>
+                <p className="text-xs text-foreground/60 mt-1">{card.detail}</p>
               </div>
             ))}
           </div>
@@ -243,7 +230,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
             <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-semibold text-foreground">Top categories</h3>
-                <span className="text-xs text-foreground/50">Forum telemetry</span>
+                <span className="text-xs text-foreground/60">Forum telemetry</span>
               </div>
               <div className="space-y-3">
                 {forumStats.topCategories.slice(0, 5).map((cat) => (
@@ -273,7 +260,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
             <div className={`p-5 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-semibold text-foreground">Recent forum events</h3>
-                <span className="text-xs text-foreground/50">
+                <span className="text-xs text-foreground/60">
                   {forumStats.lastEventAt ? `Last: ${new Date(forumStats.lastEventAt).toLocaleString()}` : "No events"}
                 </span>
               </div>
@@ -281,7 +268,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                 {forumEvents.slice(0, 8).map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between rounded-lg border border-border/40 bg-card/30 px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-border/40 bg-card px-3 py-2 text-sm"
                   >
                     <div>
                       <p className="font-semibold text-foreground">
@@ -291,7 +278,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                         {event.actorName || "Unknown"} · {event.categorySlug || "forum"}
                       </p>
                     </div>
-                    <span className="text-xs text-foreground/50">
+                    <span className="text-xs text-foreground/60">
                       {new Date(event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
@@ -316,7 +303,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                         href={inviteUrl || undefined}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors flex items-center justify-between"
+                        className="btn btn-sm btn-line"
                       >
                       <div className="truncate">
                         <p className="font-semibold">
@@ -356,7 +343,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                     className={`p-4 rounded-lg border border-border/40 ${PANEL_BG} ${CARD_HOVER}`}
                     style={{ animationDelay: `${index * 60}ms` }}
                   >
-                    <p className="text-xs uppercase tracking-[0.3em] text-foreground/50 mb-1">{stat.label}</p>
+                    <p className="text-sm text-foreground/60 mb-1 font-medium">{stat.label}</p>
                     <p className="text-2xl font-bold text-primary">{stat.value}</p>
                     <p className="text-xs text-foreground/60 mt-1">{stat.detail}</p>
                   </div>
@@ -464,7 +451,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                   <div key={page.path} className="flex items-center justify-between rounded-lg border border-border/40 px-4 py-3">
                     <div>
                       <p className="font-medium">{page.path || "/"}</p>
-                      <p className="text-xs text-foreground/50">Page views</p>
+                      <p className="text-xs text-foreground/60">Page views</p>
                     </div>
                     <span className="text-lg font-semibold text-primary">{page.views.toLocaleString()}</span>
                   </div>
@@ -480,7 +467,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
 
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Engagement insights</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl mb-12">Engagement insights</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {uniqueEngagement.map((metric) => (
               <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>

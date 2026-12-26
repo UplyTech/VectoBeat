@@ -251,13 +251,13 @@ export function HomeMetricsPanel({ initialMetrics, copy, statsCopy }: HomeMetric
           {stats.map((stat, index) => {
             const Icon = iconMap[index] ?? Headphones
             return (
-              <div key={stat.label} className="text-center transform hover:scale-110 transition-transform duration-300 group">
-                <div className="flex justify-center mb-3 group-hover:scale-125 transition-transform duration-300">
+              <div key={stat.label} className="text-center transition-transform duration-300 group">
+                <div className="flex justify-center mb-3 transition-transform duration-300">
                   <Icon className="w-6 h-6 text-primary" />
                 </div>
-                <div className="text-3xl md:text-4xl font-bold text-primary mb-2">{stat.value}</div>
+                <div className="text-3xl md:text-4xl font-extrabold sm:text-5xl text-primary mb-2">{stat.value}</div>
                 <p className="text-foreground/60 text-sm font-medium">{stat.label}</p>
-                <p className="text-foreground/40 text-xs mt-1">{stat.change}</p>
+                <p className="text-foreground/60 text-xs mt-1">{stat.change}</p>
               </div>
             )
           })}

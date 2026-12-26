@@ -200,13 +200,13 @@ export function AdminPluginManager() {
         <h2 className="text-2xl font-bold">Plugin management</h2>
         <button 
           onClick={handleCreate}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+          className="btn btn-sm btn-flow"
         >
           Add plugin
         </button>
       </div>
 
-      <div className="border border-border/60 rounded-lg overflow-hidden bg-card/40">
+      <div className="border border-border/60 rounded-lg overflow-hidden bg-card">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/50 text-foreground/70">
             <tr>
@@ -223,7 +223,7 @@ export function AdminPluginManager() {
               <tr key={plugin.id} className="hover:bg-muted/30 transition-colors">
                 <td className="p-4">
                   <div className="font-semibold">{plugin.name}</div>
-                  <div className="text-xs text-foreground/50 truncate max-w-[200px]">{plugin.description}</div>
+                  <div className="text-xs text-foreground/60 truncate max-w-[200px]">{plugin.description}</div>
                 </td>
                 <td className="p-4 text-foreground/70">{plugin.version}</td>
                 <td className="p-4 text-foreground/70">{plugin.author}</td>
@@ -250,7 +250,7 @@ export function AdminPluginManager() {
                   <div className="flex justify-end gap-2">
                     <button 
                       onClick={() => handleEdit(plugin)}
-                      className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                      className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
                     >
                       Edit
                     </button>
@@ -266,7 +266,7 @@ export function AdminPluginManager() {
             ))}
             {plugins.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-foreground/50">
+                <td colSpan={6} className="p-8 text-center text-foreground/60">
                   No plugins found. Create one to get started.
                 </td>
               </tr>
@@ -277,7 +277,7 @@ export function AdminPluginManager() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="rounded-lg border border-border/50 bg-background/60 w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+          <div className="rounded-lg border border-border/50 bg-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold mb-4">{formData.id ? 'Edit plugin' : 'Add plugin'}</h3>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -287,7 +287,7 @@ export function AdminPluginManager() {
                     type="text" 
                     value={formData.name ?? ''}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-3 py-2 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="field"
                   />
                 </div>
                 <div>
@@ -296,7 +296,7 @@ export function AdminPluginManager() {
                     type="text" 
                     value={formData.version ?? ''}
                     onChange={(e) => setFormData({...formData, version: e.target.value})}
-                    className="w-full px-3 py-2 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="field"
                   />
                 </div>
               </div>
@@ -306,7 +306,7 @@ export function AdminPluginManager() {
                 <textarea 
                   value={formData.description ?? ''}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-3 py-2 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 h-24"
+                  className="field h-24"
                 />
               </div>
 
@@ -317,7 +317,7 @@ export function AdminPluginManager() {
                     type="text" 
                     value={formData.author ?? ''}
                     onChange={(e) => setFormData({...formData, author: e.target.value})}
-                    className="w-full px-3 py-2 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="field"
                   />
                 </div>
                 <div>
@@ -331,7 +331,7 @@ export function AdminPluginManager() {
                       const val = parseFloat(e.target.value)
                       setFormData({...formData, price: isNaN(val) ? 0 : val})
                     }}
-                    className="w-full px-3 py-2 bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="field"
                   />
                 </div>
               </div>
@@ -363,7 +363,7 @@ export function AdminPluginManager() {
                     className="rounded border-border bg-muted/50 text-primary focus:ring-primary/50"
                   />
                   <span className="text-sm">Requires dedicated shard/bot instance</span>
-                  <span className="text-xs text-foreground/50 ml-1">(Isolation)</span>
+                  <span className="text-xs text-foreground/60 ml-1">(Isolation)</span>
                 </label>
               </div>
 
@@ -380,7 +380,7 @@ export function AdminPluginManager() {
                 
                 <div className="space-y-6">
                   {formData.sources.map((source, idx) => (
-                    <div key={idx} className="rounded-lg border border-border/50 bg-card/30 p-4 bg-muted/30 space-y-3">
+                    <div key={idx} className="rounded-lg border border-border/50 bg-card p-4 bg-muted/30 space-y-3">
                       <div className="flex gap-3 items-start">
                         <div className="flex-1 space-y-1">
                           <label className="text-xs font-medium text-foreground/70">Filename</label>
@@ -388,7 +388,7 @@ export function AdminPluginManager() {
                             type="text"
                             value={source.filename}
                             onChange={(e) => handleUpdateSource(idx, 'filename', e.target.value)}
-                            className="w-full px-3 py-1.5 bg-background border border-border rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary/50"
+                            className="field"
                             placeholder="main.py"
                           />
                         </div>
@@ -397,7 +397,7 @@ export function AdminPluginManager() {
                           <select
                             value={source.language}
                             onChange={(e) => handleUpdateSource(idx, 'language', e.target.value)}
-                            className="w-full px-3 py-1.5 bg-background border border-border rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary/50"
+                            className="field"
                           >
                             <option value="PYTHON">Python</option>
                             <option value="JAVASCRIPT">JavaScript</option>
@@ -438,7 +438,7 @@ export function AdminPluginManager() {
                         <textarea
                           value={source.content}
                           onChange={(e) => handleUpdateSource(idx, 'content', e.target.value)}
-                          className="w-full px-3 py-2 bg-background border border-border rounded text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary/50 min-h-[150px]"
+                          className="field font-mono min-h-[150px]"
                           placeholder="Paste your script code here..."
                           spellCheck={false}
                         />
@@ -470,7 +470,7 @@ export function AdminPluginManager() {
                     </div>
                   ))}
                   {formData.sources.length === 0 && (
-                    <div className="text-center py-8 border border-dashed border-border/60 rounded-lg text-foreground/50 text-sm">
+                    <div className="text-center py-8 border border-dashed border-border/60 rounded-lg text-foreground/60 text-sm">
                       No scripts added yet. Click &quot;Add Script&quot; to get started.
                     </div>
                   )}
@@ -481,13 +481,13 @@ export function AdminPluginManager() {
             <div className="flex justify-end gap-3 mt-6">
               <button 
                 onClick={() => setModalOpen(false)}
-                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
                 Cancel
               </button>
               <button 
                 onClick={handleSave}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-flow"
               >
                 Save plugin
               </button>
@@ -498,13 +498,13 @@ export function AdminPluginManager() {
 
       {confirmDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="rounded-lg border border-border/50 bg-background/60 w-full max-w-sm p-6">
+          <div className="rounded-lg border border-border/50 bg-card w-full max-w-sm p-6">
             <h3 className="text-lg font-semibold mb-2">Delete plugin?</h3>
             <p className="text-foreground/70 mb-6 text-sm">Are you sure you want to delete this plugin? This cannot be undone.</p>
             <div className="flex justify-end gap-3">
               <button 
                 onClick={() => setConfirmDeleteId(null)}
-                className="border border-border/60 text-foreground hover:bg-card/50 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
               >
                 Cancel
               </button>
