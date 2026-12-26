@@ -50,6 +50,8 @@ export const LINKS = {
   privacy: link("/privacy", "Privacy policy", "Datenschutz", undefined, { legal: true }),
   terms: link("/terms", "Terms", "AGB", undefined, { legal: true }),
   withdrawal: link("/widerrufsbelehrung", "Withdrawal notice", "Widerruf", undefined, { legal: true }),
+  // § 312k BGB: this exact label, on every page, usable without sign-in.
+  cancelContracts: link("/vertraege-kuendigen", "Cancel contracts here", "Verträge hier kündigen", undefined, { legal: true }),
 } satisfies Record<string, SiteLink>
 
 const L = LINKS

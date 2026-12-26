@@ -10,7 +10,6 @@ retention policy, delete/export workflows, and localized consent notices that sh
 | **Queue telemetry & automation actions** | 30 days rolling window | Admins can shorten the window via support or delete per guild using the `/api/control-panel/security/audit` endpoint. | This log feeds the automation audit UI and is redacted automatically after 30 days. |
 | **Access logs (logins + API token usage)** | 90 days | Guild owners can purge entries via `/api/control-panel/security/access` with `DELETE` semantics (scheduled Q3). Until then, support can wipe per guild. | Records IP + location for compliance investigations. |
 | **User sessions & login events** | 30 days since last activity | Revoked automatically when the session expires or the user hits “Sign out of other sessions” in `/account`. | Tracks location for login alerts. |
-| **Residency attestations & compliance exports** | Stored permanently in the customer’s storage location | Downloads provided via the control panel; we retain only audit hashes. | Customers can delete exports on their own storage; control panel keeps hash references for integrity checks. |
 | **Bot playback history / playlists** | Until the guild deletes playlists or disables history sync | `/api/control-panel/server-settings` exposes toggles per guild. | Backed by Redis/Postgres depending on plan. |
 
 ### Custom Retention
@@ -22,7 +21,6 @@ retention policy, delete/export workflows, and localized consent notices that sh
 ### Self-Serve Exports
 - **Account exports**: Users can download their personal data via `/api/account/export` (available in the Account page, backed by the existing endpoint). The export bundles profile metadata, active sessions, linked accounts, and preferences.
 - **Guild audit exports**: `/api/control-panel/security/audit` (JSONL/CSV) and `/api/control-panel/security/access` provide compliance-grade extracts with IP/actor metadata.
-- **Residency attestation downloads**: `/api/control-panel/security/residency/:id/attestation` ships signed JSON specifying the hosting region, data centers, encryption posture, and HMAC verification.
 
 ### Deletion Workflows
 - **Account deletion**: `/api/account/privacy` exposes a workflow to request deletion. Logic is enforced server-side in `frontend/app/api/account/privacy/route.ts` which schedules deletes, removes sessions, and revokes tokens.

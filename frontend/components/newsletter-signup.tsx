@@ -1,21 +1,9 @@
 "use client"
 
-import { T } from "@/components/site/t"
 import { useState } from "react"
 import { apiClient } from "@/lib/api-client"
-import { useText } from "@/lib/ui-language"
-
-type NewsletterCopy = {
-  label: string
-  title: string
-  description: string
-  namePlaceholder: string
-  emailPlaceholder: string
-  submitIdle: string
-  submitLoading: string
-  success: string
-  error: string
-}
+import { NEWSLETTER_COPY, type NewsletterCopy } from "@/lib/newsletter-copy"
+import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
 
 interface NewsletterSignupProps {
   copy?: NewsletterCopy
@@ -23,23 +11,13 @@ interface NewsletterSignupProps {
 
 export function NewsletterSignup({ copy }: NewsletterSignupProps) {
   const text = useText()
+  const uiLanguage = useUiLanguage()
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [message, setMessage] = useState<string | null>(null)
 
-  const resolvedCopy: NewsletterCopy =
-    copy ?? {
-      label: "Newsletter",
-      title: "News by mail",
-      description: "New features, outages and what comes next. At most one mail a week.",
-      namePlaceholder: "Name (optional)",
-      emailPlaceholder: "you@server.com",
-      submitIdle: "Subscribe",
-      submitLoading: "Sending...",
-      success: "Almost done: we sent you a mail. Confirm with the link in it, otherwise nothing happens.",
-      error: "Unable to subscribe right now.",
-    }
+  const resolvedCopy: NewsletterCopy = copy ?? text(NEWSLETTER_COPY)
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -58,16 +36,16 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
     } catch (error) {
       console.error("Newsletter subscribe failed:", error)
       setStatus("error")
-      setMessage(error instanceof Error ? error.message : resolvedCopy.error)
+      setMessage(resolvedCopy.error)
     }
   }
 
   return (
-    <div className="rounded-lg border border-border/50 bg-card p-8">
-      <h2 className="text-4xl font-extrabold sm:text-5xl mb-2"><T>{resolvedCopy.title}</T></h2>
-      <p className="text-foreground/70 mb-6"><T>{resolvedCopy.description}</T></p>
+    <div className="rounded-lg border border-border/50 bg-card p-8" lang={uiLanguage}>
+      <h2 className="text-4xl font-extrabold sm:text-5xl mb-2">{resolvedCopy.title}</h2>
+      <p className="text-foreground/70 mb-6">{resolvedCopy.description}</p>
       <form className="grid md:grid-cols-3 gap-4" onSubmit={handleSubmit}>
-        <input aria-label={text({ en: "Name (optional)", de: "Name (freiwillig)" })}
+        <input aria-label={resolvedCopy.nameLabel}
           autoComplete="name"
           type="text"
           placeholder={resolvedCopy.namePlaceholder}
@@ -75,7 +53,7 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
           onChange={(e) => setName(e.target.value)}
           className="field"
         />
-        <input aria-label={text({ en: "Email", de: "E-Mail" })}
+        <input aria-label={resolvedCopy.emailLabel}
           autoComplete="email"
           type="email"
           placeholder={resolvedCopy.emailPlaceholder}
@@ -93,14 +71,14 @@ export function NewsletterSignup({ copy }: NewsletterSignupProps) {
         </button>
       </form>
       <p className="text-xs text-foreground/60 mt-3">
-        <T>We send a confirmation mail first, and every issue has an unsubscribe link. Details are in the{" "}</T>
-        <a href="/privacy#emails" className="underline hover:text-foreground">
-          <T>privacy policy</T>
+        {resolvedCopy.noteBefore}
+        <a href={`${legalHref("/privacy", uiLanguage)}#emails`} className="underline hover:text-foreground">
+          {resolvedCopy.privacyLink}
         </a>
-        .
+        {resolvedCopy.noteAfter}
       </p>
       {message && (
-        <p role={status === "error" ? "alert" : "status"} className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}><T>{message}</T></p>
+        <p role={status === "error" ? "alert" : "status"} className={`text-sm mt-3 ${status === "error" ? "text-destructive" : "text-foreground/70"}`}>{message}</p>
       )}
     </div>
   )

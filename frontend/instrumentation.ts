@@ -9,4 +9,7 @@ export async function register() {
   if (process.env.NODE_ENV === "test" || process.env.RETENTION_JOBS_DISABLED === "true") return
   const { startRetentionScheduler } = await import("./lib/retention")
   startRetentionScheduler()
+  // Hourly support digest of cancellations without single copy (review N1).
+  const { startSupportDigest } = await import("./lib/contract-cancellation")
+  startSupportDigest()
 }

@@ -30,7 +30,7 @@ class ConciergeCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    concierge = app_commands.Group(name="concierge", description="Personal help from our team, part of the Enterprise plan.", guild_only=True)
+    concierge = app_commands.Group(name="concierge", description="Personal help with your server, part of the Enterprise plan.", guild_only=True)
 
     async def _ensure_concierge_plan(self, inter: discord.Interaction) -> bool:
         settings = getattr(self.bot, "server_settings", None)
@@ -67,7 +67,7 @@ class ConciergeCommands(commands.Cog):
             metadata=metadata,
         )
 
-    @concierge.command(name="request", description="Ask our team for help, for example with a move or an outage.")
+    @concierge.command(name="request", description="Ask us for help, for example with a move or an outage.")
     @app_commands.describe(
         contact="Email address or Discord name where we can reach you",
         summary="What do you need help with?",
@@ -98,7 +98,7 @@ class ConciergeCommands(commands.Cog):
         usage = result.get("usage")
         embed = factory.success(
             t("Request sent", lang),
-            t("We reply within 2 business days, paid plans first.", lang),
+            t("We usually reply within 2 working days, paid plans first.", lang),
         )
         request_id = result.get("requestId")
         embed.add_field(name=t("Contact", lang), value=contact or "–", inline=True)

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import { profileAvatarPath } from "@/lib/avatar-proxy"
 
 type GuildPreview = {
   id: string
@@ -57,6 +58,9 @@ export const fetchPublicProfile = async (slug: string): Promise<ProfileFetchResu
 }
 
 export const buildProfilePageUrl = (handle: string) => `${resolveBaseUrl()}/profile/${handle}`
+
+/** Avatar served by our own server (review H4), never the Discord CDN URL. */
+export const buildProfileAvatarUrl = (handle: string) => `${resolveBaseUrl()}${profileAvatarPath(handle)}`
 
 export const buildProfileSeoDescription = (profile: PublicProfile) => {
   const name = profile.displayName || profile.username || profile.handle

@@ -21,7 +21,7 @@ const mockUserData = {
     location: "Berlin, Germany",
     website: "https://vectobeat.com",
   },
-  privacy: { profilePublic: true, searchVisibility: true, dataSharing: false },
+  privacy: { profilePublic: true, searchVisibility: true },
   preferences: {
     preferredLanguage: "de",
     emailUpdates: true,

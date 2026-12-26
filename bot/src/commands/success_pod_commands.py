@@ -67,7 +67,7 @@ class SuccessPodCommands(commands.Cog):
 
     success = app_commands.Group(
         name="success",
-        description="Talk to your support team, part of the Enterprise plan.",
+        description="Send requests to the developer, part of the Enterprise plan.",
         guild_only=True,
     )
 
@@ -85,7 +85,7 @@ class SuccessPodCommands(commands.Cog):
             tier = "free"
         if tier.lower() != "enterprise":
             await inter.response.send_message(
-                t("Your own support team is part of the **Enterprise** plan.", lang),
+                t("Requests to the developer are part of the **Enterprise** plan.", lang),
                 ephemeral=True,
             )
             return False
@@ -104,7 +104,7 @@ class SuccessPodCommands(commands.Cog):
             metadata=metadata,
         )
 
-    @success.command(name="request", description="Send a request to your support team.")
+    @success.command(name="request", description="Send a request to the developer.")
     @app_commands.describe(
         contact="Email address or Discord name where we can reach you",
         summary="What it is about and by when you need it",
@@ -138,7 +138,7 @@ class SuccessPodCommands(commands.Cog):
             return
         embed = factory.success(
             t("Request sent", lang),
-            t("Your support team will contact you soon. Request number: `{id}`", lang, id=result.get("id")),
+            t("We usually reply within 2 working days. Request number: `{id}`", lang, id=result.get("id")),
         )
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(
@@ -200,7 +200,7 @@ class SuccessPodCommands(commands.Cog):
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(inter, action="status_view", metadata={"count": len(requests)})
 
-    @success.command(name="contact", description="Show who looks after you and how to reach them.")
+    @success.command(name="contact", description="Show your contact person and how to reach them.")
     async def contact(self, inter: discord.Interaction) -> None:
         lang = language_for(inter)
         if not await self._ensure_success_pod_plan(inter):
@@ -215,7 +215,7 @@ class SuccessPodCommands(commands.Cog):
         if not contact:
             embed = factory.warning(
                 t("No contact person yet", lang),
-                t("We will name one soon, then you see them here.", lang),
+                t("Your requests reach the developer with `/success request`.", lang),
             )
             await inter.followup.send(embed=embed, ephemeral=True)
             self._log_action(inter, action="contact_missing")
@@ -231,7 +231,7 @@ class SuccessPodCommands(commands.Cog):
             lines.append(t("If it is urgent: {channel}", lang, channel=contact["escalationChannel"]))
         if contact.get("escalationNotes"):
             lines.append(contact["escalationNotes"])
-        description = "\n".join(lines) or t("We will name one soon, then you see them here.", lang)
+        description = "\n".join(lines) or t("Your requests reach the developer with `/success request`.", lang)
         embed = factory.primary(t("Your contact person", lang), description[:4000])
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(inter, action="contact_view")

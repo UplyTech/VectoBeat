@@ -204,6 +204,7 @@ function SuccessContent() {
               ))}
             </dl>
             <p className="mt-4 text-foreground/60">{text({ en: "You can cancel at any time under Plan and billing.", de: "Kündigen kannst du jederzeit unter Plan und Rechnung." })}</p>
+            <p className="mt-2 text-foreground/60">{text({ en: "The contract confirmation with our terms and the withdrawal notice comes by email.", de: "Die Vertragsbestätigung mit unseren AGB und der Widerrufsbelehrung kommt per E-Mail." })}</p>
           </div>
         </section>
       </main>

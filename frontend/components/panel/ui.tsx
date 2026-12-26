@@ -4,7 +4,9 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { Lock } from "lucide-react"
 import { T } from "@/components/site/t"
+import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { usePaymentsEnabled } from "./payments"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +61,7 @@ export function Switch({ checked, onChange, disabled, label, id, describedBy }: 
 /** Shown in place of a function the current plan does not include. */
 export function PlanLock({ plan, children }: { plan: MembershipTier; children: ReactNode }) {
   const text = useText()
+  const paymentsEnabled = usePaymentsEnabled()
   const name = MEMBERSHIP_TIERS[plan].name
   return (
     <div className="rounded-xl border border-primary/50 bg-[#1c1108] p-6 sm:p-8">
@@ -66,9 +69,13 @@ export function PlanLock({ plan, children }: { plan: MembershipTier; children: R
         <Lock size={18} /> {text({ en: `Comes with ${name}`, de: `Kommt mit ${name}` })}
       </p>
       <p className="mt-2 max-w-[60ch] text-lg text-foreground/80">{children}</p>
-      <Link href={plan === "enterprise" ? "/enterprise" : `/pricing#${plan}`} className="btn btn-flow mt-5">
-        {plan === "enterprise" ? text({ en: "Ask for a price", de: "Preis anfragen" }) : text({ en: `Upgrade to ${name}`, de: `Auf ${name} wechseln` })}
-      </Link>
+      {plan !== "enterprise" && !paymentsEnabled ? (
+        <p data-payments-soon className="mt-5 font-semibold text-foreground/70">{text(PAYMENTS_SOON_COPY)}</p>
+      ) : (
+        <Link href={plan === "enterprise" ? "/enterprise" : `/pricing#${plan}`} className="btn btn-flow mt-5">
+          {plan === "enterprise" ? text({ en: "Ask for a price", de: "Preis anfragen" }) : text({ en: `Upgrade to ${name}`, de: `Auf ${name} wechseln` })}
+        </Link>
+      )}
     </div>
   )
 }

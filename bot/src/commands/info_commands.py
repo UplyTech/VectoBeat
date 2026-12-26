@@ -17,6 +17,7 @@ from discord.ext import commands
 from src.services.health_service import HealthState
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
+from src.utils.legal_links import WEBSITE_URL, add_legal_buttons
 from src.utils.permissions import permission_label, permission_lines
 from src.configs.settings import VERSION
 
@@ -581,13 +582,14 @@ class InfoCommands(commands.Cog):
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
         view = discord.ui.View()
-        website_url = "https://vectobeat.uplytech.de"
+        website_url = WEBSITE_URL
         invite_url = (
             f"https://discord.com/api/oauth2/authorize?client_id={app_info.id}"
             "&permissions=36768832&scope=bot%20applications.commands%20identify"
         )
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label=t("Website", lang)))
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite the bot", lang)))
+        add_legal_buttons(view, lang)
         await inter.response.send_message(embed=embed, view=view)
 
     @app_commands.command(name="guildinfo", description="Show details about this server.")

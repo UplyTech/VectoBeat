@@ -257,6 +257,7 @@ export default function Footer() {
             <button type="button" onClick={openDonationDialog} disabled={donationLoading} aria-describedby="support-no-receipt" className="btn btn-sm btn-line">
               <Heart size={16} /> <span>{donationLoading ? t.supportOpening : t.supportButton}</span>
             </button>
+            <SmartLink link={LINKS.cancelContracts} className="btn btn-sm btn-line" />
             <LanguageSwitch />
           </div>
           {donationError && !donationDialogOpen && <span role="alert" className="text-destructive">{donationError}</span>}

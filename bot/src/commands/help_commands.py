@@ -8,6 +8,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.utils.i18n import language_for, mark, t, tn
+from src.utils.legal_links import add_legal_buttons, legal_footer
 
 # Heading for the commands of each file in src/commands.
 CATEGORIES = {
@@ -22,7 +23,7 @@ CATEGORIES = {
     "moderator_toolkit": mark("Moderation"),
     "compliance_commands": mark("Activity log"),
     "concierge_commands": mark("Concierge"),
-    "success_pod_commands": mark("Your support team"),
+    "success_pod_commands": mark("Requests"),
     "scaling_commands": mark("Automatic scaling"),
     "chaos_commands": mark("Failure drills"),
 }
@@ -61,6 +62,9 @@ class HelpPaginationView(discord.ui.View):
             select.callback = _on_select  # type: ignore[assignment]
             self.add_item(select)
 
+        # Privacy policy, imprint and terms for users without a panel account (review M10).
+        add_legal_buttons(self, lang)
+
     async def _update(self, interaction: discord.Interaction) -> None:
         embed = self.pages[self.index]
         await interaction.response.edit_message(embed=embed, view=self)
@@ -81,7 +85,7 @@ class HelpPaginationView(discord.ui.View):
 
     async def on_timeout(self) -> None:
         for item in self.children:
-            if isinstance(item, discord.ui.Button):
+            if isinstance(item, discord.ui.Button) and not item.url:
                 item.disabled = True
 
 
@@ -141,7 +145,8 @@ class HelpCommands(commands.Cog):
             )
             for name, description in commands_list:
                 embed.add_field(name=name, value=description, inline=False)
-            embed.set_footer(text=tn("{count} command", "{count} commands", len(commands_list), lang))
+            count = tn("{count} command", "{count} commands", len(commands_list), lang)
+            embed.set_footer(text=f"{count} · {legal_footer(lang)}")
             pages.append(embed)
         return pages
 

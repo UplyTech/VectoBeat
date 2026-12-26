@@ -70,7 +70,7 @@ components/
 ### Feature Components
 ```
 components/
-├── cookie-banner.tsx       # GDPR-compliant cookie consent
+├── cookie-banner.tsx       # Opt-in cookie consent banner
 ├── plugin-marketplace.tsx  # Plugin discovery and management
 ├── support-desk.tsx        # Support ticket system
 ├── site-analytics.tsx      # Privacy-compliant analytics

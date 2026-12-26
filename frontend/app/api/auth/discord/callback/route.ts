@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { DEFAULT_DISCORD_REDIRECT_URI, DISCORD_CLIENT_ID, DISCORD_LOGIN_SCOPE_STRING } from "@/lib/config"
 import { getUserSecurity, persistUserProfile, recordLoginSession } from "@/lib/db"
 import { resolveClientLocation } from "@/lib/request-metadata"
+import { recordUserLogin } from "@/lib/login-events"
 import { hashSessionToken } from "@/lib/session"
 import { apiClient } from "@/lib/api-client"
 import { verifiedDiscordEmail } from "@/lib/discord-email"
@@ -278,6 +279,11 @@ export async function GET(request: NextRequest) {
       // With 2FA on the session is not usable until /api/account/security/challenge accepts a code.
       twoFactorPending: security.twoFactorEnabled,
     })
+    // M9: without 2FA the sign-in is complete here; with 2FA the challenge
+    // route writes the row once the code is accepted.
+    if (!security.twoFactorEnabled) {
+      await recordUserLogin(request, userData.id)
+    }
 
     response.cookies.set("discord_token", tokenData.access_token, {
       httpOnly: true,

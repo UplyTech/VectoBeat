@@ -3,6 +3,15 @@ import { headers } from "next/headers"
 import { type NextRequest, NextResponse } from "next/server"
 import { upsertSubscription, upsertUserContact, findDiscordIdByStripeCustomerId } from "@/lib/db"
 import type Stripe from "stripe"
+import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
+import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
+
+/**
+ * The one Stripe webhook handler (security review F4). Register
+ * https://vectobeat.uplytech.de/api/webhooks/stripe in Stripe;
+ * /api/stripe/webhook re-exports this handler so an older registration keeps
+ * working. See docs/deployment.md.
+ */
 
 type StripeSubscriptionWithPeriods = Stripe.Subscription & {
   current_period_start?: number | null
@@ -61,6 +70,26 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
       typeof subscription.current_period_end === "number" ? new Date(subscription.current_period_end * 1000) : new Date(),
   })
 
+  if (guildId) {
+    void deliverTelemetryWebhook({
+      guildId,
+      event: "billing_usage",
+      payload: {
+        status: subscription.status,
+        tier: tierId,
+        monthlyPrice,
+        currency: price?.currency || "eur",
+        periodEnd:
+          typeof subscription.current_period_end === "number" ? new Date(subscription.current_period_end * 1000) : null,
+        periodStart:
+          typeof subscription.current_period_start === "number" ? new Date(subscription.current_period_start * 1000) : null,
+        stripeSubscriptionId: subscription.id,
+        stripeCustomerId,
+      },
+      source: "billing",
+    })
+  }
+
   if (discordId || guildId) {
     await upsertUserContact({
       discordId: discordId || guildId,
@@ -86,6 +115,9 @@ const ensureSubscriptionRecord = async (subscriptionId?: string | null) => {
 }
 
 export async function POST(request: NextRequest) {
+  if (!webhookSecret) {
+    return NextResponse.json({ error: "webhook_not_configured" }, { status: 501 })
+  }
   const body = await request.text()
   const headersList = await headers()
   const signature = headersList.get("stripe-signature") || ""
@@ -114,9 +146,13 @@ export async function POST(request: NextRequest) {
       case "checkout.session.async_payment_failed": {
         const checkoutSession = event.data.object as Stripe.Checkout.Session
         await ensureSubscriptionRecord(checkoutSession.subscription as string | null)
+        if (event.type === "checkout.session.completed" && checkoutSession.mode === "subscription") {
+          await runCheckoutDuties(checkoutSession, stripe)
+        }
         break
       }
 
+      case "invoice.paid":
       case "invoice.payment_succeeded": {
         const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
         await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)

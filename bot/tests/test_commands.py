@@ -19,7 +19,7 @@ from src.services.dj_permission_service import DJPermissionManager
 from src.services.profile_service import GuildProfileManager
 from src.utils import i18n
 from src.utils.exceptions import UserFacingError
-from src.utils.permissions import PERMISSION_LABELS, permission_label
+from src.utils.permissions import MEMBER_PERMISSION_LABELS, PERMISSION_LABELS, permission_label
 
 REPLIES = {"send_message", "send", "send_private", "fail", "finish"}
 
@@ -153,6 +153,7 @@ async def test_play_shows_its_own_message(locale, problem, message):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("result", [RuntimeError("offline"), None])
 async def test_checkout_without_a_link_sends_no_order(monkeypatch, result):
+    monkeypatch.setenv("PAYMENTS_ENABLED", "true")
     bot = _bot()
     inter = _interaction(bot)
     cog = MembershipCommands(bot)
@@ -265,7 +266,7 @@ async def test_expected_errors_say_what_is_wrong(tree_bot):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("locale", ["en-US", "de"])
-@pytest.mark.parametrize("permission", PERMISSION_LABELS)
+@pytest.mark.parametrize("permission", [*PERMISSION_LABELS, *MEMBER_PERMISSION_LABELS])
 async def test_failed_permission_check_names_the_permission(tree_bot, permission, locale):
     inter = _interaction(tree_bot, locale=locale)
     await tree_bot.tree.on_error(inter, app_commands.MissingPermissions([permission]))

@@ -117,7 +117,7 @@
       <h3>Identity &amp; Secrets</h3>
       <ul>
         <li>Rotate Discord tokens, Lavalink credentials, and Redis passwords at least quarterly.</li>
-        <li>Store secrets in a vault (1Password, AWS Secrets Manager, etc.) instead of `.env` committed files.</li>
+        <li>Store secrets in a password manager or secret store instead of committed `.env` files.</li>
         <li>Enable Discord application presence and command auditing to detect unauthorized usage.</li>
       </ul>
     </td>

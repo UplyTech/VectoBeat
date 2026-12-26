@@ -11,6 +11,7 @@ from src.configs.settings import CONFIG
 from src.services.server_settings_service import ServerSettingsService
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
+from src.utils.payments import PAYMENTS_SOON_MESSAGE, payments_enabled
 from src.utils.plan_capabilities import get_plan_capabilities
 
 SOURCE_LABELS = {"core": mark("5 sources"), "extended": mark("15 sources"), "unlimited": mark("All sources")}
@@ -120,11 +121,14 @@ class MembershipCommands(commands.Cog):
             embed.add_field(name=t("Queue", lang), value=length, inline=True)
         embed.add_field(name=t("Music from", lang), value=t(SOURCE_LABELS.get(sources, str(sources)), lang), inline=True)
         embed.add_field(name=t("Runs by itself", lang), value=t(AUTOMATION_LABELS.get(automation, str(automation)), lang), inline=True)
-        embed.description = t("With `/membership checkout` you book a plan for this server.", lang)
-
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label=t("Control Panel", lang), url=f"{self._api_base}/account"))
-        view.add_item(discord.ui.Button(label=t("Prices", lang), url=f"{self._api_base}/pricing"))
+        if payments_enabled():
+            embed.description = t("With `/membership checkout` you book a plan for this server.", lang)
+            view.add_item(discord.ui.Button(label=t("Prices", lang), url=f"{self._api_base}/pricing"))
+        else:
+            # Sales are off (#80): no purchase link, only the note.
+            embed.description = t(PAYMENTS_SOON_MESSAGE, lang)
 
         await inter.followup.send(embed=embed, view=view, ephemeral=True)
 
@@ -152,6 +156,10 @@ class MembershipCommands(commands.Cog):
         email: str,
     ) -> None:
         lang = language_for(inter)
+        if not payments_enabled():
+            # Sales are off (#80): no Stripe link is created or shown.
+            await inter.response.send_message(t(PAYMENTS_SOON_MESSAGE, lang), ephemeral=True)
+            return
         if not inter.guild:
             await inter.response.send_message(t("This command only works on a server.", lang), ephemeral=True)
             return

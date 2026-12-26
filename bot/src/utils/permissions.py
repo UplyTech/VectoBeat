@@ -18,10 +18,13 @@ PERMISSION_LABELS: Dict[str, str] = {
     "use_voice_activation": mark("Use Voice Activity"),
 }
 
+# What a command asks of the person who uses it, not of the bot.
+MEMBER_PERMISSION_LABELS: Dict[str, str] = {"manage_guild": mark("Manage Server")}
+
 
 def permission_label(name: str, lang: str) -> str:
     """Return the name of a permission as Discord shows it."""
-    return t(PERMISSION_LABELS[name], lang)
+    return t({**PERMISSION_LABELS, **MEMBER_PERMISSION_LABELS}[name], lang)
 
 
 def permission_lines(granted: Any, names: Iterable[str], lang: str) -> str:

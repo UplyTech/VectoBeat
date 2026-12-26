@@ -132,7 +132,6 @@ type AdminUserRow = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -159,9 +158,7 @@ type AdminUserRow = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -5770,7 +5767,6 @@ export default function AdminControlPanelPage() {
               <p><T>Profile public: {userPreview.privacy?.profilePublic ? "Yes" : "No"}</T></p>
               <p><T>Search visibility: {userPreview.privacy?.searchVisibility ? "Enabled" : "Hidden"}</T></p>
               <p><T>Analytics opt-in: {userPreview.privacy?.analyticsOptIn ? "Yes" : "No"}</T></p>
-              <p><T>Data sharing: {userPreview.privacy?.dataSharing ? "Yes" : "No"}</T></p>
             </div>
             <div className="rounded-lg border border-border/50 bg-card p-3 space-y-2">
               <p className="text-sm text-foreground/60 font-medium"><T>Security</T></p>
@@ -5804,13 +5800,11 @@ export default function AdminControlPanelPage() {
                   ? new Date(userPreview.sessionInfo.lastActive).toLocaleString()
                   : "—"}</T>
               </p>
-              <p><T>Last IP: {userPreview.sessionInfo?.lastIp || "—"}</T></p>
-              <p><T>Last location: {userPreview.sessionInfo?.lastLocation || "—"}</T></p>
               <p><T>Last user agent: {userPreview.sessionInfo?.lastUserAgent || "—"}</T></p>
               <p>
                 <T>Last login event:{" "}
                 {userPreview.lastLogin
-                  ? `${new Date(userPreview.lastLogin.createdAt).toLocaleString()} • ${userPreview.lastLogin.ipAddress || "ip unknown"}`
+                  ? new Date(userPreview.lastLogin.createdAt).toLocaleString()
                   : "—"}</T>
               </p>
             </div>

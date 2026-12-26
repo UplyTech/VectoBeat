@@ -9,7 +9,7 @@ from discord.ext import commands
 from src.utils.embeds import EmbedFactory
 from src.utils.exceptions import UserFacingError
 from src.utils.i18n import language_for, t
-from src.utils.permissions import PERMISSION_LABELS, permission_label
+from src.utils.permissions import MEMBER_PERMISSION_LABELS, PERMISSION_LABELS, permission_label
 from src.utils.replies import send_private
 
 
@@ -56,7 +56,7 @@ class ErrorEvents(commands.Cog):
         if isinstance(cause, UserFacingError):
             return t(cause.message, lang)
         if isinstance(cause, app_commands.MissingPermissions):
-            names = [permission_label(name, lang) for name in cause.missing_permissions if name in PERMISSION_LABELS]
+            names = [permission_label(name, lang) for name in cause.missing_permissions if name in {**PERMISSION_LABELS, **MEMBER_PERMISSION_LABELS}]
             return t("You need this permission: {permissions}.", lang, permissions=", ".join(f"`{name}`" for name in names))
         return t("Something went wrong on my side. Please try again later.", lang)
 

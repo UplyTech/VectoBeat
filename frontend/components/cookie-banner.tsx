@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { useText, useTr } from "@/lib/ui-language"
+import { COOKIE_BANNER_COPY } from "@/lib/cookie-banner-copy"
+import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
 import { apiClient } from "@/lib/api-client"
 import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
 
@@ -94,11 +95,11 @@ export function CookieBanner() {
   const box = useRef<HTMLElement>(null)
   // Set when the question was opened by hand: the focus moves in and later back to that button.
   const opener = useRef<HTMLElement | null>(null)
-  const text = useText()
-  const tr = useTr()
+  const uiLanguage = useUiLanguage()
+  const copy = useText()(COOKIE_BANNER_COPY)
   const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [syncError, setSyncError] = useState<string | null>(null)
+  const [syncError, setSyncError] = useState(false)
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null)
 
   const pushProfileConsent = useCallback(
@@ -109,7 +110,7 @@ export function CookieBanner() {
       const sessionPayload = options?.sessionOverride ?? sessionInfo
       if (!sessionPayload) {
         if (!options?.silent) {
-          setSyncError(null)
+          setSyncError(false)
         }
         return { ok: true, serverUpdatedAt: null }
       }
@@ -133,14 +134,14 @@ export function CookieBanner() {
         }
 
         if (!options?.silent) {
-          setSyncError(null)
+          setSyncError(false)
         }
 
         return { ok: true, serverUpdatedAt: typeof saved?.updatedAt === "string" ? saved.updatedAt : null }
       } catch (error) {
         console.error("[VectoBeat] Failed to sync analytics consent:", error)
         if (!options?.silent) {
-          setSyncError("Your choice was not saved. Please try again in a moment.")
+          setSyncError(true)
         }
         return { ok: false, serverUpdatedAt: null }
       }
@@ -266,7 +267,7 @@ export function CookieBanner() {
   // nothing; the stored choice only changes when the visitor picks a button.
   useEffect(() => {
     const handleOpen = () => {
-      setSyncError(null)
+      setSyncError(false)
       opener.current = document.activeElement as HTMLElement | null
       setVisible(true)
       window.requestAnimationFrame(() => box.current?.focus())
@@ -283,7 +284,7 @@ export function CookieBanner() {
 
   async function commitConsent(next: ConsentPreferences) {
     setSaving(true)
-    setSyncError(null)
+    setSyncError(false)
 
     const synced = await pushProfileConsent(next.analytics)
     if (synced.ok) {
@@ -299,6 +300,9 @@ export function CookieBanner() {
     setSaving(false)
   }
 
+  const handleDeclineAll = () => void commitConsent({ analytics: false })
+  const handleAcceptAll = () => void commitConsent({ analytics: true })
+
   if (!mounted || !visible) {
     return null
   }
@@ -313,28 +317,26 @@ export function CookieBanner() {
       onKeyDown={(event) => event.key === "Escape" && readConsentCookie() && close()}
       className="panel fixed inset-x-3 bottom-3 z-50 bg-card p-5 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[26rem] sm:p-6"
     >
-      <p id="cookie-question" className="font-display text-xl font-extrabold">{text({ en: "May we count along?", de: "Dürfen wir mitzählen?" })}</p>
-      <p className="mt-2 text-foreground/75">
-        {text({
-          en: "We would like to know which pages people use. Without names, without ads, only on our own server. Sign-in and payment work either way.",
-          de: "Wir wüssten gern, welche Seiten genutzt werden. Ohne Namen, ohne Werbung, nur auf unserem Server. Anmelden und Bezahlen klappt auch so.",
-        })}{" "}
-        <Link href="/privacy" className="text-primary underline underline-offset-4">
-          {text({ en: "Privacy policy", de: "Datenschutz" })}
+      <p id="cookie-question" className="font-display text-xl font-extrabold">{copy.title}</p>
+      <p className="mt-2 text-foreground/75">{copy.intro}</p>
+      <p className="mt-2 text-sm text-foreground/65">
+        {copy.details} {copy.change}{" "}
+        <Link href={legalHref("/privacy", uiLanguage)} className="text-primary underline underline-offset-4">
+          {copy.privacyLink}
         </Link>
       </p>
       {syncError && (
         <p className="mt-3 font-medium text-destructive" role="alert">
-          {tr(syncError)}
+          {copy.syncError}
         </p>
       )}
       {/* Both answers look the same on purpose: saying no must be as easy as saying yes. */}
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => void commitConsent({ analytics: false })} disabled={saving} className="btn btn-line">
-          {text({ en: "No, thanks", de: "Nein, danke" })}
+        <button type="button" onClick={handleDeclineAll} disabled={saving} className="btn btn-line">
+          {copy.decline}
         </button>
-        <button type="button" onClick={() => void commitConsent({ analytics: true })} disabled={saving} className="btn btn-line">
-          {text({ en: "Yes, count", de: "Ja, zählen" })}
+        <button type="button" onClick={handleAcceptAll} disabled={saving} className="btn btn-line">
+          {copy.accept}
         </button>
       </div>
     </section>

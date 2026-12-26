@@ -47,10 +47,9 @@ Alerts fire when error budget remaining drops below 80% for critical routes (con
 | Metric | Source | Description |
 |--------|--------|-------------|
 | `concierge_requests_total{status}` | `/api/concierge` ingestion → MySQL + exporters | Number of concierge tickets per status (open, acknowledged, resolved). |
-| `concierge_sla_violation_total` | Success pod workflow | Counts tickets resolved after SLA window. |
-| `concierge_response_time_ms` | Success pod workflow | Histogram from submission to acknowledgement. |
+| `concierge_response_time_ms` | Scale request workflow | Histogram from submission to acknowledgement. |
 
-These metrics back the Account Manager panel and feed PagerDuty if SLA violation count exceeds thresholds.
+These metrics are for internal monitoring only; they are not a response-time promise.
 
 ## Dashboards & Alerts
 

@@ -7,7 +7,7 @@ import { T } from "@/components/site/t"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { apiClient } from "@/lib/api-client"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
-import { AGE_CONFIRMATION_COPY } from "@/lib/legal/checkout"
+import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, ORDER_BUTTON_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { MEMBERSHIP_TIERS, PRICE_ON_REQUEST_LABEL, isMembershipTier, isSelfServiceTier, type MembershipTier } from "@/lib/memberships"
 import { localeOf } from "@/lib/i18n/languages"
 import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
@@ -27,6 +27,11 @@ type SessionData = {
 const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/
 
+const TERMS_NOTICE = {
+  monthly: { en: checkoutTermsNotice("en", "monthly"), de: checkoutTermsNotice("de", "monthly") },
+  yearly: { en: checkoutTermsNotice("en", "yearly"), de: checkoutTermsNotice("de", "yearly") },
+}
+
 const storedToken = () => {
   try {
     return window.localStorage.getItem("discord_token")
@@ -36,8 +41,12 @@ const storedToken = () => {
 }
 const authHeaders = (token: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
 
-/** The four plans. Starter and Pro open a short order dialog that leads to Stripe. */
-export function Plans({ compact = false }: { compact?: boolean }) {
+/**
+ * The four plans. Starter and Pro open a short order dialog that leads to Stripe.
+ * `paymentsEnabled` comes from the server (PAYMENTS_ENABLED, lib/payments.ts).
+ * Off (default): both are shown with a note instead of an order button.
+ */
+export function Plans({ compact = false, paymentsEnabled = false }: { compact?: boolean; paymentsEnabled?: boolean }) {
   const language = useUiLanguage()
   const text = useText()
   const [yearly, setYearly] = useState(false)
@@ -97,6 +106,10 @@ export function Plans({ compact = false }: { compact?: boolean }) {
                   <a href={DISCORD_BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className={action}>
                     <T>{tier.cta}</T>
                   </a>
+                ) : isSelfServiceTier(id) && !paymentsEnabled ? (
+                  <p data-payments-soon className="grid min-h-11 place-items-center rounded-lg border border-border px-3 py-2 text-center text-[15px] font-semibold text-foreground/70">
+                    {text(PAYMENTS_SOON_COPY)}
+                  </p>
                 ) : isSelfServiceTier(id) && !compact ? (
                   <button type="button" onClick={() => setOrder(id)} className={action}>
                     <T>{owned >= 0 && index > owned ? `Upgrade to ${tier.name}` : tier.cta}</T>
@@ -128,19 +141,57 @@ export function Plans({ compact = false }: { compact?: boolean }) {
         })}
       </div>
 
-      {order && <OrderDialog tier={order} yearly={yearly} price={price} session={session} onClose={() => setOrder(null)} />}
+      {order && paymentsEnabled && <OrderDialog tier={order} yearly={yearly} price={price} session={session} onClose={() => setOrder(null)} />}
     </>
   )
 }
 
 function OrderDialog({ tier, yearly, price, session, onClose }: { tier: MembershipTier; yearly: boolean; price: (amount: number) => string; session: SessionData | null; onClose: () => void }) {
+  const text = useText()
+  const guilds = (session?.guilds ?? []).filter((guild) => guild.isAdmin)
+  const plan = MEMBERSHIP_TIERS[tier]
+  const amount = (yearly ? plan.yearlyPrice : plan.monthlyPrice) ?? 0
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl font-extrabold">
+            {plan.name}, {price(amount)} {yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}
+          </DialogTitle>
+          <DialogDescription className="text-[15px]">
+            {text({ en: "The plan belongs to one server.", de: "Der Plan gehört zu einem Server." })}
+          </DialogDescription>
+        </DialogHeader>
+        {!session ? (
+          <a href={buildDiscordLoginUrl("/pricing")} className="btn btn-flow">
+            {text({ en: "Sign in with Discord first", de: "Zuerst mit Discord anmelden" })}
+          </a>
+        ) : guilds.length === 0 ? (
+          <>
+            <p className="text-[15px] text-foreground/75">{text({ en: "You do not manage a Discord server yet. Add the bot to your server first, then come back.", de: "Du verwaltest noch keinen Discord-Server. Hol den Bot zuerst auf deinen Server und komm dann zurück." })}</p>
+            <a href={DISCORD_BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
+              <T>Add to Discord</T>
+            </a>
+          </>
+        ) : (
+          <OrderForm tier={tier} yearly={yearly} price={price} session={session} guilds={guilds} />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** The order itself: server, invoice address, confirmations, summary and the order button (§ 312j BGB). */
+export function OrderForm({ tier, yearly, price, session, guilds }: { tier: MembershipTier; yearly: boolean; price: (amount: number) => string; session: SessionData; guilds: SessionGuild[] }) {
   const language = useUiLanguage()
   const text = useText()
   const age = text(AGE_CONFIRMATION_COPY)
-  const guilds = (session?.guilds ?? []).filter((guild) => guild.isAdmin)
+  const early = text(EARLY_START_COPY)
   const [guildId, setGuildId] = useState(guilds[0]?.id ?? "")
-  const [email, setEmail] = useState(session?.email ?? "")
+  const [email, setEmail] = useState(session.email ?? "")
   const [adult, setAdult] = useState(false)
+  const [earlyStart, setEarlyStart] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const plan = MEMBERSHIP_TIERS[tier]
@@ -149,9 +200,11 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
   const order = async () => {
     // Paid plans from 18 only (terms § 3). The server refuses without it, too.
     if (!adult) return setError(age.required)
+    // Start before the withdrawal period ends (§ 356 Abs. 4 BGB). The server refuses without it, too.
+    if (!earlyStart) return setError(early.required)
     if (!EMAIL.test(email.trim())) return setError(text({ en: "Please enter a valid email address.", de: "Bitte gib eine gültige E-Mail-Adresse ein." }))
     const guild = guilds.find((entry) => entry.id === guildId) ?? guilds[0]
-    if (!session || !guild) return
+    if (!guild) return
     setBusy(true)
     setError(null)
     try {
@@ -168,6 +221,7 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
           customerName: session.displayName || session.username || null,
           locale: language,
           ageConfirmed: true,
+          earlyStartConfirmed: true,
         }),
       })
       if (!url) throw new Error("No checkout address")
@@ -180,68 +234,63 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl font-extrabold">
-            {plan.name}, {price(amount)} {yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}
-          </DialogTitle>
-          <DialogDescription className="text-[15px]">
-            {text({ en: "The plan belongs to one server. You can cancel it in the Control Panel at any time.", de: "Der Plan gehört zu einem Server. Du kannst ihn jederzeit im Control Panel kündigen." })}
-          </DialogDescription>
-        </DialogHeader>
-        {!session ? (
-          <a href={buildDiscordLoginUrl("/pricing")} className="btn btn-flow">
-            {text({ en: "Sign in with Discord first", de: "Zuerst mit Discord anmelden" })}
-          </a>
-        ) : guilds.length === 0 ? (
-          <>
-            <p className="text-[15px] text-foreground/75">{text({ en: "You do not manage a Discord server yet. Add the bot to your server first, then come back.", de: "Du verwaltest noch keinen Discord-Server. Hol den Bot zuerst auf deinen Server und komm dann zurück." })}</p>
-            <a href={DISCORD_BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
-              <T>Add to Discord</T>
-            </a>
-          </>
-        ) : (
-          <div className="grid gap-4">
-            <label className="grid gap-1.5 text-[15px] font-medium">
-              {text({ en: "Server", de: "Server" })}
-              <select value={guildId} onChange={(event) => setGuildId(event.target.value)} className="field">
-                {guilds.map((guild) => (
-                  <option key={guild.id} value={guild.id}>
-                    {guild.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1.5 text-[15px] font-medium">
-              {text({ en: "Email for the invoice", de: "E-Mail für die Rechnung" })}
-              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field" />
-            </label>
-            <label className="flex items-start gap-3 text-[15px]">
-              <input type="checkbox" checked={adult} onChange={(event) => setAdult(event.target.checked)} aria-describedby="plan-age-hint" className="mt-1 size-4 accent-primary" />
-              <span>{age.label}</span>
-            </label>
-            <p id="plan-age-hint" className="text-sm text-foreground/60">
-              {age.hint}{" "}
-              <a href={legalHref("/terms", language)} className="text-primary underline underline-offset-2">
-                {age.terms}
-              </a>
-              {" · "}
-              <a href={legalHref("/widerrufsbelehrung", language)} className="text-primary underline underline-offset-2">
-                {age.withdrawal}
-              </a>
-            </p>
-            {error && (
-              <p role="alert" className="text-[15px] font-medium text-red-400">
-                {error}
-              </p>
-            )}
-            <button type="button" disabled={busy} onClick={() => void order()} className="btn btn-flow disabled:opacity-60">
-              {busy ? text({ en: "Opening Stripe …", de: "Stripe wird geöffnet …" }) : text({ en: "Continue to payment", de: "Weiter zur Bezahlung" })}
-            </button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+    <div className="grid gap-4">
+      <label className="grid gap-1.5 text-[15px] font-medium">
+        {text({ en: "Server", de: "Server" })}
+        <select value={guildId} onChange={(event) => setGuildId(event.target.value)} className="field">
+          {guilds.map((guild) => (
+            <option key={guild.id} value={guild.id}>
+              {guild.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-[15px] font-medium">
+        {text({ en: "Email for the invoice", de: "E-Mail für die Rechnung" })}
+        <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field" />
+      </label>
+      <label className="flex items-start gap-3 text-[15px]">
+        <input id="plan-age-confirmation" type="checkbox" checked={adult} onChange={(event) => setAdult(event.target.checked)} aria-describedby="plan-age-hint" className="mt-1 size-4 shrink-0 accent-primary" />
+        <span>{age.label}</span>
+      </label>
+      <label className="flex items-start gap-3 text-[15px]">
+        <input id="plan-early-start-confirmation" type="checkbox" checked={earlyStart} onChange={(event) => setEarlyStart(event.target.checked)} className="mt-1 size-4 shrink-0 accent-primary" />
+        <span>{early.label}</span>
+      </label>
+      <p id="plan-age-hint" className="text-sm text-foreground/60">
+        {age.hint}{" "}
+        <a href={legalHref("/terms", language)} className="text-primary underline underline-offset-2">
+          {age.terms}
+        </a>
+        {" · "}
+        <a href={legalHref("/widerrufsbelehrung", language)} className="text-primary underline underline-offset-2">
+          {age.withdrawal}
+        </a>
+      </p>
+      {/* § 312j Abs. 2 BGB: what is ordered, price, term and cancellation right above the button. */}
+      <div data-order-summary className="rounded-lg border border-border bg-background p-4 text-[15px]">
+        <p className="font-semibold">
+          VectoBeat {plan.name}, {price(amount)} {yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}
+        </p>
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-foreground/75">
+          {plan.value.map((entry) => (
+            <li key={entry}>
+              <T>{entry}</T>
+            </li>
+          ))}
+        </ul>
+        <p id="plan-term-notice" className="mt-3 text-foreground/75">
+          {text(TERMS_NOTICE[yearly ? "yearly" : "monthly"])}
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="text-[15px] font-medium text-red-400">
+          {error}
+        </p>
+      )}
+      <button type="button" disabled={busy} onClick={() => void order()} className="btn btn-flow disabled:opacity-60">
+        {busy ? text({ en: "Opening Stripe …", de: "Stripe wird geöffnet …" }) : text(ORDER_BUTTON_COPY)}
+      </button>
+    </div>
   )
 }

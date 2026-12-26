@@ -10,7 +10,7 @@
 | `/compliance delete` | Delete the activity log of this server for good (GDPR). | `src/commands/compliance_commands.py::ComplianceCommands.delete` |
 | `/compliance export` | Get the activity log of this server as a file. | `src/commands/compliance_commands.py::ComplianceCommands.export` |
 | `/compliance status` | Show whether the activity log is on and can be exported. | `src/commands/compliance_commands.py::ComplianceCommands.status` |
-| `/concierge request` | Ask our team for help, for example with a move or an outage. | `src/commands/concierge_commands.py::ConciergeCommands.request` |
+| `/concierge request` | Ask us for help, for example with a move or an outage. | `src/commands/concierge_commands.py::ConciergeCommands.request` |
 | `/concierge resolve` | Team only: mark a request as done. | `src/commands/concierge_commands.py::ConciergeCommands.resolve` |
 | `/concierge usage` | Show how many hours of help are left this month. | `src/commands/concierge_commands.py::ConciergeCommands.usage` |
 | `/connect` | Bring me into your voice channel. | `src/commands/connection_commands.py::ConnectionCommands.connect` |
@@ -58,8 +58,8 @@
 | `/status` | Show in detail how the bot is running. | `src/commands/info_commands.py::InfoCommands.status` |
 | `/stop` | Stop the music and empty the queue. | `src/commands/music_controls.py::MusicControls.stop` |
 | `/success acknowledge` | Team only: confirm a request. | `src/commands/success_pod_commands.py::SuccessPodCommands.acknowledge` |
-| `/success contact` | Show who looks after you and how to reach them. | `src/commands/success_pod_commands.py::SuccessPodCommands.contact` |
-| `/success request` | Send a request to your support team. | `src/commands/success_pod_commands.py::SuccessPodCommands.request` |
+| `/success contact` | Show your contact person and how to reach them. | `src/commands/success_pod_commands.py::SuccessPodCommands.contact` |
+| `/success request` | Send a request to the developer. | `src/commands/success_pod_commands.py::SuccessPodCommands.request` |
 | `/success resolve` | Team only: mark a request as done. | `src/commands/success_pod_commands.py::SuccessPodCommands.resolve` |
 | `/success schedule` | Team only: set an appointment for a request. | `src/commands/success_pod_commands.py::SuccessPodCommands.schedule` |
 | `/success set-contact` | Team only: change the contact person. | `src/commands/success_pod_commands.py::SuccessPodCommands.set_contact` |

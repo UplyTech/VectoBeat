@@ -36,7 +36,6 @@ import {
   RefreshCw,
   Globe,
   FileDown,
-  FileText,
 } from "lucide-react"
 import Link from "next/link"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl, BRANDING_CNAME_TARGET } from "@/lib/config"
@@ -214,18 +213,6 @@ type SecurityAccessLog = {
   location: string | null
   userAgent: string | null
   createdAt: string
-}
-
-type ResidencyProofSummary = {
-  id: string
-  region: string
-  dataCenters: string[]
-  provider: string
-  replication: string
-  controls: string[]
-  lastAudit: string
-  statement: string
-  downloadPath: string
 }
 
 type SecurityAuditFilters = {
@@ -452,10 +439,6 @@ export default function ControlPanelPage() {
   const [securityAccessFilterDraft, setSecurityAccessFilterDraft] = useState<SecurityAccessFilters>(ACCESS_FILTER_DEFAULTS)
   const [securityAccessLoading, setSecurityAccessLoading] = useState(false)
   const [securityAccessError, setSecurityAccessError] = useState<string | null>(null)
-  const [residencyProofs, setResidencyProofs] = useState<ResidencyProofSummary[]>([])
-  const [residencyLoading, setResidencyLoading] = useState(false)
-  const [residencyError, setResidencyError] = useState<string | null>(null)
-  const [residencyDownloading, setResidencyDownloading] = useState<string | null>(null)
   const [customDomainInput, setCustomDomainInput] = useState("")
   const [assetPackInput, setAssetPackInput] = useState("")
   const [mailFromInput, setMailFromInput] = useState("")
@@ -662,7 +645,7 @@ export default function ControlPanelPage() {
     } catch (error) {
       console.error("Failed to load success pod requests:", error)
       setSuccessPodRequests([])
-      setSuccessPodError(error instanceof Error ? error.message : "Unable to load success pod workflow.")
+      setSuccessPodError(error instanceof Error ? error.message : "Unable to load your requests.")
     } finally {
       setSuccessPodLoading(false)
     }
@@ -770,29 +753,6 @@ export default function ControlPanelPage() {
     selectedGuildId,
     user?.id,
   ])
-
-  const fetchResidencyProofs = useCallback(async () => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) {
-      setResidencyProofs([])
-      setResidencyError(null)
-      setResidencyLoading(false)
-      return
-    }
-    setResidencyLoading(true)
-    setResidencyError(null)
-    try {
-      const payload = await apiClient<any>(
-        `/api/control-panel/security/residency?guildId=${selectedGuildId}&discordId=${user.id}`,
-        { cache: "no-store" },
-      )
-      setResidencyProofs(Array.isArray(payload?.proofs) ? payload.proofs : [])
-    } catch (error) {
-      setResidencyProofs([])
-      setResidencyError(error instanceof Error ? error.message : "Failed to load residency proofs")
-    } finally {
-      setResidencyLoading(false)
-    }
-  }, [planAllowsSecurityDesk, selectedGuildId, user?.id])
 
   const activeSubscriptions = subscriptions.filter((sub) => sub.status === "active")
   const activeMonthlyRecurring = activeSubscriptions.reduce((sum, sub) => sum + sub.pricePerMonth, 0)
@@ -1094,10 +1054,6 @@ export default function ControlPanelPage() {
   useEffect(() => {
     void fetchSecurityAccessLogs()
   }, [fetchSecurityAccessLogs])
-
-  useEffect(() => {
-    void fetchResidencyProofs()
-  }, [fetchResidencyProofs])
 
   const persistServerSettings = useCallback(
     async (updates: Partial<ServerFeatureSettings>) => {
@@ -1750,34 +1706,6 @@ export default function ControlPanelPage() {
     }
   }
 
-  const handleDownloadResidencyAttestation = async (proofId: string) => {
-    if (!planAllowsSecurityDesk || !selectedGuildId || !user?.id) return
-    setResidencyError(null)
-    setResidencyDownloading(proofId)
-    try {
-      const query = new URLSearchParams({
-        guildId: selectedGuildId,
-        discordId: user.id,
-      })
-      const response = await apiClient<Blob>(`/api/control-panel/security/residency/${proofId}/attestation?${query.toString()}`, {
-        method: "GET",
-      })
-      if (typeof window === "undefined") return
-      const url = window.URL.createObjectURL(response)
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `attestation-${proofId}.json`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.URL.revokeObjectURL(url)
-    } catch (error) {
-      setResidencyError(error instanceof Error ? error.message : "Failed to download attestation")
-    } finally {
-      setResidencyDownloading(null)
-    }
-  }
-
   const requestDomainAction = async (
     action: "save" | "mark_active" | "reset",
     payload?: {
@@ -2056,9 +1984,9 @@ export default function ControlPanelPage() {
     const monthlyHours = selectedPlan.limits.conciergeHours
     const unlimitedConcierge = monthlyHours === null
     const quotaDepleted = !unlimitedConcierge && conciergeUsage?.remaining === 0
-    const conciergeLabel = planAllowsSuccessPod ? "Dedicated success pod bridge" : "Concierge hours"
+    const conciergeLabel = planAllowsSuccessPod ? tr("Requests to the developer") : tr("Concierge hours")
     const conciergeDetail = unlimitedConcierge
-      ? "Enterprise plans can request concierge help without an hourly limit."
+      ? tr("Enterprise plans can request concierge help without an hourly limit.")
       : `Your plan includes ${monthlyHours} concierge hours per month for migrations, health reviews, and analytics audits.`
     const requestMax =
       typeof conciergeUsage?.remaining === "number"
@@ -2075,10 +2003,10 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm font-semibold text-primary"><T>{conciergeLabel}</T></p>
+            <p className="text-sm font-semibold text-primary">{conciergeLabel}</p>
             <p className="text-sm text-foreground/70">{conciergeDetail}</p>
             <p className="text-sm text-foreground/60">
-              <T>We reply within 2 business days, paid plans first. No guaranteed response time. {remainingCopy}</T>
+              <T>We usually reply within 2 working days, paid plans first. {remainingCopy}</T>
             </p>
           </div>
         </div>
@@ -2132,7 +2060,7 @@ export default function ControlPanelPage() {
           )}
           {conciergeStatus === "success" && (
             <p className="text-sm text-green-400" role="status">
-              <T>Request received. We reply within 2 business days.</T>
+              <T>Request received. We usually reply within 2 working days.</T>
             </p>
           )}
           <button
@@ -2157,16 +2085,16 @@ export default function ControlPanelPage() {
       return null
     }
     const hasContact = Boolean(scaleContact)
-    const managerName = scaleContact?.managerName || "Dedicated account manager"
+    const managerName = scaleContact?.managerName || "VectoBeat (the developer)"
     const escalationNotes =
-      scaleContact?.escalationNotes || "Escalation bridge will be configured by your success pod."
+      scaleContact?.escalationNotes || "Escalation notes have not been added yet."
     return (
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Escalation & coverage</T></h2>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Contact and urgent cases</T></h2>
             <p className="text-sm text-foreground/60">
-              <T>Reach your account team anytime and follow the documented escalation path for urgent incidents.</T>
+              <T>Your contact person and what to keep in mind in urgent cases. We usually reply within 2 working days; paid plans are answered first.</T>
             </p>
           </div>
           <button
@@ -2188,7 +2116,7 @@ export default function ControlPanelPage() {
         )}
         {!hasContact && !scaleContactLoading && (
           <p className="text-sm text-foreground/65">
-            <T>Your account manager details are being provisioned. Ops will share direct contacts shortly.</T>
+            <T>No contact details have been added yet.</T>
           </p>
         )}
         {hasContact && (
@@ -2233,26 +2161,28 @@ export default function ControlPanelPage() {
               <Globe size={18} className="text-primary" />
             </div>
             <div>
-              <p className="font-semibold text-foreground"><T>Regional routing</T></p>
+              <p className="font-semibold text-foreground"><T>Music server</T></p>
               <p className="text-sm text-foreground/60">
-                <T>With Enterprise you can pin Lavalink nodes to a region from this control panel.</T>
+                <T>With Enterprise you see here which music server plays for you.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            <T>Upgrade for routing controls</T>
+            <T>See the Enterprise plan</T>
           </Link>
         </div>
       )
     }
-    const desiredRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    // Only regions that exist: one server in Germany (EU).
     const regionLabels: Record<string, string> = {
-      auto: "Auto (closest node)",
-      us: "United States",
-      eu: "Europe",
-      apac: "APAC",
+      auto: "Auto",
+      eu: "Europe (Germany)",
     }
-    const desiredLabel = regionLabels[desiredRegion] || desiredRegion.toUpperCase()
+    // Old saved values such as "us" or "apac" behave like "auto" in the bot,
+    // so the panel shows them as "auto" too (review N3).
+    const storedRegion = String(serverSettings.lavalinkRegion || "auto").toLowerCase()
+    const desiredRegion = storedRegion in regionLabels ? storedRegion : "auto"
+    const desiredLabel = regionLabels[desiredRegion]
     const currentNodeRegion = (routingPlayerState?.nodeRegion || "").toLowerCase()
     const currentNodeName = routingPlayerState?.nodeName || null
     const usingFallback =
@@ -2267,9 +2197,9 @@ export default function ControlPanelPage() {
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Pin playback to your preferred region</T></h2>
+            <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Where your music plays</T></h2>
             <p className="text-sm text-foreground/60">
-              <T>When you change the region or a node fails, we seamlessly move players without interrupting tracks.</T>
+              <T>All music plays from our server in Germany. Here you see which node your server is using.</T>
             </p>
           </div>
           <button
@@ -2315,7 +2245,7 @@ export default function ControlPanelPage() {
             {usingFallback && (
               <p className="text-sm text-amber-400">
                 <T>Currently operating on {(currentNodeRegion || "auto").toUpperCase()} while waiting for{" "}
-                {desiredRegion.toUpperCase()} capacity.</T>
+                {desiredLabel} capacity.</T>
               </p>
             )}
           </div>
@@ -2326,7 +2256,7 @@ export default function ControlPanelPage() {
           </p>
           {routingNodes.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              <T>Node metrics are unavailable right now. Refresh in a moment to verify regional status.</T>
+              <T>Node metrics are unavailable right now. Please try again in a moment.</T>
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2358,7 +2288,7 @@ export default function ControlPanelPage() {
             </label>
             <select
               id={REGION_SELECT_ID}
-              value={serverSettings.lavalinkRegion}
+              value={desiredRegion}
               onChange={(event) =>
                 handleServerFeatureChange(
                   "lavalinkRegion",
@@ -2420,14 +2350,14 @@ export default function ControlPanelPage() {
               <ShieldCheck className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground"><T>Success pod</T></p>
+              <p className="font-semibold text-foreground"><T>Requests to the developer</T></p>
               <p className="text-sm text-foreground/60">
-                <T>With Enterprise you coordinate migrations and escalations with your success pod right here in the panel.</T>
+                <T>With Enterprise you send requests such as moving over or setup questions straight from the panel. The developer answers them, usually within 2 working days.</T>
               </p>
             </div>
           </div>
           <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">
-            <T>Meet the success pod</T>
+            <T>See the Enterprise plan</T>
           </Link>
         </div>
       )
@@ -2435,9 +2365,9 @@ export default function ControlPanelPage() {
     return (
       <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
         <div>
-          <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Coordinate with your success pod</T></h2>
+          <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Send a request</T></h2>
           <p className="text-sm text-foreground/70">
-            <T>Submit a request and your success pod will reach out with a migration plan or escalation bridge.</T>
+            <T>Describe what you need, for example help with moving over or a setup question. The developer replies, usually within 2 working days.</T>
           </p>
         </div>
         <form className="space-y-3" onSubmit={handleSuccessPodRequest}>
@@ -2468,7 +2398,7 @@ export default function ControlPanelPage() {
           )}
           {successStatus === "success" && (
             <p className="text-sm text-green-400" role="status">
-              <T>Request received. Your success pod will reach out shortly.</T>
+              <T>Request received. We usually reply within 2 working days.</T>
             </p>
           )}
           <button
@@ -2482,9 +2412,9 @@ export default function ControlPanelPage() {
         <div className="border-t border-border/30 pt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-sm font-semibold text-foreground/80"><T>Lifecycle</T></p>
+              <p className="text-sm font-semibold text-foreground/80"><T>Your requests</T></p>
               <p className="text-sm text-foreground/60">
-                <T>Track acknowledgement, scheduling, and resolution updates for your pod requests.</T>
+                <T>See whether your requests have been confirmed, scheduled or solved.</T>
               </p>
             </div>
             <button
@@ -2504,10 +2434,10 @@ export default function ControlPanelPage() {
             </p>
           )}
           {successPodLoading ? (
-            <p className="text-sm text-foreground/60"><T>Syncing success pod workflow…</T></p>
+            <p className="text-sm text-foreground/60"><T>Loading your requests…</T></p>
           ) : successPodRequests.length === 0 ? (
             <p className="text-sm text-foreground/60">
-              <T>No active success pod requests yet. Submit the form above to get started.</T>
+              <T>No requests yet. Use the form above to send one.</T>
             </p>
           ) : (
             <div className="space-y-3">
@@ -2905,9 +2835,9 @@ export default function ControlPanelPage() {
               <ShieldAlert className="text-primary" size={18} />
             </div>
             <div>
-              <p className="font-semibold text-foreground"><T>Security &amp; compliance desk</T></p>
+              <p className="font-semibold text-foreground"><T>Security logs</T></p>
               <p className="text-sm text-foreground/60">
-                <T>Pro and Enterprise unlock audit-ready exports for commands, API calls, and administrative changes with filtering.</T>
+                <T>With Pro and Enterprise you export the logs of commands, API calls and changes, with filters.</T>
               </p>
             </div>
           </div>
@@ -3089,7 +3019,7 @@ export default function ControlPanelPage() {
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground"><T>Access logs</T></p>
             <p className="text-sm text-foreground/60">
-              <T>Panel logins and API token usage including IP + geolocation data.</T>
+              <T>Your own panel sign-ins and the API token usage of this server. Sign-ins of other people are not shown.</T>
             </p>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
@@ -3205,77 +3135,9 @@ export default function ControlPanelPage() {
           </div>
         )}
       </div>
-      <div className="space-y-3 border-t border-border/30 pt-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-foreground"><T>Data residency proofs</T></p>
-          <p className="text-sm text-foreground/60">
-            <T>Export signed attestations for auditors with per-region residency statements.</T>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="btn btn-sm btn-line disabled:opacity-50"
-            disabled={residencyLoading}
-            onClick={() => void fetchResidencyProofs()}
-          >
-            <T>{residencyLoading ? "Syncing…" : "Refresh"}</T>
-          </button>
-        </div>
-        {residencyError && (
-          <p className="text-sm text-destructive" role="alert">
-            <T>{residencyError}</T>
-          </p>
-        )}
-        {residencyLoading ? (
-          <p className="text-sm text-foreground/60"><T>Syncing residency proofs…</T></p>
-        ) : residencyProofs.length === 0 ? (
-          <p className="text-sm text-foreground/60"><T>No residency attestations available for this plan.</T></p>
-        ) : (
-          <div className="grid gap-4">
-            {residencyProofs.map((proof) => (
-              <div key={proof.id} className="rounded-lg border border-border/50 bg-card p-4 space-y-3">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{proof.region}</p>
-                    <p className="text-sm text-foreground/60">{proof.provider}</p>
-                    <p className="text-sm text-foreground/60">
-                      <T>Last audit {formatSecurityTimestamp(proof.lastAudit)}</T>
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadResidencyAttestation(proof.id)}
-                    className="btn btn-sm btn-line disabled:opacity-50"
-                    disabled={residencyDownloading === proof.id}
-                  >
-                    <FileText size={14} />
-                    <T>{residencyDownloading === proof.id ? "Preparing…" : "Download attestation"}</T>
-                  </button>
-                </div>
-                <div className="text-sm text-foreground/70 space-y-2">
-                  <div>
-                    <p className="font-semibold text-foreground"><T>Data centers</T></p>
-                    <ul className="list-disc pl-4 space-y-0.5">
-                      {proof.dataCenters.map((dc) => (
-                        <li key={`${proof.id}-${dc}`}>{dc}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground"><T>Replication</T></p>
-                    <p>{proof.replication}</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground"><T>Controls</T></p>
-                    <p>{proof.controls.join(", ")}</p>
-                  </div>
-                  <p className="italic text-foreground/70">“{proof.statement}”</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="space-y-1 border-t border-border/30 pt-4">
+        <p className="text-sm font-semibold text-foreground"><T>Hosting</T></p>
+        <p className="text-sm text-foreground/60"><T>VectoBeat runs on a rented server in Germany (EU).</T></p>
       </div>
     </div>
   )
@@ -3636,7 +3498,7 @@ Target: ${dnsRecord}`}
               { id: "sound", label: "Sound and queue", Icon: SlidersHorizontal },
               { id: "look", label: "Name and look", Icon: Palette },
               { id: "automation", label: "Automation", Icon: Sparkles },
-              { id: "region", label: "Region", Icon: Globe },
+              { id: "region", label: "Music server", Icon: Globe },
               { id: "plugins", label: "Plugins", Icon: Puzzle },
             ],
           },
@@ -3787,8 +3649,8 @@ Target: ${dnsRecord}`}
         )}
         {shown === "region" && (
           <>
-            <ViewHeader title={tr("Region")} intro={tr("The closer the server, the sooner the sound arrives.")} />
-            {planAllowsRegionalRouting ? renderRegionalRoutingPanel() : <PlanLock plan="enterprise"><T>Pin playback to Europe, America or Asia and see how busy each server is.</T></PlanLock>}
+            <ViewHeader title={tr("Music server")} intro={tr("All music plays from our server in Germany.")} />
+            {planAllowsRegionalRouting ? renderRegionalRoutingPanel() : <PlanLock plan="enterprise"><T>See which music server plays for you and how busy it is.</T></PlanLock>}
           </>
         )}
         {shown === "plugins" && (
@@ -3847,7 +3709,7 @@ Target: ${dnsRecord}`}
                 {renderSuccessPodPanel()}
               </div>
             ) : (
-              <PlanLock plan="enterprise"><T>A person who knows your setup, help with moving over and before big events.</T></PlanLock>
+              <PlanLock plan="enterprise"><T>Direct contact with the developer, help with moving over and before big events.</T></PlanLock>
             )}
           </>
         )}

@@ -28,12 +28,12 @@ export const FAQ_GROUPS: Array<{ title: string; items: FaqEntry[] }> = [
       {
         question: "How fast does VectoBeat respond?",
         answer:
-          "The current response time is on the Statistics page. It comes straight from the bot, which runs on an EU-hosted Lavalink v4 cluster with automatic failover.",
+          "The current response time is on the Statistics page. It comes straight from the bot, which runs on a server in Germany.",
       },
       {
         question: "Does VectoBeat support hi-fi playback?",
         answer:
-          "Yes. Lossless playback, adaptive buffering and quality settings per server are available. Enterprise adds regional routing and pinned shards for broadcasts.",
+          "Yes. Lossless playback, adaptive buffering and quality settings per server are available.",
       },
       {
         question: "What can I automate?",
@@ -53,7 +53,7 @@ export const FAQ_GROUPS: Array<{ title: string; items: FaqEntry[] }> = [
       {
         question: "What do you store about our community?",
         answer:
-          "Aggregated numbers such as page views, install counts and plan status, with hashed IP addresses. You export or delete your data in your account under Privacy.",
+          "The settings, playlists and statistics of your server, and page views if you allowed them, with a pseudonymous value instead of the IP address. You export or delete your data in your account under Privacy.",
       },
       {
         question: "Can admins see who changed something?",

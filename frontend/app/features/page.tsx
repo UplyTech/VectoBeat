@@ -19,7 +19,7 @@ export async function generateMetadata() {
   const text = await getText()
   return buildPageMetadata({
     title: text({ en: "Features | VectoBeat, the Discord music bot", de: "Funktionen | VectoBeat, der Musikbot für Discord" }),
-    description: text({ en: "Queues, playlists, DJ roles, lyrics, 24/7 playback, a control panel in the browser, automation and an API. Everything VectoBeat does on your server.", de: "Warteschlangen, Playlists, DJ-Rollen, Songtexte, Musik rund um die Uhr, Control Panel im Browser und API: Das kann VectoBeat auf deinem Server." }),
+    description: text({ en: "Queues, playlists, DJ roles, lyrics, music that keeps playing, a control panel in the browser, automation and an API. Everything VectoBeat does on your server.", de: "Warteschlangen, Playlists, DJ-Rollen, Songtexte, Musik, die weiterläuft, Control Panel im Browser und API: Das kann VectoBeat auf deinem Server." }),
     path: "/features",
     keywords: ["discord music bot features", "discord dj role", "discord playlist bot", "discord bot control panel", "discord music api"],
     language: text.language,

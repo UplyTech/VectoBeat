@@ -2,8 +2,12 @@
 
 import Link from "next/link"
 import { Check, Lock } from "lucide-react"
+import { usePaymentsEnabled } from "./payments"
 import { Block, ViewHeader } from "./ui"
 import { T } from "@/components/site/t"
+import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
+import { LINKS } from "@/lib/site-links"
+import { SmartLink } from "@/components/site/smart-link"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { SERVER_FEATURE_GROUPS, TIER_SEQUENCE } from "@/lib/server-settings"
 import { useLocale, useText } from "@/lib/ui-language"
@@ -14,6 +18,7 @@ type Subscription = { tier: string; status: string; currentPeriodEnd: string; pr
 export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: MembershipTier; subscription: Subscription | null; total: { plans: number; monthly: number }; dueSoon: boolean; onPay: () => void }) {
   const text = useText()
   const locale = useLocale()
+  const paymentsEnabled = usePaymentsEnabled()
   const plan = MEMBERSHIP_TIERS[tier]
   const money = (amount: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
   const renewal = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : null
@@ -33,7 +38,7 @@ export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: 
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {dueSoon && (
+          {dueSoon && paymentsEnabled && (
             <button type="button" onClick={onPay} className="btn btn-line">
               {text({ en: "Pay now", de: "Jetzt zahlen" })}
             </button>
@@ -43,11 +48,15 @@ export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: 
               {text({ en: "Invoices and cancelling", de: "Rechnungen und Kündigung" })}
             </Link>
           )}
-          {tier !== "enterprise" && (
-            <Link href="/pricing" className="btn btn-flow">
-              {text({ en: "Change plan", de: "Plan wechseln" })}
-            </Link>
-          )}
+          {tier !== "free" && <SmartLink link={LINKS.cancelContracts} className="btn btn-line" />}
+          {tier !== "enterprise" &&
+            (paymentsEnabled ? (
+              <Link href="/pricing" className="btn btn-flow">
+                {text({ en: "Change plan", de: "Plan wechseln" })}
+              </Link>
+            ) : (
+              <p data-payments-soon className="self-center font-semibold text-foreground/70">{text(PAYMENTS_SOON_COPY)}</p>
+            ))}
         </div>
       </section>
       {total.plans > 1 && <p className="mt-4 text-foreground/65">{text({ en: `Together with your other servers: ${total.plans} plans, ${money(total.monthly)} a month.`, de: `Zusammen mit deinen anderen Servern: ${total.plans} Pläne, ${money(total.monthly)} im Monat.` })}</p>}

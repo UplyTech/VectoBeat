@@ -7,6 +7,7 @@ import DiscordWidget from "@/components/discord-widget"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
+import { paymentsEnabled } from "@/lib/payments"
 import { BotMessage } from "@/components/site/bot-message"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { DiscordDemo } from "@/components/site/discord-demo"
@@ -28,7 +29,7 @@ export async function generateMetadata() {
     title: text({ en: "VectoBeat | Free music bot for your Discord server", de: "VectoBeat | Kostenloser Musikbot für deinen Discord-Server" }),
     description: text({ en: "Invite the bot, join a voice channel, type /play. Music, queues, playlists and a control panel in the browser for your Discord server.", de: "Bot einladen, Sprachkanal betreten, /play tippen. Musik, Warteschlangen, Playlists und ein Control Panel im Browser für deinen Discord-Server." }),
     path: "/",
-    keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "24/7 discord music", "vectobeat"],
+    keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "vectobeat"],
     image: { url: "/logo.png", width: 1200, height: 630, alt: "VectoBeat, music bot for Discord" },
     language: text.language,
   })
@@ -70,8 +71,8 @@ export default async function Home() {
   ]
 
   const everyday = text({
-    en: ["Shuffle", "Lyrics", "Loop", "Saved playlists", "DJ roles", "Plays around the clock", "Volume", "Jump to a minute", "Queue up to 100 songs for free", "Autoplay"],
-    de: ["Zufallswiedergabe", "Songtexte", "Schleife", "Eigene Playlists", "DJ-Rollen", "Läuft rund um die Uhr", "Lautstärke", "Zu einer Minute springen", "Bis zu 100 Songs gratis in der Warteschlange", "Autoplay"],
+    en: ["Shuffle", "Lyrics", "Loop", "Saved playlists", "DJ roles", "Plays on without you", "Volume", "Jump to a minute", "Queue up to 100 songs for free", "Autoplay"],
+    de: ["Zufallswiedergabe", "Songtexte", "Schleife", "Eigene Playlists", "DJ-Rollen", "Läuft ohne dich weiter", "Lautstärke", "Zu einer Minute springen", "Bis zu 100 Songs gratis in der Warteschlange", "Autoplay"],
   })
 
   const places = [
@@ -209,7 +210,7 @@ export default async function Home() {
           <p className="mb-8 mt-4 max-w-[56ch] text-lg text-foreground/70">
             {text({ en: "Most servers are fine with Free. If yours grows, you upgrade that one server and cancel whenever you like.", de: "Vielen Servern reicht Free. Wächst deiner, buchst du für diesen einen Server mehr dazu und kündigst, wann du willst." })}
           </p>
-          <Plans compact />
+          <Plans compact paymentsEnabled={paymentsEnabled()} />
         </section>
 
         <ReviewWall className="wrap pt-28" />

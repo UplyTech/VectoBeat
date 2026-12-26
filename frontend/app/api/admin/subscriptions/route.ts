@@ -6,6 +6,7 @@ import type Stripe from "stripe"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { getUserContact, getUserRole, listAllSubscriptions, updateSubscriptionById, upsertSubscription, upsertUserContact } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
+import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 
 const isPrivileged = (role: string) => role === "admin" || role === "operator"
 const defaultCurrency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
@@ -45,6 +46,10 @@ export async function POST(request: NextRequest) {
     const role = await getUserRole(discordId)
     if (!isPrivileged(role)) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
+    }
+    // Sales off (#80): staff cannot start new paid subscriptions either.
+    if (!paymentsEnabled()) {
+      return paymentsDisabledResponse()
     }
 
     const targetDiscordId =

@@ -129,14 +129,12 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       )
     }
 
-    const slaMinutes = plan.concierge.slaMinutes ?? 240
     const record = await saveRequest({
       guildId,
       tier: membership.tier,
       contact,
       summary,
       hours,
-      slaMinutes,
     })
 
     const language = await recipientLanguage({ email: CONCIERGE_EMAIL })
@@ -151,7 +149,6 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
         [say({ en: "Plan", de: "Plan" }), membership.tier],
         [say({ en: "Contact", de: "Kontakt" }), contact || say({ en: "not given", de: "nicht angegeben" })],
         [say({ en: "Hours", de: "Stunden" }), hours],
-        [say({ en: "Reply within", de: "Antwort innerhalb von" }), say({ en: `${slaMinutes} minutes`, de: `${slaMinutes} Minuten` })],
       ],
       message: summary,
       footer: say({ en: "Sent from the Control Panel.", de: "Aus dem Control Panel gesendet." }),
@@ -174,7 +171,6 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
         ok: true,
         requestId: record?.id ?? null,
         usage: nextUsage,
-        slaMinutes,
       })
     } catch (error) {
       console.error("[VectoBeat] Concierge request failed:", error)

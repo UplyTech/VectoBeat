@@ -15,6 +15,8 @@ const blocked = () => {
 ;(https as unknown as Record<string, unknown>).request = blocked
 ;(http as unknown as Record<string, unknown>).request = blocked
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
+// These tests cover the routes with sales on; the switch itself: payments-gate.test.ts.
+process.env.PAYMENTS_ENABLED = "true"
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const db = require("@/lib/db") as Record<string, unknown>

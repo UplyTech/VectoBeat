@@ -81,12 +81,15 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
+  "app/api/contract-cancellation/route.ts": "§ 312k BGB cancellation button must work without sign-in; writes only the caller's declaration, reads no account data, 5 per IP in 10 minutes",
+  "app/api/contract-cancellation/confirm/route.ts": "own check: one-time token from the cancellation mail (SHA-256 stored, 7 days, used once); same-origin JSON POST only",
   "app/api/discord/widget/route.ts": "public online/member counts of the community Discord, fetched server-side so browsers do not contact Discord",
   "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up; only sends the double opt-in mail",
   "app/api/newsletter/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
   "app/api/newsletter/unsubscribe/route.ts": "own check: personal unsubscribe token from the newsletter link (RFC 8058 one-click)",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
+  "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
   "app/api/security/headers/route.ts": "public description of the site's security headers",
   "app/api/security/patches/route.ts": "public security changelog",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
@@ -95,6 +98,9 @@ const PUBLIC_ROUTES: Record<string, string> = {
 
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
+  "app/api/reviews/route.ts GET": "public list of reviews that staff have approved",
+  "app/api/reviews/route.ts POST": "review form without sign-in; the text is stored for staff and published only after approval",
+  "app/api/status-summary/route.ts GET": "public: whether the bot runs and how fast it answers, no per-guild data",
   "app/api/blog/route.ts GET": "public list of published blog posts",
   "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
   "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
@@ -201,7 +207,7 @@ const withoutTimestamps = (value: unknown): unknown => {
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
-        .filter(([key]) => key !== "updatedAt" && key !== "generatedAt")
+        .filter(([key]) => key !== "updatedAt" && key !== "generatedAt" && key !== "recordedAt")
         .map(([key, entry]) => [key, withoutTimestamps(entry)]),
     )
   }

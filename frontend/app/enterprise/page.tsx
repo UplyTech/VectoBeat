@@ -11,7 +11,7 @@ export async function generateMetadata() {
   const text = await getText()
   return buildPageMetadata({
     title: text({ en: "Enterprise | VectoBeat, the Discord music bot", de: "Enterprise | VectoBeat, der Musikbot für Discord" }),
-    description: text({ en: "A plan for networks with several servers: your own name and logo, servers in your region, personal help. Price on request.", de: "Ein Plan für Netzwerke mit mehreren Servern: eigener Name, eigenes Logo, Server in deiner Region und persönliche Hilfe. Preis auf Anfrage." }),
+    description: text({ en: "A plan for networks with several servers: your own name and logo, help with moving over, direct contact with the developer. Price on request.", de: "Ein Plan für Netzwerke mit mehreren Servern: eigener Name, eigenes Logo, Hilfe beim Umzug und direkter Kontakt zum Entwickler. Preis auf Anfrage." }),
     path: "/enterprise",
     language: text.language,
   })
@@ -23,16 +23,16 @@ export default async function EnterprisePage() {
     en: [
       ["Everything in Pro", "Unlimited queues, automatic actions, API, webhooks and exports."],
       ["Your name, your logo", "The bot appears under your own brand."],
-      ["Servers in your region", "Europe, America or Asia, so the sound arrives sooner."],
-      ["A person who knows your setup", "Help with moving over, before big events and when something breaks."],
+      ["Hosted in Germany", "VectoBeat runs on a server in Germany. There are no other regions."],
+      ["Direct contact with the developer", "Help with moving over and before big events. We usually reply within 2 working days, paid plans first."],
       ["Papers for your data protection officer", "Processing agreement, retention rules and proof of who changed what."],
       ["Invoice", "By bank transfer, monthly or yearly."],
     ],
     de: [
       ["Alles aus Pro", "Unbegrenzte Warteschlangen, automatische Aktionen, API, Webhooks und Exporte."],
       ["Dein Name, dein Logo", "Der Bot tritt unter deiner eigenen Marke auf."],
-      ["Server in deiner Region", "Europa, Amerika oder Asien, damit der Ton schneller ankommt."],
-      ["Jemand, der dein Setup kennt", "Hilfe beim Umzug, vor großen Events und wenn etwas klemmt."],
+      ["Gehostet in Deutschland", "VectoBeat läuft auf einem Server in Deutschland. Andere Regionen gibt es nicht."],
+      ["Direkter Kontakt zum Entwickler", "Hilfe beim Umzug und vor großen Events. Wir antworten meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst."],
       ["Unterlagen für den Datenschutz", "Auftragsverarbeitung, Aufbewahrungsregeln und der Nachweis, wer was geändert hat."],
       ["Rechnung", "Per Überweisung, monatlich oder jährlich."],
     ],

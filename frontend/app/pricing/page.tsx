@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/site/page-header"
 import { T } from "@/components/site/t"
 import { FAQ_GROUPS } from "@/lib/faq"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { paymentsEnabled } from "@/lib/payments"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 import { cn } from "@/lib/utils"
@@ -40,7 +41,7 @@ const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, st
   },
   {
     feature: "Sound quality",
-    tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", enterprise: "Lossless, regional routing" },
+    tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", enterprise: "Lossless" },
   },
   {
     feature: "Saved playlists",
@@ -68,7 +69,7 @@ const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, st
   },
   {
     feature: "Support answers you first",
-    tiers: { free: false, starter: false, pro: true, enterprise: true },
+    tiers: { free: false, starter: true, pro: true, enterprise: true },
   },
 ]
 
@@ -94,7 +95,7 @@ export default async function PricingPage() {
       price: String(MEMBERSHIP_TIERS[id].monthlyPrice ?? 0),
       priceCurrency: currency,
       description: MEMBERSHIP_TIERS[id].description,
-      availability: "https://schema.org/InStock",
+      availability: id === "free" || paymentsEnabled() ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
       url: `${siteUrl}/pricing#${id}`,
     })),
   }
@@ -102,8 +103,8 @@ export default async function PricingPage() {
   const picks: Array<{ tier: MembershipTier; who: string; why: string }> = [
     { tier: "free", who: text({ en: "You and your friends", de: "Du und deine Freunde" }), why: text({ en: "One evening, one queue, up to 100 songs. That is all most groups ever need.", de: "Ein Abend, eine Warteschlange, bis zu 100 Songs. Mehr brauchen die meisten Runden nie." }) },
     { tier: "starter", who: text({ en: "A study group or a clan", de: "Eine Lerngruppe oder ein Clan" }), why: text({ en: "Saved playlists, no limit on the queue, and your own prefix.", de: "Gespeicherte Playlists, keine Grenze in der Warteschlange und ein eigener Präfix." }) },
-    { tier: "pro", who: text({ en: "Streams, events, big communities", de: "Streams, Events, große Communitys" }), why: text({ en: "Actions that run by themselves, exports, the API, and answers from support first.", de: "Aktionen, die von selbst laufen, Exporte, die API und zuerst eine Antwort vom Support." }) },
-    { tier: "enterprise", who: text({ en: "Several servers, one team", de: "Mehrere Server, ein Team" }), why: text({ en: "Your name and logo, servers in your region, and a person who knows your setup.", de: "Dein Name und Logo, Server in deiner Region und jemand, der dein Setup kennt." }) },
+    { tier: "pro", who: text({ en: "Streams, events, big communities", de: "Streams, Events, große Communitys" }), why: text({ en: "Actions that run by themselves, exports and the API.", de: "Aktionen, die von selbst laufen, Exporte und die API." }) },
+    { tier: "enterprise", who: text({ en: "Several servers, one team", de: "Mehrere Server, ein Team" }), why: text({ en: "Your name and logo, help with moving over, and direct contact with the developer.", de: "Dein Name und Logo, Hilfe beim Umzug und direkter Kontakt zum Entwickler." }) },
   ]
 
   return (
@@ -119,8 +120,8 @@ export default async function PricingPage() {
 
         <section className="wrap">
           <h2 className="sr-only">{text({ en: "Plans", de: "Pläne" })}</h2>
-          <Plans />
-          <p className="mt-5 text-[15px] text-foreground/60">{text({ en: "All prices include VAT where it applies. Payment runs through Stripe.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe." })}</p>
+          <Plans paymentsEnabled={paymentsEnabled()} />
+          <p className="mt-5 text-[15px] text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
         </section>
 
         <section className="wrap pt-28">
