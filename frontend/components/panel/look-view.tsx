@@ -32,8 +32,9 @@ export function LookView({ guildId, tier, state }: { guildId: string; tier: Memb
           {starter && !state.loading && <Branding guildId={guildId} state={state} />}
         </div>
         <figure className="xl:sticky xl:top-8">
-          <BotMessage command={settings.prefixEnabled ? `${prefix}play Late Moon` : "/play Late Moon"} title={text({ en: "Added to the queue", de: "In der Warteschlange" })} tint={starter ? settings.brandingAccentColor : undefined} buttons={starter && settings.embedCtaLabel ? [settings.embedCtaLabel] : undefined}>
+          <BotMessage command={settings.prefixEnabled ? `${prefix}play Late Moon` : "/play Late Moon"} title={text({ en: "Now playing", de: "Läuft gerade" })} tint={starter ? settings.brandingAccentColor : undefined}>
             Late Moon, Velvet Exit
+            {starter && settings.embedCtaLabel && settings.embedCtaUrl && <span className="mt-2 block text-[#5ea8ff]">{settings.embedCtaLabel}</span>}
           </BotMessage>
           <figcaption className="mt-3 text-[15px] text-foreground/60">{text({ en: "This is how a message looks with your settings.", de: "So sieht eine Nachricht mit deinen Einstellungen aus." })}</figcaption>
         </figure>

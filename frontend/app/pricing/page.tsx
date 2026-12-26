@@ -32,15 +32,19 @@ const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, string | boolean> }> = [
   {
     feature: "Music sources",
-    tiers: { free: "5 sources", starter: "15 sources", pro: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: "5 sources", starter: "15 sources", pro: "All sources", enterprise: "All sources" },
   },
   {
     feature: "Queue length",
-    tiers: { free: "100 songs", starter: "Unlimited", pro: "Unlimited", enterprise: "Unlimited" },
+    tiers: { free: "100 songs", starter: "50,000 songs", pro: "50,000 songs", enterprise: "50,000 songs" },
   },
   {
-    feature: "Sound quality",
-    tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", enterprise: "Lossless, regional routing" },
+    feature: "Longest song",
+    tiers: { free: "10 minutes", starter: "12 minutes", pro: "No limit", enterprise: "No limit" },
+  },
+  {
+    feature: "Sound",
+    tiers: { free: "Soft, with less treble", starter: "Soft, with less treble", pro: "Full, with all the treble", enterprise: "Full, from your region" },
   },
   {
     feature: "Saved playlists",

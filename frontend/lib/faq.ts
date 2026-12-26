@@ -31,14 +31,14 @@ export const FAQ_GROUPS: Array<{ title: string; items: FaqEntry[] }> = [
           "The current response time is on the Statistics page. It comes straight from the bot, which runs on an EU-hosted Lavalink v4 cluster with automatic failover.",
       },
       {
-        question: "Does VectoBeat support hi-fi playback?",
+        question: "How good is the sound?",
         answer:
-          "Yes. Lossless playback, adaptive buffering and quality settings per server are available. Enterprise adds regional routing and pinned shards for broadcasts.",
+          "Discord sends music as Opus, for every bot. From Pro on, songs keep all their treble. In Free and Starter the bot takes some of it away, so the sound is softer. With Enterprise the music comes from a server in your region.",
       },
       {
         question: "What can I automate?",
         answer:
-          "Playbooks, queue AI and telemetry budgets start commands from roles, schedules or webhooks, without code of your own. API access and webhook triggers come with Pro and higher.",
+          "From Pro on, playlists start at a set time, double songs disappear from the queue, and the bot continues with songs that fit when the queue is empty. The API and events for your own programs come with Pro as well.",
       },
       {
         question: "Is there an API?",

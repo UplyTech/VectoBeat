@@ -288,7 +288,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "brandingAccentColor",
         label: "Colour",
-        description: "The stripe next to every message from the bot.",
+        description: "The stripe next to songs. Warnings keep their own colour.",
         type: "color",
         minTier: "starter",
       },
