@@ -1,27 +1,45 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
-import { Check, Lock } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 import { usePaymentsEnabled } from "./payments"
 import { Block, ViewHeader } from "./ui"
+import { useMusicList } from "./use-music"
 import { T } from "@/components/site/t"
 import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
 import { LINKS } from "@/lib/site-links"
 import { SmartLink } from "@/components/site/smart-link"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
-import { SERVER_FEATURE_GROUPS, TIER_SEQUENCE } from "@/lib/server-settings"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Subscription = { tier: string; status: string; currentPeriodEnd: string; pricePerMonth: number }
 
-export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: MembershipTier; subscription: Subscription | null; total: { plans: number; monthly: number }; dueSoon: boolean; onPay: () => void }) {
+/** The one thing that changes most with the next plan. */
+const NEXT: Partial<Record<MembershipTier, { plan: MembershipTier; adds: { en: string; de: string } }>> = {
+  free: { plan: "starter", adds: { en: "saved playlists and room for 50,000 songs instead of 100", de: "gespeicherte Playlists und Platz für 50.000 Songs statt 100" } },
+  starter: { plan: "pro", adds: { en: "music on a schedule, and the bot continues by itself when the queue is empty", de: "Musik nach Zeitplan, und der Bot macht von selbst weiter, wenn die Warteschlange leer ist" } },
+  pro: { plan: "enterprise", adds: { en: "your own name in the messages and a setup made to fit", de: "deinen eigenen Namen in den Nachrichten und eine Einrichtung nach Maß" } },
+}
+const PLAYLISTS: Partial<Record<MembershipTier, number>> = { starter: 50 }
+
+export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }: { guildId: string; tier: MembershipTier; subscription: Subscription | null; total: { plans: number; monthly: number }; dueSoon: boolean; onPay: () => void }) {
   const text = useText()
   const locale = useLocale()
   const paymentsEnabled = usePaymentsEnabled()
   const plan = MEMBERSHIP_TIERS[tier]
+  const { value: playlists } = useMusicList<unknown[]>(guildId, "playlists", tier !== "free")
   const money = (amount: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
   const renewal = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : null
+  const next = NEXT[tier]
+  const better = next && MEMBERSHIP_TIERS[next.plan]
+
+  const used = (name: string): ReactNode => {
+    if (name !== "Saved playlists" || !playlists) return null
+    const most = PLAYLISTS[tier]
+    return most ? text({ en: `${playlists.length} of ${most} used`, de: `${playlists.length} von ${most} belegt` }) : text({ en: `${playlists.length} saved, no limit`, de: `${playlists.length} gespeichert, ohne Grenze` })
+  }
 
   return (
     <>
@@ -60,32 +78,34 @@ export function PlanView({ tier, subscription, total, dueSoon, onPay }: { tier: 
         </div>
       </section>
       {total.plans > 1 && <p className="mt-4 text-foreground/65">{text({ en: `Together with your other servers: ${total.plans} plans, ${money(total.monthly)} a month.`, de: `Zusammen mit deinen anderen Servern: ${total.plans} Pläne, ${money(total.monthly)} im Monat.` })}</p>}
-      <Block className="mt-5" title={text({ en: "What is included", de: "Was enthalten ist" })}>
-        <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
-          {SERVER_FEATURE_GROUPS.map((group) => (
-            <div key={group.id}>
-              <h3 className="mb-2 font-semibold text-foreground/60">
-                <T>{group.title}</T>
-              </h3>
-              <ul>
-                {group.options.map((option) => {
-                  const needed = option.minTier ?? "free"
-                  const included = TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf(needed)
-                  return (
-                    <li key={option.key} className={cn("flex items-center gap-2.5 border-b border-border/60 py-2 last:border-0", !included && "text-foreground/55")}>
-                      {included ? <Check size={17} className="shrink-0 text-primary" /> : <Lock size={15} className="mx-px shrink-0" />}
-                      <span className="flex-1">
-                        <T>{option.label}</T>
-                      </span>
-                      {!included && <span className="text-sm">{MEMBERSHIP_TIERS[needed].name}</span>}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </Block>
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Block title={text({ en: "What is included", de: "Was enthalten ist" })}>
+          <ul>
+            {plan.features.map((feature) => {
+              const value = used(feature.name) ?? ("value" in feature && feature.value && feature.included ? <T>{feature.value}</T> : null)
+              return (
+                <li key={feature.name} className={cn("flex flex-wrap items-baseline gap-x-3 border-b border-border/70 py-3 last:border-0", !feature.included && "text-foreground/55")}>
+                  {feature.included ? <Check aria-hidden size={18} className="shrink-0 translate-y-0.5 text-primary" /> : <Minus aria-hidden size={18} className="shrink-0 translate-y-0.5" />}
+                  <span className="min-w-0 flex-1 font-medium">
+                    <T>{feature.name}</T>
+                    {!feature.included && <span className="font-normal">{text({ en: ", not included", de: ", nicht enthalten" })}</span>}
+                  </span>
+                  {value && <span className="pl-8 text-foreground/70 sm:pl-0">{value}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </Block>
+        {next && better && (paymentsEnabled || next.plan === "enterprise") && (
+          <Block title={text({ en: `With ${better.name} you also get`, de: `Mit ${better.name} kommt dazu` })}>
+            <p className="text-lg">{text({ en: `${next.adds.en[0].toUpperCase()}${next.adds.en.slice(1)}.`, de: `${next.adds.de[0].toUpperCase()}${next.adds.de.slice(1)}.` })}</p>
+            {better.monthlyPrice !== null && <p className="mt-2 text-foreground/65">{text({ en: `${money(better.monthlyPrice)} a month for this server.`, de: `${money(better.monthlyPrice)} im Monat für diesen Server.` })}</p>}
+            <Link href={next.plan === "enterprise" ? "/enterprise" : `/pricing#${next.plan}`} className="btn btn-flow mt-5">
+              {next.plan === "enterprise" ? text({ en: "Ask for a price", de: "Preis anfragen" }) : text({ en: `Switch to ${better.name}`, de: `Auf ${better.name} wechseln` })}
+            </Link>
+          </Block>
+        )}
+      </div>
     </>
   )
 }

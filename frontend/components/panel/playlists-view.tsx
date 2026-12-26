@@ -1,105 +1,158 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { ListPlus, Play, Trash2 } from "lucide-react"
+import { useEffect, useState, type FormEvent } from "react"
+import { ChevronLeft, Link2, ListPlus } from "lucide-react"
 import { Cover } from "./cover"
-import { Block, Empty, PlanLock, ViewHeader } from "./ui"
-import { clock, useMusicList, type Track } from "./use-music"
+import { CODE_KEY } from "./links"
+import { PlaylistEditor, useChangeText, type Playlist } from "./playlist-editor"
+import { PlaylistImport } from "./playlist-import"
+import { Popover } from "./popover"
+import { Empty, PlanLock, ViewHeader } from "./ui"
+import { useBot, useBotAction } from "./use-bot"
+import { clock } from "./use-music"
 import { useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
 
-type Playlist = { name: string; count: number; duration: number; tracks: Track[] }
+/** The code of a shared playlist whose link was opened just before. It is used once. */
+const waitingCode = () => {
+  try {
+    const code = window.sessionStorage.getItem(CODE_KEY)
+    window.sessionStorage.removeItem(CODE_KEY)
+    return code
+  } catch {
+    return null
+  }
+}
+
+function NewPlaylist({ onCreate }: { onCreate: (_name: string, _empty: boolean) => Promise<boolean> }) {
+  const text = useText()
+  const [name, setName] = useState("")
+  return (
+    <Popover label={text({ en: "New playlist", de: "Neue Playlist" })} title={false} align="right" button={<><ListPlus size={18} /> {text({ en: "New playlist", de: "Neue Playlist" })}</>} buttonClass="btn btn-line">
+      {(close) => {
+        const create = async (empty: boolean) => {
+          if (name.trim() && (await onCreate(name.trim(), empty))) {
+            setName("")
+            close()
+          }
+        }
+        return (
+          <form onSubmit={(event: FormEvent) => { event.preventDefault(); void create(false) }} className="grid gap-2.5 p-2">
+            <input autoFocus value={name} onChange={(event) => setName(event.target.value)} required maxLength={50} aria-label={text({ en: "Name of the playlist", de: "Name der Playlist" })} placeholder={text({ en: "Name, for example Friday", de: "Name, zum Beispiel Freitag" })} className="field" />
+            <button type="submit" disabled={!name.trim()} className="btn btn-flow disabled:opacity-50">{text({ en: "With what is playing now", de: "Mit dem, was gerade läuft" })}</button>
+            <button type="button" disabled={!name.trim()} onClick={() => void create(true)} className="btn btn-line disabled:opacity-50">{text({ en: "Empty, I add songs myself", de: "Leer, ich fülle sie selbst" })}</button>
+          </form>
+        )
+      }}
+    </Popover>
+  )
+}
 
 export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked: boolean }) {
   const text = useText()
-  const { value, loading, reload, run, error } = useMusicList<Playlist[]>(guildId, "playlists", unlocked)
-  const [name, setName] = useState("")
-  const [done, setDone] = useState<string | null>(null)
-  const [shown, setShown] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const changeText = useChangeText()
+  const { value, loading, error, reload } = useBot<Playlist[]>(guildId, "playlists", { enabled: unlocked, every: 20 })
+  const { run, say } = useBotAction(guildId)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [importing, setImporting] = useState<string | null>(null)
   const playlists = value ?? []
+  // Computers always show one next to the list, phones only the one that was opened.
+  const open = playlists.find((playlist) => playlist.name === picked) ?? playlists[0]
+  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Song" : `${count} Songs` })
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault()
-    const answer = await run<{ count: number }>("playlist-save", { name })
-    if (!answer) return
-    setDone(text({ en: `“${name}” saved with ${answer.count} songs.`, de: `„${name}“ mit ${answer.count} Songs gespeichert.` }))
-    setName("")
-    void reload()
+  useEffect(() => {
+    if (unlocked) setImporting((old) => old ?? waitingCode())
+  }, [unlocked])
+
+  const show = async (name: string) => {
+    await reload()
+    setPicked(name)
   }
-  const load = async (playlist: Playlist) => {
-    const answer = await run<{ added: number }>("playlist-load", { name: playlist.name })
-    if (answer) setDone(text({ en: `${answer.added} songs from “${playlist.name}” are in the queue.`, de: `${answer.added} Songs aus „${playlist.name}“ sind in der Warteschlange.` }))
+  const undoStep = (undo: string) => async () => {
+    const back = await run<{ name: string }>("playlist-undo", { undo })
+    if (back) await show(back.name)
+  }
+  const create = async (name: string, empty: boolean) => {
+    const answer = await run<{ name: string; title: string; count: number }>("playlist-save", { name, empty })
+    if (!answer) return false
+    await show(answer.name)
+    say(empty ? text({ en: `“${answer.title}” is there. Add the first songs.`, de: `„${answer.title}“ ist da. Füge die ersten Songs hinzu.` }) : text({ en: `“${answer.title}” saved with ${songs(answer.count)}`, de: `„${answer.title}“ mit ${songs(answer.count)} gespeichert` }))
+    return true
   }
   const remove = async (playlist: Playlist) => {
-    if (confirming !== playlist.name) return setConfirming(playlist.name)
-    setConfirming(null)
-    await run("playlist-delete", { name: playlist.name })
-    void reload()
+    const answer = await run<{ undo: string }>("playlist-delete", { name: playlist.name })
+    if (!answer) return
+    setPicked(null)
+    await reload()
+    say(text({ en: `“${playlist.title}” deleted`, de: `„${playlist.title}“ gelöscht` }), undoStep(answer.undo))
   }
 
   return (
     <>
-      <ViewHeader title={text({ en: "Playlists", de: "Playlists" })} intro={text({ en: "Save what is playing now and get it back with one click.", de: "Speichere, was gerade läuft, und hol es mit einem Klick zurück." })} />
+      <ViewHeader
+        title={text({ en: "Playlists", de: "Playlists" })}
+        intro={text({ en: "Everyone with access to this panel can add, sort and remove songs. Changes are saved at once.", de: "Alle mit Zugang zu diesem Panel können Songs hinzufügen, sortieren und entfernen. Änderungen sind sofort gespeichert." })}
+        actions={
+          unlocked && (
+            <>
+              <button type="button" onClick={() => setImporting("")} className="btn btn-flow">
+                <Link2 size={18} /> {text({ en: "Take over a playlist", de: "Playlist übernehmen" })}
+              </button>
+              <NewPlaylist onCreate={create} />
+            </>
+          )
+        }
+      />
       {!unlocked ? (
-        <PlanLock plan="starter">{text({ en: "Save as many evenings as you like and load them again, from here or with /playlist.", de: "Speichere so viele Abende, wie du willst, und lade sie wieder, von hier oder mit /playlist." })}</PlanLock>
+        <PlanLock plan="starter">{text({ en: "Bring your playlists from Spotify or YouTube, edit them together and play them again, from here or with /playlist.", de: "Hol eure Playlists von Spotify oder YouTube, bearbeitet sie zusammen und spielt sie wieder ab, von hier oder mit /playlist." })}</PlanLock>
       ) : (
         <>
-          <Block title={text({ en: "Save the current queue", de: "Aktuelle Warteschlange speichern" })}>
-            <form onSubmit={(event) => void save(event)} className="flex flex-col gap-2.5 sm:flex-row">
-              <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={50} aria-label={text({ en: "Name of the playlist", de: "Name der Playlist" })} placeholder={text({ en: "e.g. friday", de: "z. B. freitag" })} className="field sm:max-w-xs" />
-              <button type="submit" className="btn btn-flow">
-                <ListPlus size={18} /> {text({ en: "Save", de: "Speichern" })}
-              </button>
-            </form>
-            <div role="status">
-            {(error || done) && (
-              <p className={error ? "mt-3 text-amber-300" : "mt-3 text-emerald-400"}>
-                {error ?? done}
-              </p>
-            )}
-            </div>
-          </Block>
-          <div className="mt-5 space-y-3">
-            {!loading && playlists.length === 0 && <Empty title={text({ en: "No playlist yet", de: "Noch keine Playlist" })}>{text({ en: "Start a few songs and save them under a name.", de: "Starte ein paar Songs und speichere sie unter einem Namen." })}</Empty>}
-            {playlists.map((playlist) => (
-              <div key={playlist.name} className="rounded-xl border border-border bg-card">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
-                  <button type="button" aria-expanded={shown === playlist.name} onClick={() => setShown(shown === playlist.name ? null : playlist.name)} className="flex min-w-0 flex-1 basis-44 items-center gap-x-4 text-left">
-                  <span className="flex -space-x-5">
-                    {playlist.tracks.slice(0, 3).map((track) => (
-                      <Cover key={track.title} title={track.title} url={track.artworkUrl} className="ring-2 ring-card" />
-                    ))}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xl font-semibold">{playlist.name}</span>
-                    <span className="text-foreground/60">{text({ en: `${playlist.count} songs, ${clock(playlist.duration)}`, de: `${playlist.count} Songs, ${clock(playlist.duration)}` })}</span>
-                  </span>
-                  </button>
-                  <span className="flex gap-2">
-                    <button type="button" onClick={() => void load(playlist)} aria-label={text({ en: `Play ${playlist.name}`, de: `${playlist.name} abspielen` })} className="btn btn-sm btn-line">
-                      <Play size={15} /> {text({ en: "Play", de: "Abspielen" })}
-                    </button>
-                    <button type="button" onClick={() => void remove(playlist)} aria-label={confirming === playlist.name ? text({ en: `Really delete? ${playlist.name}`, de: `Wirklich löschen? ${playlist.name}` }) : text({ en: `Delete ${playlist.name}`, de: `${playlist.name} löschen` })} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
-                      <Trash2 size={15} /> {confirming === playlist.name ? text({ en: "Really delete?", de: "Wirklich löschen?" }) : text({ en: "Delete", de: "Löschen" })}
-                    </button>
-                  </span>
-                </div>
-                {shown === playlist.name && (
-                <ol className="border-t border-border px-5 py-3">
-                  {playlist.tracks.map((track, i) => (
-                    <li key={`${track.title}-${i}`} className="flex gap-3 py-1.5">
-                      <span className="w-6 text-right tabular-nums text-foreground/55">{i + 1}</span>
-                      <span className="min-w-0 flex-1 truncate">
-                        {track.title} <span className="text-foreground/55">{track.author}</span>
+          {importing !== null && (
+            <PlaylistImport
+              guildId={guildId}
+              start={importing}
+              onClose={() => setImporting(null)}
+              onDone={(answer) => {
+                setImporting(null)
+                void show(answer.name)
+                say(text({ en: `“${answer.title}” taken over with ${songs(answer.count)}`, de: `„${answer.title}“ mit ${songs(answer.count)} übernommen` }))
+              }}
+            />
+          )}
+          {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
+          {!loading && !error && playlists.length === 0 && importing === null && (
+            <Empty title={text({ en: "No playlist yet", de: "Noch keine Playlist" })} action={<button type="button" onClick={() => setImporting("")} className="btn btn-line">{text({ en: "Paste a link", de: "Link einfügen" })}</button>}>
+              {text({ en: "Paste the link of a playlist from Spotify or YouTube, or save what is playing right now.", de: "Füge den Link einer Playlist von Spotify oder YouTube ein, oder speichere, was gerade läuft." })}
+            </Empty>
+          )}
+          {open && (
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+              <ul aria-label={text({ en: "Saved playlists", de: "Gespeicherte Playlists" })} className={cn("divide-y divide-border/70 border-y border-border/70 lg:block", picked && "hidden")}>
+                {playlists.map((playlist) => (
+                  <li key={playlist.name}>
+                    <button type="button" aria-current={playlist === open ? "true" : undefined} onClick={() => setPicked(playlist.name)} className={cn("flex w-full items-center gap-4 px-2 py-3.5 text-left hover:bg-foreground/5", playlist === open && "lg:bg-foreground/8")}>
+                      <span className="flex w-[88px] shrink-0 -space-x-7">
+                        {playlist.tracks.slice(0, 3).map((track, i) => (
+                          <Cover key={`${track.title}-${i}`} title={track.title} url={track.artworkUrl} className="ring-2 ring-background" />
+                        ))}
                       </span>
-                      <span className="tabular-nums text-foreground/55">{clock(track.duration)}</span>
-                    </li>
-                  ))}
-                </ol>
-                )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-lg font-semibold">{playlist.title}</span>
+                        <span className="block text-foreground/65">{text({ en: `${songs(playlist.count)}, ${clock(playlist.duration)}`, de: `${songs(playlist.count)}, ${clock(playlist.duration)}` })}</span>
+                        {playlist.change && <span className="block truncate text-sm text-foreground/55">{changeText(playlist.change, true)}</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className={cn("min-w-0 lg:block", !picked && "hidden")}>
+                <button type="button" onClick={() => setPicked(null)} className="btn btn-sm btn-quiet -ml-3 mb-3 lg:hidden">
+                  <ChevronLeft size={18} /> {text({ en: "All playlists", de: "Alle Playlists" })}
+                </button>
+                <PlaylistEditor key={open.name} guildId={guildId} known={open} onChange={() => void reload()} onRename={(name) => void show(name)} onDelete={() => void remove(open)} />
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </>
       )}
     </>
