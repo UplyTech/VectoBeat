@@ -4,19 +4,19 @@ import { getText } from "@/lib/ui-language-server"
 import { SmartLink } from "./smart-link"
 import { LINKS } from "@/lib/site-links"
 
-/** Numbers straight from the running bot. Values that are still zero are left out instead of being dressed up. */
+/** Numbers straight from the running bot. Counts that are still small are left out instead of being dressed up. */
 export async function LiveNumbers({ metrics, className }: { metrics: HomeMetrics | null; className?: string }) {
   const text = await getText()
   const totals = metrics?.totals
   if (!totals) return null
   const numbers = [
-    { value: totals.serverCount, shown: formatCount(totals.serverCount), label: text({ en: "servers with VectoBeat", de: "Server mit VectoBeat" }) },
-    { value: totals.activeUsers, shown: formatCount(totals.activeUsers), label: text({ en: "listening right now", de: "hören gerade zu" }) },
-    { value: totals.totalStreams, shown: formatCount(totals.totalStreams), label: text({ en: "songs played", de: "Songs gespielt" }) },
-    { value: totals.commandsTotal, shown: formatCount(totals.commandsTotal), label: text({ en: "commands answered", de: "Befehle beantwortet" }) },
-    { value: totals.responseTimeMs, shown: `${Math.round(totals.responseTimeMs || 0)} ms`, label: text({ en: "until the bot answers", de: "bis der Bot antwortet" }) },
-    { value: totals.uptimeLabel ? 1 : 0, shown: totals.uptimeLabel ?? "", label: text({ en: "of the time online", de: "der Zeit online" }) },
-  ].filter((entry) => Number(entry.value) > 0)
+    { from: 10, value: totals.serverCount, shown: formatCount(totals.serverCount), label: text({ en: "servers with VectoBeat", de: "Server mit VectoBeat" }) },
+    { from: 5, value: totals.activeUsers, shown: formatCount(totals.activeUsers), label: text({ en: "listening right now", de: "hören gerade zu" }) },
+    { from: 100, value: totals.totalStreams, shown: formatCount(totals.totalStreams), label: text({ en: "songs played", de: "Songs gespielt" }) },
+    { from: 100, value: totals.commandsTotal, shown: formatCount(totals.commandsTotal), label: text({ en: "commands answered", de: "Befehle beantwortet" }) },
+    { from: 1, value: totals.responseTimeMs, shown: `${Math.round(totals.responseTimeMs || 0)} ms`, label: text({ en: "until the bot answers", de: "bis der Bot antwortet" }) },
+    { from: 1, value: totals.uptimeLabel ? 1 : 0, shown: totals.uptimeLabel ?? "", label: text({ en: "of the time online", de: "der Zeit online" }) },
+  ].filter((entry) => Number(entry.value) >= entry.from)
   if (numbers.length < 2) return null
 
   return (

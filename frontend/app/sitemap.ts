@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { getBlogPosts, listPublicProfileSlugs } from "@/lib/db"
+import { GUIDE } from "@/lib/guide"
 import { siteUrl } from "@/lib/seo"
 
 const STATIC_ROUTES = [
@@ -15,7 +16,17 @@ const STATIC_ROUTES = [
   "/support-desk",
   "/developer",
   "/stats",
-  "/account",
+  "/use-cases/gaming",
+  "/use-cases/study",
+  "/use-cases/creators",
+  "/compare",
+  "/enterprise",
+  "/reviews",
+  "/refer",
+  "/press",
+  "/status",
+  "/guide",
+  ...GUIDE.map((article) => `/guide/${article.slug}`),
   "/technik",
   "/favicon.ico",
 ]

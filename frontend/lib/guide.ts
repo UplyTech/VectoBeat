@@ -1,0 +1,92 @@
+type Words = { en: string; de: string }
+export type GuideStep = { title: Words; body: Words; command?: string; image?: string }
+export type GuideArticle = { slug: string; title: Words; intro: Words; minutes: number; steps: GuideStep[]; after?: Words }
+
+/** Help articles. One task each, in the order in which a new server needs them. */
+export const GUIDE: GuideArticle[] = [
+  {
+    slug: "first-song",
+    title: { en: "From the invite to the first song", de: "Von der Einladung zum ersten Song" },
+    intro: { en: "You need a Discord server on which you may add bots. Nothing else.", de: "Du brauchst einen Discord-Server, auf dem du Bots hinzufügen darfst. Mehr nicht." },
+    minutes: 2,
+    steps: [
+      { title: { en: "Invite the bot", de: "Bot einladen" }, body: { en: "Press “Add to Discord” at the top of this page. Discord opens and asks for the server. Pick yours and press “Authorise”.", de: "Drück oben auf dieser Seite auf „Zu Discord hinzufügen“. Discord öffnet sich und fragt nach dem Server. Wähle deinen und drück auf „Autorisieren“." } },
+      { title: { en: "Join a voice channel", de: "Sprachkanal betreten" }, body: { en: "Tap any voice channel on your server. The bot joins the channel you are in.", de: "Tippe auf irgendeinen Sprachkanal deines Servers. Der Bot kommt in den Kanal, in dem du bist." } },
+      { title: { en: "Start a song", de: "Song starten" }, body: { en: "Type this into a text channel, followed by a title or a link. Press Enter.", de: "Schreib das in einen Textkanal, dahinter einen Titel oder Link. Dann Enter." }, command: "/play your favourite song" },
+      { title: { en: "Add more", de: "Mehr hinzufügen" }, body: { en: "Every further /play goes to the end of the queue. This shows what is coming up:", de: "Jedes weitere /play kommt ans Ende der Warteschlange. So siehst du, was als Nächstes läuft:" }, command: "/queue" },
+    ],
+    after: { en: "That was it. The rest of the guide is for when you want to change something.", de: "Das war's. Der Rest der Anleitung ist für später, wenn du etwas ändern willst." },
+  },
+  {
+    slug: "no-sound",
+    title: { en: "The bot is there, but I hear nothing", de: "Der Bot ist da, aber ich höre nichts" },
+    intro: { en: "Three causes cover almost every case. Go through them in this order.", de: "Fast immer ist es eine von drei Ursachen. Geh sie in dieser Reihenfolge durch." },
+    minutes: 3,
+    steps: [
+      { title: { en: "Check the rights", de: "Rechte prüfen" }, body: { en: "The bot needs “Connect” and “Speak” in your voice channel. This command shows what is missing.", de: "Der Bot braucht „Verbinden“ und „Sprechen“ in deinem Sprachkanal. Dieser Befehl zeigt, was fehlt." }, command: "/permissions" },
+      { title: { en: "Check the volume", de: "Lautstärke prüfen" }, body: { en: "Right-click the bot in the voice channel (hold it on a phone) and look at the slider. Then set the volume of the bot itself.", de: "Klick im Sprachkanal mit rechts auf den Bot (am Handy gedrückt halten) und sieh dir den Regler an. Stell danach die Lautstärke des Bots ein." }, command: "/volume 100" },
+      { title: { en: "Reconnect", de: "Neu verbinden" }, body: { en: "Send the bot out and get it back.", de: "Schick den Bot hinaus und hol ihn zurück." }, command: "/disconnect" },
+      { title: { en: "Look at the status", de: "Status ansehen" }, body: { en: "If the status page shows a fault, it is on our side. You then only have to wait.", de: "Zeigt die Statusseite eine Störung, liegt es an uns. Dann musst du nur warten." } },
+    ],
+    after: { en: "Still nothing? Send us the output of /voiceinfo on Discord, it helps us the most.", de: "Immer noch still? Schick uns auf Discord die Ausgabe von /voiceinfo, damit können wir am meisten anfangen." },
+  },
+  {
+    slug: "dj-role",
+    title: { en: "Decide who may skip", de: "Festlegen, wer überspringen darf" },
+    intro: { en: "Without a DJ role everyone may do everything. That is fine among friends, not with 500 people.", de: "Ohne DJ-Rolle darf jeder alles. Unter Freunden ist das gut, bei 500 Leuten nicht." },
+    minutes: 2,
+    steps: [
+      { title: { en: "Create a role", de: "Rolle anlegen" }, body: { en: "In Discord under Server settings, Roles. Or use one you already have, such as your moderators.", de: "In Discord unter Servereinstellungen, Rollen. Oder nimm eine, die du schon hast, etwa deine Mods." } },
+      { title: { en: "Make it the DJ role", de: "Zur DJ-Rolle machen" }, body: { en: "From now on only this role may skip, stop, clear and sort.", de: "Ab jetzt darf nur noch diese Rolle überspringen, stoppen, leeren und sortieren." }, command: "/dj add-role" },
+      { title: { en: "See who did what", de: "Sehen, wer was getan hat" }, body: { en: "The bot lists the DJ roles and the latest actions.", de: "Der Bot zeigt die DJ-Rollen und die letzten Aktionen." }, command: "/dj show" },
+    ],
+    after: { en: "You want everyone to be a DJ again? /dj clear removes all DJ roles.", de: "Sollen wieder alle DJ sein? /dj clear entfernt alle DJ-Rollen." },
+  },
+  {
+    slug: "playlists",
+    title: { en: "Save a queue as a playlist", de: "Warteschlange als Playlist speichern" },
+    intro: { en: "Good evenings are worth repeating. Playlists come with Starter and higher.", de: "Gute Abende darf man wiederholen. Playlists gibt es ab Starter." },
+    minutes: 2,
+    steps: [
+      { title: { en: "Fill the queue", de: "Warteschlange füllen" }, body: { en: "Add songs one by one, or paste the link of a whole playlist.", de: "Füg Songs einzeln hinzu oder den Link einer ganzen Playlist." }, command: "/play" },
+      { title: { en: "Save it", de: "Speichern" }, body: { en: "Choose a short name, you will type it again.", de: "Nimm einen kurzen Namen, du tippst ihn noch öfter." }, command: "/playlist save friday" },
+      { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "All songs are back in the queue.", de: "Alle Songs sind wieder in der Warteschlange." }, command: "/playlist load friday" },
+      { title: { en: "Tidy up", de: "Aufräumen" }, body: { en: "This shows all playlists of your server.", de: "So siehst du alle Playlists deines Servers." }, command: "/playlist list" },
+    ],
+  },
+  {
+    slug: "around-the-clock",
+    title: { en: "Let the music run all day", de: "Musik den ganzen Tag laufen lassen" },
+    intro: { en: "For study rooms, waiting rooms and servers where someone is always around.", de: "Für Lernräume, Wartezimmer und Server, auf denen immer jemand da ist." },
+    minutes: 2,
+    steps: [
+      { title: { en: "Repeat the queue", de: "Warteschlange wiederholen" }, body: { en: "When the last song ends, the first one starts again.", de: "Nach dem letzten Song beginnt wieder der erste." }, command: "/loop Queue" },
+      { title: { en: "Or let the bot carry on", de: "Oder den Bot weitermachen lassen" }, body: { en: "Autoplay adds songs by itself once the queue is empty.", de: "Autoplay legt selbst Songs nach, sobald die Warteschlange leer ist." }, command: "/profile set-autoplay" },
+      { title: { en: "Set a pleasant volume", de: "Angenehme Lautstärke einstellen" }, body: { en: "It applies from the next start.", de: "Sie gilt ab dem nächsten Start." }, command: "/profile set-volume 40" },
+    ],
+  },
+  {
+    slug: "control-panel",
+    title: { en: "Find your way around the Control Panel", de: "Sich im Control Panel zurechtfinden" },
+    intro: { en: "Everything the commands can do, with buttons. Plus statistics, team and billing.", de: "Alles, was die Befehle können, mit Knöpfen. Dazu Statistik, Team und Rechnung." },
+    minutes: 4,
+    steps: [
+      { title: { en: "Sign in", de: "Anmelden" }, body: { en: "With your Discord account. We only see your name, your picture and your servers.", de: "Mit deinem Discord-Konto. Wir sehen nur deinen Namen, dein Bild und deine Server." }, image: "/shots/panel-servers.webp" },
+      { title: { en: "Pick a server", de: "Server wählen" }, body: { en: "You see all servers that you manage. If the bot is missing on one, you invite it from here.", de: "Du siehst alle Server, die du verwaltest. Fehlt der Bot auf einem, lädst du ihn von hier aus ein." } },
+      { title: { en: "Use the menu on the left", de: "Das Menü links nutzen" }, body: { en: "Music at the top, settings below, billing at the bottom. On a phone the menu is behind the button at the top left.", de: "Oben die Musik, darunter die Einstellungen, ganz unten die Rechnung. Am Handy steckt das Menü hinter dem Knopf oben links." }, image: "/shots/panel-player.webp" },
+    ],
+  },
+  {
+    slug: "plan",
+    title: { en: "Upgrade, change or cancel a plan", de: "Plan buchen, wechseln oder kündigen" },
+    intro: { en: "A plan always belongs to one server, not to your account.", de: "Ein Plan gehört immer zu einem Server, nicht zu deinem Konto." },
+    minutes: 3,
+    steps: [
+      { title: { en: "Choose a plan", de: "Plan aussuchen" }, body: { en: "On the pricing page press the button under Starter or Pro and choose the server.", de: "Drück auf der Preisseite den Knopf unter Starter oder Pro und wähle den Server." } },
+      { title: { en: "Pay", de: "Bezahlen" }, body: { en: "Stripe opens. As soon as the payment has gone through, the new functions are there.", de: "Stripe öffnet sich. Sobald die Zahlung durch ist, sind die neuen Funktionen da." } },
+      { title: { en: "Cancel", de: "Kündigen" }, body: { en: "In the Control Panel under Plan and billing. The plan then runs until the end of the period you have paid for.", de: "Im Control Panel unter Plan und Rechnung. Der Plan läuft dann bis zum Ende der bezahlten Zeit." }, image: "/shots/panel-plan.webp" },
+    ],
+  },
+]
+
+export const findArticle = (slug: string) => GUIDE.find((article) => article.slug === slug)

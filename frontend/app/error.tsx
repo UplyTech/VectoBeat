@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { Prop3D } from "@/components/site/prop-3d"
+import { useText } from "@/lib/ui-language"
 import { correlationIdFromError } from "@/lib/error-utils"
 
 type ErrorPageProps = {
@@ -32,63 +34,30 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
     }
   }
 
-  const incidentQuery = correlationId || ""
+  const text = useText()
 
   return (
-    <div className="px-4 py-12">
-      <div className="mx-auto max-w-2xl border border-border/50 bg-card/80 px-6 py-8 shadow-2xl backdrop-blur rounded-lg">
-        <div className="space-y-1 text-center">
-          <p className="text-sm text-primary/70 font-medium">Unexpected error</p>
-          <h1 className="text-4xl font-extrabold sm:text-5xl">We hit turbulence</h1>
-          <p className="text-sm text-foreground/70">
-            Something went wrong while rendering this view. Share the incident ID with support so we can dig in.
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-border/50 bg-card mt-6 p-4 space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-sm text-foreground/60 font-medium">Correlation ID</p>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="text-xs font-semibold text-primary hover:underline disabled:opacity-60"
-              disabled={copied}
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-          <code className="block rounded bg-card px-3 py-2 text-sm text-primary break-all">{correlationId}</code>
-          {error?.message && (
-            <p className="text-xs text-foreground/60">
-              {error.message.length > 160 ? `${error.message.slice(0, 160)}…` : error.message}
-            </p>
-          )}
-        </div>
-
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => reset()}
-            className="btn btn-flow w-full"
-          >
-            Retry loading
-          </button>
-          <Link
-            href={{ pathname: "/support-desk", query: { incident: incidentQuery } }}
-            className="btn btn-line w-full"
-          >
-            Contact support
-          </Link>
-        </div>
-
-        <p className="mt-4 text-center text-xs text-foreground/60">
-          Need help fast? Send the correlation ID to{" "}
-          <a href="mailto:support@uplytech.de" className="font-semibold text-primary hover:underline">
-            support@uplytech.de
-          </a>
-          .
-        </p>
+    <main className="wrap flex min-h-[80dvh] flex-col justify-center py-24">
+      <Prop3D name="cassette" className="w-44" />
+      <h1 className="mt-4 max-w-[16ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "The tape got tangled.", de: "Bandsalat." })}</h1>
+      <p className="mt-5 max-w-[56ch] text-lg text-foreground/75">
+        {text({ en: "This page could not be loaded. That is our fault. Try again; if it stays like this, send us the number below.", de: "Diese Seite ließ sich nicht laden. Das liegt an uns. Versuch es noch einmal. Bleibt es dabei, schick uns die Nummer hier unten." })}
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <button type="button" onClick={() => reset()} className="btn btn-lg btn-flow">
+          {text({ en: "Try again", de: "Noch einmal versuchen" })}
+        </button>
+        <Link href={{ pathname: "/support-desk", query: { incident: correlationId || "" } }} className="btn btn-lg btn-line">
+          {text({ en: "Write to support", de: "Support schreiben" })}
+        </Link>
       </div>
-    </div>
+      <p className="mt-8 flex flex-wrap items-center gap-3 text-foreground/60">
+        {text({ en: "Error number", de: "Fehlernummer" })}
+        <code className="break-all rounded-md bg-card px-2.5 py-1 font-mono text-foreground">{correlationId}</code>
+        <button type="button" onClick={() => void handleCopy()} className="font-medium text-primary underline underline-offset-4">
+          {copied ? text({ en: "Copied", de: "Kopiert" }) : text({ en: "Copy", de: "Kopieren" })}
+        </button>
+      </p>
+    </main>
   )
 }

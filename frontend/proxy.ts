@@ -51,6 +51,11 @@ export async function proxy(request: NextRequest) {
     })
   }
 
+  // Everything except the API shows the maintenance page while the switch is on.
+  if (process.env.MAINTENANCE_MODE === "1" && !pathname.startsWith("/api") && pathname !== "/maintenance" && !/\.[a-z0-9]+$/i.test(pathname)) {
+    return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503, headers: { "Retry-After": "600" } })
+  }
+
   // 2. Cookie Logic (applies to non-api routes)
   // Preserving original behavior: proxy.ts excluded 'api'
   const response = NextResponse.next()

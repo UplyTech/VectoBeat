@@ -8,8 +8,15 @@ import { translate } from "@/lib/i18n/translate"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
-/** Search, filter and copy the slash commands. */
-export function CommandBrowser({ groups }: { groups: BotCommandGroup[] }) {
+const ORDER = ["Music", "Queue", "DJ", "Voice", "Settings", "Utility"]
+const rank = (category: string) => {
+  const index = ORDER.findIndex((name) => category.startsWith(name))
+  return index < 0 ? ORDER.length : index
+}
+
+/** Search, filter and copy the slash commands. What people need first comes first. */
+export function CommandBrowser({ groups: unsorted }: { groups: BotCommandGroup[] }) {
+  const groups = useMemo(() => [...unsorted].sort((a, b) => rank(a.category) - rank(b.category)), [unsorted])
   const text = useText()
   const language = useUiLanguage()
   const [query, setQuery] = useState("")
