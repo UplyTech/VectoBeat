@@ -53,3 +53,7 @@ export const buildDiscordLoginUrl = (customRedirectUri?: string) => {
 
 export const BRANDING_CNAME_TARGET =
   process.env.NEXT_PUBLIC_BRANDING_CNAME_TARGET || process.env.BRANDING_CNAME_TARGET || "cname.vectobeat.uplytech.de"
+
+/** The one public home of the project. Every link to the code uses it. */
+export const GITHUB_REPO_URL = "https://github.com/UplyTech/VectoBeat"
+export const DISCORD_SERVER_URL = "https://discord.gg/RkZWWHW9hk"

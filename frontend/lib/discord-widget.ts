@@ -10,7 +10,7 @@ export type DiscordWidgetSummary = {
   totalMembers: number
 }
 
-const FALLBACK_INVITE = "https://discord.gg/DtHPAEHxZk"
+const FALLBACK_INVITE = "https://discord.gg/RkZWWHW9hk"
 const CACHE_MS = 5 * 60 * 1000
 
 type FetchLike = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{

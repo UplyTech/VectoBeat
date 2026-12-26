@@ -5,11 +5,10 @@ import { Users, Zap, Shield, GitBranch, Code2, Award } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
-import { formatCountWithPlus } from "@/lib/format-number"
 import { buildPageMetadata } from "@/lib/seo"
 
 export const metadata = buildPageMetadata({
-  title: "About VectoBeat | Mission, Reliability, and Community",
+  title: "About VectoBeat | mission, reliability, and community",
   description:
     "Discover how VectoBeat delivers premium Discord audio, automation, and analytics with a reliability-first engineering approach and an active community.",
   path: "/about",
@@ -20,12 +19,6 @@ export const dynamic = "force-dynamic"
 
 export default async function AboutPage() {
   const metrics = await fetchHomeMetrics()
-  const serverCountDisplay = formatCountWithPlus(metrics?.totals.serverCount)
-  const userCountDisplay = formatCountWithPlus(metrics?.totals.activeUsers)
-  const blogReachDisplay =
-    metrics?.stats.find((stat) => stat.label === "Blog Views")?.value ??
-    formatCountWithPlus(metrics?.totals.totalViews)
-  const streamsDisplay = formatCountWithPlus(metrics?.totals.totalStreams)
   const uptimeValue = metrics?.totals.uptimeLabel ?? "0%"
   const responseTimeValue = metrics?.totals.responseTimeMs
   const avgResponse =
@@ -36,34 +29,34 @@ export default async function AboutPage() {
   const values = [
     {
       icon: Zap,
-      title: "Performance First",
+      title: "Performance first",
       description: `Lightning-fast audio streaming with ${avgResponse} latency, powered by Lavalink v4 and live telemetry.`,
     },
     {
       icon: Shield,
-      title: "Reliability & Security",
+      title: "Reliability & security",
       description:
-        "End-to-end encrypted connections, no data logging, and full compliance with Discord&rsquo;s terms of service.",
+        "End-to-end encrypted connections, no data logging, and full compliance with Discord’s terms of service.",
     },
     {
       icon: Code2,
-      title: "Open Development",
+      title: "Open development",
       description:
         "Open-source codebase on GitHub. Community-driven development with transparent roadmap and feature requests.",
     },
     {
       icon: Award,
-      title: "Production Ready",
+      title: "Production ready",
       description: `${uptimeValue} uptime telemetry, comprehensive monitoring, and professional-grade infrastructure support.`,
     },
     {
       icon: Users,
-      title: "Community Focused",
-      description: `Built by developers, for developers. Active Discord community with ${serverCountDisplay} servers and ${userCountDisplay} daily listeners.`,
+      title: "Community focused",
+      description: `Built by developers, for developers. Questions and ideas are welcome on Discord and GitHub.`,
     },
     {
       icon: GitBranch,
-      title: "Constantly Evolving",
+      title: "Constantly evolving",
       description: "Regular updates with new features, improvements, and optimizations based on community feedback.",
     },
   ]
@@ -130,6 +123,9 @@ export default async function AboutPage() {
       name: "Docker Compose + GitHub Actions",
       desc: "Parity between local, staging, and production plus automated tests, scans, and documentation guards.",
     },
+    { name: "PostgreSQL", desc: "Reliable storage with ACID compliance." },
+    { name: "Kubernetes", desc: "Cloud-native scaling next to Docker." },
+    { name: "Pydantic", desc: "Type-safe configuration management for the bot." },
   ]
 
   return (
@@ -145,8 +141,8 @@ export default async function AboutPage() {
         <div className="relative max-w-6xl mx-auto text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6">About VectoBeat</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            VectoBeat is the Discord music layer trusted by {serverCountDisplay} active servers with {userCountDisplay} daily
-            listeners. Every capability you see on this site reflects real telemetry captured from the bot in production.
+            VectoBeat brings music, automation, and a web control panel to Discord servers. The numbers on this site come from the
+            running bot.
           </p>
         </div>
       </section>
@@ -159,8 +155,7 @@ export default async function AboutPage() {
               <h2 className="text-4xl font-bold mb-6">Our mission</h2>
               <p className="text-lg text-foreground/70 mb-4 leading-relaxed">
                 VectoBeat was created with a simple but ambitious goal: to deliver the most reliable, feature-rich, and
-                performant music bot for Discord communities worldwide. Today that vision powers roughly {serverCountDisplay} servers
-                and {userCountDisplay} daily listeners—numbers pulled directly from the live telemetry that powers vectobeat.uplytech.de.
+                performant music bot for Discord communities worldwide.
               </p>
               <p className="text-lg text-foreground/70 mb-4 leading-relaxed">
                 Built on Lavalink v4 with meticulous attention to code quality, observability, and user experience,
@@ -174,10 +169,10 @@ export default async function AboutPage() {
             </div>
             <div className="relative h-96 overflow-hidden border border-border/50 bg-card/30 rounded-lg">
               <Image
-                src="/discord-music-bot-dashboard-with-vectobeat-interfa.jpg"
-                alt="VectoBeat Control Panel"
+                src="/control-panel.webp"
+                alt="VectoBeat Control Panel with server list, plan and bot status"
                 fill
-                className="object-cover"
+                className="object-cover object-left-top"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 priority={false}
               />
@@ -198,8 +193,7 @@ export default async function AboutPage() {
               better.
             </p>
             <p>
-              What started as a passion project by a small team of developers has evolved into a comprehensive platform
-              used across roughly {serverCountDisplay} Discord communities. We didn&rsquo;t just build a music bot—we built an ecosystem that
+              What started as a passion project by a small team of developers has evolved into a comprehensive platform for Discord communities. We didn&rsquo;t just build a music bot—we built an ecosystem that
               prioritizes reliability, performance, and user experience.
             </p>
             <p>
@@ -209,8 +203,7 @@ export default async function AboutPage() {
               to feel abandoned by a bot.
             </p>
             <p>
-              Today, VectoBeat powers music for gaming tournaments, study sessions, creator networks, and casual
-              hangouts. We&rsquo;re proud that {userCountDisplay} listeners experience music through our platform every day.
+              Today, VectoBeat powers music for gaming tournaments, study sessions, creator networks, and casual hangouts.
             </p>
           </div>
         </div>
@@ -283,27 +276,6 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Awards & Recognition */}
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Recognition & impact</h2>
-
-          <div className="grid md:grid-cols-4 gap-6">
-            {[
-              { title: "Active Servers", subtitle: serverCountDisplay, detail: "Live telemetry reported by the bot" },
-              { title: "Daily Listeners", subtitle: userCountDisplay, detail: "Current audience reach" },
-              { title: "Blog Reach", subtitle: blogReachDisplay, detail: "All-time article views" },
-              { title: "Streams Processed", subtitle: streamsDisplay, detail: "Playback events captured" },
-            ].map((award, i) => (
-              <div key={i} className="rounded-lg border border-primary/30 bg-primary/5 p-6 text-center">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">{award.subtitle}</p>
-                <h3 className="text-lg font-semibold mb-2">{award.title}</h3>
-                <p className="text-foreground/60">{award.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* CTA Section */}
       <section className="w-full py-20 px-4">

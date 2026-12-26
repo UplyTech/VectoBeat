@@ -45,7 +45,7 @@
     <ul>
       <li>Email: <a href="mailto:security@uplytech.de">security@uplytech.de</a></li>
       <li>GitHub: a private security advisory in <code>UplyTech/VectoBeat</code> (repository members)</li>
-      <li>Discord: DM any maintainer in <a href="https://discord.gg/DtHPAEHxZk">VectoBeat Support</a></li>
+      <li>Discord: DM any maintainer in <a href="https://discord.gg/RkZWWHW9hk">VectoBeat Support</a></li>
     </ul>
   </li>
   <li><strong>Provide actionable evidence:</strong>

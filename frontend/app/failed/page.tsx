@@ -99,7 +99,7 @@ function FailedContent() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-4">
             <div className="mb-4 flex justify-center">
-              <XCircle size={64} className="text-destructive animate-pulse" />
+              <XCircle size={64} className="text-destructive" />
             </div>
             <h1 className="text-4xl font-bold">Payment failed</h1>
             {loading && <p className="text-sm text-foreground/60">Retrieving Stripe checkout details…</p>}

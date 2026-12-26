@@ -315,6 +315,10 @@ export default function ControlPanelPage() {
   const [adminGuilds, setAdminGuilds] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("overview")
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab")
+    if (tab && ["overview", "settings", "marketplace"].includes(tab)) setActiveTab(tab)
+  }, [])
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authToken, setAuthToken] = useState<string | null>(null)
@@ -2330,7 +2334,7 @@ export default function ControlPanelPage() {
         <div className="rounded-lg border border-border/50 bg-card/30 p-6 text-sm text-foreground/70">
           <p className="font-semibold mb-2">No configurable server selected</p>
           <p>
-            Invite VectoBeat to one of your Discord servers or select a guild with the bot installed to unlock feature
+            Invite VectoBeat to one of your Discord servers or select a server with the bot installed to unlock feature
             controls.
           </p>
           <div className="mt-4 flex gap-3 flex-wrap">
@@ -4052,7 +4056,7 @@ Target: ${dnsRecord}`}
           {/* Header */}
           <div className="mb-12">
             <h1 className="text-4xl font-bold mb-2">Control Panel</h1>
-            <p className="text-foreground/70">Supervise your VectoBeat deployments, guild automation, and premium features.</p>
+            <p className="text-foreground/70">Supervise your VectoBeat deployments, server automation, and premium features.</p>
           </div>
 
           {/* Tabs */}
@@ -4106,7 +4110,7 @@ Target: ${dnsRecord}`}
                   : "border-transparent text-foreground/60 hover:text-foreground"
                   }`}
               >
-                Marketplace
+                Plugins
               </button>
             </nav>
           </div>
@@ -4328,7 +4332,7 @@ Target: ${dnsRecord}`}
                         <CreditCard size={22} className="text-primary" />
                       </div>
                       <div>
-                        <p className="text-sm text-foreground/60">Active MRR</p>
+                        <p className="text-sm text-foreground/60">Monthly cost</p>
                         <p className="text-2xl font-semibold">
                           {currencySymbol}
                           {activeMonthlyRecurring.toFixed(2)}/mo
@@ -4381,7 +4385,7 @@ Target: ${dnsRecord}`}
                     </div>
                     <div>
                       <p className="text-sm text-foreground/60">Bot footprint</p>
-                      <p className="text-2xl font-semibold">{botGuildCount} guilds</p>
+                      <p className="text-2xl font-semibold">{botGuildCount} {botGuildCount === 1 ? "server" : "servers"}</p>
                     </div>
                   </div>
                   <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -4501,7 +4505,7 @@ Target: ${dnsRecord}`}
                 <div className={`${SETTINGS_CARD_CLASS} border-dashed p-4 text-sm text-foreground/70`}>
                   <p>Premium controls are disabled until VectoBeat joins this server.</p>
                   <p className="mt-2">
-                    Invite the bot or select a connected guild to configure plan-specific features.
+                    Invite the bot or select a connected server to configure plan-specific features.
                   </p>
                   <a
                     href={DISCORD_BOT_INVITE_URL}
@@ -4521,7 +4525,7 @@ Target: ${dnsRecord}`}
                     <p>
                       Upgrade to a plan with queue sync to stream live queue updates across devices. Any API tokens you
                       generated stay valid and will begin returning queue data via{" "}
-                      <code className="px-1 py-0.5 bg-card/60 rounded">/api/external/queue</code> as soon as your guild
+                      <code className="px-1 py-0.5 bg-card/60 rounded">/api/external/queue</code> as soon as your server
                       unlocks this capability.
                     </p>
                     <Link href="/pricing" className="inline-flex text-primary font-semibold hover:underline">

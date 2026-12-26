@@ -123,7 +123,7 @@ export function AdminEnterpriseManager() {
           <div>
             <h3 className="text-lg font-semibold text-foreground">Enterprise configurations</h3>
             <p className="text-xs text-foreground/60">
-              Manage SSO/SAML integrations and white-label branding for Scale & Enterprise guilds.
+              Manage SSO/SAML integrations and white-label branding for Scale & Enterprise servers.
             </p>
           </div>
           <div className="flex gap-2">
@@ -148,7 +148,7 @@ export function AdminEnterpriseManager() {
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-foreground/70">
               <tr>
-                <th className="p-4 font-medium">Guild ID</th>
+                <th className="p-4 font-medium">Server ID</th>
                 <th className="p-4 font-medium">Domain</th>
                 <th className="p-4 font-medium">SSO</th>
                 <th className="p-4 font-medium">Branding</th>
@@ -210,7 +210,7 @@ export function AdminEnterpriseManager() {
             
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 muted-scroll">
               <div>
-                <label className="text-sm font-semibold mb-1 block">Guild ID</label>
+                <label className="text-sm font-semibold mb-1 block">Server ID</label>
                 <input 
                   type="text" 
                   value={formData.guildId}

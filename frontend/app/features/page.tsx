@@ -33,29 +33,6 @@ import { formatCountWithPlus } from "@/lib/format-number"
 import { getBotCommands } from "@/lib/commands"
 import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 
-const FEATURE_FAQ = [
-  {
-    question: "Does VectoBeat support hi-fi sources out of the box?",
-    answer:
-      "Yes. Lossless playback, adaptive buffering, and per-guild quality controls are available on day one. Enterprise tiers add regional routing plus pinned shards for broadcasts.",
-  },
-  {
-    question: "What automation options do operators get?",
-    answer:
-      "Playbook builder, queue AI, and telemetry budgets let you trigger commands from roles, schedules, or webhooks—no custom code required. Growth tiers and higher include API/webhook access.",
-  },
-  {
-    question: "How do you monitor uptime and latency?",
-    answer:
-      "Production telemetry feeds the live status dashboard, command reference, and structured data on this page. Latency, shard health, and stream counts refresh continuously via the Status API.",
-  },
-  {
-    question: "Is there an audit trail for moderators and admins?",
-    answer:
-      "Every sensitive action—including queue clears, plan changes, and forum moderation—is logged with Discord IDs plus timestamps. Operators can export logs or review activity in the Control Panel.",
-  },
-]
-
 const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
   if (!template) return ""
   return Object.entries(vars).reduce(
@@ -79,7 +56,7 @@ export default async function FeaturesPage() {
     typeof responseTimeValue === "number" && Number.isFinite(responseTimeValue)
       ? `${Math.max(Math.round(responseTimeValue), 0)}ms`
       : "0ms"
-  const commandsCount = botCommands.length
+  const commandsCount = botCommands.reduce((sum, group) => sum + group.commands.length, 0)
 
   const templateVars = {
     servers: serverCountDisplay,
@@ -92,11 +69,6 @@ export default async function FeaturesPage() {
 
   const render = (template?: string, extraVars?: Record<string, string | number>) =>
     formatTemplate(template, { ...templateVars, ...extraVars })
-
-  const resolvedFaqs = FEATURE_FAQ.map((faq) => ({
-    question: faq.question,
-    answer: render(faq.answer),
-  }))
 
   const structuredData = [
     {
@@ -133,72 +105,25 @@ export default async function FeaturesPage() {
         url: `${siteUrl}/pricing`,
       },
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: resolvedFaqs.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: faq.answer,
-        },
-      })),
-    },
-  ]
-
-  const comparisonColumns = [
-    { tier: "free", label: MEMBERSHIP_TIERS.free.name },
-    { tier: "starter", label: MEMBERSHIP_TIERS.starter.name },
-    { tier: "pro", label: MEMBERSHIP_TIERS.pro.name },
-    { tier: "growth", label: MEMBERSHIP_TIERS.growth.name },
-    { tier: "scale", label: MEMBERSHIP_TIERS.scale.name },
-    { tier: "enterprise", label: MEMBERSHIP_TIERS.enterprise.name },
-  ] as const
-
-  const formatCommandCount = (count: number) =>
-    render(count === 1 ? "{{count}} command" : "{{count}} commands", { count })
-  const displayCommandName = (name: string) => name.replace(/^\/+/, "")
-
-  const featurePillars = [
-    {
-      title: "Operator-grade observability",
-      body: render(
-        "Live dashboards, uptime targets, and incident workflows run on the same telemetry that powers the /stats page. Average latency holds near {{latency}} even during spikes.",
-      ),
-      cta: { label: "View live stats", href: "/stats" },
-    },
-    {
-      title: "Automation everywhere",
-      body:
-        "Queue AI, playbooks, and schedule-based triggers eliminate manual babysitting. Hook them to Discord roles, HTTP webhooks, or the Control Panel to enforce policy.",
-      cta: { label: "Track automation roadmap", href: "/roadmap" },
-    },
-    {
-      title: "Secure control surface",
-      body:
-        "Scoped OAuth, mod-friendly forums, and signed interaction endpoints keep every command compliant. Admins and operators can moderate directly from the Control Center.",
-      cta: { label: "Explore the forum", href: "/forum" },
-    },
   ]
 
   const integrationHighlights = [
     {
-      heading: "Teleport users from Discord to Control Center",
+      heading: "From Discord to the Control Panel",
       detail:
-        "The new Interactions endpoint verifies every request with Discord's ed25519 signatures, then passes authenticated users into the dashboard with a single tap.",
-      link: { href: "/api/discord/interactions", label: "Integration docs" },
+        "Every request is verified with Discord's Ed25519 signature before a user reaches the dashboard with a single tap.",
+      link: { href: "/developer", label: "Developer docs" },
     },
     {
       heading: "Bot Usage API",
       detail:
-        "Persistent counters for commands, streams, and incidents now sync to `/api/bot/usage`. Dashboards and search snippets stay accurate even across redeploys.",
-      link: { href: "/api/bot/usage", label: "Usage endpoint" },
+        "Counters for commands, streams, and incidents are available at /api/bot/usage and survive redeploys.",
+      link: { href: "/developer", label: "REST reference" },
     },
     {
       heading: "Forum + plan-aware controls",
       detail:
-        "Admins and operators can moderate curated threads while Pro+ members co-create playbooks. Internal APIs enforce read-only access for guests and search crawlers.",
+        "Admins and operators moderate threads while Pro+ members write playbooks. Guests read along.",
       link: { href: "/forum", label: "Visit the community" },
     },
   ]
@@ -214,9 +139,8 @@ export default async function FeaturesPage() {
         <div className="max-w-6xl mx-auto text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6">Every feature is built for production</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            From hi-fi playback to incident response, VectoBeat ships the tooling serious communities rely on. Trusted by{" "}
-            {serverCountDisplay} active Discord servers that log {streamsDisplay} streams with an SLO of {uptimeValue} uptime and{" "}
-            {avgResponse} command latency.
+            From hi-fi playback to incident response, VectoBeat ships the tooling serious communities rely on. Right now the bot
+            runs with {uptimeValue} uptime and answers in {avgResponse}.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link
@@ -235,44 +159,7 @@ export default async function FeaturesPage() {
         </div>
       </section>
 
-      <section className="sr-only" aria-labelledby="features-pillar-heading" data-animate-on-scroll="off">
-        <h2 id="features-pillar-heading" className="sr-only">VectoBeat pillars</h2>
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-3">
-          {featurePillars.map((pillar) => (
-            <article key={pillar.title} className="rounded-lg border border-border/50 bg-card/30 p-6 h-full flex flex-col gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">VectoBeat pillar</p>
-                <h2 className="text-2xl font-bold text-foreground">{pillar.title}</h2>
-              </div>
-              <p className="text-sm text-foreground/70 flex-1">{pillar.body}</p>
-              <Link href={pillar.cta.href} className="text-sm font-semibold text-primary hover:text-primary/80 inline-flex items-center gap-2">
-                {pillar.cta.label} <ArrowRight size={16} />
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
 
-      <section className="sr-only" aria-labelledby="core-capabilities-heading" data-animate-on-scroll="off">
-        <h2 id="core-capabilities-heading" className="sr-only">Core capabilities</h2>
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-3">
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Observability</p>
-            <h3 className="text-lg font-semibold mb-2">{render("{{uptime}} uptime SLO")}</h3>
-            <p className="text-sm text-foreground/70">Live dashboards for every region with automated incident workflows.</p>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Automation</p>
-            <h3 className="text-lg font-semibold mb-2">Queue logic you control</h3>
-            <p className="text-sm text-foreground/70">Schedule drops, sync playlists, and script slash commands with telemetry hooks.</p>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-background/60 p-5">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Security</p>
-            <h3 className="text-lg font-semibold mb-2">Enterprise-grade isolation</h3>
-            <p className="text-sm text-foreground/70">Scoped OAuth, per-route rate limiting, and audit-ready logs across EU / US / APAC.</p>
-          </div>
-        </div>
-      </section>
 
       <section className="w-full px-4 border-b border-border bg-card/10 py-20" data-animate-on-scroll="off">
         <div className="max-w-6xl mx-auto">
@@ -280,8 +167,7 @@ export default async function FeaturesPage() {
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Integrations &amp; APIs</p>
             <h2 className="text-4xl font-bold mt-2 mb-3">Connected to every workflow</h2>
             <p className="text-foreground/70 max-w-3xl mx-auto">
-              Features are not just UI—each capability is backed by endpoints, logging, and forum-backed governance so you can plug into
-              existing automation stacks or compliance reviews.
+              Every feature is backed by endpoints and logging, so you can connect your own automation.
             </p>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
@@ -308,7 +194,7 @@ export default async function FeaturesPage() {
               <h2 className="text-4xl font-bold mt-2 mb-3">Audio experience</h2>
               <p className="text-foreground/70">Hi-fi playback with intelligent failover so your sound never cracks.</p>
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-3 gap-6">
               <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="p-3 rounded-xl bg-primary/10 text-primary">
@@ -345,7 +231,7 @@ export default async function FeaturesPage() {
               <h2 className="text-4xl font-bold mt-2 mb-3">Reliability &amp; automation</h2>
               <p className="text-foreground/70">Operators get the tooling they need to run broadcasts like a production studio.</p>
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-3 gap-6">
               <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="p-3 rounded-xl bg-primary/10 text-primary">
@@ -353,7 +239,7 @@ export default async function FeaturesPage() {
                   </div>
                   <h3 className="text-lg font-semibold">Playbook builder</h3>
                 </div>
-                <p className="text-sm text-foreground/70">Trigger commands based on roles, schedules, or webhooks.</p>
+                <p className="text-sm text-foreground/70">Trigger commands based on roles, schedules, or webhooks, with machine learning-based recommendations.</p>
               </div>
               <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                 <div className="flex items-center gap-3 mb-4">
@@ -382,7 +268,7 @@ export default async function FeaturesPage() {
               <h2 className="text-4xl font-bold mt-2 mb-3">Security &amp; collaboration</h2>
               <p className="text-foreground/70">Granular access controls with the context your team needs to move fast.</p>
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-3 gap-6">
               <div className="rounded-lg border border-border/50 bg-card/30 p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="p-3 rounded-xl bg-primary/10 text-primary">
@@ -415,110 +301,7 @@ export default async function FeaturesPage() {
         </div>
       </section>
 
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Plan comparison</h2>
-          <div className="overflow-x-auto border border-border/40 bg-background/80 rounded-lg">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr>
-                  <th scope="col" className="text-left px-6 py-4 font-semibold text-foreground/70">
-                    Feature
-                  </th>
-                  {comparisonColumns.map((column) => (
-                    <th key={column.tier} scope="col" className="px-6 py-4 text-center font-semibold text-foreground/70">
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  {
-                    feature: "Music sources",
-                    tiers: {
-                      free: "5 sources",
-                      starter: "15 sources",
-                      pro: "Unlimited",
-                      growth: "Unlimited",
-                      scale: "Unlimited",
-                      enterprise: "Unlimited",
-                    },
-                  },
-                  {
-                    feature: "Queue length",
-                    tiers: {
-                      free: "100 tracks",
-                      starter: "Unlimited",
-                      pro: "Unlimited",
-                      growth: "Unlimited",
-                      scale: "Unlimited",
-                      enterprise: "Unlimited",
-                    },
-                  },
-                  {
-                    feature: "Automation engine",
-                    tiers: { free: false, starter: false, pro: true, growth: true, scale: true, enterprise: true },
-                  },
-                  {
-                    feature: "Custom prefix & branding",
-                    tiers: { free: false, starter: true, pro: true, growth: true, scale: true, enterprise: true },
-                  },
-                  {
-                    feature: "Priority Care (<4h 24/7)",
-                    tiers: { free: false, starter: false, pro: true, growth: true, scale: true, enterprise: true },
-                  },
-                  {
-                    feature: "White-label options",
-                    tiers: { free: false, starter: false, pro: false, growth: false, scale: true, enterprise: true },
-                  },
-                ].map((row, idx) => (
-                  <tr key={`${row.feature}-${idx}`} className="border-t border-border/30">
-                    <th scope="row" className="px-6 py-4 font-medium text-foreground text-left">
-                      {row.feature}
-                    </th>
-                    {comparisonColumns.map((column) => {
-                      const value = row.tiers[column.tier as keyof typeof row.tiers] ?? false
-                      if (typeof value === "boolean") {
-                        return (
-                          <td key={column.tier} className="px-6 py-4 text-center">
-                            {value ? <Check className="w-5 h-5 text-primary mx-auto" /> : <X className="w-5 h-5 text-border mx-auto" />}
-                          </td>
-                        )
-                      }
-                      return (
-                        <td key={column.tier} className="px-6 py-4 text-center text-foreground/70">
-                          {value}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
 
-      <section className="w-full py-20 px-4 border-b border-border bg-background" data-animate-on-scroll="off">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-10 text-center">Feature FAQs</h2>
-          <div className="space-y-4">
-            {resolvedFaqs.map((faq) => (
-              <details
-                key={faq.question}
-                className="rounded-lg border border-border/50 bg-card/30 group p-4 hover:border-primary/30 transition-colors"
-              >
-                <summary className="flex items-center justify-between cursor-pointer font-semibold text-lg">
-                  {faq.question}
-                  <span className="text-primary group-open:rotate-180 transition-transform">⌄</span>
-                </summary>
-                <p className="text-sm text-foreground/70 mt-3">{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <section className="w-full py-20 px-4" data-animate-on-scroll="off">
         <div className="max-w-6xl mx-auto grid gap-8 md:grid-cols-[1.2fr_0.8fr] items-center">
@@ -526,21 +309,21 @@ export default async function FeaturesPage() {
             <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-3">Community forum</p>
             <h2 className="text-4xl font-bold mb-4">A home for operators &amp; creators</h2>
             <p className="text-foreground/70 text-lg leading-relaxed">
-              We are rolling out a dedicated forum where you can audit releases, swap automation recipes, and talk directly with
-              the VectoBeat team. Pro+ customers get early access.
+              Follow releases, swap automation recipes, and talk directly with the VectoBeat team. Everyone can read, Pro+ members
+              can post.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-6">
               <Link
-                href="/roadmap"
+                href="/forum"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
               >
-                View the roadmap
+                Open the forum
               </Link>
               <Link
-                href="/support-desk"
+                href="/roadmap"
                 className="border border-primary/30 text-primary hover:bg-primary/10 px-6 py-3 rounded-lg font-semibold transition-colors inline-flex items-center justify-center"
               >
-                Join waitlist
+                View the roadmap
               </Link>
             </div>
           </div>
@@ -548,9 +331,9 @@ export default async function FeaturesPage() {
             <p className="font-semibold text-foreground">Community forum</p>
             <ul className="space-y-2">
               {[
-                "Private alpha (April): invite-only threads with moderator cohort.",
-                "Public beta (early summer): read access for all, curated showcases.",
-                "Stability phase: Support Desk integration plus stats exports.",
+                "Topics for automation, playbooks, reliability, and releases.",
+                "Read access for everyone, posting for Pro+ members and the team.",
+                "Moderated threads with fixes from the VectoBeat team.",
               ].map((item, index) => (
                 <li key={`${item}-${index}`}>• {item}</li>
               ))}
@@ -559,42 +342,18 @@ export default async function FeaturesPage() {
         </div>
       </section>
 
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border" data-animate-on-scroll="off">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12">Command reference</h2>
-          {botCommands.length > 0 ? (
-            <div className="grid md:grid-cols-2 gap-6">
-              {botCommands.map((group) => (
-                <div key={group.category} className="rounded-lg border border-border/50 bg-card/30 p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold">{group.category}</h3>
-                    <span className="text-xs text-foreground/50">{formatCommandCount(group.commands.length)}</span>
-                  </div>
-                  <div className="space-y-3">
-                    {group.commands.map((command) => (
-                      <div key={command.name} className="border-b border-border/30 pb-3 last:border-b-0">
-                        <code className="text-sm text-primary font-mono">/{displayCommandName(command.name)}</code>
-                        <p className="text-foreground/70 text-sm mt-1">
-                          {command.description?.trim() || "No description provided by the bot."}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-border/50 bg-background/60 border-dashed p-8 text-center text-sm text-foreground/70">
-              <p className="mb-2 font-semibold text-foreground">Commands not available at the moment</p>
-              <p className="text-foreground/70">
-                The VectoBeat bot has not published its catalog yet. Ensure it is online or check the diagnostics endpoint for more
-                details.{" "}
-                <Link href="/api/commands" className="text-primary hover:underline">
-                  /api/commands
-                </Link>
-              </p>
-            </div>
-          )}
+      <section className="w-full py-20 px-4 bg-card/20 border-y border-border" data-animate-on-scroll="off">
+        <div className="max-w-6xl mx-auto text-center">
+          <h2 className="text-4xl font-bold mb-4">{commandsCount > 0 ? `${commandsCount} commands` : "Commands"}</h2>
+          <p className="text-xl text-foreground/70 mb-8">
+            Type a slash in Discord and pick one. The full list has a description for each command.
+          </p>
+          <Link
+            href="/commands"
+            className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
+          >
+            Browse commands
+          </Link>
         </div>
       </section>
 

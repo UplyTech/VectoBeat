@@ -160,7 +160,7 @@ test("Discord counts are fetched by the server; the browser component calls only
     return { ok: true, json: async () => ({ approximate_presence_count: 9, approximate_member_count: 40 }) }
   }
   const summary = await fetchDiscordWidgetSummary(fakeFetch, "879435075710746684")
-  assert.deepEqual(summary, { name: "VectoBeat", inviteUrl: "https://discord.gg/DtHPAEHxZk", onlineMembers: 9, totalMembers: 40 })
+  assert.deepEqual(summary, { name: "VectoBeat", inviteUrl: "https://discord.gg/RkZWWHW9hk", onlineMembers: 9, totalMembers: 40 })
   assert.ok(urls.every((url) => url.startsWith("https://discord.com/api/")))
   assert.equal(await fetchDiscordWidgetSummary(fakeFetch, "not-an-id"), null)
 

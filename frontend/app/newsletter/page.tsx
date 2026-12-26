@@ -8,7 +8,7 @@ import { buildPageMetadata } from "@/lib/seo"
 export const metadata = {
   ...buildPageMetadata({
     title: "Newsletter | VectoBeat",
-    description: "Newsletter bestätigen oder abmelden.",
+    description: "Confirm or cancel the newsletter.",
     path: "/newsletter",
     noindex: true,
   }),
@@ -56,27 +56,22 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
           <h1 className="text-4xl font-bold mb-4">Newsletter</h1>
           {message ? (
             <div className="space-y-3" role="status">
-              <p lang="de">{message.de}</p>
-              <p lang="en" className="text-foreground/70">{message.en}</p>
+              <p>{message.en}</p>
             </div>
           ) : form ? (
             <form method="post" action={form.endpoint} className="space-y-4">
               <input type="hidden" name="token" value={token} />
-              <p lang="de">Ein Klick genügt.</p>
-              <p lang="en" className="text-foreground/70">One click is enough.</p>
+              <p>One click is enough.</p>
               <button
                 type="submit"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 rounded-lg font-semibold transition-colors"
               >
-                <span lang="de">{form.de}</span>
-                <span className="sr-only"> / </span>
-                <span lang="en" className="block text-xs font-normal opacity-80">{form.en}</span>
+                {form.en}
               </button>
             </form>
           ) : (
             <div className="space-y-3">
-              <p lang="de">Diese Seite öffnest du über den Link in einer Newsletter-Mail.</p>
-              <p lang="en" className="text-foreground/70">Open this page through the link in a newsletter mail.</p>
+              <p>Open this page through the link in a newsletter email.</p>
             </div>
           )}
         </div>

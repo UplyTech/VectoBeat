@@ -154,7 +154,7 @@ function SuccessContent() {
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-4">
             <div className="mb-4 flex justify-center">
-              <CheckCircle size={64} className="text-primary animate-pulse" />
+              <CheckCircle size={64} className="text-green-400" />
             </div>
             <h1 className="text-4xl font-bold">Payment successful!</h1>
             <p className="text-lg text-foreground/70 max-w-2xl mx-auto">

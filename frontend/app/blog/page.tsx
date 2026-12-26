@@ -132,52 +132,6 @@ export default async function BlogPage() {
         </div>
       </section>
 
-      <section className="sr-only" aria-labelledby="blog-intro-heading">
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-[1.2fr_0.8fr] items-center">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-3">Why read?</p>
-            <h2 id="blog-intro-heading" className="text-4xl font-bold mb-4">VectoBeat stories anchored in telemetry</h2>
-            <p className="text-foreground/70 mb-4">
-              Each publication references real SLOs, automations, and forum threads so readers get product-proof insights—always linked
-              to <Link href="/features" className="text-primary underline">Features</Link>,{" "}
-              <Link href="/pricing" className="text-primary underline">Pricing</Link>,{" "}
-              <Link href="/support-desk" className="text-primary underline">Support</Link>, and{" "}
-              <Link href="/forum" className="text-primary underline">Forum</Link>.
-            </p>
-            <ul className="space-y-2 text-sm text-foreground/70">
-              <li className="flex items-center gap-3">
-                <BarChart3 className="w-5 h-5 text-primary" />
-                Release breakdowns with live metrics for latency, streams, and shards.
-              </li>
-              <li className="flex items-center gap-3">
-                <Link2 className="w-5 h-5 text-primary" />
-                Crosslinks to docs, API reference, and community threads strengthen every topic cluster.
-              </li>
-            </ul>
-          </div>
-          <div className="rounded-lg border border-border/50 bg-card/30 p-6 space-y-3">
-            <p className="text-sm text-foreground/60">Popular categories</p>
-            <div className="flex flex-wrap gap-2">
-              {(categories.length ? categories : ["Changelog", "Automation"]).map((cat) => (
-                <span key={cat} className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                  {cat}
-                </span>
-              ))}
-            </div>
-            <p className="text-xs text-foreground/60">
-              Want a topic covered? Open a thread in the{" "}
-              <Link href="/forum" className="text-primary underline">
-                forum
-              </Link>{" "}
-              or share feedback on the{" "}
-              <Link href="/roadmap" className="text-primary underline">
-                roadmap
-              </Link>
-              board.
-            </p>
-          </div>
-        </div>
-      </section>
 
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
@@ -252,7 +206,7 @@ export default async function BlogPage() {
               >
                 <summary className="flex items-center justify-between cursor-pointer font-semibold text-lg">
                   {faq.question}
-                  <span className="text-primary group-open:rotate-180 transition-transform">⌄</span>
+                  <span className="text-primary group-open:rotate-180 transition-transform">▾</span>
                 </summary>
                 <p className="text-sm text-foreground/70 mt-3">{faq.answer}</p>
               </details>

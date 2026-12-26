@@ -5,7 +5,8 @@ export const formatCount = (value?: number | null) => {
   return Math.trunc(value).toString()
 }
 
+/** Small counts are shown exactly; a "+" only makes sense on rounded values. */
 export const formatCountWithPlus = (value?: number | null) => {
   const formatted = formatCount(value)
-  return formatted !== "0" ? `${formatted}+` : "0"
+  return /[KM]$/.test(formatted) ? `${formatted}+` : formatted
 }

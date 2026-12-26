@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="https://raw.githubusercontent.com/UplyTech/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Support Runbook</h1>
   <p><strong>Pathways for getting help, triaging incidents, and sharing diagnostics.</strong></p>
 </div>
@@ -26,7 +26,7 @@
   </thead>
   <tbody>
     <tr>
-      <td><a href="https://discord.gg/DtHPAEHxZk">Discord Support</a></td>
+      <td><a href="https://discord.gg/RkZWWHW9hk">Discord Support</a></td>
       <td>Live troubleshooting, roadmap Q&amp;A, architecture coaching</td>
       <td>Typical response &lt; 2h</td>
     </tr>

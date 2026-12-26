@@ -244,7 +244,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
   {
     id: "analytics",
     title: "Analytics & Intelligence",
-    description: "Decide how much telemetry and automation you want to run for this guild.",
+    description: "Decide how much telemetry and automation you want to run for this server.",
     options: [
       {
         key: "analyticsMode",

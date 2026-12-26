@@ -55,7 +55,7 @@ const extractAndLinkCommits = (text: string) => {
     if (start > lastIndex) {
       parts.push(text.slice(lastIndex, start))
     }
-    const rawCommitUrl = `https://github.com/VectoDE/VectoBeat/commit/${hash}`
+    const rawCommitUrl = `https://github.com/UplyTech/VectoBeat/commit/${hash}`
     const safeCommitUrl = isSafeUrl(rawCommitUrl)
     parts.push(
       <a
@@ -77,6 +77,29 @@ const extractAndLinkCommits = (text: string) => {
   }
 
   return parts
+}
+
+/** Commit subjects as readable lines: no prefixes, handles or link leftovers. */
+const readable = (text: string) =>
+  text
+    .replace(/@?\[@?[\w-]+(\[bot\])?\]\(https?:[^)]*\)|@[\w-]+(\[bot\])?/g, "")
+    .replace(/ @\s*$/, "")
+    .replace(/^(feat|fix|chore|refactor|docs|ci|build|perf|test|style)(\([^)]*\))?!?:\s*/i, "")
+    .replace(/…|\.\.\.(?= |$)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^./, (letter) => letter.toUpperCase())
+const isNoise = (text: string) => /^(remerge|development|version|hotfix version|v?\d)/i.test(text) || /CURRENT_TAG/.test(text) || text.length < 8
+
+const toLines = (changes: Array<{ type: string; text: string }>) => {
+  const seen = new Set<string>()
+  return changes
+    .map((change) => ({ ...change, text: readable(change.text) }))
+    .filter((change) => {
+      if (isNoise(change.text) || seen.has(change.text)) return false
+      seen.add(change.text)
+      return true
+    })
 }
 
 export default async function ChangelogPage() {
@@ -107,7 +130,7 @@ export default async function ChangelogPage() {
         <div className="relative max-w-6xl mx-auto text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6">Version history</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            Real-time sync with the official GitHub repository. Every release, every change, every fix—directly from the source.
+            Every release and every change, straight from the official GitHub repository.
           </p>
         </div>
       </section>
@@ -139,7 +162,7 @@ export default async function ChangelogPage() {
               </p>
             </div>
             {(() => {
-              const repoUrl = isSafeUrl("https://github.com/VectoDE/VectoBeat")
+              const repoUrl = isSafeUrl("https://github.com/UplyTech/VectoBeat")
               return (
                 <Link
                   href={repoUrl ?? "#"}
@@ -148,7 +171,6 @@ export default async function ChangelogPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
                 >
                   Open GitHub
-                  <span>→</span>
                 </Link>
               )
             })()}
@@ -198,9 +220,9 @@ export default async function ChangelogPage() {
                     })()}
                   </div>
 
-                  {release.highlights.length > 0 && (
+                  {release.highlights.some((highlight) => !isNoise(readable(highlight))) && (
                     <div className="space-y-3 mb-5">
-                      {release.highlights.map((highlight, i) => (
+                      {release.highlights.filter((highlight) => !isNoise(readable(highlight))).map((highlight, i) => (
                         <div
                           key={i}
                           className="p-3 md:p-4 bg-primary/10 rounded-lg border border-primary/15 text-xs md:text-sm text-foreground/80"
@@ -211,9 +233,9 @@ export default async function ChangelogPage() {
                     </div>
                   )}
 
-                  {release.changes.length > 0 ? (
+                  {toLines(release.changes).length > 0 ? (
                     <div className="space-y-3">
-                      {release.changes.map((change, i) => (
+                      {toLines(release.changes).map((change, i) => (
                         <div
                           key={i}
                           className="flex items-start gap-3 p-3 rounded-lg border border-border/60 bg-background/50 hover:border-primary/40 transition-colors"
@@ -226,7 +248,7 @@ export default async function ChangelogPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-foreground/60">No detailed release notes were provided for this version.</p>
+                    <p className="text-sm text-foreground/60">Maintenance release without separate notes.</p>
                   )}
                 </div>
               </div>

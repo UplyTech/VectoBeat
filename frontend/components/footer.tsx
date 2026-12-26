@@ -39,14 +39,14 @@ const COPY = {
     support: "Support",
     privacy: "Datenschutz und Recht",
     contactForm: "Kontaktformular",
-    contactFormValue: "Schreib uns im Panel",
+    contactFormValue: "Schreib uns ohne Anmeldung",
     supportTitle: "Antwortzeit",
     supportText: "Wir antworten in der Regel binnen 2 Werktagen. Anfragen zu bezahlten Plänen beantworten wir zuerst.",
     groups: { product: "Produkt", company: "Über uns", resources: "Hilfe", legal: "Rechtliches", community: "Community" },
     links: {
-      home: "Startseite", pricing: "Preise", features: "Funktionen", blog: "Blog", security: "Sicherheit",
+      home: "Startseite", pricing: "Preise", features: "Funktionen", commands: "Befehle", blog: "Blog", security: "Sicherheit",
       about: "Über VectoBeat", contact: "Kontakt", technology: "Technik, die wir nutzen", roadmap: "Roadmap",
-      stats: "Statistik", supportDesk: "Support-Desk", developer: "Entwickler",
+      stats: "Statistik", supportDesk: "Support und Kontakt", developer: "Entwickler",
       imprint: "Impressum", privacyPolicy: "Datenschutzerklärung", terms: "AGB", withdrawal: "Widerrufsbelehrung",
       forum: "Forum", changelog: "Changelog", docs: "Dokumentation", invite: "Zu Discord hinzufügen",
       controlPanel: "Control Panel", accountLink: "Konto",
@@ -86,14 +86,14 @@ const COPY = {
     support: "Support",
     privacy: "Privacy and legal",
     contactForm: "Contact form",
-    contactFormValue: "Write to us in the panel",
+    contactFormValue: "Write to us without signing in",
     supportTitle: "Response time",
     supportText: "We usually reply within 2 working days. Requests about paid plans are answered first.",
     groups: { product: "Product", company: "Company", resources: "Help", legal: "Legal", community: "Community" },
     links: {
-      home: "Home", pricing: "Pricing", features: "Features", blog: "Blog", security: "Security",
+      home: "Home", pricing: "Pricing", features: "Features", commands: "Commands", blog: "Blog", security: "Security",
       about: "About", contact: "Contact", technology: "Technology we use", roadmap: "Roadmap",
-      stats: "Statistics", supportDesk: "Support desk", developer: "Developer",
+      stats: "Statistics", supportDesk: "Support and contact", developer: "Developer",
       imprint: "Legal notice", privacyPolicy: "Privacy policy", terms: "Terms", withdrawal: "Withdrawal notice",
       forum: "Forum", changelog: "Changelog", docs: "Documentation", invite: "Add to Discord",
       controlPanel: "Control panel", accountLink: "Account",
@@ -131,6 +131,7 @@ const buildLinkGroups = (language: UiLanguage) => {
         { label: t.home, href: "/" },
         { label: t.pricing, href: "/pricing" },
         { label: t.features, href: "/features" },
+        { label: t.commands, href: "/commands" },
         { label: t.blog, href: "/blog" },
         { label: t.security, href: "/security-patches" },
       ],
@@ -139,7 +140,6 @@ const buildLinkGroups = (language: UiLanguage) => {
       key: "company",
       links: [
         { label: t.about, href: "/about" },
-        { label: t.contact, href: "/contact" },
         { label: t.technology, href: "/technik", legal: true },
         { label: t.roadmap, href: "/roadmap" },
       ],
@@ -165,9 +165,9 @@ const buildLinkGroups = (language: UiLanguage) => {
       key: "community",
       links: [
         { label: t.forum, href: "/forum" },
-        { label: "GitHub", href: "https://github.com/VectoDE/VectoBeat", external: true },
+        { label: "GitHub", href: "https://github.com/UplyTech/VectoBeat", external: true },
         { label: t.changelog, href: "/changelog" },
-        { label: t.docs, href: "https://github.com/VectoDE/VectoBeat#readme", external: true },
+        { label: t.docs, href: "https://github.com/UplyTech/VectoBeat#readme", external: true },
         { label: t.invite, href: DISCORD_BOT_INVITE_URL, external: true },
       ],
     },
@@ -277,12 +277,12 @@ export default function Footer() {
   const contactItems = [
     { label: t.support, value: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}`, Icon: LifeBuoy },
     { label: t.privacy, value: PRIVACY_EMAIL, href: `mailto:${PRIVACY_EMAIL}`, Icon: Mail },
-    { label: t.contactForm, value: t.contactFormValue, href: "/contact", Icon: MessageSquare },
+    { label: t.contactForm, value: t.contactFormValue, href: "/support-desk#contact", Icon: MessageSquare },
   ]
 
   return (
     <footer className="bg-card/60 border-t border-border/80">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-14">
+      <div className="max-w-6xl mx-auto px-4 xl:px-0 py-16 space-y-14">
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div className="space-y-6">
             <div className="rounded-lg border border-border/50 bg-background/60 p-6">
@@ -429,7 +429,7 @@ export default function Footer() {
                 { icon: SiTwitch, href: "https://twitch.tv/VectoDE", label: "Twitch" },
                 { icon: SiInstagram, href: "https://www.instagram.com/vecto_de", label: "Instagram" },
                 { icon: SiX, href: "https://x.com/vecto_de", label: "X (Twitter)" },
-                { icon: SiGithub, href: "https://github.com/VectoDE", label: "GitHub" },
+                { icon: SiGithub, href: "https://github.com/UplyTech/VectoBeat", label: "GitHub" },
                 { icon: SiGitlab, href: "https://gitlab.com/timhauke99", label: "GitLab" },
                 { icon: SiLinkedin, href: "https://www.linkedin.com/in/tim-hauke-b3b24b2b5/", label: "LinkedIn" },
                 { icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: `E-Mail: ${SUPPORT_EMAIL}` },

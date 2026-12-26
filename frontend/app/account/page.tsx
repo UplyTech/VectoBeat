@@ -2497,7 +2497,7 @@ const profileShareUrl = profileShareSlug
             <div className="px-6 py-5 space-y-4 text-sm text-foreground/80">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Guild</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">Server</p>
                   <p className="font-semibold">{subscriptionPreview.name}</p>
                   <p className="text-xs text-foreground/60">ID: {subscriptionPreview.discordServerId}</p>
                 </div>

@@ -8,12 +8,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -43,9 +40,8 @@ const tooltipStyles = {
 
 const tooltipLabelStyle = { color: "#f8fafc" }
 const tooltipItemStyle = { color: "#f8fafc" }
-const CARD_HOVER =
-  "hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-1 hover:scale-[1.01]"
-const PANEL_BG = "bg-linear-to-br from-primary/10 via-background to-background"
+const CARD_HOVER = ""
+const PANEL_BG = "bg-card/30"
 
 export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
   const [data, setData] = useState(initialData)
@@ -137,7 +133,14 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
     }
   }, [])
 
-  const topRoutes = data.topPages.slice(0, 5)
+  // The public page names only public pages, never panel, account or legal routes.
+  const uniqueEngagement = [
+    ...data.engagementMetrics.filter((metric) => !/Daily Page Views|Monthly Visitors|Avg Response/.test(metric.metric)),
+    ...data.performanceMetrics.filter((metric) => /Uptime/.test(metric.metric)),
+  ]
+  const topRoutes = data.topPages
+    .filter((page) => !/^\/(control-panel|account|two-factor|success|failed|imprint|privacy|terms|technik|widerruf)/.test(page.path))
+    .slice(0, 5)
   const geoSample = data.geoDistribution.slice(0, 10)
   const referrerHosts: { host: string; views: number }[] = Array.isArray(data.referrerHosts)
     ? data.referrerHosts.slice(0, 6)
@@ -186,7 +189,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
         </div>
 
         <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-4xl font-bold mb-6 animate-fade-in-up">Statistics & analytics</h1>
+          <h1 className="text-5xl md:text-6xl font-bold mb-6 animate-fade-in-up">Statistics & analytics</h1>
           <p className="text-xl text-foreground/70 max-w-3xl mx-auto animate-fade-in-up animation-delay-200">
             Live data that captures VectoBeat&apos;s reach, reliability, and user engagement across every touchpoint.
           </p>
@@ -209,12 +212,12 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
             {summaryCards.map((stat, i) => (
               <div
                 key={`${stat.label}-${i}`}
-                className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 hover:scale-105 animate-slide-up-fade group animate-smooth-glow`}
+                className={`p-6 rounded-lg border border-border/50 ${PANEL_BG}`}
                 style={{ animationDelay: `${i * 75}ms` }}
               >
                 <p className="text-foreground/60 text-sm font-medium mb-2">{stat.label}</p>
                 <div className="flex items-end justify-between mb-2">
-                  <div className="text-3xl md:text-4xl font-bold animate-pulse-scale group-hover:animate-elastic-bounce">{stat.value}</div>
+                  <div className="text-3xl md:text-4xl font-bold">{stat.value}</div>
                   {stat.change ? <span className="text-sm font-semibold text-primary/80">{stat.change}</span> : null}
                 </div>
                 {stat.detail ? <p className="text-foreground/50 text-xs">{stat.detail}</p> : null}
@@ -222,9 +225,8 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
             ))}
           </div>
 
-          <div className="grid md:grid-cols-4 gap-4">
+          <div className="grid md:grid-cols-3 gap-6">
             {[
-              { label: "Forum threads", value: forumStats.threads, detail: `${forumStats.threads24h} in 24h` },
               { label: "Forum posts", value: forumStats.posts, detail: `${forumStats.posts24h} in 24h` },
               { label: "Events (24h)", value: forumStats.events24h, detail: `${forumStats.activePosters24h} active posters` },
               { label: "Categories", value: forumStats.categories, detail: "Top categories below" },
@@ -318,7 +320,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                       >
                       <div className="truncate">
                         <p className="font-semibold">
-                          Guild {entry.guildName ? `${entry.guildName} (${entry.guildId || "Unknown"})` : entry.guildId || "Unknown"}
+                          Server {entry.guildName ? `${entry.guildName} (${entry.guildId || "Unknown"})` : entry.guildId || "Unknown"}
                         </p>
                         <p className="text-foreground/60 text-xs">
                           Channel {entry.channelName ? `${entry.channelName} (${entry.channelId || "Unknown"})` : entry.channelId || "Unknown"}
@@ -371,7 +373,7 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
                       <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.4)" />
                       <Tooltip contentStyle={tooltipStyles} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} />
                       <Legend />
-                      <Line yAxisId="left" type="monotone" dataKey="guilds" name="Guilds" stroke="#22C55E" strokeWidth={3} dot={{ r: 0 }} />
+                      <Line yAxisId="left" type="monotone" dataKey="guilds" name="Servers" stroke="#4ade80" strokeWidth={3} dot={{ r: 0 }} />
                       <Line
                         yAxisId="left"
                         type="monotone"
@@ -399,29 +401,6 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
               </div>
             </div>
           )}
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Page views (24h)</p>
-              <p className="text-3xl font-bold">{formatNumber(data.pageViews24h)}</p>
-              <p className="text-xs text-foreground/50">From consented site telemetry</p>
-            </div>
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Unique visitors (24h)</p>
-              <p className="text-3xl font-bold">{formatNumber(data.uniqueVisitors24h)}</p>
-              <p className="text-xs text-foreground/50">Hashed IP + user-agent fingerprint</p>
-            </div>
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Tracked routes</p>
-              <p className="text-3xl font-bold">{formatNumber(data.topPages.length)}</p>
-              <p className="text-xs text-foreground/50">Unique paths actively monitored</p>
-            </div>
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <p className="text-sm text-foreground/60 mb-2">Data freshness</p>
-              <p className="text-3xl font-bold">{connectionState === "connected" ? "Live" : "Cached"}</p>
-              <p className="text-xs text-foreground/50">Socket feed every 30 seconds</p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -465,115 +444,45 @@ export function StatsControlPanel({ initialData }: StatsControlPanelProps) {
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur animation-delay-400 ${CARD_HOVER}`}>
-              <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Top routes (share)</h2>
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie data={data.sourceDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={110} label>
-                    {data.sourceDistribution.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} stroke="transparent" />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={tooltipStyles}
-                    labelStyle={tooltipLabelStyle}
-                    itemStyle={tooltipItemStyle}
-                    labelFormatter={(label) => label || "Unknown source"}
-                  />
-                </PieChart>
+            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
+              <h3 className="text-lg font-semibold mb-4">Visits by country (top 10)</h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={geoSample}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                  <XAxis dataKey="name" stroke="rgba(255,255,255,0.6)" />
+                  <YAxis stroke="rgba(255,255,255,0.6)" />
+                  <Tooltip contentStyle={tooltipStyles} />
+                  <Bar dataKey="value" name="Views" fill="#4ade80" />
+                </BarChart>
               </ResponsiveContainer>
             </div>
 
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} animate-fade-in-blur animation-delay-400 ${CARD_HOVER}`}>
-              <h2 className="text-2xl font-bold mb-6 animate-slide-up-fade">Route Performance (last 14 days)</h2>
-              <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={data.streamsData.slice(-14)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                  <XAxis dataKey="label" stroke="rgba(255,255,255,0.6)" />
-                  <YAxis stroke="rgba(255,255,255,0.6)" />
-                  <Tooltip contentStyle={tooltipStyles} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle} />
-                  <Area type="monotone" dataKey="views" stroke="#0EA5E9" fill="#0EA5E9" fillOpacity={0.25} name="Views" />
-                </AreaChart>
-              </ResponsiveContainer>
+            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
+              <h3 className="text-lg font-semibold mb-4">Most visited pages</h3>
+              <div className="space-y-4">
+                {topRoutes.map((page) => (
+                  <div key={page.path} className="flex items-center justify-between rounded-lg border border-border/40 px-4 py-3">
+                    <div>
+                      <p className="font-medium">{page.path || "/"}</p>
+                      <p className="text-xs text-foreground/50">Page views</p>
+                    </div>
+                    <span className="text-lg font-semibold text-primary">{page.views.toLocaleString()}</span>
+                  </div>
+                ))}
+                {!topRoutes.length && <p className="text-sm text-foreground/60">No visits yet.</p>}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Detailed Metrics */}
-      <section className="w-full py-20 px-4 bg-card/20 border-y border-border">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div>
-            <h2 className="text-2xl font-bold mb-12 text-center">Performance summary</h2>
-            <div className="grid md:grid-cols-3 gap-6">
-              {data.performanceMetrics.map((metric) => (
-                <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-                  <p className="text-sm text-foreground/60 mb-2">{metric.metric}</p>
-                  <p className="text-3xl font-bold text-primary mb-2">{metric.value}</p>
-                  <p className="text-foreground/60 text-sm">{metric.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-lg font-semibold mb-4">Top routes (lifetime)</h3>
-              <div className="space-y-4">
-                {topRoutes.map((page) => (
-                  <div key={page.path} className="flex items-center justify-between rounded-lg border border-border/40 px-4 py-3">
-                    <div>
-                      <p className="font-medium">{page.path || "/"}</p>
-                      <p className="text-xs text-foreground/50">Tracked via metrics pipeline</p>
-                    </div>
-                    <span className="text-lg font-semibold text-primary">{page.views.toLocaleString()}</span>
-                  </div>
-                ))}
-                {!topRoutes.length && <p className="text-sm text-foreground/60">No routes tracked yet.</p>}
-              </div>
-            </div>
-
-            <div className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-lg font-semibold mb-4">Geo distribution (top 10)</h3>
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={geoSample}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                  <XAxis dataKey="name" stroke="rgba(255,255,255,0.6)" />
-                  <YAxis stroke="rgba(255,255,255,0.6)" />
-                  <Tooltip contentStyle={{ backgroundColor: "#1a1a1a", border: "1px solid #333" }} />
-                  <Bar dataKey="value" name="Views" fill="#22C55E" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-1 gap-6">
-            <div className={`p-6 rounded-lg border border-border/50 ${PANEL_BG} ${CARD_HOVER}`}>
-              <h3 className="text-lg font-semibold mb-4">Engagement snapshot</h3>
-              <div className="space-y-3">
-                {data.engagementMetrics.slice(0, 3).map((metric) => (
-                  <div key={metric.metric} className="flex items-center justify-between border border-border/40 rounded-lg px-4 py-3">
-                    <div>
-                      <p className="font-semibold">{metric.metric}</p>
-                      <p className="text-xs text-foreground/60">{metric.detail}</p>
-                    </div>
-                    <span className="text-primary font-semibold">{metric.value}</span>
-                  </div>
-                ))}
-                {!data.engagementMetrics.length && (
-                  <p className="text-sm text-foreground/60">No engagement metrics recorded yet.</p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <section className="w-full py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl font-bold mb-12 text-center">Engagement insights</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {data.engagementMetrics.map((metric) => (
+          <h2 className="text-4xl font-bold mb-12 text-center">Engagement insights</h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {uniqueEngagement.map((metric) => (
               <div key={metric.metric} className={`p-6 rounded-lg border border-border/60 ${PANEL_BG} ${CARD_HOVER}`}>
                 <p className="text-sm text-foreground/60 mb-2">{metric.metric}</p>
                 <p className="text-3xl font-bold text-primary mb-2">{metric.value}</p>

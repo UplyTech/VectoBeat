@@ -10,7 +10,6 @@ import { HomeMetricsPanel } from "@/components/home-metrics"
 import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
 import { formatCountWithPlus } from "@/lib/format-number"
 import { Music, Zap, Radio, BarChart3, Users, Shield, AlertCircle, TrendingUp, GitBranch, Clock, Lock } from "lucide-react"
-import { HomePlanCarousel } from "@/components/home-plan-carousel"
 import { buildPageMetadata } from "@/lib/seo"
 
 const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
@@ -19,37 +18,6 @@ const formatTemplate = (template?: string, vars: Record<string, string | number>
     (text, [token, value]) => text.replaceAll(`{{${token}}}`, String(value)),
     template,
   )
-}
-
-const formatMetricValue = (
-  metrics: Awaited<ReturnType<typeof fetchHomeMetrics>>,
-  metricKey: string,
-  computed: Record<string, string>,
-) => {
-  if (!metrics) {
-    return computed[metricKey] ?? "0"
-  }
-
-  switch (metricKey) {
-    case "responseTimeMs":
-      return computed.latency ?? "0ms"
-    case "serverCount":
-    case "activeUsers":
-    case "totalStreams":
-      return computed[metricKey] ?? "0"
-    case "totalViews":
-      return formatCountWithPlus(metrics.totals.totalViews)
-    default: {
-      const raw = metrics.totals[metricKey as keyof typeof metrics.totals]
-      if (typeof raw === "number") {
-        return formatCountWithPlus(raw)
-      }
-      if (typeof raw === "string" && raw.trim()) {
-        return raw
-      }
-      return computed[metricKey] ?? "0"
-    }
-  }
 }
 
 export const metadata = buildPageMetadata({
@@ -77,50 +45,6 @@ export const metadata = buildPageMetadata({
     alt: "VectoBeat Discord music bot dashboard preview",
   },
 })
-
-type FaqItem = {
-  question: string
-  answer?: string
-  template?: string
-}
-
-const FAQ_ITEMS: FaqItem[] = [
-  {
-    question: "Is there still a free tier?",
-    answer:
-      "Yes. The Free plan ships with the Discord bot, essential music sources, and community support. Paid tiers unlock premium routing, automation, billing exports, and concierge onboarding.",
-  },
-  {
-    question: "How fast does VectoBeat respond?",
-    template:
-      "Live telemetry averages {{latency}} command times thanks to our EU-hosted Lavalink v4 cluster, redundant routing, and automatic failover.",
-  },
-  {
-    question: "Can I change or cancel my plan anytime?",
-    answer:
-      "Absolutely. Upgrades apply instantly, downgrades take effect at the end of the billing cycle, and you can cancel without penalties from the Control Panel.",
-  },
-  {
-    question: "Which payment methods and currency do you support?",
-    answer:
-      "All pricing is denominated in EUR (€). Stripe processes major credit and debit cards, SEPA Direct Debit, Apple Pay, and Google Pay. Enterprise invoices can be settled via bank transfer.",
-  },
-  {
-    question: "How do I get help if something breaks?",
-    answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
-  },
-  {
-    question: "What do you log about our community?",
-    answer:
-      "Only aggregated analytics—page views, install counts, and plan status—are stored with hashed IPs and full GDPR controls. You can export or delete data from the Account → Privacy tab anytime.",
-  },
-  {
-    question: "Is there API or webhook access?",
-    answer:
-      "Starter and higher tiers receive REST + webhook access for automation, event notifications, and billing callbacks. SDKs include examples for Node.js and Python.",
-  },
-]
 
 export default async function Home() {
   const metrics = await fetchHomeMetrics()
@@ -157,11 +81,6 @@ export default async function Home() {
   const activeListenersValue = typeof metrics?.totals.activeUsers === "number" ? metrics.totals.activeUsers : 0
   const totalStreamsValue = typeof metrics?.totals.totalStreams === "number" ? metrics.totals.totalStreams : 0
 
-  const resolvedFaqs = FAQ_ITEMS.map((item) => ({
-    question: item.question,
-    answer: item.template ? render(item.template) : item.answer ?? "",
-  }))
-
   const structuredData = [
     {
       "@context": "https://schema.org",
@@ -171,8 +90,8 @@ export default async function Home() {
       logo: "https://vectobeat.uplytech.de/logo.png",
       sameAs: [
         "https://twitter.com/vectobeat",
-        "https://github.com/VectoDE/VectoBeat",
-        "https://discord.gg/vectobeat",
+        "https://github.com/UplyTech/VectoBeat",
+        "https://discord.gg/RkZWWHW9hk",
       ],
     },
     {
@@ -220,18 +139,6 @@ export default async function Home() {
         },
       ],
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: resolvedFaqs.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer,
-        },
-      })),
-    },
   ]
 
 
@@ -268,14 +175,12 @@ export default async function Home() {
             </h1>
 
             <p className="text-xl text-foreground/70 mb-6 max-w-3xl mx-auto text-pretty animate-fade-in-up animation-delay-200">
-              {render(
-                "Trusted by {{servers}} active servers and {{listeners}} daily listeners for lossless playback, analytics, and safety tooling.",
-              )}
+              Lossless playback, analytics, and safety tooling for Discord communities of every size.
             </p>
 
             <p className="text-sm text-foreground/50 mb-12 max-w-2xl mx-auto animate-fade-in-up animation-delay-400">
               {render(
-                "Service-level objective: {{uptime}} uptime with {{latency}} command latency measured in production.",
+                "Live from the bot: {{uptime}} uptime and {{latency}} response time.",
               )}
             </p>
 
@@ -297,80 +202,11 @@ export default async function Home() {
           </div>
         </section>
 
-        <section
-          className="sr-only"
-          aria-labelledby="search-visibility-heading"
-        >
-          <div className="max-w-6xl mx-auto space-y-6">
-            <h2 id="search-visibility-heading" className="text-4xl font-bold">
-              What makes VectoBeat the best Discord music bot?
-            </h2>
-            <p className="text-foreground/70 text-lg">
-              VectoBeat fuses a hi-fi Discord music bot with a self-service control panel, automation playbooks, and proactive
-              analytics. The stack uses Lavalink v4, GDPR-safe telemetry and role-based DJ permissions so
-              your community broadcasts premium audio with confidence. Whether you run a gaming guild, esports league, or creator
-              network, the bot stays compliant, monetization-ready, and lightning fast.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <article className="space-y-3">
-                <h3 className="text-lg font-semibold">Use cases we optimise for</h3>
-                <ul className="space-y-2 text-foreground/70">
-                  <li>
-                    <strong className="text-foreground">Creator lounges:</strong> Branded mixes, smart rotation, and Discord Stage
-                    support for VIP releases and town halls.
-                  </li>
-                  <li>
-                    <strong className="text-foreground">Gaming communities:</strong> Queue enforcement, request limits, and incident
-                    intelligence keep raids, scrims, and tournaments focussed.
-                  </li>
-                  <li>
-                    <strong className="text-foreground">Education hubs:</strong> Copyright-safe playlists, lecture recordings, and
-                    analytics exports for compliance and alumni engagement.
-                  </li>
-                </ul>
-              </article>
-              <article className="space-y-3">
-                <h3 className="text-lg font-semibold">Search visibility highlights</h3>
-                <ul className="space-y-2 text-foreground/70">
-                  <li>
-                    99.9% uptime tracked in real time with public {render("{{uptime}} uptime feed.")} View our{" "}
-                    <Link href="/stats" className="text-primary underline">
-                      live status dashboard
-                    </Link>{" "}
-                    any time.
-                  </li>
-                  <li>
-                    Dedicated landing pages for{" "}
-                    <Link href="/features" className="text-primary underline">
-                      features
-                    </Link>
-                    ,{" "}
-                    <Link href="/pricing" className="text-primary underline">
-                      pricing
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/support-desk" className="text-primary underline">
-                      support
-                    </Link>{" "}
-                    help search engines map every VectoBeat topic.
-                  </li>
-                  <li>
-                    Transparent roadmap and{" "}
-                    <Link href="/forum" className="text-primary underline">
-                      community forum
-                    </Link>{" "}
-                    packed with tutorials, customer stories, and release announcements.
-                  </li>
-                </ul>
-              </article>
-            </div>
-          </div>
-        </section>
 
         <section className="w-full px-4 border-y border-border py-20">
           <div className="max-w-6xl mx-auto mb-6">
             <h2 className="text-2xl font-bold">Live telemetry overview</h2>
-            <p className="text-sm text-foreground/60">Real dashboards sourced directly from the production bot.</p>
+            <p className="text-sm text-foreground/60">These numbers come straight from the running bot.</p>
           </div>
           {filteredMetrics ? (
             <HomeMetricsPanel initialMetrics={filteredMetrics} />
@@ -412,22 +248,9 @@ export default async function Home() {
                     <span>Direct feedback channel for roadmap input</span>
                   </div>
                 </div>
-                <DiscordWidget />
               </div>
-              <div className="space-y-4">
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
-                  <h3 className="text-lg font-semibold text-primary mb-2">Live operations</h3>
-                  <p className="text-sm text-foreground/70">
-                    Monitor latency, uptime, and stream counts in real time under vectobeat.uplytech.de/stats via live Socket.IO
-                    updates.
-                  </p>
-                </div>
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
-                  <h3 className="text-lg font-semibold text-primary mb-2">Security center</h3>
-                  <p className="text-sm text-foreground/70">
-                    Enforce 2FA, review sessions, and revoke access instantly inside the account security section.
-                  </p>
-                </div>
+              <div className="self-center">
+                <DiscordWidget />
               </div>
             </div>
           </div>
@@ -449,16 +272,7 @@ export default async function Home() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">Lightning performance</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  {render("Commands respond in {{latency}} thanks to tuned Lavalink clusters.")}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Users className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Global community</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  {render("Scaling automatically to support {{servers}} guilds without interruptions.")}
+                  {render("Commands respond in {{latency}} on tuned Lavalink clusters.")}
                 </p>
               </div>
               <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
@@ -467,7 +281,7 @@ export default async function Home() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">Real-time analytics</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  {render("Track {{streams}} verified playback events with privacy-first telemetry.")}
+                  Follow playback events as they happen, with privacy-first telemetry.
                 </p>
               </div>
               <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
@@ -476,7 +290,7 @@ export default async function Home() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">Operational insights</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  Comprehensive dashboards highlight queue health, incidents, and listener behavior in one place.
+                  Queue health, incidents, uptime and maintenance notices in one place.
                 </p>
               </div>
               <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
@@ -503,16 +317,7 @@ export default async function Home() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">Global scale</h3>
                 <p className="text-foreground/70 text-sm leading-relaxed">
-                  Multi-region routing ensures low latency for every geography.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <AlertCircle className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Incident ready</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  Regional outage alerts, incident management, and maintenance notifications keep staff in sync.
+                  Multi-region routing keeps latency low and grows with your servers.
                 </p>
               </div>
               <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
@@ -542,32 +347,22 @@ export default async function Home() {
                   Granular permissions ensure only trusted DJs or staff can change automation settings.
                 </p>
               </div>
-              <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:bg-card/50 hover:border-primary/30 transition-all duration-300 transform hover:-translate-y-2 group">
-                <div className="mb-4 inline-flex p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                  <Clock className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">Live status intelligence</h3>
-                <p className="text-foreground/70 text-sm leading-relaxed">
-                  {render("{{uptime}} uptime feed with shard health visualizations and maintenance notifications.")}
-                </p>
-              </div>
             </div>
           </div>
         </section>
 
         <section className="w-full py-20 px-4">
-          <div className="max-w-6xl mx-auto text-center mb-16">
+          <div className="max-w-6xl mx-auto text-center mb-10">
             <h2 className="text-4xl font-bold mb-4">Flexible plans for every community</h2>
-            <p className="text-xl text-foreground/70">Start free and upgrade as you grow. Cancel anytime, no commitment.</p>
+            <p className="text-xl text-foreground/70">Start free and upgrade as you grow. Paid plans start at €6.99 a month and can be cancelled anytime.</p>
           </div>
           <div className="max-w-6xl mx-auto">
-            <HomePlanCarousel />
-            <div className="text-center mt-8">
+            <div className="text-center">
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 text-primary font-semibold hover:gap-3 transition-all"
+                className="border border-primary/30 text-primary hover:bg-primary/10 px-8 py-4 rounded-lg font-semibold transition-colors inline-flex items-center gap-2"
               >
-                View all plans & details
+                Compare all plans
                 <Zap className="w-5 h-5" />
               </Link>
             </div>
@@ -580,7 +375,7 @@ export default async function Home() {
         <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
           <div className="max-w-6xl mx-auto">
             <h2 className="text-4xl font-bold mb-12 text-center">
-              {render("Loved by {{servers}} server communities")}
+              Loved by server communities
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
@@ -613,7 +408,7 @@ export default async function Home() {
                 </p>
                 <div>
                   <p className="font-semibold text-primary">Server owner</p>
-                  <p className="text-sm text-foreground/60">{render("{{guilds}} guild network")}</p>
+                  <p className="text-sm text-foreground/60">Community network</p>
                 </div>
               </div>
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 hover:bg-primary/10 transition-all duration-300">
@@ -661,7 +456,7 @@ export default async function Home() {
                 </p>
                 <div>
                   <p className="font-semibold text-primary">Content creator</p>
-                  <p className="text-sm text-foreground/60">{render("{{streams}} streams logged")}</p>
+                  <p className="text-sm text-foreground/60">Streaming community</p>
                 </div>
               </div>
             </div>
@@ -669,125 +464,7 @@ export default async function Home() {
         </section>
 
 
-        <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">Performance metrics that matter</h2>
-            {metrics ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 text-center transition-all duration-300">
-                  <div className="flex justify-center mb-4">
-                    <Zap className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="text-4xl font-bold text-primary mb-2">
-                    {formatMetricValue(metrics, "responseTimeMs", { latency: avgResponse })}
-                  </div>
-                  <h3 className="text-lg font-semibold mb-1">Response time</h3>
-                  <p className="text-foreground/60 text-sm">Latency reported directly from bot telemetry.</p>
-                </div>
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 text-center transition-all duration-300">
-                  <div className="flex justify-center mb-4">
-                    <TrendingUp className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="text-4xl font-bold text-primary mb-2">
-                    {formatMetricValue(metrics, "serverCount", { serverCount: serverCountDisplay })}
-                  </div>
-                  <h3 className="text-lg font-semibold mb-1">Active servers</h3>
-                  <p className="text-foreground/60 text-sm">Live count sourced from the production bot.</p>
-                </div>
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 text-center transition-all duration-300">
-                  <div className="flex justify-center mb-4">
-                    <Users className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="text-4xl font-bold text-primary mb-2">
-                    {formatMetricValue(metrics, "activeUsers", { activeUsers: userCountDisplay })}
-                  </div>
-                  <h3 className="text-lg font-semibold mb-1">Active listeners</h3>
-                  <p className="text-foreground/60 text-sm">Real listeners measured through telemetry.</p>
-                </div>
-                <div className="rounded-lg border border-border/50 bg-card/30 p-6 hover:border-primary/30 text-center transition-all duration-300">
-                  <div className="flex justify-center mb-4">
-                    <Shield className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="text-4xl font-bold text-primary mb-2">
-                    {formatMetricValue(metrics, "totalViews", {})}
-                  </div>
-                  <h3 className="text-lg font-semibold mb-1">Site views</h3>
-                  <p className="text-foreground/60 text-sm">Aggregated blog analytics.</p>
-                </div>
-              </div>
-            ) : (
-              <p className="text-center text-sm text-foreground/60">
-                Live metrics are temporarily unavailable. Please check back soon.
-              </p>
-            )}
-          </div>
-        </section>
 
-        <section className="w-full py-20 px-4">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">Built on proven technology</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-              <div>
-                <h3 className="text-2xl font-bold mb-6">Core infrastructure</h3>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Lavalink v4 – enterprise audio streaming</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Python &amp; discord.py – battle-tested framework</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Redis – high-performance caching with persistence</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Pydantic – type-safe configuration management</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">PostgreSQL – reliable storage with ACID compliance</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Docker &amp; Kubernetes – cloud-native scaling</span>
-                  </li>
-                </ul>
-              </div>
-              <div>
-                <h3 className="text-2xl font-bold mb-6">Advanced capabilities</h3>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Adaptive audio quality with live progress tracking</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Queue autosyncing with real-time updates</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Intelligent search across every supported music source</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Comprehensive metrics and observability tooling</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Machine learning-based recommendations</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-primary mt-1 font-bold">✓</span>
-                    <span className="text-foreground/80">Advanced permission system with RBAC</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="w-full py-20 px-4 bg-card/30 border-y border-border overflow-x-hidden">
           <div className="max-w-6xl mx-auto">
@@ -844,25 +521,6 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="w-full py-20 px-4">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl font-bold mb-12 text-center">Frequently asked questions</h2>
-            <div className="space-y-4">
-              {resolvedFaqs.map((item) => (
-                <details
-                  key={item.question}
-                  className="rounded-lg border border-border/50 bg-card/30 group p-4 hover:border-primary/30 transition-all duration-300 cursor-pointer"
-                >
-                  <summary className="font-semibold flex justify-between items-center">
-                    {item.question}
-                    <span className="text-primary group-open:rotate-180 transition-transform">▶</span>
-                  </summary>
-                  <p className="text-foreground/70 mt-4">{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section className="w-full py-20 px-4">
           <div className="max-w-4xl mx-auto text-center">
@@ -870,7 +528,7 @@ export default async function Home() {
               Ready to bring professional music automation to your Discord?
             </h2>
             <p className="text-xl text-foreground/70 mb-8 animate-fade-in-up animation-delay-200">
-              {render("Join {{servers}} communities already streaming with VectoBeat every day.")}
+              Add the bot for free, join a voice channel and type /play.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               <a

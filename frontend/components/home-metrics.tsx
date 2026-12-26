@@ -137,9 +137,9 @@ export function HomeMetricsPanel({ initialMetrics, copy, statsCopy }: HomeMetric
     title: copy?.title ?? "",
     status: copy?.status ?? "Status",
     live: copy?.live ?? "Live",
-    connecting: copy?.connecting ?? "Connecting...",
-    offline: copy?.offline ?? "Telemetry Offline",
-    updated: copy?.updated ?? "Last Sync",
+    connecting: copy?.connecting ?? "Connecting",
+    offline: copy?.offline ?? "Every 30 seconds",
+    updated: copy?.updated ?? "Last update",
   }
 
   useEffect(() => {
@@ -238,8 +238,7 @@ export function HomeMetricsPanel({ initialMetrics, copy, statsCopy }: HomeMetric
   return (
     <section className="w-full px-4 py-20">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-3">
-          <h2 className="text-2xl font-bold">{labels.title}</h2>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-end mb-6 gap-3">
           <p className="text-xs text-foreground/60" suppressHydrationWarning>
             {labels.status}:{" "}
             <span className={state === "connected" ? "text-primary" : state === "connecting" ? "text-amber-400" : "text-destructive"}>

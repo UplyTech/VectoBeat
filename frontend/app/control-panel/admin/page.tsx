@@ -207,14 +207,14 @@ const BOT_ACTIONS = [
 
 const ADMIN_TABS: Array<{ key: AdminTabKey; label: string; description: string }> = [
   { key: "overview", label: "Overview", description: "Operational health, quick links, and priority signals" },
-  { key: "blog", label: "Blogs", description: "Publish news and manage posts" },
-  { key: "newsletter", label: "Newsletters", description: "Send announcements to subscribers" },
+  { key: "blog", label: "Blog", description: "Publish news and manage posts" },
+  { key: "newsletter", label: "Newsletter", description: "Send announcements to subscribers" },
   { key: "ticket", label: "Tickets", description: "Respond to support tickets and attachments" },
   { key: "compliance", label: "Compliance", description: "Trust & Safety export logs, GDPR, and data residency" },
   { key: "contacts", label: "Contacts", description: "Inbound contact form submissions and replies" },
   { key: "forum", label: "Forum", description: "Manage forum categories, threads, and telemetry" },
-  { key: "subscriptions", label: "Subscriptions", description: "Oversee guild plans and entitlements" },
-  { key: "billing", label: "Billings", description: "Track invoices and manual billing workflows" },
+  { key: "subscriptions", label: "Subscriptions", description: "Oversee server plans and entitlements" },
+  { key: "billing", label: "Billing", description: "Track invoices and manual billing workflows" },
   { key: "users", label: "Users", description: "Manage member accounts and access levels" },
   { key: "apiKeys", label: "API keys", description: "Monitor system credentials and rotate secrets safely" },
   { key: "plugins", label: "Plugins", description: "Manage marketplace plugins and server shard requirements" },
@@ -3356,7 +3356,7 @@ export default function AdminControlPanelPage() {
                       <div>
                         <p className="font-semibold">{sub.name}</p>
                         <p className="text-xs text-foreground/60">
-                          Guild ID {sub.discordServerId} • Tier {sub.tier || "—"}
+                          Server ID {sub.discordServerId} • Tier {sub.tier || "—"}
                         </p>
                         <p className="text-xs text-foreground/60">
                           Period {new Date(sub.currentPeriodStart).toLocaleDateString()} →{" "}
@@ -4159,7 +4159,7 @@ export default function AdminControlPanelPage() {
 
         const quickActions = [
           {
-            label: "Guild feature controls",
+            label: "Server feature controls",
             description: "Jump directly to server-level bot automation settings.",
             href: { pathname: "/control-panel" },
           },
@@ -5104,7 +5104,7 @@ export default function AdminControlPanelPage() {
 
             <section>
               <div className="border-b border-border/60 overflow-x-auto pb-1 bg-card/40 rounded-lg muted-scroll [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-thumb]:bg-orange-500/70 [&::-webkit-scrollbar-track]:bg-transparent">
-                <div className="flex flex-nowrap gap-3 min-w-max px-1 touch-pan-x">
+                <div className="flex flex-wrap gap-x-3 px-1">
                   {ADMIN_TABS.map((tab) => {
                     const isActive = tab.key === activeTab
                     return (
@@ -5253,7 +5253,7 @@ export default function AdminControlPanelPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold mb-2 block">Guild name</label>
+                <label className="text-sm font-semibold mb-2 block">Server name</label>
                 <input
                   value={newSubscription.name}
                   onChange={(e) => setNewSubscription((prev) => ({ ...prev, name: e.target.value }))}
@@ -5488,10 +5488,10 @@ export default function AdminControlPanelPage() {
             <div className="grid gap-4 md:grid-cols-2 text-sm">
               <div className="space-y-2">
                 <p>
-                  <span className="text-foreground/60">Guild:</span> {subscriptionPreview.name}
+                  <span className="text-foreground/60">Server:</span> {subscriptionPreview.name}
                 </p>
                 <p>
-                  <span className="text-foreground/60">Guild ID:</span> {subscriptionPreview.discordServerId}
+                  <span className="text-foreground/60">Server ID:</span> {subscriptionPreview.discordServerId}
                 </p>
                 <p>
                   <span className="text-foreground/60">Owner Discord ID:</span> {subscriptionPreview.discordId}
@@ -5547,10 +5547,10 @@ export default function AdminControlPanelPage() {
             <div className="grid gap-4 md:grid-cols-2 text-sm">
               <div className="space-y-2">
                 <p>
-                  <span className="text-foreground/60">Guild:</span> {billingPreview.name}
+                  <span className="text-foreground/60">Server:</span> {billingPreview.name}
                 </p>
                 <p>
-                  <span className="text-foreground/60">Guild ID:</span> {billingPreview.discordServerId}
+                  <span className="text-foreground/60">Server ID:</span> {billingPreview.discordServerId}
                 </p>
                 <p>
                   <span className="text-foreground/60">Owner Discord ID:</span> {billingPreview.discordId}
@@ -5633,7 +5633,7 @@ export default function AdminControlPanelPage() {
                 <span className="text-foreground/60">User ID:</span> {userPreview.id}
               </p>
               <p>
-                <span className="text-foreground/60">Guilds:</span> {userPreview.guildCount.toLocaleString()}
+                <span className="text-foreground/60">Servers:</span> {userPreview.guildCount.toLocaleString()}
               </p>
               <p>
                 <span className="text-foreground/60">Last seen:</span> {new Date(userPreview.lastSeen).toLocaleString()}

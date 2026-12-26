@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Users, UserCheck, ExternalLink } from "lucide-react"
+import { DISCORD_SERVER_URL } from "@/lib/config"
 
 interface DiscordWidgetState {
   name: string
@@ -58,7 +59,16 @@ export default function DiscordWidget() {
   if (!widget) {
     return (
       <div className="rounded-lg border border-primary/30 bg-primary/5 p-6">
-        <p className="text-foreground/70">Discord widget not available.</p>
+        <h3 className="text-lg font-semibold mb-2">VectoBeat on Discord</h3>
+        <p className="text-sm text-foreground/70 mb-4">Questions, release news, and other server teams.</p>
+        <a
+          href={DISCORD_SERVER_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+        >
+          Join the server
+        </a>
       </div>
     )
   }

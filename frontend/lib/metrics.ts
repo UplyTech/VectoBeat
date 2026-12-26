@@ -631,7 +631,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
       label: "Active Servers",
       value: shortNumber(totals.serverCount),
       change: totals.activeUsers ? `${shortNumber(totals.activeUsers)} listeners` : "Bot telemetry pending",
-      detail: "Reported guilds",
+      detail: "Reported servers",
     },
     {
       label: "Commands Processed",
@@ -717,7 +717,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
       detail: latestMonthly ? latestMonthly.label : "No data recorded",
     },
     {
-      metric: "Streams / Guild",
+      metric: "Streams per server",
       value: avgStreamsPerGuild,
       detail: latestBotSnapshot ? "Last snapshot" : "Average lifetime",
     },
@@ -735,7 +735,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
 
   const botSummary = [
     {
-      label: "Guilds Online",
+      label: "Servers online",
       value: shortNumber(latestBotSnapshot?.guildCount ?? totals.serverCount),
       detail: "Reported via bot telemetry",
     },

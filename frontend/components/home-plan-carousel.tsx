@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, X } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react"
 import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import type { MembershipTier } from "@/lib/memberships"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
@@ -12,16 +12,15 @@ import { legalHref, useUiLanguage } from "@/lib/ui-language"
 const PLAN_COPY = {
   monthlyLabel: "Monthly",
   yearlyLabel: "Yearly",
-  instructions: "Slides advance every 5 seconds. Hover to pause, drag, or swipe horizontally to explore plans; no scrollbar needed.",
   emailPlaceholder: "Billing email (required for checkout)",
-  emailHint: "Discord did not share an email - please enter one manually.",
+  emailHint: "Discord did not share an email address, so please enter one.",
   guildSelectHint: "Select which server should receive this plan.",
   noGuildHint: "Invite VectoBeat to a server first so we can attach the subscription to it.",
   inviteHint: "You need to own or manage at least one Discord server to assign the subscription.",
   discountLabel: "Save {{amount}} per year vs monthly",
   featuresLabel: "Features",
   badgeLabel: "Most Popular",
-  redirecting: "Redirecting...",
+  redirecting: "Opening Stripe",
   billingPeriod: { month: "month", year: "year" },
   errors: {
     loginRequired: "Please sign in with Discord to continue checkout.",
@@ -68,7 +67,6 @@ export function HomePlanCarousel() {
   const totalSlides = tierEntries.length
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
   const [activeSlide, setActiveSlide] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
   const [dragStartX, setDragStartX] = useState<number | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
   const sliderRef = useRef<HTMLDivElement | null>(null)
@@ -124,16 +122,6 @@ export function HomePlanCarousel() {
     query.addListener(update)
     return () => query.removeListener(update)
   }, [])
-
-  useEffect(() => {
-    if (isPaused || totalSlides <= 1 || prefersTouch) {
-      return
-    }
-    const id = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % totalSlides)
-    }, 5000)
-    return () => window.clearInterval(id)
-  }, [isPaused, totalSlides, prefersTouch])
 
   useEffect(() => {
     const updateMetrics = () => {
@@ -243,7 +231,6 @@ export function HomePlanCarousel() {
 
   const startDrag = (clientX: number) => {
     setDragStartX(clientX)
-    setIsPaused(true)
   }
 
   const updateDrag = (clientX: number) => {
@@ -262,7 +249,6 @@ export function HomePlanCarousel() {
     }
     setDragOffset(0)
     setDragStartX(null)
-    setTimeout(() => setIsPaused(false), 200)
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -297,7 +283,6 @@ export function HomePlanCarousel() {
     }
     setDragStartX(null)
     setDragOffset(0)
-    setTimeout(() => setIsPaused(false), 200)
   }
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
@@ -324,7 +309,6 @@ export function HomePlanCarousel() {
   const handleTouchCancel = () => {
     setDragStartX(null)
     setDragOffset(0)
-    setTimeout(() => setIsPaused(false), 200)
   }
 
   const handleSubscribe = async (tierId: MembershipTier) => {
@@ -434,7 +418,24 @@ export function HomePlanCarousel() {
         </button>
       </div>
 
-      <p className="text-xs text-foreground/50 text-center">{PLAN_COPY.instructions}</p>
+      <div className="flex justify-center gap-3">
+        <button
+          type="button"
+          onClick={goToPrev}
+          aria-label="Previous plan"
+          className="border border-primary/30 text-primary hover:bg-primary/10 p-3 rounded-lg transition-colors"
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <button
+          type="button"
+          onClick={goToNext}
+          aria-label="Next plan"
+          className="border border-primary/30 text-primary hover:bg-primary/10 p-3 rounded-lg transition-colors"
+        >
+          <ChevronRight size={20} />
+        </button>
+      </div>
       <div className="max-w-2xl mx-auto border border-border/50 bg-card/40 px-4 py-3 text-left rounded-lg">
         <label htmlFor="plan-age-confirmation" className="flex items-start gap-3 text-sm text-foreground/80 cursor-pointer">
           <input
@@ -501,10 +502,6 @@ export function HomePlanCarousel() {
       <div
         className={`relative rounded-lg border border-border/40 bg-card/30 py-8 px-4 ${prefersTouch ? "overflow-x-auto" : "md:overflow-hidden"
           }`}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => {
-          if (dragStartX === null) setIsPaused(false)
-        }}
       >
         <div
           ref={sliderRef}
@@ -594,7 +591,7 @@ export function HomePlanCarousel() {
                     {checkoutLoading === tierKey ? PLAN_COPY.redirecting : buttonLabel}
                   </button>
 
-                  <div className="space-y-4">
+                  <div className="space-y-4 text-left">
                     <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{PLAN_COPY.featuresLabel}</p>
                     {tierFeatures.map((feature, i) => (
                       <div key={i} className="flex items-start gap-3">

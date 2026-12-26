@@ -3,7 +3,7 @@ import path from "path"
 import { apiClient } from "./api-client"
 import { logError } from "./utils/error-handling"
 
-const GITHUB_REPO = process.env.GITHUB_CHANGELOG_REPO || "VectoDE/VectoBeat"
+const GITHUB_REPO = process.env.GITHUB_CHANGELOG_REPO || "UplyTech/VectoBeat"
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN
 
 interface GitHubRelease {

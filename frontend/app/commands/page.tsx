@@ -66,7 +66,7 @@ export default async function CommandsPage() {
                       >
                         <div className="flex items-center justify-between mb-3">
                           <code className="text-sm font-bold text-primary bg-primary/5 px-2 py-1 rounded border border-primary/20 group-hover:bg-primary/10 transition-colors">
-                            {cmd.name}
+                            {`/${cmd.name.replace(/^\/+/, "")}`}
                           </code>
                         </div>
                         <p className="text-sm text-foreground/70 leading-relaxed">
