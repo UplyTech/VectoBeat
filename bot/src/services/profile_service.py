@@ -29,6 +29,10 @@ class GuildProfile:
     volume_chosen: bool = False
     # Voice channel for music that is started in the browser. Empty: wherever people are.
     home_channel_id: str = ""
+    # Text channel where a message is the name of a song. Empty: none.
+    music_channel_id: str = ""
+    # Whether the bot has said that it cannot delete the messages there.
+    music_channel_told: bool = False
 
     def validate(self) -> None:
         """Normalise values to safe bounds."""
@@ -93,6 +97,8 @@ class GuildProfileManager:
         compliance_mode: bool | None = None,
         language: str | None = None,
         home_channel_id: str | None = None,
+        music_channel_id: str | None = None,
+        music_channel_told: bool | None = None,
     ) -> GuildProfile:
         """Mutate the stored profile and return the latest state."""
         profile = self.get(guild_id)
@@ -111,6 +117,10 @@ class GuildProfileManager:
             profile.language = language
         if home_channel_id is not None:
             profile.home_channel_id = home_channel_id
+        if music_channel_id is not None:
+            profile.music_channel_id = music_channel_id
+        if music_channel_told is not None:
+            profile.music_channel_told = music_channel_told
         profile.validate()
         await self.save()
         return profile

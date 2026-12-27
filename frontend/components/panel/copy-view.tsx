@@ -30,6 +30,7 @@ export function CopyView({ server, others }: { server: PanelServer; others: Pane
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const toggle = <V,>(list: V[], value: V) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value])
+  const valueOf = (key: string, value: unknown) => settingValue(key, value, text, tr)
   const nameOf = (id: string) => others.find((entry) => entry.id === id)?.name ?? id
 
   const send = async (look: boolean) => {
@@ -103,8 +104,8 @@ export function CopyView({ server, others }: { server: PanelServer; others: Pane
                       <span className="font-medium">{settingName(change.key, tr)}</span>
                       <span className="text-foreground/75">
                         {JSON.stringify(change.from) === JSON.stringify(change.to)
-                          ? text({ en: `Stays at ${settingValue(change.key, change.to, text, tr)}, the plan allows no more`, de: `Bleibt bei ${settingValue(change.key, change.to, text, tr)}, mehr erlaubt der Plan nicht` })
-                          : text({ en: `${settingValue(change.key, change.from, text, tr)} becomes ${settingValue(change.key, change.to, text, tr)}`, de: `aus ${settingValue(change.key, change.from, text, tr)} wird ${settingValue(change.key, change.to, text, tr)}` }) + (change.limited ? text({ en: ", the plan allows no more", de: ", mehr erlaubt der Plan nicht" }) : "")}
+                          ? text({ en: `stays at “${valueOf(change.key, change.to)}”, the plan allows no more`, de: `bleibt „${valueOf(change.key, change.to)}“, mehr erlaubt der Plan nicht` })
+                          : text({ en: `“${valueOf(change.key, change.from)}” becomes “${valueOf(change.key, change.to)}”`, de: `aus „${valueOf(change.key, change.from)}“ wird „${valueOf(change.key, change.to)}“` }) + (change.limited ? text({ en: ", the plan allows no more", de: ", mehr erlaubt der Plan nicht" }) : "")}
                       </span>
                     </li>
                   ))}

@@ -71,10 +71,10 @@ class MessageInteraction:
 
     async def answer(self, content: Optional[str] = None, *, ephemeral: bool = False, **parts: Any) -> Any:
         """Reply to the message. Nobody is notified, whatever the text contains."""
+        parts["allowed_mentions"] = discord.AllowedMentions.none()
         sent = await self.channel.send(
             content,
             reference=self._message.to_reference(fail_if_not_exists=False),
-            allowed_mentions=discord.AllowedMentions.none(),
             **parts,
         )
         result = FadingMessage(sent, parts.get("view")) if ephemeral else sent
@@ -125,3 +125,13 @@ class _Followup:
 
     async def send(self, content: Optional[str] = None, *, wait: bool = False, **parts: Any) -> Any:
         return await self._inter.answer(content, **parts)
+
+
+class TidyInteraction(MessageInteraction):
+    """For the music channel: every answer goes away by itself, and the message it belongs to does too."""
+
+    async def answer(self, content: Optional[str] = None, *, ephemeral: bool = False, **parts: Any) -> Any:
+        parts["allowed_mentions"] = discord.AllowedMentions.none()
+        result = FadingMessage(await self.channel.send(content, **parts), parts.get("view"))
+        self._answer = self._answer or result
+        return result

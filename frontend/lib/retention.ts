@@ -42,6 +42,8 @@ export const RETENTION = {
   musicLearningDays: 90,
   /** Newsletter sign-ups whose confirmation link was never clicked. */
   unconfirmedNewsletterDays: 30,
+  /** Entries for "Tell me when it starts": deleted after the mail, at the latest after this time. */
+  planNoticeMonths: 12,
 } as const
 
 /**
@@ -95,6 +97,7 @@ export type RetentionResult = {
   banAppeals: number
   musicLearningLogs: number
   newsletterUnconfirmed: number
+  planNotices: number
   subscriptions: number
   scaleAccountContacts: number
   conciergeRequests: number
@@ -123,6 +126,7 @@ export const purgeExpiredPersonalData = async (
     banAppeals: 0,
     musicLearningLogs: 0,
     newsletterUnconfirmed: 0,
+    planNotices: 0,
     subscriptions: 0,
     scaleAccountContacts: 0,
     conciergeRequests: 0,
@@ -218,6 +222,19 @@ export const purgeExpiredPersonalData = async (
     count(
       await db.newsletterSubscriber.deleteMany({
         where: { confirmedAt: null, confirmationSentAt: { lt: daysBefore(now, RETENTION.unconfirmedNewsletterDays) } },
+      }),
+    ),
+  )
+
+  await step("planNotices", async () =>
+    count(
+      await db.planNotice.deleteMany({
+        where: {
+          OR: [
+            { confirmedAt: null, confirmationSentAt: { lt: daysBefore(now, RETENTION.unconfirmedNewsletterDays) } },
+            { createdAt: { lt: monthsBefore(now, RETENTION.planNoticeMonths) } },
+          ],
+        },
       }),
     ),
   )

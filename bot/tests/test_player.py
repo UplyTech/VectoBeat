@@ -45,6 +45,18 @@ async def test_skip_plays_the_next_song_and_keeps_the_repeat_mode(loop, expected
 
 
 @pytest.mark.asyncio
+async def test_a_second_wish_does_not_replace_a_song_that_is_just_starting():
+    """Lavalink confirms the start a moment later. Until then ``current`` is still empty."""
+    player = _player(0, "B")
+    player.current = None
+    assert not player.starting
+    await player.play()
+    assert player.current is None and player.starting
+    player.current, player._next = player._next, None
+    assert not player.starting
+
+
+@pytest.mark.asyncio
 async def test_the_new_song_repeats():
     player = _player(1, "B", "C")
     await player.skip()

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { FeatureSettings } from "./feature-settings"
-import { Block, PlanLock, ViewHeader } from "./ui"
+import { Block, ViewHeader } from "./ui"
 import { usePanelRequest } from "./use-panel-request"
 import type { ServerSettingsState } from "./use-server-settings"
 import type { MembershipTier } from "@/lib/memberships"
@@ -54,14 +54,12 @@ export function RegionView({ guildId, tier, state }: { guildId: string; tier: Me
   return (
     <>
       <ViewHeader title={text({ en: "Music server", de: "Musikserver" })} intro={text({ en: "All music comes from our server in Germany.", de: "Alle Musik kommt von unserem Server in Deutschland." })} />
-      {!open ? (
-        <PlanLock plan="enterprise">{text({ en: "See which music server plays for you and move over when one is busy.", de: "Sieh, welcher Musikserver für dich spielt, und zieh um, wenn einer ausgelastet ist." })}</PlanLock>
-      ) : (
+      {open && (
         <div className="space-y-5">
           <FeatureSettings groups={["region"]} loading={state.loading} settings={state.settings} tier={tier} onChange={state.change} />
           <Block
             title={text({ en: "Where it plays now", de: "Von wo es gerade spielt" })}
-            actions={waits && <button type="button" disabled={moving === "busy"} onClick={() => void move()} className="btn btn-sm btn-line disabled:opacity-55">{text({ en: "Move now", de: "Jetzt umziehen" })}</button>}
+            actions={waits && (routing?.nodes?.length ?? 0) > 1 && <button type="button" disabled={moving === "busy"} onClick={() => void move()} className="btn btn-sm btn-line disabled:opacity-55">{text({ en: "Move now", de: "Jetzt umziehen" })}</button>}
           >
             <p>
               {now

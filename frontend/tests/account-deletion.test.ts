@@ -80,6 +80,7 @@ test("route: only the signed-in owner, only with the typed confirmation; cookies
       id === ME
         ? { ok: true, discordId: ME, user: null, sessionHash: "hash", twoFactorPending: false }
         : { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) }) as never,
+    forgetMusic: async () => true,
     remove: (async (id: string) => {
       removed.push(id)
       return { ok: true, deleted: {} }
@@ -153,6 +154,7 @@ test("security S6: deletion only as same-origin JSON", async () => {
   const removed: string[] = []
   const handler = createAccountDeleteHandler({
     guard: (async () => ({ ok: true, discordId: ME, user: null, sessionHash: "hash", twoFactorPending: false })) as never,
+    forgetMusic: async () => true,
     remove: (async (id: string) => {
       removed.push(id)
       return { ok: true, deleted: {} }

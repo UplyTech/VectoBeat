@@ -6,6 +6,7 @@ import { Check, Minus } from "lucide-react"
 import { usePaymentsEnabled } from "./payments"
 import { Block, ViewHeader } from "./ui"
 import { useMusicList } from "./use-music"
+import { PlanNoticeButton, PlanNoticeProvider } from "@/components/plan-notice"
 import { T } from "@/components/site/t"
 import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
 import { LINKS } from "@/lib/site-links"
@@ -73,7 +74,12 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
                 {text({ en: "Change plan", de: "Plan wechseln" })}
               </Link>
             ) : (
-              <p data-payments-soon className="self-center font-semibold text-foreground/70">{text(PAYMENTS_SOON_COPY)}</p>
+              <PlanNoticeProvider>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span data-payments-soon className="text-foreground/70">{text(PAYMENTS_SOON_COPY)}</span>
+                  <PlanNoticeButton />
+                </span>
+              </PlanNoticeProvider>
             ))}
         </div>
       </section>

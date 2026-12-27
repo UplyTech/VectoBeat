@@ -29,6 +29,8 @@ from src.services.playlist_service import PlaylistStorageError
 from src.services.profile_service import start_volume
 from src.services.recap_service import RecapService
 from src.services.schedule_service import ScheduleService
+from src.services.song_rules import arrange
+from src.utils.tracks import visible_song
 
 HISTORY_LENGTH = 500
 # Shown in the DJ log, next to the same actions from Discord.
@@ -183,7 +185,7 @@ class PanelService:
         player = self._find(guild)
         if player is None or not getattr(player, "is_connected", False):
             raise PanelError("not_connected")
-        if playing and not player.current:
+        if playing and not visible_song(player):
             raise PanelError("nothing_playing")
         return player
 
@@ -300,6 +302,8 @@ class PanelService:
         sync = getattr(self.bot, "queue_sync", None)
         if sync:
             await sync.publish_state(player.guild_id, player, reason)
+        if session := getattr(self.bot, "session", None):
+            session.changed(player.guild_id)
 
     async def _add(self, guild: discord.Guild, player: Any, tracks: List[Any], reason: str) -> int:
         """Queue as many tracks as the plan of this server allows."""
@@ -314,7 +318,8 @@ class PanelService:
             raise PanelError("queue_full")
         for track in accepted:
             player.add(track)
-        if accepted and not player.current:
+        await arrange(self.bot, player)
+        if accepted and not player.current and getattr(player, "starting", False) is not True:
             await player.play()
         await self._publish(player, reason)
         return len(accepted)
@@ -325,7 +330,7 @@ class PanelService:
         connected = player is not None and getattr(player, "is_connected", False)
         channel_id = str(player.channel_id) if connected and player.channel_id else None
         modes = {value: key for key, value in LOOP_MODES.items()}
-        now_playing = _track(player.current) if connected else None
+        now_playing = _track(visible_song(player)) if connected else None
         queue = [entry for entry in (_track(track) for track in list(player.queue)[:200]) if entry] if connected else []
         channels = self._channels(guild)
 
@@ -355,7 +360,7 @@ class PanelService:
             "paused": bool(player.paused) if connected else False,
             "volume": int(player.volume) if connected else None,
             "loop": modes.get(int(getattr(player, "loop", 0) or 0), "off") if connected else "off",
-            "position": int(player.position or 0) if connected and player.current else 0,
+            "position": int(player.position or 0) if now_playing else 0,
             "nowPlaying": now_playing,
             "queue": queue,
             "queueLength": len(player.queue) if connected else 0,
@@ -520,8 +525,12 @@ class PanelService:
 
     async def _stop(self, guild: discord.Guild, _data: Dict[str, Any]) -> None:
         player = self._player(guild)
+        if quiz := player.fetch("quiz"):
+            quiz.end(restore=False)
         player.queue.clear()
         await player.stop()
+        if session := getattr(self.bot, "session", None):
+            session.stopped(player)
         await self._publish(player, "stopped")
 
     async def _volume(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
@@ -592,7 +601,8 @@ class PanelService:
     @lavalink.listener(lavalink.events.TrackStartEvent)
     async def on_track_start(self, event: lavalink.events.TrackStartEvent) -> None:
         entry = _track(getattr(event, "track", None))
-        if entry is None:
+        # The songs of a quiz are nobody's wish, and the website must not show the answer.
+        if entry is None or getattr(event.player, "fetch", lambda _key: None)("quiz"):
             return
         guild_id = int(event.player.guild_id)
         now = datetime.now(timezone.utc)

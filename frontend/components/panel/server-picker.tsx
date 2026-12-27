@@ -3,8 +3,9 @@
 import { useEffect, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Plus } from "lucide-react"
+import { ArrowRight, Disc3, Plus } from "lucide-react"
 import { ServerIcon, type PanelServer } from "./server-switch"
+import { usePlayingEverywhere } from "./use-playing-everywhere"
 import { LanguageSwitch } from "@/components/site/language-switch"
 import { SmartLink } from "@/components/site/smart-link"
 import { LINKS } from "@/lib/site-links"
@@ -15,6 +16,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogo
   const text = useText()
   const ready = servers.filter((server) => server.hasBot)
   const missing = servers.filter((server) => !server.hasBot)
+  const playing = usePlayingEverywhere(ready.map((server) => server.id))
   // People come back from Discord after inviting the bot.
   const check = useRef(onCheck)
   useEffect(() => {
@@ -53,6 +55,18 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogo
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xl font-semibold group-hover:text-primary">{server.name}</span>
                     <span className="block text-foreground/60">{server.team ? text({ en: "You are in the team", de: "Du bist im Team" }) : server.plan}</span>
+                    {playing[server.id] !== undefined && (
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[15px]">
+                        {playing[server.id] ? (
+                          <>
+                            <Disc3 aria-hidden size={15} className="shrink-0 text-primary" />
+                            <span className="truncate">{text({ en: `Playing ${playing[server.id]}`, de: `Es läuft ${playing[server.id]}` })}</span>
+                          </>
+                        ) : (
+                          <span className="text-foreground/60">{text({ en: "Nothing is playing", de: "Gerade läuft nichts" })}</span>
+                        )}
+                      </span>
+                    )}
                   </span>
                   <ArrowRight className="shrink-0 text-foreground/55 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                 </button>

@@ -21,7 +21,7 @@ from src.utils import i18n
 from src.utils.exceptions import UserFacingError
 from src.utils.permissions import MEMBER_PERMISSION_LABELS, PERMISSION_LABELS, permission_label
 
-REPLIES = {"send_message", "send", "send_private", "fail", "finish"}
+REPLIES = {"send_message", "send", "send_private", "send_short", "short_answer", "fail", "finish"}
 
 
 def _interaction(bot, locale="en-US"):
@@ -50,7 +50,7 @@ def _interaction(bot, locale="en-US"):
 
 def _player(**values):
     current = SimpleNamespace(title="Song", author="Artist", duration=200_000)
-    return SimpleNamespace(is_playing=True, current=current, queue=[], seek=AsyncMock(), set_volume=AsyncMock(), **values)
+    return SimpleNamespace(is_playing=True, current=current, queue=[], seek=AsyncMock(), set_volume=AsyncMock(), fetch=lambda _key: None, **values)
 
 
 def _bot(player=None, **services):
@@ -143,10 +143,14 @@ async def test_play_shows_its_own_message(locale, problem, message):
 
     await cog.play.callback(cog, inter, "song")
 
-    answer = inter.followup.send.await_args.kwargs
-    assert i18n.t(message, locale) in (answer["embed"].title, answer["embed"].description)
-    assert answer["ephemeral"] is True
-    inter.delete_original_response.assert_awaited_once()  # otherwise everyone could read it
+    call = inter.followup.send.await_args
+    if problem == "no permission":  # a list for whoever can change it
+        assert call.kwargs["embed"].title == i18n.t(message, locale) and call.kwargs["ephemeral"] is True
+        inter.delete_original_response.assert_awaited_once()  # otherwise everyone could read it
+        return
+    # Everybody reads it, so it is in the language of the server, and it goes away.
+    assert call.args == (message,)
+    call.kwargs["wait"] is True and inter.followup.send.return_value.delete.assert_awaited_once_with(delay=10)
 
 
 # ------------------------------------------------------------------ an error ends the command
@@ -256,7 +260,7 @@ async def test_error_stays_private_after_a_public_defer(tree_bot, loading, ephem
 async def test_expected_errors_say_what_is_wrong(tree_bot):
     inter = _interaction(tree_bot)
     await tree_bot.tree.on_error(inter, _invoke_error(UserFacingError("Nothing is playing right now.")))
-    assert inter.response.send_message.await_args.kwargs["embed"].description == "Nothing is playing right now."
+    assert inter.response.send_message.await_args.args == ("Nothing is playing right now.",)
 
     inter = _interaction(tree_bot, locale="de")
     await tree_bot.tree.on_error(inter, app_commands.MissingPermissions(["manage_guild"]))

@@ -28,6 +28,12 @@ def load_kind(result: Any) -> str:
     return _OLD_KINDS.get(kind, kind)
 
 
+def visible_song(player: Any) -> Any:
+    """Return the current song, or None during a quiz, when nobody may see the answer."""
+    fetch = getattr(player, "fetch", None)
+    return None if fetch and fetch("quiz") else getattr(player, "current", None)
+
+
 def source_name(track: Union["AudioTrack", "DeferredAudioTrack"]) -> str:
     """Return the lower-case source identifier for a Lavalink track."""
 

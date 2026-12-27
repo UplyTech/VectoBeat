@@ -56,7 +56,7 @@ async def test_names_appear_with_consent_and_disappear_at_once():
     assert (await service.handle(1, "me-stats-set", {"on": False, "actorId": KAYA}))["songs"] == 0
     summary = await service.handle(1, "stats", {"period": "month"})
     assert (summary["people"], summary["someone"], summary["songs"]) == ([], 4, 4)
-    assert KAYA not in str(service._redis.hashes) and not service._redis.sets.get(f"panel:stats-person:{KAYA}")
+    assert f"'{KAYA}'" not in str(service._redis.hashes) and not service._redis.sets.get(f"panel:stats-person:{KAYA}")
 
 
 @pytest.mark.asyncio

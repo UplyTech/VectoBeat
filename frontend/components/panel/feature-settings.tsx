@@ -34,7 +34,7 @@ export function SettingRow({ id, label, description, lockedBy, wide, children }:
           </Link>
         )}
       </div>
-      <div className={cn("shrink-0", wide && "w-full")}>{children}</div>
+      <div className={cn("max-w-full shrink-0", wide && "w-full")}>{children}</div>
     </div>
   )
 }

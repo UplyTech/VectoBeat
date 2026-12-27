@@ -21,9 +21,6 @@ const cleanupTimer = setInterval(() => {
 // Do not keep a process alive just for the cleanup (tests, shutdown).
 ;(cleanupTimer as { unref?: () => void }).unref?.()
 
-// --- Cookie Logic Constants ---
-const ONE_YEAR = 60 * 60 * 24 * 365
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -60,28 +57,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503, headers: { "Retry-After": "600" } })
   }
 
-  // 2. Cookie Logic (applies to non-api routes)
-  // Preserving original behavior: proxy.ts excluded 'api'
-  const response = NextResponse.next()
-
-  if (!pathname.startsWith('/api')) {
-    const existing = request.cookies.get("lang")?.value
-
-    if (!existing) {
-      response.cookies.set("lang", "en", {
-        httpOnly: false,
-        sameSite: "lax",
-        path: "/",
-        maxAge: ONE_YEAR,
-      })
-    }
-  }
-
-  return response
+  return NextResponse.next()
 }
 
 export const config = {
   // Match everything except _next, static files, and favicon
-  // This covers both API routes (for rate limiting) and pages (for cookies)
+  // This covers API routes (rate limiting) and pages (maintenance)
   matcher: ["/((?!_next|static|favicon.ico).*)"],
 }

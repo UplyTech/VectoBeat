@@ -12,4 +12,7 @@ export async function register() {
   // Hourly support digest of cancellations without single copy (review N1).
   const { startSupportDigest } = await import("./lib/contract-cancellation")
   startSupportDigest()
+  // One mail to everybody who asked for it, once PAYMENTS_ENABLED is on.
+  const { startPlanNotices } = await import("./lib/plan-notice")
+  startPlanNotices()
 }

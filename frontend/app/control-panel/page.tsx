@@ -421,7 +421,8 @@ export default function ControlPanelPage() {
               { id: "sound", label: "Sound and queue", Icon: SlidersHorizontal },
               { id: "look", label: "Name and look", Icon: Palette },
               { id: "automation", label: "Automation", Icon: Sparkles },
-              { id: "region", label: "Music server", Icon: Globe },
+              // Only where the plan has it: there is one music server, so it is nothing to advertise.
+              ...(has("enterprise") ? [{ id: "region", label: "Music server", Icon: Globe }] : []),
               { id: "plugins", label: "Plugins", Icon: Puzzle },
               ...(others.length ? [{ id: "copy", label: "Use on other servers", Icon: Copy }] : []),
             ],
@@ -521,7 +522,7 @@ export default function ControlPanelPage() {
         {shown === "start" && <StartView key={server.id} server={server} onOpen={(id) => go(server.id, id)} />}
         {shown === "player" && <PlayerView key={server.id} server={server} />}
         {shown === "playlists" && <PlaylistsView key={server.id} guildId={server.id} unlocked={has("starter")} />}
-        {shown === "history" && <HistoryView key={server.id} guildId={server.id} />}
+        {shown === "history" && <HistoryView key={server.id} guildId={server.id} playlists={has("starter")} />}
         {shown === "schedule" && <ScheduleView key={server.id} guildId={server.id} unlocked={has("pro")} />}
         {shown === "commands" && <CommandsView accent={settings.settings.brandingAccentColor} />}
         {shown === "stats" && (

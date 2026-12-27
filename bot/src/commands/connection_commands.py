@@ -20,6 +20,8 @@ from src.services.profile_service import start_volume
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.permissions import permission_label, permission_lines
+from src.utils.replies import short_answer
+from src.utils.tone import say
 
 REQUIRED_VOICE_PERMS = ("connect", "speak", "view_channel", "use_voice_activation")
 MSG_GUILD_ONLY = mark("This command only works on a server.")
@@ -73,6 +75,7 @@ class ConnectionCommands(commands.Cog):
     async def _configure_player(self, player: lavalink.DefaultPlayer, guild: discord.Guild, channel: discord.abc.GuildChannel) -> None:
         """Apply guild-specific settings to the player after connection."""
         player.store("text_channel_id", channel.id)
+        player.text_channel_id = channel.id  # type: ignore[attr-defined]
         manager = getattr(self.bot, "profile_manager", None)
 
         if manager:
@@ -98,8 +101,7 @@ class ConnectionCommands(commands.Cog):
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         voice = getattr(member, "voice", None)
         if not member or not voice or not voice.channel:
-            error_embed = factory.error(t("Join a voice channel first, then I'll come along.", lang))
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            await short_answer(inter, "Join a voice channel first, then I'll come along.")
             return
 
         async with self._connect_lock:
@@ -173,7 +175,7 @@ class ConnectionCommands(commands.Cog):
                 await self._configure_player(player, inter.guild, inter.channel)  # type: ignore
 
             lang = language_for(inter, public=True)
-            embed = EmbedFactory(inter.guild.id, lang).success(t("I'm here", lang), self._channel_info(channel, lang))
+            embed = EmbedFactory(inter.guild.id, lang).success(say(self.bot, inter.guild.id, "I'm here", lang), self._channel_info(channel, lang))
             embed.add_field(name=t("Permissions", lang), value=summary, inline=False)
             await inter.response.send_message(embed=embed)
 
@@ -190,12 +192,12 @@ class ConnectionCommands(commands.Cog):
         player = self._find_player(self.bot, inter.guild.id)
 
         if not voice_client and not player:
-            await inter.response.send_message(
-                embed=factory.warning(t(MSG_NOT_CONNECTED, lang)),
-                ephemeral=True,
-            )
+            await short_answer(inter, MSG_NOT_CONNECTED)
             return
 
+        session = getattr(self.bot, "session", None)
+        if session and player:
+            await session.over(player, leaving=True)
         details = []
         if voice_client:
             if getattr(voice_client, "channel", None):
@@ -207,7 +209,7 @@ class ConnectionCommands(commands.Cog):
             await self.bot.lavalink.player_manager.destroy(inter.guild.id)
             details.append(t("The queue is empty now.", lang))
 
-        embed = factory.success(t("I left the voice channel", lang), "\n".join(details) or None)
+        embed = factory.success(say(self.bot, inter.guild.id, "I left the voice channel", lang), "\n".join(details) or None)
         await inter.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="voiceinfo", description="Show how well I'm connected to the voice channel.")

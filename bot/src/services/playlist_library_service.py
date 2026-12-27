@@ -23,7 +23,7 @@ from redis import WatchError
 
 from src.services.panel_errors import PanelError
 from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService
-from src.utils.tracks import load_kind
+from src.utils.tracks import load_kind, visible_song
 
 MAX_SONGS = 2000
 SONGS_IN_LIST = 100
@@ -219,7 +219,8 @@ class PlaylistLibrary:
         songs: List[Any] = []
         if not data.get("empty"):
             player = self.panel._player(guild)
-            songs = ([player.current] if player.current else []) + list(player.queue)
+            current = visible_song(player)
+            songs = ([current] if current else []) + list(player.queue)
             if not songs:
                 raise PanelError("nothing_playing")
         name = await self._create(guild.id, title, PlaylistService._serialise(songs), data, "created")
@@ -332,16 +333,23 @@ class PlaylistLibrary:
         await self.panel.schedule.playlist_renamed(guild.id, name, title.lower())
         return {"name": title.lower(), "undo": await self._remember(guild.id, op="rename", name=title.lower(), title=old_title)}
 
+    async def _take(self, key: str) -> Optional[str]:
+        """Read and delete in one step. Two people deleting at once do not both get the playlist."""
+        pipe = self._redis.pipeline(transaction=True)
+        pipe.get(key)
+        pipe.delete(key)
+        return (await pipe.execute())[0]
+
     async def delete(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
         name = self.panel._name(data).lower()
-        raw = await self._redis.getdel(PlaylistService._key(guild.id, name))
+        raw = await self._take(PlaylistService._key(guild.id, name))
         if not raw:
             raise PanelError("playlist_missing", 404)
         return {"undo": await self._remember(guild.id, op="restore", name=name, raw=raw)}
 
     async def undo(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
         """Take one change back. What others have done since stays."""
-        raw = await self._redis.getdel(f"panel:playlist-undo:{guild.id}:{str(data.get('undo') or '')[:32]}")
+        raw = await self._take(f"panel:playlist-undo:{guild.id}:{str(data.get('undo') or '')[:32]}")
         if not raw:
             raise PanelError("undo_gone")
         step = json.loads(raw)

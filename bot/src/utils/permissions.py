@@ -28,6 +28,8 @@ PERMISSION_LABELS: Dict[str, str] = {
     "administrator": mark("Administrator"),
     "manage_guild": mark("Manage Server"),
     "manage_roles": mark("Manage Roles"),
+    "manage_channels": mark("Manage Channels"),
+    "set_voice_channel_status": mark("Set Voice Channel Status"),
 }
 
 # What a command asks of the person who uses it, not of the bot.
@@ -42,3 +44,9 @@ def permission_label(name: str, lang: str) -> str:
 def permission_lines(granted: Any, names: Iterable[str], lang: str) -> str:
     """List permissions, one per line, each with a tick or a cross."""
     return "\n".join(f"{'✅' if getattr(granted, name, False) else '❌'} {permission_label(name, lang)}" for name in names)
+
+
+def manages_server(user: Any) -> bool:
+    """Return whether this person may change the settings of the server."""
+    rights = getattr(user, "guild_permissions", None)
+    return bool(rights and (rights.manage_guild or rights.administrator))

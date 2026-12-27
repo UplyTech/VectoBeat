@@ -10,7 +10,9 @@ import { Sleeve } from "@/components/site/sleeve"
 import { SkipLink } from "@/components/site/skip-link"
 import { UiLanguageProvider } from "@/lib/ui-language"
 import { LANGUAGES } from "@/lib/i18n/languages"
-import { getText, getUiLanguage } from "@/lib/ui-language-server"
+import { MoneyProvider } from "@/lib/money"
+import { getMoney } from "@/lib/money-server"
+import { getCountry, getText, getUiLanguage } from "@/lib/ui-language-server"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
 const _geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
@@ -55,13 +57,15 @@ export default async function RootLayout({
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
       <body className={`font-sans antialiased`}>
-        <UiLanguageProvider language={language}>
+        <UiLanguageProvider language={language} country={await getCountry()}>
+        <MoneyProvider money={await getMoney()}>
           <Backdrop />
           <SkipLink />
           {/* Ahead of the page, so that the keyboard meets the question first. */}
           <CookieBanner />
           <div id="page" className="relative z-[1]">{children}</div>
           <Sleeve />
+        </MoneyProvider>
         </UiLanguageProvider>
         {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
         {/* Loaded only after analytics consent from the cookie banner. */}

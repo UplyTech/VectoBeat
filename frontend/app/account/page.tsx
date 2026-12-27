@@ -1,6 +1,5 @@
 "use client"
 
-import { ModalBox } from "@/components/ui/modal-box"
 import { useLocale, useSetUiLanguage, useText, useTr, useUiLanguage } from "@/lib/ui-language"
 import { LANGUAGES, LANGUAGE_CODES, isUiLanguage } from "@/lib/i18n/languages"
 import { adoptLoginFromUrl } from "@/lib/login-handoff"
@@ -9,7 +8,12 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
-import { ViewHeader } from "@/components/panel/ui"
+import { MyStats } from "@/components/panel/my-stats"
+import { CopyLink } from "@/components/panel/copy-link"
+import { SettingRow, SettingsLoading, TextSetting } from "@/components/panel/feature-settings"
+import { Block, Empty, Switch, ViewHeader } from "@/components/panel/ui"
+import { UndoProvider, useUndo } from "@/components/panel/undo"
+import { SmartLink } from "@/components/site/smart-link"
 import { PageHeader } from "@/components/site/page-header"
 import { T } from "@/components/site/t"
 import Navigation from "@/components/navigation"
@@ -25,8 +29,7 @@ import {
   Monitor,
   Smartphone,
   Globe,
-  MapPin,
-  Clock, LayoutDashboard
+  LayoutDashboard,
 } from "lucide-react"
 import {
   SiDiscord,
@@ -45,6 +48,9 @@ import { buildDiscordLoginUrl } from "@/lib/config"
 import { RoleBadge } from "@/components/role-badge"
 import { AccountLoginEvents } from "@/components/account-login-events"
 import { logError } from "@/lib/utils/error-handling"
+import { MEMBERSHIP_TIERS, isMembershipTier } from "@/lib/memberships"
+import { LINKS } from "@/lib/site-links"
+import { cn } from "@/lib/utils"
 import { PRIVACY_EMAIL } from "@/lib/legal/company"
 
 const PREFERENCE_DEFAULTS = {
@@ -207,14 +213,6 @@ const formatProviderLabel = (value: string) =>
     .map((chunk) => chunk.charAt(0).toUpperCase() + chunk.slice(1))
     .join(" ")
 
-const maskDiscordId = (value: string) => {
-  if (!value) return ""
-  if (value.length <= 4) {
-    return "*".repeat(Math.max(value.length, 1))
-  }
-  return `${"*".repeat(value.length - 4)}${value.slice(-4)}`
-}
-
 type NotificationState = typeof NOTIFICATION_DEFAULTS
 type PrivacyState = typeof PRIVACY_DEFAULTS
 type SecurityState = typeof SECURITY_DEFAULTS
@@ -253,32 +251,21 @@ const shouldShowRenewalPrompt = (subscription: AccountSubscription) => {
   return endTimestamp - Date.now() <= RENEWAL_NOTICE_WINDOW_MS
 }
 
-const getTierBadgeColor = (tier: string) => {
-  switch (tier) {
-    case "starter":
-      return "bg-sky-500/10 text-sky-400 border-sky-500/30"
-    case "pro":
-      return "bg-primary/20 text-primary border-primary/30"
-    case "enterprise":
-      return "bg-violet-500/10 text-violet-400 border-violet-500/30"
-    default:
-      return "bg-gray-500/20 text-gray-400 border-gray-500/30"
-  }
-}
+const NOTIFICATIONS: Array<{ key: keyof NotificationState; title: { en: string; de: string }; hint: { en: string; de: string } }> = [
+  { key: "releaseNotes", title: { en: "New features", de: "Neue Funktionen" }, hint: { en: "What VectoBeat can do that it could not do before.", de: "Was VectoBeat kann, was vorher nicht ging." } },
+  { key: "maintenanceAlerts", title: { en: "Planned maintenance", de: "Geplante Wartung" }, hint: { en: "When the bot has to stop for a while.", de: "Wenn der Bot eine Weile pausieren muss." } },
+  { key: "downtimeAlerts", title: { en: "Outages", de: "Ausfälle" }, hint: { en: "When something is broken, and when it works again.", de: "Wenn etwas kaputt ist und wenn es wieder läuft." } },
+  { key: "securityNotifications", title: { en: "Safety", de: "Sicherheit" }, hint: { en: "Gaps we have closed and what you should do.", de: "Lücken, die wir geschlossen haben, und was du tun solltest." } },
+  { key: "betaProgram", title: { en: "Trying things early", de: "Früh ausprobieren" }, hint: { en: "Invitations to test new things before everybody else.", de: "Einladungen, Neues vor allen anderen zu testen." } },
+  { key: "communityEvents", title: { en: "Events", de: "Veranstaltungen" }, hint: { en: "When we meet with the community.", de: "Wenn wir uns mit der Community treffen." } },
+]
 
-const getStatusBadgeColor = (status: string) => {
-  switch (status) {
-    case "active":
-      return "bg-green-500/10 text-green-400"
-    case "canceled":
-      return "bg-red-500/10 text-destructive"
-    case "pending":
-      return "bg-amber-500/10 text-amber-400"
-    case "past_due":
-      return "bg-amber-500/10 text-amber-400"
-    default:
-      return "bg-gray-500/20 text-gray-400"
-  }
+/** "Firefox, Windows" from the line a browser sends about itself. */
+const deviceName = (agent: string | null) => {
+  if (!agent) return ""
+  const browser = /Firefox/.test(agent) ? "Firefox" : /Edg/.test(agent) ? "Edge" : /Chrome/.test(agent) ? "Chrome" : /Safari/.test(agent) ? "Safari" : ""
+  const system = /iPhone|iPad/.test(agent) ? "iOS" : /Android/.test(agent) ? "Android" : /Windows/.test(agent) ? "Windows" : /Mac/.test(agent) ? "macOS" : /Linux/.test(agent) ? "Linux" : ""
+  return [browser, system].filter(Boolean).join(", ")
 }
 
 const ACCOUNT_VIEWS: PanelGroup[] = [
@@ -286,9 +273,9 @@ const ACCOUNT_VIEWS: PanelGroup[] = [
     label: "You",
     items: [
       { id: "profile", label: "Profile", Icon: User },
-      { id: "settings", label: "Preferences", Icon: SlidersHorizontal },
-      { id: "linked", label: "Integrations", Icon: LinkIcon },
-      { id: "notifications", label: "Alerts", Icon: Bell },
+      { id: "settings", label: "Settings", Icon: SlidersHorizontal },
+      { id: "linked", label: "Other accounts", Icon: LinkIcon },
+      { id: "notifications", label: "Mails from us", Icon: Bell },
     ],
   },
   { label: "Plan", items: [{ id: "subscriptions", label: "Billing", Icon: CreditCard }] },
@@ -302,15 +289,24 @@ const ACCOUNT_VIEWS: PanelGroup[] = [
 ]
 const ACCOUNT_INTRO: Record<string, string> = {
   profile: "Name, contact and your public page.",
-  settings: "Language and how the Control Panel behaves.",
+  settings: "Language, contact and your address for invoices.",
   linked: "Accounts on other sites that appear on your public page.",
-  notifications: "What we write to you about, and where.",
+  notifications: "You decide what we may write to you about.",
   subscriptions: "Plans of your servers and their invoices.",
-  security: "Two-factor sign-in, backup codes and open sessions.",
+  security: "Second step at sign-in, spare codes and your devices.",
   privacy: "What others see, and your data to take away or delete.",
 }
 
 export default function AccountPage() {
+  return (
+    <UndoProvider>
+      <Account />
+    </UndoProvider>
+  )
+}
+
+function Account() {
+  const { say } = useUndo()
   const tr = useTr()
   const text = useText()
   const uiLanguage = useUiLanguage()
@@ -332,33 +328,29 @@ export default function AccountPage() {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
   const [contactLoading, setContactLoading] = useState(false)
   const [contactSaving, setContactSaving] = useState(false)
-  const [contactMessage, setContactMessage] = useState<string | null>(null)
   const [contactError, setContactError] = useState<string | null>(null)
   const [preferences, setPreferences] = useState(() => ({ ...PREFERENCE_DEFAULTS }))
   const [languageSaving, setLanguageSaving] = useState(false)
   const [languageError, setLanguageError] = useState<string | null>(null)
   const [billingSaving, setBillingSaving] = useState(false)
   const [billingError, setBillingError] = useState<string | null>(null)
-  const [billingMessage, setBillingMessage] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<NotificationState>(() => ({ ...NOTIFICATION_DEFAULTS }))
   const [notificationsLoading, setNotificationsLoading] = useState(true)
-  const [notificationsSaving, setNotificationsSaving] = useState(false)
   const [notificationsError, setNotificationsError] = useState<string | null>(null)
   const [privacy, setPrivacy] = useState<PrivacyState>(() => ({ ...PRIVACY_DEFAULTS }))
   const [privacyLoading, setPrivacyLoading] = useState(true)
-  const [privacySaving, setPrivacySaving] = useState(false)
   const [privacyError, setPrivacyError] = useState<string | null>(null)
   const [security, setSecurity] = useState<SecurityState>(() => ({ ...SECURITY_DEFAULTS }))
   const [securityLoading, setSecurityLoading] = useState(true)
+  const [turningOff, setTurningOff] = useState(false)
+  const [offCode, setOffCode] = useState("")
   const [securitySaving, setSecuritySaving] = useState(false)
   const [securityError, setSecurityError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<ActiveSessionState[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(false)
   const [sessionsError, setSessionsError] = useState<string | null>(null)
   const [backupCodes, setBackupCodes] = useState<string[]>([])
-  const [backupCodesVisible, setBackupCodesVisible] = useState(false)
   const [backupCodesLoading, setBackupCodesLoading] = useState(false)
-  const [backupCodesFetched, setBackupCodesFetched] = useState(false)
   const [backupCodesError, setBackupCodesError] = useState<string | null>(null)
   const [downloadingData, setDownloadingData] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -375,8 +367,6 @@ const [linkedAccountForm, setLinkedAccountForm] = useState({
   handle: "",
 })
 const [linkedAccountSaving, setLinkedAccountSaving] = useState(false)
-const [showPrimaryDiscordId, setShowPrimaryDiscordId] = useState(false)
-const [profileMessage, setProfileMessage] = useState<string | null>(null)
   const [profileMeta, setProfileMeta] = useState<{ username: string; displayName: string; avatarUrl: string | null }>({
     username: "",
     displayName: "",
@@ -395,8 +385,6 @@ const [subscriptions, setSubscriptions] = useState<AccountSubscription[]>([])
   const [subscriptionsLoading, setSubscriptionsLoading] = useState(true)
   const [subscriptionsError, setSubscriptionsError] = useState<string | null>(null)
   const [renewingSubscriptionId, setRenewingSubscriptionId] = useState<string | null>(null)
-const [subscriptionPreview, setSubscriptionPreview] = useState<AccountSubscription | null>(null)
-  const subscriptionOwnerName = profileMeta.displayName || profileMeta.username || formData.username || "You"
   const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString(locale) : "—")
   const formatEuros = (amount: number) =>
     new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
@@ -444,9 +432,7 @@ const profileShareUrl = profileShareSlug
   const activeLinkedProvider =
     LINKED_ACCOUNT_PROVIDERS.find((provider) => provider.value === linkedAccountForm.provider) ??
     LINKED_ACCOUNT_PROVIDERS[0]
-  const otherDeviceCount = currentSessionId
-    ? sessions.filter((session) => session.id !== currentSessionId).length
-    : Math.max(sessions.length - (sessions.length ? 1 : 0), 0)
+
 
   const fetchContactInfo = useCallback(async (discordId: string) => {
     setContactLoading(true)
@@ -472,32 +458,30 @@ const profileShareUrl = profileShareSlug
     }
   }, [])
 
-  const handleSaveContact = useCallback(async () => {
+  /** "Saved", with a way back unless this already was the way back. */
+  const saved = (back?: () => unknown) => say(back ? text({ en: "Saved.", de: "Gespeichert." }) : text({ en: "Back to how it was.", de: "Wieder wie vorher." }), back)
+
+  const handleSaveContact = async (phone: string, undoable = true) => {
     if (!formData.discordId) return
+    const before = formData.phone ?? ""
     setContactSaving(true)
-    setContactMessage(null)
     setContactError(null)
     try {
       const response = await fetch("/api/account/contact", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          discordId: formData.discordId,
-          phone: formData.phone,
-        }),
+        body: JSON.stringify({ discordId: formData.discordId, phone }),
       })
-      if (!response.ok) {
-        const payload = await response.json()
-        throw new Error(payload.error || "Failed to save contact info")
-      }
-      setContactMessage("Contact information updated")
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Failed to save contact info")
+      setFormData((prev) => ({ ...prev, phone }))
+      saved(undoable ? () => handleSaveContact(before, false) : undefined)
     } catch (error) {
       logError("Failed to save contact info", error)
-      setContactError(error instanceof Error ? error.message : "Failed to save contact information")
+      setContactError("That was not saved. Please try again.")
     } finally {
       setContactSaving(false)
     }
-  }, [formData.discordId, formData.phone])
+  }
 
   const fetchProfileSettings = useCallback(async (discordId: string) => {
     setProfileSettingsLoading(true)
@@ -536,7 +520,6 @@ const profileShareUrl = profileShareSlug
     if (!formData.discordId) return
     setProfileSettingsSaving(true)
     setProfileSettingsError(null)
-    setProfileMessage(null)
     try {
       const response = await fetch("/api/account/profile", {
         method: "PUT",
@@ -564,14 +547,14 @@ const profileShareUrl = profileShareSlug
         username: payload.username || prev.username,
         avatarUrl: payload.avatarUrl ?? prev.avatarUrl,
       }))
-      setProfileMessage("Profile updated successfully.")
+      say(text({ en: "Saved.", de: "Gespeichert." }))
     } catch (error) {
       logError("Failed to update profile settings", error)
       setProfileSettingsError(error instanceof Error ? error.message : "Unable to update profile settings.")
     } finally {
       setProfileSettingsSaving(false)
     }
-  }, [formData.discordId, profileSettings])
+  }, [formData.discordId, profileSettings, say, text])
 
   const fetchLinkedAccounts = useCallback(async (discordId: string) => {
     setLinkedAccountsLoading(true)
@@ -666,19 +649,6 @@ const profileShareUrl = profileShareSlug
     [formData.discordId],
   )
 
-  const handleTogglePrimaryDiscordId = useCallback(() => {
-    if (!formData.discordId) return
-    setShowPrimaryDiscordId((prev) => !prev)
-  }, [formData.discordId])
-
-  const handleCopyProfileLink = useCallback(() => {
-    if (!profileShareUrl) return
-    navigator.clipboard
-      ?.writeText(profileShareUrl)
-      .then(() => setProfileMessage("Profile link copied to clipboard"))
-      .catch(() => setProfileMessage("Unable to copy profile link at the moment."))
-  }, [profileShareUrl])
-
   const fetchSubscriptions = useCallback(async (discordId: string) => {
     setSubscriptionsLoading(true)
     setSubscriptionsError(null)
@@ -769,7 +739,6 @@ const profileShareUrl = profileShareSlug
     if (!formData.discordId) return
     setBillingSaving(true)
     setBillingError(null)
-    setBillingMessage(null)
     try {
       const response = await fetch("/api/preferences", {
         method: "PUT",
@@ -790,14 +759,14 @@ const profileShareUrl = profileShareSlug
         const payload = await response.json()
         throw new Error(payload.error || "Failed to save billing details")
       }
-      setBillingMessage("Billing details saved.")
+      say(text({ en: "Saved.", de: "Gespeichert." }))
     } catch (error) {
       logError("Failed to save billing details", error)
       setBillingError("Could not save billing details.")
     } finally {
       setBillingSaving(false)
     }
-  }, [formData.discordId, preferences])
+  }, [formData.discordId, preferences, say, text])
 
   const fetchNotifications = useCallback(async (discordId: string) => {
     setNotificationsLoading(true)
@@ -820,11 +789,9 @@ const profileShareUrl = profileShareSlug
     }
   }, [])
 
-  const handleNotificationToggle = useCallback(
-    async (key: keyof NotificationState, value: boolean) => {
+  const handleNotificationToggle = async (key: keyof NotificationState, value: boolean, undoable = true) => {
       if (!formData.discordId) return
       setNotifications((prev) => ({ ...prev, [key]: value }))
-      setNotificationsSaving(true)
       setNotificationsError(null)
       try {
         const response = await fetch("/api/account/notifications", {
@@ -839,15 +806,14 @@ const profileShareUrl = profileShareSlug
           const payload = await response.json()
           throw new Error(payload.error || "Failed to update notifications")
         }
+        saved(undoable ? () => handleNotificationToggle(key, !value, false) : undefined)
       } catch (error) {
         logError("Failed to update notifications", error)
+        // Not stored: show the value that is actually saved again.
+        setNotifications((prev) => ({ ...prev, [key]: !value }))
         setNotificationsError("Failed to save notification settings")
-      } finally {
-        setNotificationsSaving(false)
       }
-    },
-    [formData.discordId],
-  )
+    }
 
   const fetchPrivacy = useCallback(async (discordId: string) => {
     setPrivacyLoading(true)
@@ -870,11 +836,9 @@ const profileShareUrl = profileShareSlug
     }
   }, [])
 
-  const handlePrivacyToggle = useCallback(
-    async (key: keyof PrivacyState, value: boolean) => {
+  const handlePrivacyToggle = async (key: keyof PrivacyState, value: boolean, undoable = true) => {
       if (!formData.discordId) return
       setPrivacy((prev) => ({ ...prev, [key]: value }))
-      setPrivacySaving(true)
       setPrivacyError(null)
       try {
         const response = await fetch("/api/account/privacy", {
@@ -889,17 +853,14 @@ const profileShareUrl = profileShareSlug
           const payload = await response.json().catch(() => ({}))
           throw new Error(payload.error || "Failed to update privacy settings")
         }
+        saved(undoable ? () => handlePrivacyToggle(key, !value, false) : undefined)
       } catch (error) {
         logError("Failed to update privacy settings", error)
         // Not stored: show the value that is actually saved again.
         setPrivacy((prev) => ({ ...prev, [key]: !value }))
         setPrivacyError("Failed to save privacy settings")
-      } finally {
-        setPrivacySaving(false)
       }
-    },
-    [formData.discordId],
-  )
+    }
 
   const fetchSecurity = useCallback(async (discordId: string) => {
     setSecurityLoading(true)
@@ -957,34 +918,6 @@ const profileShareUrl = profileShareSlug
     }
   }, [])
 
-  const fetchBackupCodes = useCallback(
-    async (discordId: string, token?: string | null) => {
-      setBackupCodesLoading(true)
-      setBackupCodesError(null)
-      try {
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
-        const response = await fetch(`/api/account/security/backup-codes?discordId=${discordId}`, {
-          headers,
-          cache: "no-store",
-          credentials: "include",
-        })
-        if (!response.ok) {
-          const payload = await response.json()
-          throw new Error(payload.error || "Failed to load backup codes")
-        }
-        const data = await response.json()
-        setBackupCodes(Array.isArray(data.codes) ? data.codes : [])
-        setBackupCodesFetched(true)
-      } catch (error) {
-        logError("Failed to load backup codes", error)
-        setBackupCodesError("Unable to fetch backup codes")
-      } finally {
-        setBackupCodesLoading(false)
-      }
-    },
-    [],
-  )
-
   const ensureTwoFactor = useCallback(
     (sessionData: { id: string; requiresTwoFactor?: boolean; username?: string }) => {
       // The server decides: requiresTwoFactor is true while this session's challenge is open.
@@ -997,68 +930,49 @@ const profileShareUrl = profileShareSlug
     [appRouter],
   )
 
-  const handleSecurityUpdate = useCallback(
-    async (updates: Partial<typeof SECURITY_DEFAULTS>) => {
-      if (!formData.discordId) return
-      setSecurity((prev) => ({ ...prev, ...updates }))
-      setSecuritySaving(true)
-      setSecurityError(null)
-      try {
-        const response = await fetch("/api/account/security", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            discordId: formData.discordId,
-            ...updates,
-            lastPasswordChange: updates.lastPasswordChange ?? SECURITY_DEFAULTS.lastPasswordChange,
-          }),
-        })
-        if (!response.ok) {
-          const payload = await response.json()
-          throw new Error(payload.error || "Failed to update security settings")
-        }
-      } catch (error) {
-        logError("Failed to update security settings", error)
-        setSecurityError("Failed to save security settings")
-      } finally {
-        setSecuritySaving(false)
-      }
-    },
-    [formData.discordId],
-  )
+  const handleSecurityUpdate = async (updates: { loginAlerts: boolean }, undoable = true) => {
+    if (!formData.discordId) return
+    setSecurity((prev) => ({ ...prev, ...updates }))
+    setSecurityError(null)
+    try {
+      const response = await fetch("/api/account/security", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ discordId: formData.discordId, ...updates, lastPasswordChange: SECURITY_DEFAULTS.lastPasswordChange }),
+      })
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Failed to update security settings")
+      saved(undoable ? () => handleSecurityUpdate({ loginAlerts: !updates.loginAlerts }, false) : undefined)
+    } catch (error) {
+      logError("Failed to update security settings", error)
+      setSecurity((prev) => ({ ...prev, loginAlerts: !updates.loginAlerts }))
+      setSecurityError("That was not saved. Please try again.")
+    }
+  }
 
-  // 2FA on: through setup and a first code. 2FA off: only with a current code (checked on the server).
-  const handleTwoFactorToggle = useCallback(
-    async (enable: boolean) => {
-      if (!formData.discordId) return
-      if (enable) {
-        appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)
-        return
-      }
-      const code = window.prompt("Enter the current 6-digit code from your authenticator app to turn off 2FA.")
-      if (!code) return
-      setSecuritySaving(true)
-      setSecurityError(null)
-      try {
-        const response = await fetch("/api/account/security", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ discordId: formData.discordId, twoFactorEnabled: false, code: code.trim() }),
-        })
-        const payload = await response.json().catch(() => ({}))
-        if (!response.ok) {
-          throw new Error(payload.error || "Failed to turn off 2FA")
-        }
-        setSecurity((prev) => ({ ...prev, twoFactorEnabled: false }))
-      } catch (error) {
-        logError("Failed to turn off 2FA", error)
-        setSecurityError(error instanceof Error ? error.message : "Failed to turn off 2FA")
-      } finally {
-        setSecuritySaving(false)
-      }
-    },
-    [appRouter, formData.discordId, formData.username],
-  )
+  // Switching off needs a current code, checked on the server.
+  const handleTwoFactorOff = async (code: string) => {
+    if (!formData.discordId) return
+    setSecuritySaving(true)
+    setSecurityError(null)
+    try {
+      const response = await fetch("/api/account/security", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ discordId: formData.discordId, twoFactorEnabled: false, code: code.trim() }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.error || "Failed to turn off 2FA")
+      setSecurity((prev) => ({ ...prev, twoFactorEnabled: false }))
+      setTurningOff(false)
+      say(text({ en: "The second step is switched off.", de: "Der zweite Schritt ist ausgeschaltet." }))
+    } catch (error) {
+      logError("Failed to turn off 2FA", error)
+      setSecurityError(error instanceof Error ? error.message : "Failed to turn off 2FA")
+    } finally {
+      setOffCode("")
+      setSecuritySaving(false)
+    }
+  }
 
   const handleDownloadData = useCallback(async (format: "pdf" | "json" = "pdf") => {
     if (!formData.discordId) {
@@ -1132,20 +1046,6 @@ const profileShareUrl = profileShareSlug
     }
   }, [formData.discordId, deleteConfirmText, authToken])
 
-  const handleRevealBackupCodes = useCallback(() => {
-    if (!formData.discordId) {
-      setBackupCodesError("Unable to reveal backup codes without a valid session.")
-      return
-    }
-    setBackupCodesVisible((prev) => {
-      const next = !prev
-      if (next && !backupCodesFetched) {
-        fetchBackupCodes(formData.discordId, authToken)
-      }
-      return next
-    })
-  }, [formData.discordId, authToken, backupCodesFetched, fetchBackupCodes])
-
   const handleRegenerateBackupCodes = useCallback(async () => {
     if (!formData.discordId) {
       setBackupCodesError("Unable to regenerate backup codes right now.")
@@ -1179,8 +1079,6 @@ const profileShareUrl = profileShareSlug
       }
       const data = await response.json()
       setBackupCodes(Array.isArray(data.codes) ? data.codes : [])
-      setBackupCodesFetched(true)
-      setBackupCodesVisible(true)
       fetchSecurity(formData.discordId)
     } catch (error) {
       logError("Failed to regenerate backup codes", error)
@@ -1395,6 +1293,24 @@ const profileShareUrl = profileShareSlug
 
   const current = ACCOUNT_VIEWS.flatMap((group) => group.items).find((item) => item.id === activeTab)
 
+  const publicRow = (id: string) => (
+    <SettingRow id={id} label={text({ en: "Public page", de: "Öffentliche Seite" })} description={text({ en: "Shows your name, what you write about yourself and your linked accounts.", de: "Zeigt deinen Namen, was du über dich schreibst und deine verknüpften Konten." })}>
+      <Switch id={id} describedBy={`${id}-hint`} checked={privacy.profilePublic} disabled={privacyLoading} onChange={(value) => void handlePrivacyToggle("profilePublic", value)} label={text({ en: "Public page", de: "Öffentliche Seite" })} />
+    </SettingRow>
+  )
+  const profileField = (key: "displayName" | "headline" | "location" | "website", label: string, placeholder?: string) => (
+    <label className="grid gap-1.5 font-medium">
+      {label}
+      <input value={profileSettings[key] ?? ""} placeholder={placeholder} disabled={profileSettingsLoading || profileSettingsSaving} onChange={(event) => setProfileSettings((prev) => ({ ...prev, [key]: event.target.value }))} className="field disabled:opacity-60" />
+    </label>
+  )
+  const addressField = (key: "fullName" | "addressStreet" | "addressHouseNumber" | "addressCity" | "addressPostalCode" | "addressState" | "addressCountry", label: string, autoComplete = "off", className?: string) => (
+    <label className={cn("grid gap-1.5 font-medium", className)}>
+      {label}
+      <input value={preferences[key] ?? ""} autoComplete={autoComplete} onChange={(event) => setPreferences((prev) => ({ ...prev, [key]: event.target.value }))} className="field" />
+    </label>
+  )
+
   return (
     <>
       <PanelShell
@@ -1407,1193 +1323,370 @@ const profileShareUrl = profileShareSlug
         links={[{ href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard }]}
       >
         <ViewHeader title={tr(current?.label ?? "Account")} intro={ACCOUNT_INTRO[activeTab]} actions={userRole !== "member" && <RoleBadge role={userRole} />} />
-        <div className="account-views">
-              {/* Profile Tab */}
-              {activeTab === "profile" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-20 h-20 rounded-full bg-primary/10 overflow-hidden flex items-center justify-center text-2xl font-semibold text-primary">
-                        {profileMeta.avatarUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={profileMeta.avatarUrl}
-                            alt={profileMeta.displayName || profileMeta.username}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          (profileMeta.displayName || profileMeta.username || "VB")
-                            .slice(0, 2)
-                            .toUpperCase()
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-sm text-foreground/60"><T>Display name</T></p>
-                        <p className="text-2xl font-bold text-foreground">
-                          <T>{profileMeta.displayName || profileMeta.username || "Community Member"}</T>
-                        </p>
-                        <p className="text-sm text-foreground/60"><T>{formData.email || "No email attached"}</T></p>
-                      </div>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                      <button
-                        onClick={handleCopyProfileLink}
-                        disabled={!profileShareUrl}
-                        className="btn btn-sm btn-line flex-1 disabled:opacity-60"
-                      >
-                        <LinkIcon size={16} />
-                        <T>Copy profile link</T>
-                      </button>
-                      <Link
-                        href="/support-desk"
-                        className="btn btn-sm btn-flow flex-1"
-                      >
-                        <T>Contact support</T>
-                      </Link>
-                    </div>
+        <div className="space-y-5">
+          {activeTab === "profile" && (
+            <>
+              <section className="flex flex-wrap items-center gap-x-5 gap-y-4">
+                {profileMeta.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- Discord picture
+                  <img src={profileMeta.avatarUrl} alt="" className="size-20 rounded-full object-cover" />
+                ) : (
+                  <span aria-hidden className="flex size-20 items-center justify-center rounded-full bg-secondary font-display text-2xl font-extrabold text-white">{(profileMeta.displayName || profileMeta.username || "VB").slice(0, 2).toUpperCase()}</span>
+                )}
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="truncate text-2xl font-bold">{profileMeta.displayName || profileMeta.username}</p>
+                  <p className="truncate text-foreground/65">{formData.email || text({ en: "No email address", de: "Keine E-Mail-Adresse" })}</p>
+                </div>
+                {privacy.profilePublic && profileShareUrl && <CopyLink content={profileShareUrl} label={text({ en: "Copy link to your page", de: "Link zu deiner Seite kopieren" })} />}
+              </section>
+              <Block title={text({ en: "Your public page", de: "Deine öffentliche Seite" })} note={privacy.profilePublic ? text({ en: "Everyone who has the link can see it.", de: "Alle, die den Link haben, können sie sehen." }) : text({ en: "It is switched off. Only you know what stands here.", de: "Sie ist ausgeschaltet. Nur du weißt, was hier steht." })}>
+                {publicRow("profile-public")}
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void handleSaveProfileSettings()
+                  }}
+                  className="mt-5 grid gap-4 md:grid-cols-2"
+                >
+                  {profileField("displayName", text({ en: "Name", de: "Name" }))}
+                  {profileField("headline", text({ en: "One line about you", de: "Eine Zeile über dich" }), text({ en: "For example: runs Friday Lounge", de: "Zum Beispiel: Admin von Friday Lounge" }))}
+                  <label className="grid gap-1.5 font-medium md:col-span-2">
+                    {text({ en: "About you", de: "Über dich" })}
+                    <textarea rows={5} value={profileSettings.bio ?? ""} disabled={profileSettingsLoading || profileSettingsSaving} onChange={(event) => setProfileSettings((prev) => ({ ...prev, bio: event.target.value }))} className="field disabled:opacity-60" />
+                  </label>
+                  {profileField("location", text({ en: "Place", de: "Ort" }))}
+                  {profileField("website", text({ en: "Website", de: "Website" }), "https://")}
+                  <label className="grid gap-1.5 font-medium md:col-span-2">
+                    {text({ en: "Address of the page", de: "Adresse der Seite" })}
+                    <span className="flex items-center gap-2">
+                      <span className="font-normal text-foreground/60">/profile/</span>
+                      <input value={profileSettings.handle ?? ""} disabled={profileSettingsLoading || profileSettingsSaving} placeholder={profileMeta.username} onChange={(event) => setProfileSettings((prev) => ({ ...prev, handle: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 32) }))} className="field max-w-xs disabled:opacity-60" />
+                    </span>
+                    <span className="text-sm font-normal text-foreground/60">{text({ en: "Small letters, numbers and hyphens.", de: "Kleine Buchstaben, Zahlen und Bindestriche." })}</span>
+                  </label>
+                  <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+                    <button type="submit" disabled={profileSettingsSaving || profileSettingsLoading} className="btn btn-flow disabled:opacity-60">{text({ en: "Save", de: "Speichern" })}</button>
+                    {profileSettingsError && <p role="alert" className="text-amber-300"><T>{profileSettingsError}</T></p>}
                   </div>
+                </form>
+              </Block>
+              <Block title={text({ en: "Your servers", de: "Deine Server" })} actions={<Link href="/control-panel" className="btn btn-sm btn-line">{text({ en: "Open the Control Panel", de: "Control Panel öffnen" })}</Link>}>
+                <p className="max-w-[60ch] text-foreground/75">
+                  {text({
+                    en: `You are on ${guildMetrics.membershipCount} Discord servers and manage ${guildMetrics.adminGuildCount} of them. VectoBeat is on ${guildMetrics.botGuildCount}.`,
+                    de: `Du bist auf ${guildMetrics.membershipCount} Discord-Servern und verwaltest davon ${guildMetrics.adminGuildCount}. VectoBeat ist auf ${guildMetrics.botGuildCount}.`,
+                  })}
+                </p>
+              </Block>
+            </>
+          )}
 
-                  {profileMessage && (
-                    <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-2 text-sm text-green-400">
-                      <T>{profileMessage}</T>
-                    </div>
-                  )}
+          {activeTab === "settings" && (
+            <>
+              <Block title={text({ en: "Language and contact", de: "Sprache und Kontakt" })}>
+                <SettingRow id="account-language" label={text({ en: "Language", de: "Sprache" })} description={text({ en: "For this website and our mails.", de: "Für diese Website und unsere Mails." })} wide>
+                  <select id="account-language" aria-describedby="account-language-hint" value={preferences.preferredLanguage || uiLanguage} disabled={languageSaving} onChange={(event) => void handleLanguageChange(event.target.value)} className="field">
+                    {LANGUAGE_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {LANGUAGES[code].name}
+                      </option>
+                    ))}
+                  </select>
+                </SettingRow>
+                <SettingRow id="account-email" label={text({ en: "Email", de: "E-Mail" })} description={text({ en: "Comes from Discord. Change it there and sign in again.", de: "Kommt von Discord. Ändere sie dort und melde dich neu an." })} wide>
+                  <p id="account-email" className="break-all">{formData.email || text({ en: "None", de: "Keine" })}</p>
+                </SettingRow>
+                <SettingRow id="account-phone" label={text({ en: "Phone", de: "Telefon" })} description={text({ en: "Optional, for questions from our support.", de: "Freiwillig, für Rückfragen vom Support." })} wide>
+                  <TextSetting id="account-phone" value={formData.phone ?? ""} maxLength={32} disabled={contactSaving || contactLoading} onCommit={(phone) => void handleSaveContact(phone)} />
+                </SettingRow>
+                {(languageError || contactError) && <p role="alert" className="mt-4 text-amber-300"><T>{languageError ?? contactError}</T></p>}
+              </Block>
+              <Block title={text({ en: "Name and address for invoices", de: "Name und Adresse für Rechnungen" })} note={text({ en: "Only needed when you buy a plan.", de: "Nur nötig, wenn du einen Plan kaufst." })}>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void handleBillingPreferenceSave()
+                  }}
+                  className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+                >
+                  {addressField("fullName", text({ en: "Name", de: "Name" }), "name", "sm:col-span-2")}
+                  {addressField("addressStreet", text({ en: "Street", de: "Straße" }), "address-line1")}
+                  {addressField("addressHouseNumber", text({ en: "House number", de: "Hausnummer" }))}
+                  {addressField("addressCity", text({ en: "City", de: "Ort" }), "address-level2")}
+                  {addressField("addressPostalCode", text({ en: "Postal code", de: "Postleitzahl" }), "postal-code")}
+                  {addressField("addressState", text({ en: "State", de: "Bundesland" }), "address-level1")}
+                  {addressField("addressCountry", text({ en: "Country", de: "Land" }), "country-name")}
+                  <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+                    <button type="submit" disabled={billingSaving} className="btn btn-flow disabled:opacity-60">{text({ en: "Save", de: "Speichern" })}</button>
+                    {billingError && <p role="alert" className="text-amber-300"><T>{billingError}</T></p>}
+                  </div>
+                </form>
+              </Block>
+            </>
+          )}
 
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <div>
-                      <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Profile details</T></h2>
-                      <p className="text-sm text-foreground/60">
-                        <T>Customize the information shown on your public profile at /profile/{profileSettings.handle || profileMeta.username || formData.discordId}</T>
-                      </p>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <label htmlFor="profile-settings-display-name" className="block text-sm font-semibold"><T>Display name</T></label>
-                        <input id="profile-settings-display-name"
-                          type="text"
-                          value={profileSettings.displayName ?? ""}
-                          onChange={(e) =>
-                            setProfileSettings((prev) => ({ ...prev, displayName: e.target.value }))
-                          }
-                          disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="field disabled:opacity-60"
-                          placeholder={tr(profileMeta.displayName || "Community Member")}
-                        />
+          {activeTab === "subscriptions" && (
+            <Block
+              title={text({ en: "Plans of your servers", de: "Pläne deiner Server" })}
+              actions={
+                subscriptions.length > 0 && (
+                  <>
+                    <button type="button" onClick={() => void handleSubscriptionPayment(subscriptions[0])} disabled={renewingSubscriptionId !== null} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Payment method and invoices", de: "Zahlungsart und Rechnungen" })}</button>
+                    <SmartLink link={LINKS.cancelContracts} className="btn btn-sm btn-line" />
+                  </>
+                )
+              }
+            >
+              {subscriptionsError && <p role="alert" className="mb-4 text-amber-300"><T>{subscriptionsError}</T></p>}
+              {subscriptionsLoading ? (
+                <p role="status" className="text-foreground/60">{text({ en: "Loading plans …", de: "Pläne werden geladen …" })}</p>
+              ) : subscriptions.length === 0 ? (
+                <Empty title={text({ en: "No paid plan", de: "Kein bezahlter Plan" })} action={<Link href="/pricing" className="btn btn-line">{text({ en: "See the plans", de: "Pläne ansehen" })}</Link>}>
+                  {text({ en: "Your servers use the free plan.", de: "Deine Server nutzen den kostenlosen Plan." })}
+                </Empty>
+              ) : (
+                <ul>
+                  {subscriptions.map((sub) => (
+                    <li key={sub.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border/70 py-4 first:pt-0 last:border-0 last:pb-0">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <p className="truncate text-lg font-semibold">{sub.name}</p>
+                        <p className="text-foreground/70">
+                          {isMembershipTier(sub.tier) ? MEMBERSHIP_TIERS[sub.tier].name : sub.tier}, {text({ en: `${formatEuros(sub.pricePerMonth)} a month`, de: `${formatEuros(sub.pricePerMonth)} im Monat` })}
+                        </p>
+                        <p className={shouldShowRenewalPrompt(sub) && sub.status === "past_due" ? "text-amber-300" : "text-foreground/60"}>
+                          {sub.status === "past_due"
+                            ? text({ en: "The last payment did not work. Please check your payment method.", de: "Die letzte Zahlung hat nicht geklappt. Bitte prüfe deine Zahlungsart." })
+                            : sub.status === "canceled"
+                              ? text({ en: `Cancelled, runs until ${formatDate(sub.currentPeriodEnd)}.`, de: `Gekündigt, läuft bis ${formatDate(sub.currentPeriodEnd)}.` })
+                              : text({ en: `Paid until ${formatDate(sub.currentPeriodEnd)}.`, de: `Bezahlt bis ${formatDate(sub.currentPeriodEnd)}.` })}
+                        </p>
                       </div>
-                      <div className="space-y-2">
-                        <label htmlFor="profile-settings-headline" className="block text-sm font-semibold"><T>Headline</T></label>
-                        <input id="profile-settings-headline"
-                          type="text"
-                          value={profileSettings.headline ?? ""}
-                          onChange={(e) =>
-                            setProfileSettings((prev) => ({ ...prev, headline: e.target.value }))
-                          }
-                          disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="field disabled:opacity-60"
-                          placeholder={tr("Automation lead @ OrbitLab")}
-                        />
+                      <div className="flex flex-wrap gap-2.5">
+                        <a href={`/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`} className="btn btn-sm btn-line">{text({ en: "Invoice (PDF)", de: "Rechnung (PDF)" })}</a>
+                        <Link href={buildGuildManageHref(sub.discordServerId)} className="btn btn-sm btn-line">{text({ en: "To the server", de: "Zum Server" })}</Link>
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="profile-settings-bio" className="block text-sm font-semibold"><T>Bio</T></label>
-                      <textarea id="profile-settings-bio"
-                        value={profileSettings.bio ?? ""}
-                        onChange={(e) =>
-                          setProfileSettings((prev) => ({ ...prev, bio: e.target.value }))
-                        }
-                        disabled={profileSettingsLoading || profileSettingsSaving}
-                        className="field disabled:opacity-60 min-h-[140px]"
-                        placeholder={tr("Share what you build with VectoBeat.")}
-                      />
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <label htmlFor="profile-settings-location" className="block text-sm font-semibold"><T>Location</T></label>
-                        <input id="profile-settings-location"
-                          type="text"
-                          value={profileSettings.location ?? ""}
-                          onChange={(e) =>
-                            setProfileSettings((prev) => ({ ...prev, location: e.target.value }))
-                          }
-                          disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="field disabled:opacity-60"
-                          placeholder={tr("Berlin, Germany")}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label htmlFor="profile-settings-website" className="block text-sm font-semibold"><T>Website</T></label>
-                        <input id="profile-settings-website"
-                          type="text"
-                          value={profileSettings.website ?? ""}
-                          onChange={(e) =>
-                            setProfileSettings((prev) => ({ ...prev, website: e.target.value }))
-                          }
-                          disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="field disabled:opacity-60"
-                          placeholder="https://vectobeat.uplytech.de"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="profile-settings-handle" className="block text-sm font-semibold"><T>Profile handle</T></label>
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm text-foreground/60"><T>/profile/</T></span>
-                        <input id="profile-settings-handle"
-                          type="text"
-                          value={profileSettings.handle ?? ""}
-                          onChange={(e) => {
-                            const sanitized = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 32)
-                            setProfileSettings((prev) => ({
-                              ...prev,
-                              handle: sanitized,
-                            }))
-                          }}
-                          disabled={profileSettingsLoading || profileSettingsSaving}
-                          className="field flex-1 disabled:opacity-60"
-                          placeholder={profileMeta.username || formData.discordId}
-                        />
-                      </div>
-                      <p className="text-sm text-foreground/60"><T>Only lowercase letters, numbers, and hyphens are allowed.</T></p>
-                    </div>
-                    {profileSettingsError && (
-                      <p role="alert" className="text-sm text-destructive"><T>{profileSettingsError}</T></p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Block>
+          )}
+
+          {activeTab === "security" && (
+            <>
+              {securityError && <p role="alert" className="text-amber-300"><T>{securityError}</T></p>}
+              {securityLoading ? (
+                <SettingsLoading />
+              ) : (
+                <>
+                  <Block title={text({ en: "Sign-in with a second step", de: "Anmeldung mit zweitem Schritt" })}>
+                    <SettingRow
+                      id="two-factor"
+                      label={security.twoFactorEnabled ? text({ en: "It is on", de: "Ist eingeschaltet" }) : text({ en: "It is off", de: "Ist ausgeschaltet" })}
+                      description={text({ en: "After signing in with Discord we ask for a 6-digit code from an app on your phone.", de: "Nach der Anmeldung mit Discord fragen wir nach einem 6-stelligen Code aus einer App auf deinem Handy." })}
+                    >
+                      {security.twoFactorEnabled ? (
+                        <button id="two-factor" type="button" onClick={() => setTurningOff((open) => !open)} aria-expanded={turningOff} className="btn btn-line">{text({ en: "Switch off", de: "Ausschalten" })}</button>
+                      ) : (
+                        <button id="two-factor" type="button" onClick={() => appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)} className="btn btn-flow">{text({ en: "Set it up", de: "Einrichten" })}</button>
+                      )}
+                    </SettingRow>
+                    {security.twoFactorSetupRequired && !security.twoFactorEnabled && <p className="text-amber-300">{text({ en: "It was switched off because the setup was not finished. Please set it up again.", de: "Er wurde ausgeschaltet, weil die Einrichtung nicht fertig war. Bitte richte ihn noch einmal ein." })}</p>}
+                    {security.twoFactorEnabled && turningOff && (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void handleTwoFactorOff(offCode)
+                        }}
+                        className="flex flex-wrap items-end gap-3 border-b border-border/70 pb-4"
+                      >
+                        <label className="grid gap-1.5 font-medium">
+                          {text({ en: "Current code from your app", de: "Aktueller Code aus deiner App" })}
+                          <input value={offCode} onChange={(event) => setOffCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" required className="field w-44" />
+                        </label>
+                        <button type="submit" disabled={securitySaving} className="btn btn-line disabled:opacity-60">{text({ en: "Switch off now", de: "Jetzt ausschalten" })}</button>
+                      </form>
                     )}
-                    <button
-                      onClick={handleSaveProfileSettings}
-                      disabled={profileSettingsSaving || profileSettingsLoading}
-                      className="btn btn-sm btn-flow disabled:opacity-60"
-                    >
-                      <T>{profileSettingsSaving ? "Saving…" : "Save profile"}</T>
-                    </button>
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Server overview</T></h2>
-                        <p className="text-sm text-foreground/60">
-                          <T>Live counts sourced directly from your Discord session and billing records.</T>
-                        </p>
+                    <SettingRow id="backup-codes" label={text({ en: "Spare codes", de: "Ersatzcodes" })} description={text({ en: `${security.backupCodesRemaining} left. They help when you do not have your phone.`, de: `Noch ${security.backupCodesRemaining} übrig. Sie helfen, wenn du dein Handy nicht hast.` })}>
+                      <span className="flex flex-wrap gap-2">
+                        {backupCodes.length > 0 && <button type="button" onClick={handleDownloadBackupCodes} className="btn btn-sm btn-line">{text({ en: "Save as a file", de: "Als Datei sichern" })}</button>}
+                        <button id="backup-codes" type="button" onClick={() => void handleRegenerateBackupCodes()} disabled={backupCodesLoading} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Create new ones", de: "Neue erstellen" })}</button>
+                      </span>
+                    </SettingRow>
+                    {backupCodesError && <p role="alert" className="mt-3 text-amber-300"><T>{backupCodesError}</T></p>}
+                    {backupCodes.length > 0 && (
+                      <div role="status" className="mt-4">
+                        <p className="text-foreground/75">{text({ en: "These codes are shown only now. Every code works once, older ones no longer work.", de: "Diese Codes siehst du nur jetzt. Jeder gilt einmal, ältere gelten nicht mehr." })}</p>
+                        <ul className="mt-3 grid gap-x-8 gap-y-1 font-mono sm:grid-cols-2">
+                          {backupCodes.map((code) => (
+                            <li key={code}>{code}</li>
+                          ))}
+                        </ul>
                       </div>
-                      <Link
-                        href="/control-panel"
-                        className="btn btn-sm btn-line"
-                      >
-                        <T>Open Control Panel</T>
-                      </Link>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-3">
-                      {[
-                        { label: "Total servers", value: guildMetrics.membershipCount },
-                        { label: "Admin servers", value: guildMetrics.adminGuildCount },
-                        { label: "Bot installations", value: guildMetrics.botGuildCount },
-                      ].map((stat) => (
-                        <div key={stat.label} className="rounded-lg border border-border/50 bg-card p-4 text-center">
-                          <p className="text-sm text-foreground/60 font-medium"><T>{stat.label}</T></p>
-                          <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="text-sm text-foreground/60">
-                      <T>Data refreshes whenever you sign in or reload this page. Invite the bot to additional servers from the control
-                      panel for immediate tracking.</T>
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Visibility</T></h2>
-                        <p className="text-sm text-foreground/60">
-                          <T>Control how other community members can discover your VectoBeat profile.</T>
-                        </p>
-                      </div>
-                    </div>
-                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card transition-colors">
-                      <input
-                        type="checkbox"
-                        className="mt-1 w-5 h-5 rounded cursor-pointer"
-                        checked={privacy.profilePublic}
-                        onChange={(e) => handlePrivacyToggle("profilePublic", e.target.checked)}
-                      />
-                      <div>
-                        <p className="font-semibold"><T>Public profile</T></p>
-                        <p className="text-sm text-foreground/70">
-                          <T>Allow others to view your VectoBeat profile via shareable link.</T>
-                        </p>
-                      </div>
-                    </label>
-                    <label className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border/40 hover:bg-card transition-colors">
-                      <input
-                        type="checkbox"
-                        className="mt-1 w-5 h-5 rounded cursor-pointer"
-                        checked={privacy.searchVisibility}
-                        onChange={(e) => handlePrivacyToggle("searchVisibility", e.target.checked)}
-                      />
-                      <div>
-                        <p className="font-semibold"><T>Search visibility</T></p>
-                        <p className="text-sm text-foreground/70"><T>Show up in community search and leaderboards.</T></p>
-                      </div>
-                    </label>
-                  </div>
-
-                </div>
-              )}
-
-              {/* Settings Tab */}
-              {activeTab === "settings" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-6">
-                    <div>
-                      <h2 className="text-2xl font-bold mb-2"><T>Preferences</T></h2>
-                      <p className="text-sm text-foreground/60">
-                        <T>Update the information VectoBeat uses to reach you outside of Discord.</T>
-                      </p>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <label htmlFor="form-data-email" className="block text-sm font-semibold mb-1"><T>Email address</T></label>
-                        <input id="form-data-email"
-                          type="email"
-                          value={formData.email ?? ""}
-                          disabled
-                          className="w-full px-4 py-2 rounded-lg bg-background border border-border/50 opacity-60 cursor-not-allowed text-sm"
-                        />
-                        <p className="text-sm text-foreground/60"><T>Synced automatically from Discord OAuth.</T></p>
-                      </div>
-                      <div className="space-y-2">
-                        <label htmlFor="form-data-phone" className="block text-sm font-semibold mb-1"><T>Phone number</T></label>
-                        <input id="form-data-phone"
-                          type="tel"
-                          value={formData.phone ?? ""}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className="field"
-                          placeholder="+49 160 00000000"
-                        />
-                        <p className="text-sm text-foreground/60">
-                          <T>Optional. Helps us send SMS alerts if you enable them.</T>
-                        </p>
-                        {contactError && <p role="alert" className="text-sm text-destructive"><T>{contactError}</T></p>}
-                        {contactMessage && <p role="status" className="text-sm text-green-400"><T>{contactMessage}</T></p>}
-                        <button
-                          onClick={handleSaveContact}
-                          disabled={contactSaving || contactLoading}
-                          className="btn btn-sm btn-flow disabled:opacity-60"
-                        >
-                          <T>{contactSaving ? "Saving…" : "Save phone"}</T>
-                        </button>
-                      </div>
-
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-full-name" className="block text-sm font-semibold mb-1"><T>Full name</T></label>
-                          <input id="preferences-full-name"
-                            type="text"
-                            value={preferences.fullName ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, fullName: e.target.value }))}
-                            className="field"
-                            placeholder={tr("Jane Doe")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-birth-date" className="block text-sm font-semibold mb-1"><T>Birthday</T></label>
-                          <div className="flex gap-2">
-                            <input id="preferences-birth-date"
-                              type="date"
-                              value={preferences.birthDate || ""}
-                              onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
-                              className="field"
-                            />
-                            <input aria-label={tr("Birthday")}
-                              type="text"
-                              inputMode="numeric"
-                              pattern="\d{4}-\d{2}-\d{2}"
-                              placeholder={tr("YYYY-MM-DD")}
-                              value={preferences.birthDate || ""}
-                              onChange={(e) => setPreferences((prev) => ({ ...prev, birthDate: e.target.value }))}
-                              className="field w-36"
-                            />
-                          </div>
-                          <p className="text-sm text-foreground/60"><T>Pick a date or type it manually (YYYY-MM-DD).</T></p>
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-country" className="block text-sm font-semibold mb-1"><T>Country</T></label>
-                          <input id="preferences-address-country"
-                            type="text"
-                            value={preferences.addressCountry ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressCountry: e.target.value }))}
-                            className="field"
-                            placeholder={tr("Germany")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-state" className="block text-sm font-semibold mb-1"><T>State / region</T></label>
-                          <input id="preferences-address-state"
-                            type="text"
-                            value={preferences.addressState ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressState: e.target.value }))}
-                            className="field"
-                            placeholder={tr("Schleswig-Holstein")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-city" className="block text-sm font-semibold mb-1"><T>City</T></label>
-                          <input id="preferences-address-city"
-                            type="text"
-                            value={preferences.addressCity ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressCity: e.target.value }))}
-                            className="field"
-                            placeholder={tr("Musterstadt")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-street" className="block text-sm font-semibold mb-1"><T>Street</T></label>
-                          <input id="preferences-address-street"
-                            type="text"
-                            value={preferences.addressStreet ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressStreet: e.target.value }))}
-                            className="field"
-                            placeholder={tr("Musterstraße")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-house-number" className="block text-sm font-semibold mb-1"><T>House number</T></label>
-                          <input id="preferences-address-house-number"
-                            type="text"
-                            value={preferences.addressHouseNumber ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressHouseNumber: e.target.value }))}
-                            className="field"
-                            placeholder="15"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label htmlFor="preferences-address-postal-code" className="block text-sm font-semibold mb-1"><T>Postal code</T></label>
-                          <input id="preferences-address-postal-code"
-                            type="text"
-                            value={preferences.addressPostalCode ?? ""}
-                            onChange={(e) => setPreferences((prev) => ({ ...prev, addressPostalCode: e.target.value }))}
-                            className="field"
-                            placeholder="25524"
-                          />
-                        </div>
-                      </div>
-                      {billingError && <p role="alert" className="text-sm text-destructive"><T>{billingError}</T></p>}
-                      {billingMessage && <p role="status" className="text-sm text-green-400"><T>{billingMessage}</T></p>}
-                      <button
-                        onClick={handleBillingPreferenceSave}
-                        disabled={billingSaving}
-                        className="btn btn-sm btn-flow disabled:opacity-60"
-                      >
-                        <T>{billingSaving ? "Saving…" : "Save billing details"}</T>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <div>
-                      <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Language</T></h2>
-                      <p className="text-sm text-foreground/60">
-                        <T>Pick the language you prefer across the dashboard and public profile.</T>
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="preferences-preferred-language" className="block text-sm font-semibold mb-1"><T>Language</T></label>
-                      <select id="preferences-preferred-language"
-                        value={preferences.preferredLanguage || uiLanguage}
-                        onChange={(e) => handleLanguageChange(e.target.value)}
-                        disabled={languageSaving}
-                        className="field"
-                      >
-                        {LANGUAGE_CODES.map((code) => <option key={code} value={code}>{LANGUAGES[code].name}</option>)}
-                      </select>
-                      {languageError && <p role="alert" className="text-sm text-destructive"><T>{languageError}</T></p>}
-                      {languageSaving && <p className="text-sm text-foreground/60"><T>Saving…</T></p>}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Subscriptions Tab */}
-              {activeTab === "subscriptions" && (
-                <div className="space-y-6">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-bold"><T>Billing & plans</T></h2>
-                      <p className="text-foreground/60 text-sm">
-                        <T>Every server currently assigned to a paid VectoBeat plan.</T>
-                      </p>
-                    </div>
-                    <Link
-                      href="/pricing"
-                      className="btn btn-sm btn-line"
-                    >
-                      <T>Upgrade / add plan</T>
-                    </Link>
-                  </div>
-
-                  {subscriptionsError && (
-                    <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                      <T>{subscriptionsError}</T>
-                    </div>
-                  )}
-
-                  {subscriptionsLoading ? (
-                    <div className="py-12 text-center text-foreground/60 text-sm"><T>Loading subscriptions…</T></div>
-                  ) : subscriptions.length > 0 ? (
-                    <div className="space-y-4">
-                      {subscriptions.map((sub) => {
-                        const periodStart = new Date(sub.currentPeriodStart)
-                        const periodEnd = new Date(sub.currentPeriodEnd)
-                        const periodStartLabel = periodStart.toLocaleDateString()
-                        const periodEndLabel = periodEnd.toLocaleDateString()
-                        const showRenewButton = shouldShowRenewalPrompt(sub)
+                    )}
+                    <SettingRow id="login-alerts" label={text({ en: "Mail after wrong codes", de: "Mail nach falschen Codes" })} description={text({ en: "When someone enters several wrong codes in a row for your account.", de: "Wenn jemand für dein Konto mehrmals hintereinander falsche Codes eingibt." })}>
+                      <Switch id="login-alerts" describedBy="login-alerts-hint" checked={security.loginAlerts} onChange={(loginAlerts) => void handleSecurityUpdate({ loginAlerts })} label={text({ en: "Mail after wrong codes", de: "Mail nach falschen Codes" })} />
+                    </SettingRow>
+                  </Block>
+                  <Block title={text({ en: "Where you are signed in", de: "Wo du angemeldet bist" })}>
+                    {sessionsError && <p role="alert" className="mb-3 text-amber-300"><T>{sessionsError}</T></p>}
+                    {sessionsLoading && <p role="status" className="text-foreground/60">{text({ en: "Loading …", de: "Wird geladen …" })}</p>}
+                    {!sessionsLoading && sessions.length === 0 && <p className="text-foreground/65">{text({ en: "Only here.", de: "Nur hier." })}</p>}
+                    <ul>
+                      {sessions.map((session) => {
+                        const here = session.id === currentSessionId
+                        const phone = /Mobi|Android|iPhone/.test(session.userAgent ?? "")
                         return (
-                          <div
-                            key={sub.id}
-                            className="rounded-lg border border-border/50 bg-card p-6 hover:bg-card transition-colors"
-                          >
-                          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
-                            <div>
-                              <div className="flex items-center gap-3 mb-2">
-                                <h2 className="font-sans tracking-normal text-lg font-semibold capitalize"><T>{sub.tier} plan</T></h2>
-                                <span
-                                  className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold border ${getTierBadgeColor(sub.tier)}`}
-                                >
-                                  {sub.tier}
-                                </span>
-                                <span
-                                  className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadgeColor(sub.status)}`}
-                                >
-                                  <T>{sub.status}</T>
-                                </span>
-                              </div>
-                          <p className="text-sm text-foreground/70">
-                            <T>Server:</T> <span className="font-semibold">{sub.name}</span> ({sub.discordServerId})
-                          </p>
-                          <p className="text-sm text-foreground/60"><T>Owner: {subscriptionOwnerName}</T></p>
-                        </div>
-                            <div className="text-right">
-                              <p className="text-2xl font-bold">${sub.pricePerMonth.toFixed(2)}</p>
-                              <p className="text-sm text-foreground/60"><T>per month</T></p>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-border/30 pt-4 mb-6 text-sm">
-                            <div>
-                              <p className="text-foreground/60"><T>Billing window</T></p>
+                          <li key={session.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border/70 py-3.5 first:pt-0 last:border-0 last:pb-0">
+                            {phone ? <Smartphone aria-hidden size={22} className="shrink-0 text-foreground/60" /> : <Monitor aria-hidden size={22} className="shrink-0 text-foreground/60" />}
+                            <div className="min-w-0 flex-1 basis-56">
                               <p className="font-semibold">
-                                <T>{periodStartLabel} – {periodEndLabel}</T>
+                                {deviceName(session.userAgent) || text({ en: "Unknown device", de: "Unbekanntes Gerät" })}
+                                {here && <span className="ml-3 font-medium text-primary">{text({ en: "This device", de: "Dieses Gerät" })}</span>}
+                              </p>
+                              <p className="text-[15px] text-foreground/60">
+                                {[session.location, text({ en: "last active ", de: "zuletzt aktiv " }) + new Date(session.lastActive).toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })].filter(Boolean).join(", ")}
                               </p>
                             </div>
-                            <div>
-                              <p className="text-foreground/60"><T>Stripe subscription ID</T></p>
-                              <p className="font-semibold">{sub.id}</p>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setSubscriptionPreview(sub)}
-                              className="btn btn-sm btn-line"
-                            >
-                              <T>View details</T>
-                            </button>
-                            <Link
-                              href={buildGuildManageHref(sub.discordServerId)}
-                              className="btn btn-sm btn-flow flex-1"
-                            >
-                              <T>Manage in Control Panel</T>
-                            </Link>
-                            <a
-                              href={
-                                sub.id
-                                  ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`
-                                  : "#"
-                              }
-                              className="btn btn-sm btn-line"
-                            >
-                              <T>PDF invoice</T>
-                            </a>
-                            {showRenewButton && (
-                              <button
-                                type="button"
-                                onClick={() => handleSubscriptionPayment(sub)}
-                                disabled={renewingSubscriptionId === sub.id}
-                                className="btn btn-sm btn-line flex-1 disabled:opacity-60"
-                              >
-                                <T>{renewingSubscriptionId === sub.id ? "Opening…" : "Pay membership"}</T>
-                              </button>
-                            )}
-                            <Link
-                              href="/support-desk"
-                              className="btn btn-sm btn-line"
-                            >
-                              <T>Contact support</T>
-                            </Link>
-                          </div>
-                          <p className="text-sm text-foreground/60 mt-4">
-                            <T>{showRenewButton
-                              ? `Pay before ${periodEndLabel} to keep this plan active. Otherwise it will automatically end on the final day if no payment is made.`
-                              : `If you skip payment, this membership automatically expires on ${periodEndLabel}.`}</T>
-                          </p>
-                        </div>
+                            <button type="button" onClick={() => void handleSessionRevoke(session.id)} className="btn btn-sm btn-line">{here ? text({ en: "Sign out", de: "Abmelden" }) : text({ en: "Sign out there", de: "Dort abmelden" })}</button>
+                          </li>
                         )
                       })}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12 rounded-lg border border-border/50 bg-card">
-                      <p className="text-foreground/70 mb-4"><T>You don’t have an active plan yet.</T></p>
-                      <Link
-                        href="/pricing"
-                        className="btn btn-sm btn-flow"
-                      >
-                        <T>View plans</T>
-                      </Link>
-                    </div>
-                  )}
-                </div>
+                    </ul>
+                  </Block>
+                  <AccountLoginEvents discordId={formData.discordId} authToken={authToken} />
+                </>
               )}
+            </>
+          )}
 
-              {/* Security Tab */}
-              {activeTab === "security" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold"><T>Security settings</T></h2>
-                      {securitySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
-                    </div>
-                    {securityError && <p role="alert" className="text-sm text-destructive mb-3"><T>{securityError}</T></p>}
+          {activeTab === "notifications" && (
+            <>
+              {notificationsError && <p role="alert" className="text-amber-300"><T>{notificationsError}</T></p>}
+              {notificationsLoading ? (
+                <SettingsLoading />
+              ) : (
+                <Block title={text({ en: "What may we write to you about?", de: "Worüber dürfen wir dir schreiben?" })} note={text({ en: "Mails about tickets, invoices and the safety of your account come in any case.", de: "Mails zu Tickets, Rechnungen und zur Sicherheit deines Kontos kommen in jedem Fall." })}>
+                  {NOTIFICATIONS.map((item) => (
+                    <SettingRow key={item.key} id={item.key} label={text(item.title)} description={text(item.hint)}>
+                      <Switch id={item.key} describedBy={`${item.key}-hint`} checked={notifications[item.key]} onChange={(value) => void handleNotificationToggle(item.key, value)} label={text(item.title)} />
+                    </SettingRow>
+                  ))}
+                </Block>
+              )}
+            </>
+          )}
 
-                    {securityLoading ? (
-                      <p className="text-sm text-foreground/60"><T>Loading security data...</T></p>
-                    ) : (
-                      <div className="space-y-4">
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={security.twoFactorEnabled}
-                            onChange={(e) => void handleTwoFactorToggle(e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold"><T>Two-factor authentication</T></p>
-                            <p className="text-sm text-foreground/70">
-                              <T>Protect your account with rotating 6-digit codes. Click &ldquo;Set Up 2FA&rdquo; to scan the QR code
-                              and enter the generated passcode on the next screen.</T>
-                            </p>
-                            {security.twoFactorSetupRequired && !security.twoFactorEnabled && (
-                              <p className="mt-2 text-sm text-destructive">
-                                <T>Your 2FA was switched off because its setup was incomplete. Set it up again to protect your account.</T>
-                              </p>
-                            )}
-                          </div>
-                          <button
-                            onClick={() =>
-                              appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)
-                            }
-                            className="px-4 py-2 border border-border/50 rounded-lg hover:bg-card transition-colors"
-                          >
-                            <T>Set up 2FA</T>
-                          </button>
-                        </label>
+          {activeTab === "privacy" && (
+            <>
+              <Block title={text({ en: "Music statistics", de: "Musik-Statistik" })}>
+                <MyStats />
+              </Block>
+              {privacyError && <p role="alert" className="text-amber-300"><T>{privacyError}</T></p>}
+              {privacyLoading ? (
+                <SettingsLoading />
+              ) : (
+                <Block title={text({ en: "What others see and what we count", de: "Was andere sehen und was wir zählen" })}>
+                  {publicRow("privacy-public")}
+                  <SettingRow id="audience" label={text({ en: "Count page views", de: "Seitenaufrufe zählen" })} description={text({ en: "On our own server. Instead of your IP address we store a pseudonymous value. Nobody else gets it.", de: "Auf unserem eigenen Server. Statt deiner IP-Adresse speichern wir einen pseudonymen Wert. Niemand sonst bekommt ihn." })}>
+                    <Switch id="audience" describedBy="audience-hint" checked={privacy.analyticsOptIn} onChange={(value) => void handlePrivacyToggle("analyticsOptIn", value)} label={text({ en: "Count page views", de: "Seitenaufrufe zählen" })} />
+                  </SettingRow>
+                </Block>
+              )}
+              <Block title={text({ en: "Take your data with you", de: "Deine Daten mitnehmen" })} note={text({ en: "Everything we have stored about you.", de: "Alles, was wir über dich gespeichert haben." })}>
+                <div className="flex flex-wrap gap-2.5">
+                  <button type="button" onClick={() => void handleDownloadData("pdf")} disabled={downloadingData} className="btn btn-line disabled:opacity-60">{text({ en: "To read (PDF)", de: "Zum Lesen (PDF)" })}</button>
+                  <button type="button" onClick={() => void handleDownloadData("json")} disabled={downloadingData} className="btn btn-line disabled:opacity-60">{text({ en: "For programs (JSON)", de: "Für Programme (JSON)" })}</button>
+                </div>
+              </Block>
+              <Block
+                title={text({ en: "Delete the account", de: "Konto löschen" })}
+                actions={
+                  <button type="button" onClick={() => (setDeleteOpen((open) => !open), setDeleteError(null))} aria-expanded={deleteOpen} aria-controls="account-delete-panel" className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">
+                    <T>Delete my account</T>
+                  </button>
+                }
+              >
+                {deleteOpen && (
+                  <div id="account-delete-panel" className="grid max-w-[70ch] gap-4">
+                    <p className="text-foreground/80">
+                      <T>This deletes your profile, settings, sessions, linked accounts, blog comments, forum posts and newsletter sign-ups under your contact or Discord email. Forum threads that others replied to stay without your name.</T>
+                    </p>
+                    <p className="text-foreground/80">
+                      <T>Contract data and invoices are kept for the legal retention periods, support tickets and moderation records until their deletion periods (see the privacy policy). Cancel a running paid plan first.</T>
+                    </p>
+                    <label htmlFor="account-delete-confirm" className="grid gap-1.5 font-medium">
+                      <T>Type DELETE to confirm</T>
+                      <input id="account-delete-confirm" type="text" autoComplete="off" value={deleteConfirmText} onChange={(event) => setDeleteConfirmText(event.target.value)} className="field max-w-xs" />
+                    </label>
+                    {deleteError && (
+                      <p className="font-medium text-red-400" role="alert">
+                        <T>{deleteError}</T>
+                      </p>
+                    )}
+                    <button type="button" onClick={() => void handleDeleteAccount()} disabled={deleteConfirmText !== "DELETE" || deletingAccount} className="btn justify-self-start bg-red-600 text-white hover:bg-red-700 disabled:opacity-50">
+                      <T>{deletingAccount ? "Deleting..." : "Delete my account permanently"}</T>
+                    </button>
+                  </div>
+                )}
+              </Block>
+            </>
+          )}
 
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={security.loginAlerts}
-                            onChange={(e) => handleSecurityUpdate({ loginAlerts: e.target.checked })}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold"><T>Login alerts</T></p>
-                            <p className="text-sm text-foreground/70">
-                              <T>Receive instant alerts via email/Discord whenever a new device signs in.</T>
-                            </p>
-                          </div>
-                        </label>
-
-                        <div className="p-4 bg-background rounded-lg space-y-3">
-                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <div>
-                              <p className="font-semibold"><T>Backup codes</T></p>
-                              <p className="text-sm text-foreground/70">
-                                <T>{security.backupCodesRemaining} codes available for offline recovery.</T>
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              <button
-                                onClick={handleRevealBackupCodes}
-                                className="btn btn-sm btn-line"
-                              >
-                                <T>{backupCodesVisible ? "Hide codes" : "Reveal codes"}</T>
-                              </button>
-                              <button
-                                onClick={handleRegenerateBackupCodes}
-                                disabled={backupCodesLoading}
-                                className="btn btn-sm btn-line disabled:opacity-60"
-                              >
-                                <T>{backupCodesLoading ? "Regenerating..." : "Regenerate"}</T>
-                              </button>
-                              <button
-                                onClick={handleDownloadBackupCodes}
-                                disabled={!backupCodes.length}
-                                className="btn btn-sm btn-line disabled:opacity-60"
-                              >
-                                <T>Download</T>
-                              </button>
-                            </div>
-                          </div>
-                          {backupCodesError && <p role="alert" className="text-sm text-destructive"><T>{backupCodesError}</T></p>}
-                          {backupCodesVisible && (
-                            <div className="grid sm:grid-cols-2 gap-2">
-                              {backupCodes.length > 0 ? (
-                                backupCodes.map((code) => (
-                                  <code
-                                    key={code}
-                                    className="px-3 py-2 rounded-lg bg-background border border-border/50 text-sm text-center tracking-widest"
-                                  >
-                                    {code}
-                                  </code>
-                                ))
-                              ) : (
-                                <p className="text-sm text-foreground/60">
-                                  <T>{backupCodesLoading
-                                    ? "Loading codes..."
-                                    : security.backupCodesRemaining > 0
-                                      ? "Backup codes are shown only once, right after you generate them. Regenerate to get a new set."
-                                      : "No backup codes available yet."}</T>
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="p-4 bg-background rounded-lg space-y-3">
-                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <div>
-                              <p className="font-semibold"><T>Active sessions</T></p>
-                              <p className="text-sm text-foreground/70">
-                                <T>{sessions.length === 1 ? "Signed in on this device only." : `Signed in on ${sessions.length} devices.`}</T>
-                              </p>
-                            </div>
-                            <button
-                              onClick={() => formData.discordId && authToken && fetchSessions(formData.discordId, authToken)}
-                              className="btn btn-sm btn-line"
-                            >
-                              <T>Refresh</T>
-                            </button>
-                          </div>
-                          {sessionsError && <p role="alert" className="text-sm text-destructive"><T>{sessionsError}</T></p>}
-                          {sessionsLoading ? (
-                            <p className="text-sm text-foreground/60"><T>Loading sessions...</T></p>
-                          ) : sessions.length ? (
-                            <div className="space-y-3">
-                              {sessions.map((session) => {
-                                const parseUA = (ua: string | null) => {
-                                  if (!ua) return { device: "Unknown Device", browser: "Unknown Browser" }
-                                  const browser = ua.includes("Firefox")
-                                    ? "Firefox"
-                                    : ua.includes("Chrome")
-                                      ? "Chrome"
-                                      : ua.includes("Safari")
-                                        ? "Safari"
-                                        : ua.includes("Edge")
-                                          ? "Edge"
-                                          : "Browser"
-                                  const device = ua.includes("Mobi") ? "Mobile" : "Desktop"
-                                  const os = ua.includes("Windows")
-                                    ? "Windows"
-                                    : ua.includes("Mac")
-                                      ? "macOS"
-                                      : ua.includes("Linux")
-                                        ? "Linux"
-                                        : ua.includes("Android")
-                                          ? "Android"
-                                          : ua.includes("iPhone")
-                                            ? "iOS"
-                                            : ""
-                                  return { device: os ? `${device} (${os})` : device, browser }
-                                }
-                                const { device, browser } = parseUA(session.userAgent)
-                                const isCurrent = session.id === currentSessionId
-
-                                return (
-                                  <div
-                                    key={session.id}
-                                    className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border rounded-lg p-4 transition-all ${
-                                      isCurrent
-                                        ? "border-primary/50 bg-primary/5 shadow-sm"
-                                        : "border-border/40 bg-background/50"
-                                    }`}
-                                  >
-                                    <div className="flex items-start gap-4">
-                                      <div
-                                        className={`mt-1 p-2 rounded-lg ${
-                                          isCurrent ? "bg-primary/20 text-primary" : "bg-card/50 text-foreground/60"
-                                        }`}
-                                      >
-                                        {device.includes("Mobile") || device.includes("iOS") || device.includes("Android") ? (
-                                          <Smartphone size={24} />
-                                        ) : (
-                                          <Monitor size={24} />
-                                        )}
-                                      </div>
-                                      <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                          <p className="font-bold text-foreground">
-                                            <T>{browser} on {device}</T>
-                                          </p>
-                                          {isCurrent && (
-                                            <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-sm font-bold">
-                                              <T>Current</T>
-                                            </span>
-                                          )}
-                                        </div>
-                                        <div className="flex flex-col gap-1">
-                                          <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                                            <MapPin size={12} className="shrink-0" />
-                                            <span>
-                                              <T>{session.location || "Unknown Location"} • {session.ipAddress || "No IP logged"}</T>
-                                            </span>
-                                          </div>
-                                          <div className="flex items-center gap-1.5 text-sm text-foreground/60">
-                                            <Clock size={12} className="shrink-0" />
-                                            <span>
-                                              <T>Accessed: {new Date(session.lastActive).toLocaleString()}</T>
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <button
-                                      onClick={() => handleSessionRevoke(session.id)}
-                                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                                        isCurrent
-                                          ? "text-destructive hover:bg-destructive/10 border border-destructive/20"
-                                          : "text-foreground/70 hover:text-foreground border border-border/50 hover:bg-card/50"
-                                      }`}
-                                    >
-                                      <T>{isCurrent ? "Log out" : "Revoke session"}</T>
-                                    </button>
-                                  </div>
-                                )
-                              })}
-                            </div>
+          {activeTab === "linked" && (
+            <>
+              <Block title={text({ en: "Your Discord account", de: "Dein Discord-Konto" })}>
+                <SettingRow id="discord-id" label={text({ en: "User ID", de: "Nutzer-ID" })} description={text({ en: "Our support asks for it sometimes.", de: "Danach fragt manchmal unser Support." })}>
+                  <CopyLink content={formData.discordId ?? ""} label={text({ en: "Copy ID", de: "ID kopieren" })} />
+                </SettingRow>
+              </Block>
+              <Block title={text({ en: "Your accounts elsewhere", de: "Deine Konten anderswo" })} note={text({ en: "They appear on your public page, if it is switched on.", de: "Sie stehen auf deiner öffentlichen Seite, wenn sie eingeschaltet ist." })}>
+                {linkedAccountsError && <p role="alert" className="mb-3 text-amber-300"><T>{linkedAccountsError}</T></p>}
+                {linkedAccountsLoading ? <p role="status" className="text-foreground/60">{text({ en: "Loading …", de: "Wird geladen …" })}</p> : linkedAccounts.length === 0 && <p className="text-foreground/65">{text({ en: "None yet.", de: "Noch keine." })}</p>}
+                <ul>
+                  {linkedAccounts.map((account) => {
+                    const provider = LINKED_ACCOUNT_PROVIDERS.find((entry) => entry.value === account.provider)
+                    const ProviderIcon = provider?.icon ?? LinkIcon
+                    const name = provider?.label ?? formatProviderLabel(account.provider)
+                    return (
+                      <li key={account.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/70 py-3.5 first:pt-0">
+                        <ProviderIcon className="size-5 shrink-0 text-foreground/70" />
+                        <span className="min-w-0 flex-1 basis-48">
+                          <span className="block font-semibold"><T>{name}</T></span>
+                          {/^https?:\/\//i.test(account.handle) ? (
+                            <a href={account.handle} target="_blank" rel="noreferrer" className="break-all text-primary underline underline-offset-4">{account.handle}</a>
                           ) : (
-                            <p className="text-sm text-foreground/60"><T>No other devices are currently signed in.</T></p>
+                            <span className="break-all text-foreground/65">@{account.handle}</span>
                           )}
-                        </div>
-                        <AccountLoginEvents discordId={formData.discordId} authToken={authToken} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Notifications Tab */}
-              {activeTab === "notifications" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold"><T>Notification preferences</T></h2>
-                      {notificationsSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
-                    </div>
-                    {notificationsError && <p role="alert" className="text-sm text-destructive mb-3"><T>{notificationsError}</T></p>}
-
-                    {notificationsLoading ? (
-                      <p className="text-sm text-foreground/60"><T>Loading notifications...</T></p>
-                    ) : (
-                      <div className="space-y-4">
-                        {(
-                          [
-                            {
-                              key: "maintenanceAlerts",
-                              title: "Maintenance alerts",
-                              description: "Free vServer maintenance windows & updates",
-                          },
-                          {
-                            key: "downtimeAlerts",
-                            title: "Downtime alerts",
-                            description: "Outage notifications & recovery status",
-                          },
-                          {
-                            key: "releaseNotes",
-                            title: "Release notes",
-                            description: "New VectoBeat features and bug fixes",
-                          },
-                          {
-                            key: "securityNotifications",
-                            title: "Security bulletins",
-                            description: "Critical fixes and account security reminders",
-                          },
-                          {
-                            key: "betaProgram",
-                            title: "Beta program",
-                            description: "Invitations to beta builds and testing waves",
-                          },
-                            {
-                              key: "communityEvents",
-                              title: "Community events",
-                              description: "Workshops, tournaments, and AMAs",
-                            },
-                          ] as { key: keyof NotificationState; title: string; description: string }[]
-                        ).map((item) => (
-                          <label
-                            key={item.key}
-                            className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors"
-                          >
-                            <input
-                              type="checkbox"
-                              className="w-5 h-5 rounded cursor-pointer"
-                              checked={notifications[item.key]}
-                              onChange={(e) => handleNotificationToggle(item.key, e.target.checked)}
-                            />
-                            <div className="flex-1">
-                              <p className="font-semibold"><T>{item.title}</T></p>
-                              <p className="text-sm text-foreground/70"><T>{item.description}</T></p>
-                            </div>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Privacy Tab */}
-              {activeTab === "privacy" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-2xl font-bold"><T>Privacy settings</T></h2>
-                      {privacySaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
-                    </div>
-                    {privacyError && <p role="alert" className="text-sm text-destructive mb-3"><T>{privacyError}</T></p>}
-
-                    {privacyLoading ? (
-                      <p className="text-sm text-foreground/60"><T>Loading privacy settings...</T></p>
-                    ) : (
-                      <div className="space-y-4">
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={privacy.profilePublic}
-                            onChange={(e) => handlePrivacyToggle("profilePublic", e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold"><T>Public profile</T></p>
-                            <p className="text-sm text-foreground/70"><T>Allow others to see your public stats</T></p>
-                          </div>
-                        </label>
-
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={privacy.searchVisibility}
-                            onChange={(e) => handlePrivacyToggle("searchVisibility", e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold"><T>Search visibility</T></p>
-                            <p className="text-sm text-foreground/70"><T>Make your server discoverable</T></p>
-                          </div>
-                        </label>
-
-                        <label className="p-4 bg-background rounded-lg flex items-center gap-4 cursor-pointer hover:bg-card transition-colors">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded cursor-pointer"
-                            checked={privacy.analyticsOptIn}
-                            onChange={(e) => handlePrivacyToggle("analyticsOptIn", e.target.checked)}
-                          />
-                          <div className="flex-1">
-                            <p className="font-semibold"><T>Audience measurement</T></p>
-                            <p className="text-sm text-foreground/70"><T>Count page views on our own server. Instead of your IP address we store a pseudonymous value. No third parties.</T></p>
-                          </div>
-                        </label>
-
-                        <div className="pt-4 border-t border-border/30 space-y-2">
-                          <p className="text-sm text-foreground/60"><T>Data & privacy</T></p>
-                          <button
-                            onClick={() => void handleDownloadData("pdf")}
-                            disabled={downloadingData}
-                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card transition-colors text-left disabled:opacity-60"
-                          >
-                            <T>{downloadingData ? "Preparing export..." : "Download my data (PDF)"}</T>
-                          </button>
-                          <button
-                            onClick={() => void handleDownloadData("json")}
-                            disabled={downloadingData}
-                            className="w-full px-4 py-3 border border-border/50 rounded-lg hover:bg-card transition-colors text-left disabled:opacity-60"
-                          >
-                            <T>Download my data (JSON, machine-readable)</T>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteOpen((open) => !open)
-                              setDeleteError(null)
-                            }}
-                            aria-expanded={deleteOpen}
-                            aria-controls="account-delete-panel"
-                            className="w-full px-4 py-3 border border-red-500/30 text-destructive rounded-lg hover:bg-red-500/10 transition-colors text-left"
-                          >
-                            <T>Delete my account</T>
-                          </button>
-                          {deleteOpen && (
-                            <div id="account-delete-panel" className="rounded-lg border border-red-500/30 bg-red-500/5 p-5 space-y-4">
-                              <p className="text-foreground/80">
-                                <T>This deletes your profile, settings, sessions, linked accounts, blog comments, forum posts and newsletter sign-ups under your contact or Discord email. Forum threads that others replied to stay without your name.</T>
-                              </p>
-                              <p className="text-foreground/80">
-                                <T>Contract data and invoices are kept for the legal retention periods, support tickets and moderation records until their deletion periods (see the privacy policy). Cancel a running paid plan first.</T>
-                              </p>
-                              <label htmlFor="account-delete-confirm" className="grid gap-1.5 font-medium">
-                                <T>Type DELETE to confirm</T>
-                                <input
-                                  id="account-delete-confirm"
-                                  type="text"
-                                  autoComplete="off"
-                                  value={deleteConfirmText}
-                                  onChange={(event) => setDeleteConfirmText(event.target.value)}
-                                  className="field"
-                                />
-                              </label>
-                              {deleteError && (
-                                <p className="font-medium text-destructive" role="alert">
-                                  <T>{deleteError}</T>
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteAccount()}
-                                disabled={deleteConfirmText !== "DELETE" || deletingAccount}
-                                className="btn w-full bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                              >
-                                <T>{deletingAccount ? "Deleting..." : "Delete my account permanently"}</T>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Linked Accounts Tab */}
-              {activeTab === "linked" && (
-                <div className="space-y-6">
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <h2 className="text-2xl font-bold"><T>Primary Discord account</T></h2>
-                    <div className="grid sm:grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-foreground/60"><T>Email</T></p>
-                        <p className="font-semibold text-foreground"><T>{formData.email || "Not provided"}</T></p>
-                      </div>
-                      <div>
-                        <p className="text-foreground/60"><T>Phone</T></p>
-                        <p className="font-semibold text-foreground"><T>{formData.phone || "Not provided"}</T></p>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-foreground/60"><T>Discord user ID</T></p>
-                            <p className="font-semibold text-foreground">
-                              <T>{showPrimaryDiscordId && formData.discordId
-                                ? formData.discordId
-                                : maskDiscordId(formData.discordId ?? "") || "Not provided"}</T>
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handleTogglePrimaryDiscordId}
-                            disabled={!formData.discordId}
-                            className="min-h-6 text-sm text-primary hover:text-primary/80 transition-colors"
-                          >
-                            <T>{showPrimaryDiscordId ? "Hide" : "Reveal"}</T>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="text-2xl font-bold"><T>Additional linked accounts</T></h2>
-                        <p className="text-sm text-foreground/70">
-                          <T>Connect creator profiles, social platforms, and tooling accounts so teammates and communities can verify it&rsquo;s really you.</T>
-                        </p>
-                      </div>
-                      {linkedAccountSaving && <span className="text-sm text-foreground/60"><T>Saving...</T></span>}
-                    </div>
-                    {linkedAccountsError && <p role="alert" className="text-sm text-destructive"><T>{linkedAccountsError}</T></p>}
-                    {linkedAccountsLoading ? (
-                      <p className="text-sm text-foreground/60"><T>Loading linked accounts...</T></p>
-                    ) : linkedAccounts.length ? (
-                      <div className="space-y-3">
-                        {linkedAccounts.map((account) => {
-                          const providerMeta =
-                            LINKED_ACCOUNT_PROVIDERS.find((provider) => provider.value === account.provider) ?? null
-                          const ProviderIcon = providerMeta?.icon ?? LinkIcon
-                          const providerLabel = providerMeta?.label ?? formatProviderLabel(account.provider)
-                          const isUrlHandle = /^https?:\/\//i.test(account.handle)
-                          return (
-                            <div
-                              key={account.id}
-                              className="flex items-center justify-between gap-3 border border-border/40 rounded-lg p-3"
-                            >
-                              <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                  <ProviderIcon className="w-4 h-4 text-primary" />
-                                  <p className="font-semibold"><T>{providerLabel}</T></p>
-                                </div>
-                                {isUrlHandle ? (
-                                  <a
-                                    href={account.handle}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-sm text-primary hover:underline break-all"
-                                  >
-                                    {account.handle}
-                                  </a>
-                                ) : (
-                                  <p className="text-sm text-foreground/60 break-all">@{account.handle}</p>
-                                )}
-                                <p className="text-sm text-foreground/60">
-                                  <T>Linked {new Date(account.createdAt).toLocaleDateString()}</T>
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveLinkedAccount(account.id)}
-                                className="border border-destructive/40 text-destructive hover:bg-destructive/10 px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
-                              >
-                                <T>Remove</T>
-                              </button>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-foreground/60"><T>No additional accounts linked yet.</T></p>
-                    )}
-
-                    <form onSubmit={handleAddLinkedAccount} className="grid gap-3 md:grid-cols-[1fr_2fr_auto]">
-                      <div className="space-y-1">
-                        <select aria-label={text({ en: "Service", de: "Dienst" })}
-                          value={linkedAccountForm.provider}
-                          onChange={(event) =>
-                            setLinkedAccountForm((prev) => ({ ...prev, provider: event.target.value }))
-                          }
-                          className="field"
-                        >
-                          {LINKED_ACCOUNT_PROVIDERS.map((provider) => (
-                            <option key={provider.value} value={provider.value}>
-                              {tr(provider.label)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="space-y-1">
-                        <input aria-label={tr("Profile URL or handle")}
-                          type="text"
-                          value={linkedAccountForm.handle}
-                          onChange={(event) =>
-                            setLinkedAccountForm((prev) => ({ ...prev, handle: event.target.value }))
-                          }
-                          placeholder={tr(activeLinkedProvider?.placeholder ?? "Profile URL or handle")}
-                          className="field"
-                        />
-                        {activeLinkedProvider?.helper && (
-                          <p className="text-sm text-foreground/60"><T>{activeLinkedProvider.helper}</T></p>
-                        )}
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={linkedAccountSaving || !linkedAccountForm.handle.trim()}
-                        className="btn btn-sm btn-flow disabled:opacity-60"
-                      >
-                        <T>Link account</T>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              )}
+                        </span>
+                        <button type="button" onClick={() => void handleRemoveLinkedAccount(account.id)} aria-label={text({ en: `Remove ${name}`, de: `${name} entfernen` })} className="btn btn-sm btn-line hover:border-red-400 hover:text-red-400">{text({ en: "Remove", de: "Entfernen" })}</button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <form onSubmit={handleAddLinkedAccount} className="mt-5 grid items-end gap-3 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)_auto]">
+                  <label className="grid gap-1.5 font-medium">
+                    {text({ en: "Service", de: "Dienst" })}
+                    <select value={linkedAccountForm.provider} onChange={(event) => setLinkedAccountForm((prev) => ({ ...prev, provider: event.target.value }))} className="field">
+                      {LINKED_ACCOUNT_PROVIDERS.map((provider) => (
+                        <option key={provider.value} value={provider.value}>
+                          {tr(provider.label)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 font-medium">
+                    {text({ en: "Name or address of your page there", de: "Name oder Adresse deiner Seite dort" })}
+                    <input value={linkedAccountForm.handle} onChange={(event) => setLinkedAccountForm((prev) => ({ ...prev, handle: event.target.value }))} placeholder={tr(activeLinkedProvider?.placeholder ?? "Profile URL or handle")} className="field" />
+                  </label>
+                  <button type="submit" disabled={linkedAccountSaving || !linkedAccountForm.handle.trim()} className="btn btn-flow disabled:opacity-60">{text({ en: "Add", de: "Hinzufügen" })}</button>
+                </form>
+              </Block>
+            </>
+          )}
         </div>
       </PanelShell>
 
-      {subscriptionPreview && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-          <ModalBox onClose={() => setSubscriptionPreview(null)} aria-label={`${subscriptionPreview.tier} • ${subscriptionPreview.name}`} className="w-full max-w-2xl border border-border/60 bg-card shadow-2xl rounded-lg">
-            <div className="flex items-center justify-between border-b border-border/40 px-6 py-4">
-              <div>
-                <p className="text-sm text-foreground/60 font-medium"><T>Subscription</T></p>
-                <p className="text-xl font-semibold">{subscriptionPreview.tier} • {subscriptionPreview.name}</p>
-              </div>
-              <button
-                onClick={() => setSubscriptionPreview(null)}
-                className="text-foreground/60 hover:text-foreground text-2xl leading-none px-2"
-                aria-label={tr("Close subscription details")}
-              >
-                ×
-              </button>
-            </div>
-            <div className="px-6 py-5 space-y-4 text-sm text-foreground/80">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-foreground/60 font-medium"><T>Server</T></p>
-                  <p className="font-semibold">{subscriptionPreview.name}</p>
-                  <p className="text-sm text-foreground/60"><T>ID: {subscriptionPreview.discordServerId}</T></p>
-                </div>
-                <div>
-                  <p className="text-sm text-foreground/60 font-medium"><T>Owner</T></p>
-                  <p className="font-semibold">{subscriptionOwnerName}</p>
-                  <p className="text-sm text-foreground/60"><T>Status: {subscriptionPreview.status}</T></p>
-                </div>
-                <div>
-                  <p className="text-sm text-foreground/60 font-medium"><T>Current period</T></p>
-                  <p className="font-semibold">
-                    {formatDate(subscriptionPreview.currentPeriodStart)} → {formatDate(subscriptionPreview.currentPeriodEnd)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-foreground/60 font-medium"><T>Monthly price</T></p>
-                  <p className="font-semibold">{formatEuros(subscriptionPreview.pricePerMonth)}</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3 pt-4 border-t border-border/40">
-                <a
-                  href={
-                    subscriptionPreview.id
-                      ? `/api/billing/invoice?subscriptionId=${encodeURIComponent(subscriptionPreview.id)}`
-                      : "#"
-                  }
-                  className="btn btn-sm btn-line"
-                >
-                  <T>Download PDF</T>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const preview = subscriptionPreview
-                    setSubscriptionPreview(null)
-                    if (preview) {
-                      handleSubscriptionPayment(preview)
-                    }
-                  }}
-                  className="btn btn-sm btn-flow"
-                >
-                  <T>Open billing portal</T>
-                </button>
-              </div>
-            </div>
-          </ModalBox>
-        </div>
-      )}
     </>
   )
 }

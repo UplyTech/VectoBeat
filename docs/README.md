@@ -63,6 +63,7 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/security/threat-model.md`](./security/threat-model.md): Threat model and incident-response checkpoints.
 - [`docs/queue_telemetry.md`](./queue_telemetry.md): Queue telemetry webhook modes, payloads, and redaction rules.
 - [`docs/queue_sync.md`](./queue_sync.md): Queue snapshot publisher payloads, plan gating, and consumer guidance.
+- [`docs/statistics_and_privacy.md`](./statistics_and_privacy.md): What the bot counts, for how long, and how personal statistics work.
 - [`docs/performance.md`](./performance.md): Load-testing notes and tuning levers.
 
 ### Troubleshooting

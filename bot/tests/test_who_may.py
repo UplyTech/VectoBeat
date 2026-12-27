@@ -10,7 +10,7 @@ from src.commands.music_controls import MusicControls
 from src.commands.queue_commands import QueueCommands
 from src.configs.schema import ControlPanelAPIConfig
 from src.services.server_settings_service import GuildSettingsState, ServerSettingsService
-from tests.test_voteskip import DJ_ROLE, Server
+from tests.test_voteskip import DJ_ROLE, Server, shown
 
 
 def song(title, minutes=3, requester=None):
@@ -42,12 +42,12 @@ class Music(Server):
         inter.original_response = AsyncMock(return_value=SimpleNamespace(flags=SimpleNamespace(loading=True, ephemeral=False)))
         inter.delete_original_response = AsyncMock()
         await self.controls.play.callback(self.controls, inter, "song")
-        return inter.followup.send.await_args.kwargs
+        return shown(inter.followup.send)
 
     async def run(self, name, user, *arguments, **options):
         inter = self.interaction(user, **options)
         await getattr(self.queue, name).callback(self.queue, inter, *arguments)
-        return inter.response.send_message.await_args.kwargs
+        return shown(inter.response.send_message)
 
     @property
     def titles(self):
@@ -58,7 +58,7 @@ class Music(Server):
 async def test_only_djs_add_songs(tmp_path):
     server = Music(tmp_path, 1, 2, found=[song("New")], addMode="dj")
     answer = await server.play(1)
-    assert "DJ role" in (answer["embed"].description or answer["embed"].title)
+    assert "DJ role" in answer["text"]
     assert server.titles == []
     await server.play(1, roles=(DJ_ROLE,))
     assert server.titles == ["New"]
@@ -86,7 +86,7 @@ async def test_without_music_there_is_nobody_to_ask(tmp_path):
 async def test_long_songs_are_refused(tmp_path):
     server = Music(tmp_path, 1, found=[song("Mix", 60)], maxSongMinutes=15)
     answer = await server.play(1)
-    assert "15 minutes" in answer["embed"].description
+    assert "15 minutes" in answer["text"]
     assert server.titles == []
 
 
@@ -94,7 +94,7 @@ async def test_long_songs_are_refused(tmp_path):
 async def test_one_person_may_only_have_so_many_songs(tmp_path):
     server = Music(tmp_path, 1, found=[song("Third")], queue=[song("a", requester=1), song("b", requester=1)], songsPerPerson=2)
     answer = await server.play(1)
-    assert "2 songs" in answer["embed"].description
+    assert "2 songs" in answer["text"]
     assert server.titles == ["a", "b"]
     await server.play(1, roles=(DJ_ROLE,))
     assert server.titles == ["a", "b", "Third"]

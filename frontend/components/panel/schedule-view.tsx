@@ -149,14 +149,14 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                           type="button"
                           onClick={() => setDraft(entry)}
                           aria-label={label(entry)}
-                          className={cn("absolute z-10 flex flex-col overflow-hidden rounded-md px-2 py-1.5 text-left text-sm leading-snug", entry.enabled ? "bg-primary text-primary-foreground hover:brightness-110" : "border border-foreground/25 bg-[#1f1b24] text-foreground/65 hover:text-foreground")}
+                          className={cn("absolute z-10 flex flex-col overflow-hidden rounded-md px-2 py-1 text-left text-sm leading-tight", entry.enabled ? "bg-primary text-primary-foreground hover:brightness-110" : "border border-foreground/25 bg-[#1f1b24] text-foreground/65 hover:text-foreground")}
                           style={{ top: top(from) + 1, height: ((to - from) / 60) * HOUR - 2, left: `calc(${(lane / lanes) * 100}% + 3px)`, width: `calc(${100 / lanes}% - 6px)` }}
                         >
                           <span className="flex items-center gap-1.5 font-bold tabular-nums">
                             {entry.time} {entry.problem ? <AlertTriangle aria-hidden size={14} /> : entry.remind && <BellRing aria-hidden size={13} />}
                           </span>
                           <span className="truncate font-semibold">{titled(entry.playlist)}</span>
-                          <span className="truncate">{entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}</span>
+                          {to - from >= 60 && <span className="truncate">{entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}</span>}
                         </button>
                       ))}
                     </div>
@@ -181,7 +181,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                         {list.map((entry) => (
                           <li key={entry.id}>
                             <button type="button" onClick={() => setDraft(entry)} aria-label={label(entry)} className={cn("flex w-full items-center gap-4 border-b border-border/70 py-3 text-left", !entry.enabled && "text-foreground/60")}>
-                              <span className={cn("w-16 shrink-0 font-display text-2xl font-extrabold tabular-nums", entry.enabled && "text-primary")}>{entry.time}</span>
+                              <span className={cn("w-20 shrink-0 font-display text-2xl font-extrabold tabular-nums", entry.enabled && "text-primary")}>{entry.time}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-lg font-semibold">{titled(entry.playlist)}</span>
                                 <span className="block truncate text-foreground/65">{entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}</span>
@@ -192,7 +192,7 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                         ))}
                         {visits.map((event) => (
                           <li key={event.id} className="flex items-center gap-4 border-b border-border/70 py-3">
-                            <span className="w-16 shrink-0 font-display text-2xl font-extrabold tabular-nums text-[#c9a7ff]">{timeOf(event.minutes)}</span>
+                            <span className="w-20 shrink-0 font-display text-2xl font-extrabold tabular-nums text-[#c9a7ff]">{timeOf(event.minutes)}</span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-lg font-semibold">{event.name}</span>
                               <span className="block text-foreground/65">{text({ en: "Event of your server", de: "Event eures Servers" })}</span>

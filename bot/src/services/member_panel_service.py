@@ -12,7 +12,9 @@ from typing import Any, Dict, List, Optional, Set
 import discord
 
 from src.services.panel_service import PanelError, PanelService, _track
-from src.services.song_rules import listeners_of, open_votes, propose, verdict, vote
+from src.services.bot_options import option
+from src.services.song_rules import listeners_of, open_votes, propose, verdict, vote, votes_needed
+from src.utils.tracks import visible_song
 
 QUEUE_SHOWN = 50
 
@@ -88,10 +90,10 @@ class MemberPanelService(PanelService):
         listeners = await self._listeners_now(guild, player)
         needed = len(listeners) // 2 + 1
         state.update({
-            "playing": player.current is not None,
+            "playing": visible_song(player) is not None,
             "paused": bool(player.paused),
             "position": int(player.position or 0) if player.current else 0,
-            "nowPlaying": _public(player.current),
+            "nowPlaying": _public(visible_song(player)),
             "queue": [_public(track) for track in list(player.queue)[:QUEUE_SHOWN]],
             "queueLength": len(player.queue),
             "listening": user_id in listeners,
@@ -103,6 +105,7 @@ class MemberPanelService(PanelService):
         if player.current and (await settings.skip_mode(guild.id) != "dj" or self.bot.dj_permissions.is_dj(guild.id, member)):
             voted_track, votes = player.fetch("skip_votes") or (None, None)
             votes = votes if voted_track is player.current and votes else set()
+            needed = votes_needed(len(listeners), await option(self.bot, guild.id, "voteSkipPercent"))
             state["skip"] = {"missing": max(0, needed - len(votes & listeners)), "voted": user_id in votes}
         return state
 
@@ -162,8 +165,9 @@ class MemberPanelService(PanelService):
                 raise PanelError("vote_over")
             return {"missing": counted[0]}
 
+        percent = await option(self.bot, guild.id, "voteSkipPercent")
         # The same votes as /voteskip. No awaits up to the skip, so that two votes cannot skip two songs.
-        current = player.current
+        current = visible_song(player)
         if not current:
             raise PanelError("nothing_playing")
         voted_track, votes = player.fetch("skip_votes") or (None, None)
@@ -172,7 +176,7 @@ class MemberPanelService(PanelService):
         if votes is None:  # the player is already switching
             raise PanelError("vote_over")
         votes.add(user_id)
-        missing = 0 if is_dj else len(listeners) // 2 + 1 - len(votes & listeners)
+        missing = 0 if is_dj else votes_needed(len(listeners), percent) - len(votes & listeners)
         player.store("skip_votes", (current, votes if missing > 0 else None))
         if missing > 0:
             return {"missing": missing}

@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Check, Minus } from "lucide-react"
+import { PlanNoticeButton, PlanNoticeProvider } from "@/components/plan-notice"
 import { T } from "@/components/site/t"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { apiClient } from "@/lib/api-client"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
 import { AGE_CONFIRMATION_COPY, EARLY_START_COPY, ORDER_BUTTON_COPY, PAYMENTS_SOON_COPY, checkoutTermsNotice } from "@/lib/legal/checkout"
 import { MEMBERSHIP_TIERS, PRICE_ON_REQUEST_LABEL, isMembershipTier, isSelfServiceTier, type MembershipTier } from "@/lib/memberships"
-import { localeOf } from "@/lib/i18n/languages"
-import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
+import { usePrice } from "@/lib/money"
+import { legalHref, useLocale, useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type SessionGuild = { id: string; name: string; isAdmin?: boolean }
@@ -47,7 +48,6 @@ const authHeaders = (token: string | null): Record<string, string> => (token ? {
  * Off (default): both are shown with a note instead of an order button.
  */
 export function Plans({ compact = false, paymentsEnabled = false }: { compact?: boolean; paymentsEnabled?: boolean }) {
-  const language = useUiLanguage()
   const text = useText()
   const [yearly, setYearly] = useState(false)
   const [session, setSession] = useState<SessionData | null>(null)
@@ -60,15 +60,12 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
       .catch(() => undefined)
   }, [compact])
 
-  const currency = (process.env.NEXT_PUBLIC_PRICING_CURRENCY || "EUR").toUpperCase()
-  const price = useMemo(() => {
-    const format = new Intl.NumberFormat(localeOf(language), { style: "currency", currency, minimumFractionDigits: 0 })
-    return (amount: number) => (Number.isInteger(amount) ? format.format(amount) : format.format(amount).replace(/([.,]\d)$/, "$10"))
-  }, [language, currency])
+  const { price, euro, converted, date } = usePrice()
+  const locale = useLocale()
   const owned = Math.max(-1, ...(session?.tiers ?? []).map((tier) => (isMembershipTier(tier) ? TIERS.indexOf(tier) : -1)))
 
   return (
-    <>
+    <PlanNoticeProvider>
       <div role="group" aria-label={text({ en: "Billing period", de: "Abrechnung" })} className="mb-8 inline-flex rounded-lg border border-border bg-card p-1">
         {[false, true].map((value) => (
           <button
@@ -97,6 +94,7 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
               <p className="mt-4 min-h-[4.6rem]">
                 <span className={cn("block font-display font-extrabold leading-none", amount === null ? "pt-2.5 text-[1.7rem]" : "text-[2.6rem]")}>{amount === null ? <T>{PRICE_ON_REQUEST_LABEL}</T> : price(amount)}</span>
                 {Boolean(amount) && <span className="mt-1.5 block text-foreground/60">{yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}</span>}
+                {Boolean(amount) && converted && <span className="block text-sm text-foreground/60">{text({ en: `Billed as ${euro(amount!)}`, de: `Abgerechnet werden ${euro(amount!)}` })}</span>}
               </p>
               <p className="mt-1 min-h-12 text-[15px] text-foreground/70">
                 <T>{tier.description}</T>
@@ -107,9 +105,12 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
                     <T>{tier.cta}</T>
                   </a>
                 ) : isSelfServiceTier(id) && !paymentsEnabled ? (
-                  <p data-payments-soon className="grid min-h-11 place-items-center rounded-lg border border-border px-3 py-2 text-center text-[15px] font-semibold text-foreground/70">
-                    {text(PAYMENTS_SOON_COPY)}
-                  </p>
+                  <>
+                    <PlanNoticeButton className="w-full" />
+                    <p data-payments-soon className="mt-2 text-center text-[15px] text-foreground/65">
+                      {text(PAYMENTS_SOON_COPY)}
+                    </p>
+                  </>
                 ) : isSelfServiceTier(id) && !compact ? (
                   <button type="button" onClick={() => setOrder(id)} className={action}>
                     <T>{owned >= 0 && index > owned ? `Upgrade to ${tier.name}` : tier.cta}</T>
@@ -141,8 +142,17 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
         })}
       </div>
 
-      {order && paymentsEnabled && <OrderDialog tier={order} yearly={yearly} price={price} session={session} onClose={() => setOrder(null)} />}
-    </>
+      {converted && date && (
+        <p className="mt-5 text-[15px] text-foreground/60">
+          {text({
+            en: `Converted with the European Central Bank's rate of ${new Date(date).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" })}. You pay in euro, your bank may use a slightly different rate.`,
+            de: `Umgerechnet mit dem Kurs der Europäischen Zentralbank vom ${new Date(date).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" })}. Bezahlt wird in Euro, deine Bank kann etwas anders umrechnen.`,
+          })}
+        </p>
+      )}
+
+      {order && paymentsEnabled && <OrderDialog tier={order} yearly={yearly} price={euro} session={session} onClose={() => setOrder(null)} />}
+    </PlanNoticeProvider>
   )
 }
 

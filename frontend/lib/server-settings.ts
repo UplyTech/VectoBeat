@@ -270,14 +270,14 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
     options: [
       {
         key: "prefixEnabled",
-        label: "Commands as a normal message",
-        description: "For example !play. The bot then reads the beginning of messages to recognise its commands.",
+        label: "Commands as a chat message",
+        description: "For example !play. The bot reads messages for this.",
         type: "boolean",
       },
       {
         key: "customPrefix",
         label: "Character in front",
-        description: "This is how a command begins in a normal message.",
+        description: "This is how a command begins in a chat message.",
         type: "text",
         minTier: "starter",
         placeholder: "!",
@@ -382,7 +382,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         choices: [
           { value: "off", label: "Off" },
           { value: "smart", label: "Remove double songs", minTier: "pro" },
-          { value: "full", label: "Also continue playing by itself when it stops", minTier: "pro" },
+          { value: "full", label: "Also continue after a stop", minTier: "pro" },
         ],
       },
       {

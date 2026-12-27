@@ -181,7 +181,7 @@ test("review M2: decline and accept look the same", async () => {
   assert.equal(buttons.length, 2)
   const classes = buttons.map((tag) => tag.match(/className=\{?"?([^}"]+)/)?.[1])
   assert.equal(new Set(classes).size, 1, "same class for both buttons")
-  assert.match(source, /useText\(\)\(COOKIE_BANNER_COPY\)/)
+  assert.match(source, /text\(COOKIE_BANNER_COPY\)/)
 })
 
 test("review M5: no partner data sharing switch, the opt-in is not called anonymous, the flag cannot be set", async () => {

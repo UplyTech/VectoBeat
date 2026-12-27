@@ -132,6 +132,10 @@ class CommandTranslator(app_commands.Translator):
 
 
 # ------------------------------------------------------------------ tools for translators
+# Helpers that translate a text which is not their first argument (src/utils/tone.py, src/utils/replies.py).
+_TEXT_POSITION = {"short_answer": 1, "say": 2}
+
+
 def _literals(node: ast.expr) -> List[str]:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [node.value]
@@ -151,6 +155,9 @@ def collect_keys() -> Dict[str, bool]:
             command = False
             if isinstance(node.func, ast.Name) and node.func.id in ("t", "mark", "tn"):
                 texts = node.args[: 2 if node.func.id == "tn" else 1]
+            elif isinstance(node.func, ast.Name) and node.func.id in _TEXT_POSITION:
+                position = _TEXT_POSITION[node.func.id]
+                texts = node.args[position : position + 1]
             elif isinstance(node.func, ast.Attribute):
                 wanted = {"command": "description", "Group": "description", "Choice": "name"}.get(node.func.attr)
                 command = True

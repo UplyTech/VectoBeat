@@ -76,7 +76,6 @@ components/
 ├── site-analytics.tsx      # Privacy-compliant analytics
 ├── stats.tsx              # Statistics display component
 ├── stats-control-panel.tsx # Statistics control interface
-├── queue-sync-panel.tsx   # Queue synchronization interface
 ├── admin-plugin-manager.tsx # Plugin administration
 ├── features.tsx           # Feature showcase
 ├── hero.tsx               # Hero section component

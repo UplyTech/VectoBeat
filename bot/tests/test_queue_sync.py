@@ -32,6 +32,7 @@ def mock_settings():
 @pytest.fixture
 def mock_player():
     player = MagicMock()
+    player.fetch.return_value = None
     track = MagicMock()
     track.title = "Test Song"
     track.author = "Test Artist"
@@ -71,6 +72,7 @@ class TestSnapshot:
 
     def test_snapshot_no_current_track(self):
         player = MagicMock()
+        player.fetch.return_value = None
         player.current = None
         player.queue = []
         player.paused = False

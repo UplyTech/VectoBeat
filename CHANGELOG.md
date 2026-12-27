@@ -8,14 +8,31 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Player message with a large cover, moving progress, the next three songs and who asked for the song. Buttons for pause, skip, stop, volume, queue, lyrics and favorites, also after a restart. One message that updates itself, one per song, or only on request (`playerMessage`).
+- Music channel: `/musicchannel create`, `set` and `off`. Writing the name of a song there is enough.
+- `/mood`, `/radio`, `/playfile`, `/karaoke` and `/quiz`.
+- `/favorites` and a heart below each song: up to 500 songs per person, on every server. `/privacy stats delete` removes them too.
+- Three tones for the bot: casual, matter-of-fact or with a skull (`botTone`).
+- Summary at the end of an evening with a button "Save as playlist" (`eveningSummary`).
+- The song as status of the voice channel (`channelStatus`), off by default.
+- People take turns in the queue (`takeTurns`), a block list (`blockedSongs`), a switch for songs marked as explicit (`blockExplicit`) and a streamer mode with free music only (`streamerMode`).
+- A private message with the link to the setup for whoever adds the bot.
 - `/voteskip`: listeners vote to skip the current song, by command or with the button "Skip too". More than half of the listeners are needed, DJs and admins skip at once. Free on every plan.
 - `/welcome`: after adding the bot, five short questions set up the server: usual voice channel, who may skip, volume, first music and what happens after the last song.
 - Commands as a chat message: `!play`, `!skip`, `!np` and 21 more, or `@VectoBeat play`. They follow the same DJ roles and plan limits as the slash commands. `!search` lists songs to pick from, `!lyrics` shows the lyrics. An own prefix comes with the Starter plan, `prefixEnabled` switches them off for a server.
 - `BOT_MESSAGE_CONTENT`: without the Message Content Intent the bot starts anyway and only slash commands work.
 - Setting "Who may skip": everyone, by vote or only the DJ roles. Without a choice nothing changes.
+- Playlists in the Control Panel: take over whole lists from a link, edit them together, share them with other servers by code and make one from an evening. Every change can be undone.
+- Schedule as a week with time zone per server, reminders in a text channel, a quieter night and joining server events.
+- Statistics per week, month, year and since the beginning, and a recap in pictures every month and for the year. The bot can announce it on the first (off by default).
+- `/privacy stats on|off|show|delete`: personal statistics are off, everyone decides for themselves. See `docs/statistics_and_privacy.md`.
 
 ### Changed
 
+- The bot pauses in an empty voice channel and leaves after five minutes (`leaveAfterMinutes`), also when no music plays. From the Starter plan it can stay around the clock (`stayConnected`). Before, it always stayed.
+- Small errors such as "Nothing is playing right now" are one sentence for everybody and go away after 10 seconds. Before, only the user saw them.
+- `/help` starts with five buttons, a list of topics, a search in plain words and a link to the guide.
+- The share of votes for skipping can be changed (`voteSkipPercent`).
 - Four plans instead of six: Free (€0), Starter (€6.99), Pro (€14.99) and Enterprise on request. Pro now includes full automation, predictive analytics and audit exports from the former Growth plan; Enterprise includes everything from the former Scale plan. Stored `growth` subscriptions count as Pro, `scale` as Enterprise; Stripe subscriptions and stored rows are not changed.
 - Enterprise has no Stripe price and no checkout any more. `STRIPE_PRICE_GROWTH_*`, `STRIPE_PRICE_SCALE_*` and `STRIPE_PRICE_ENTERPRISE_*` are gone.
 - CI, security, quality and Scorecard workflows run in pinned container images on the organisation's own runner; there are no pull-request builds.
@@ -28,6 +45,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `/play` with the link of a playlist adds every song and not only the first one.
 - Saved playlists and the listening history for autoplay can be loaded again. Before, every stored song was rejected.
 - Music started in the Control Panel uses the volume of the server, and the bot finds the voice channel with people in it.
 - A volume set for a server is no longer overridden by the shared default.

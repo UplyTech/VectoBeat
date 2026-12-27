@@ -18,6 +18,7 @@ import discord
 from redis import WatchError
 
 from src.services.guild_options_service import GuildOptions, zone_of
+from src.services.favorites_service import favorites_key
 from src.services.panel_errors import PanelError
 
 # Songs until six in the morning belong to the evening before.
@@ -264,6 +265,7 @@ class ListeningStats:
             "on": since is not None,
             "since": since,
             "songs": sum(servers.values()),
+            "favorites": int(await self._redis.hlen(favorites_key(user_id))),
             "servers": [{"name": guild.name if guild else None, "songs": songs} for guild, songs in known if songs],
         }
 
@@ -285,11 +287,12 @@ class ListeningStats:
         return await self.person(data)
 
     async def forget(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """Delete the own counts and take the own ID out of the song history of every server."""
+        """Delete the own counts and favourites, and take the own ID out of the song history of every server."""
         user_id = self.panel._user_id(data.get("actorId"))
         if not user_id:
             raise PanelError("invalid_value", 400)
         await self._remove_counts(user_id)
+        await self._redis.delete(favorites_key(user_id))
         async for key in self._redis.scan_iter("panel:history:*", count=500):
             await self._anonymise(key, str(user_id))
         return await self.person(data)

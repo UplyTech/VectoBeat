@@ -28,6 +28,68 @@ Every text a user sees is written in English in the code, as `t("Nothing is play
 - After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.i18n check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
 - Texts kept in a constant are wrapped in `mark("…")` and passed to `t` later. For numbers use `tn("{count} song", "{count} songs", number, lang)`.
 
+### Tone
+The setting `botTone` picks one of three versions for the 26 most frequent sentences: `casual`, `matter-of-fact` or `skull` (dry humour). They stand side by side in `bot/src/utils/tone.py`, one line per tone; everything else has one version. `python -m src.utils.tone de` prints them with their translations. In the code, `say(bot, guild_id, "Paused", lang)` takes the casual version and finds the others.
+
+### Errors
+Small mistakes with the music ("Join a voice channel first") are one short sentence for everybody and go away after 10 seconds: `short_answer(inter, "…")` in `bot/src/utils/replies.py`. Settings, plans, favourites and missing rights in a list stay private (`send_private`).
+
+## Settings for the bot in Discord
+All of them have a default in `bot/src/services/bot_options.py` and work without the Control Panel.
+
+| Key | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `playerMessage` | `one`, `per_song`, `on_request` | `one` | How many player messages there are |
+| `botTone` | `casual`, `matter-of-fact`, `skull` | `casual` | See above |
+| `stayConnected` | switch, from Starter | off | The bot stays around the clock |
+| `leaveAfterMinutes` | 1–60 | 5 | How long it waits without listeners or music |
+| `channelStatus` | switch | off | The song as status of the voice channel |
+| `voteSkipPercent` | 10–100 | 50 | More than this share of the listeners has to vote |
+| `eveningSummary` | `summary`, `goodbye`, `silent` | `summary` | What comes after at least five songs |
+| `takeTurns` | switch | off | One song per person in turn |
+| `blockExplicit` | switch | off | Leaves out songs marked as explicit |
+| `blockedSongs` | text, separated by commas or lines | empty | Titles and artists that are not played |
+| `streamerMode` | switch | off | Only free music |
+
+## Player message
+`bot/src/services/session_service.py` is told what happens to the music (`player_events.py`, commands, Control Panel) and passes it on: player message, status of the voice channel, end of the evening, leaving.
+
+- The message uses Components V2 (`bot/src/views/player_view.py`): cover, progress, next three songs, who asked for it, accent colour of the server. If Discord refuses it, the same is sent as an embed.
+- It is changed about every 15 seconds and after commands, at most every two seconds, and only if something on it is different. With `one` it moves to the bottom when a new song starts and somebody has written below it.
+- The buttons have fixed IDs and one registered view, so they work after a restart. Each runs the command of the same name and follows its rules.
+- `/nowplaying` puts the player at the bottom of the channel. Servers with the announcement style "minimal" (`/profile set-announcement`) keep their one line per song.
+
+## Music channel
+`/musicchannel create` (needs `Manage Channels`) or `/musicchannel set`. A message there is the name of a song, a link or a sound file. The bot plays it, deletes the message and its own answers, and keeps the player at the bottom. Without `Manage Messages` it leaves the messages and says so once. It needs the Message Content Intent; messages of other channels are dropped before their text is looked at.
+
+## Leaving and the end of an evening
+Without listeners the bot pauses at once, leaves after `leaveAfterMinutes` and goes on if somebody returns before. The same time counts when people are there but nothing plays. With `stayConnected` it stays and plays on.
+
+After `/stop` or before leaving, a summary follows if at least five songs ran: number, playing time, the most requested song and "Save as playlist". The button needs `Manage Server` and a plan with playlists, like `/playlist save`.
+
+## More ways to music
+- `/mood`: a mix from the same search words as on the website.
+- `/radio`: stations from the community list [Radio Browser](https://www.radio-browser.info). Only the typed text is sent there. The outgoing connection to `*.radio-browser.info` must be allowed, and Lavalink needs the `http` source. A station has no end, so it is added behind the queue.
+- `/playfile` and attachments in the music channel: MP3, FLAC, OGG, WAV, M4A and others up to 100 MB, played from Discord's server. Lavalink needs the `http` source. Nothing is stored.
+- `/karaoke`: the lyrics move along with the song, from LRCLIB. A second `/karaoke` ends it.
+- `/quiz start`: four titles to choose from, 20 seconds per song. The music from before comes back afterwards. Meanwhile no message, status, history or page of the website names the song. Points are only kept in memory.
+- `/favorites` and the heart: up to 500 songs per person on every server.
+
+### What does not play
+`bot/src/services/song_filter.py` holds for commands, the website, autoplay, playlists and the quiz.
+
+- `blockExplicit` only recognises titles that say "explicit" or "uncensored". Lavalink passes on no age rating, so the filter is not complete.
+- `streamerMode` lets two sources through, checked on 2026-12-26: [NoCopyrightSounds](https://ncs.io/usage-policy) (own streams of independent creators, credit in the description) and Kevin MacLeod on [incompetech.com](https://incompetech.com/music/royalty-free/twitchFAQ.html) (CC BY 4.0, credit). For YouTube the bot asks YouTube's oEmbed for the address of the channel, because names can be copied. The player message shows the credit. This is no legal advice and no promise that a platform never mutes a stream.
+
+## Stored data
+| Where | What | Until |
+| --- | --- | --- |
+| Redis `favorites:<user id>` | Favourite songs with the time they were added | `/favorites remove`, `/favorites clear`, `/privacy stats delete` or deleting the account on the website |
+| Redis `player:message:<server id>` | Channel and message ID of the player | The message is removed |
+| `data/guild_profiles.json` | `music_channel_id`, `music_channel_told` | `/musicchannel off` |
+
+Evening, quiz and karaoke only live in memory. The greeting for whoever added the bot is sent once and not noted; who it was comes from the audit log if the bot may read it, otherwise it is the owner.
+
 ## Commands as a chat message
 The music commands also work as a normal message: `!play Queen`, `!skip`, `!np`, or with a mention, `@VectoBeat play Queen`. All names and short forms are in [command_reference.md](command_reference.md) and on the last page of `/help`. `!search` and `!lyrics` have no slash command.
 
@@ -43,7 +105,7 @@ This needs the privileged Message Content Intent (Discord Developer Portal, Bot)
 Messages from bots and webhooks, and all that do not look like a command, are dropped at once. No message is logged or kept, discord.py's message cache is off. As with a slash command, the search text of `!play` stays in the search cache for a while and the name of a saved playlist is stored with it.
 
 ## Skip by vote
-`/voteskip` is free for every server. The song is skipped once more than half of the listeners in the bot's voice channel have voted, bots excluded; others join in with the button "Skip too".
+`/voteskip` is free for every server. The song is skipped once more than half of the listeners in the bot's voice channel have voted, bots excluded (`voteSkipPercent` changes the share); others join in with the button "Skip too".
 
 - People with a DJ role or the `Manage Server` or `Administrator` permission skip at once. On a server without DJ roles everyone may use `/skip`, but `/voteskip` still holds a vote.
 - Votes count for the current song only, and only while the voter stays in the voice channel.

@@ -5,6 +5,7 @@ import { logError } from "@/lib/utils/error-handling"
 import { isJsonRequest, isSameOriginRequest } from "@/lib/same-origin"
 import { extractBearerToken } from "@/lib/auth"
 import { revokeDiscordToken } from "@/lib/discord-revoke"
+import { forgetMusicStats } from "@/lib/personal-stats"
 
 const SESSION_COOKIES = ["discord_token", "discord_user_id", "discord_id", "discordId", "discord_pkce_verifier", "discord_pkce_redirect"]
 
@@ -12,6 +13,7 @@ type DeleteDeps = {
   guard?: typeof requireUser
   remove?: typeof deleteUserAccount
   revokeToken?: (token: string | null) => Promise<boolean>
+  forgetMusic?: (discordId: string) => Promise<boolean>
 }
 
 /**
@@ -26,6 +28,7 @@ export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
   const guard = deps.guard ?? requireUser
   const remove = deps.remove ?? deleteUserAccount
   const revokeToken = deps.revokeToken ?? ((token: string | null) => revokeDiscordToken(token))
+  const forgetMusic = deps.forgetMusic ?? forgetMusicStats
 
   return async (request: NextRequest) => {
     // Security S6: only same-origin JSON (JSON forces a CORS preflight).
@@ -58,7 +61,10 @@ export const createAccountDeleteHandler = (deps: DeleteDeps = {}) => {
       }
       // Security S8: also end the Discord authorisation of this session token.
       const revoked = await revokeToken(extractBearerToken(request)).catch(() => false)
-      const response = NextResponse.json({ deleted: true, discordTokenRevoked: revoked })
+      // Counts and song histories are kept by the bot (docs/statistics_and_privacy.md).
+      const musicForgotten = await forgetMusic(auth.discordId).catch(() => false)
+      if (!musicForgotten) logError("[VectoBeat] The bot could not be told to delete the music statistics of a deleted account", new Error("bot_unreachable"))
+      const response = NextResponse.json({ deleted: true, discordTokenRevoked: revoked, musicStatsDeleted: musicForgotten })
       SESSION_COOKIES.forEach((name) => response.cookies.delete(name))
       return response
     } catch (error) {

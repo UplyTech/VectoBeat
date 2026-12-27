@@ -54,6 +54,10 @@ from src.services.federation_service import FederationService
 from src.services.predictive_health_service import PredictiveHealthService
 from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
+from src.services.favorites_service import Favorites
+from src.services.karaoke_service import Karaoke
+from src.services.radio_service import RadioService
+from src.services.session_service import SessionService
 from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
 from src.utils.i18n import CommandTranslator
@@ -129,6 +133,10 @@ class VectoBeat(commands.AutoShardedBot):
         self.status_api = StatusAPIService(bot_cast, CONFIG.status_api)
         self.queue_sync = QueueSyncService(CONFIG.queue_sync, self.server_settings)
         self.bot_list = BotListService(self, CONFIG.bot_list)
+        self.favorites = Favorites(self)
+        self.radio = RadioService()
+        self.karaoke = Karaoke(self)
+        self.session = SessionService(self)
         self._entrypoint_payloads: List[dict] = []
         self._panel_parity_task: Optional[asyncio.Task] = None
         # Persist uptime on shutdown
@@ -159,6 +167,13 @@ class VectoBeat(commands.AutoShardedBot):
             except Exception as e:
                 if self.logger:
                     self.logger.error("Error during cleanup: %s", e)
+
+        if hasattr(self, "session"):
+            await self.session.close()
+        if hasattr(self, "radio"):
+            await self.radio.close()
+        if hasattr(self, "karaoke"):
+            self.karaoke.close()
 
         if hasattr(self, "lavalink_manager"):
             await self.lavalink_manager.close()

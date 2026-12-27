@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections import defaultdict
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-from src.utils.i18n import language_for, mark, t, tn
-from src.utils.legal_links import add_legal_buttons, legal_footer
+from src.utils.i18n import ENGLISH, language_for, mark, t, tn
+from src.utils.legal_links import WEBSITE_URL, add_legal_buttons, legal_footer
 from src.utils.prefix import PREFIX_COMMANDS, description
 
 # Discord wants an answer within three seconds.
@@ -18,7 +19,11 @@ PREFIX_LOOKUP_SECONDS = 1.0
 # Heading for the commands of each file in src/commands.
 CATEGORIES = {
     "music_controls": mark("Music"),
+    "discover_commands": mark("Mood, radio and files"),
+    "favorites_commands": mark("Favorites"),
+    "quiz_commands": mark("Quiz and karaoke"),
     "queue_commands": mark("Queue and playlists"),
+    "music_channel_commands": mark("Music channel"),
     "connection_commands": mark("Voice channel"),
     "dj_commands": mark("DJ roles"),
     "profile_commands": mark("Music on this server"),
@@ -39,60 +44,117 @@ def _module_to_category(module: Optional[str], lang: str) -> str:
     return t(CATEGORIES.get((module or "").rpartition(".")[2], mark("Other")), lang)
 
 
-class HelpPaginationView(discord.ui.View):
-    def __init__(self, pages: Sequence[discord.Embed], categories: Sequence[str], lang: str) -> None:
+GUIDE_URL = f"{WEBSITE_URL}/guide"
+# The most important things, one button each: emoji, name, commands.
+QUICK = (
+    ("🎵", mark("Play music"), ("/play", "/mood", "/radio", "/playfile", "/musicchannel create")),
+    ("⏯️", mark("While it plays"), ("/nowplaying", "/skip", "/voteskip", "/pause", "/volume", "/loop")),
+    ("📜", mark("Queue"), ("/queue", "/shuffle", "/move", "/remove", "/playlist save", "/playlist load")),
+    ("❤️", mark("Favorites and fun"), ("/favorites list", "/favorites play", "/karaoke", "/quiz start")),
+    ("⚙️", mark("Set up"), ("/settings language", "/dj add-role", "/musicchannel set", "/profile set-volume", "/privacy stats")),
+)
+# Words people use for what a command does, in English and German. A new language only needs its words here.
+KEYWORDS = {
+    "/play": "song music listen link spotify youtube musik hören abspielen lied spielen",
+    "/volume": "louder quieter loud quiet sound lauter leiser laut leise ton lautstärke",
+    "/loop": "repeat again wiederholen wiederholung dauerschleife schleife",
+    "/skip": "next nächster nächstes weiter überspringen",
+    "/voteskip": "vote abstimmen abstimmung",
+    "/stop": "end finish beenden aufhören stoppen",
+    "/pause": "break anhalten pausieren",
+    "/resume": "continue fortsetzen weiterspielen",
+    "/queue": "upcoming list warteschlange liste reihenfolge",
+    "/shuffle": "random mix zufall mischen",
+    "/nowplaying": "current title running aktuell läuft titel player",
+    "/playlist save": "save keep speichern playlist",
+    "/playlist load": "load open laden playlist",
+    "/favorites list": "favorites favourites heart lieblingssongs favoriten herz merken",
+    "/mood": "mood party focus chill gaming stimmung laune konzentration",
+    "/radio": "radio station sender",
+    "/playfile": "file upload mp3 datei hochladen eigene",
+    "/musicchannel create": "channel requests musikkanal wünsche kanal",
+    "/karaoke": "lyrics sing text songtext singen",
+    "/quiz start": "quiz game guess spiel raten",
+    "/connect": "join come beitreten holen",
+    "/disconnect": "leave verlassen rauswerfen gehen",
+    "/settings language": "language sprache deutsch english",
+    "/dj add-role": "rights roles permission rechte rolle",
+    "/privacy stats": "privacy data delete datenschutz daten löschen statistik",
+}
+FILLERS = frozenset("the this that and for with how what can want make machen will ich die der das den ein eine einen wie kann mit und mein meine meinen als bitte".split())
+RESULTS = 5
+Entry = Tuple[str, str, str]
+
+
+def _words(text: str) -> List[str]:
+    return [word for word in re.findall(r"\w+", text.lower()) if len(word) > 2 and word not in FILLERS]
+
+
+def _alike(first: str, second: str) -> bool:
+    """Return whether two words are the same, or one begins with the other as in "song" and "songs"."""
+    short, long = sorted((first, second), key=len)
+    return short == long or (len(short) >= 4 and long.startswith(short))
+
+
+class HelpView(discord.ui.View):
+    """Five buttons, the areas, a search and links."""
+
+    def __init__(self, cog: HelpCommands, pages: Sequence[discord.Embed], lang: str) -> None:
         super().__init__(timeout=180)
-        self.previous_button.label = t("Back", lang)
-        self.next_button.label = t("Next", lang)
-        self.pages = list(pages)
-        self.index = 0
-        disabled = len(self.pages) <= 1
-        self.previous_button.disabled = disabled
-        self.next_button.disabled = disabled
-
-        # Category selector to jump directly to a section.
-        if categories:
-            options = [discord.SelectOption(label=cat, value=str(i)) for i, cat in enumerate(categories)]
-            select = discord.ui.Select(
-                placeholder=t("Choose a topic", lang), options=options, min_values=1, max_values=1
-            )
-
-            async def _on_select(interaction: discord.Interaction) -> None:
-                try:
-                    target = int(select.values[0])
-                    self.index = max(0, min(target, len(self.pages) - 1))
-                except Exception:
-                    self.index = 0
-                await self._update(interaction)
-
-            select.callback = _on_select  # type: ignore[assignment]
-            self.add_item(select)
-
+        self.cog, self.pages, self.lang = cog, list(pages), lang
+        for emoji, name, names in QUICK:
+            self.add_item(QuickButton(emoji, name, names, lang))
+        self.add_item(AreaSelect(self.pages, lang))
+        self.add_item(SearchButton(lang))
+        self.add_item(discord.ui.Button(label=t("Guide with pictures", lang), emoji="📖", url=GUIDE_URL, row=2))
         # Privacy policy, imprint and terms for users without a panel account (review M10).
         add_legal_buttons(self, lang)
 
-    async def _update(self, interaction: discord.Interaction) -> None:
-        embed = self.pages[self.index]
-        await interaction.response.edit_message(embed=embed, view=self)
 
-    @discord.ui.button(style=discord.ButtonStyle.secondary)
-    async def previous_button(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
-        if not self.pages:
-            return
-        self.index = (self.index - 1) % len(self.pages)
-        await self._update(interaction)
+class QuickButton(discord.ui.Button[HelpView]):
+    def __init__(self, emoji: str, name: str, names: Sequence[str], lang: str) -> None:
+        super().__init__(label=t(name, lang), emoji=emoji, style=discord.ButtonStyle.primary, row=0)
+        self.names = names
 
-    @discord.ui.button(style=discord.ButtonStyle.secondary)
-    async def next_button(self, interaction: discord.Interaction, _: discord.ui.Button) -> None:
-        if not self.pages:
-            return
-        self.index = (self.index + 1) % len(self.pages)
-        await self._update(interaction)
+    async def callback(self, interaction: discord.Interaction) -> None:
+        assert self.view is not None
+        known = {name: (area, name, text) for area, name, text in self.view.cog._entries(self.view.lang)}
+        embed = self.view.cog.results_page(str(self.label), [known[name] for name in self.names if name in known], self.view.lang)
+        await interaction.response.edit_message(embed=embed, view=self.view)
 
-    async def on_timeout(self) -> None:
-        for item in self.children:
-            if isinstance(item, discord.ui.Button) and not item.url:
-                item.disabled = True
+
+class AreaSelect(discord.ui.Select[HelpView]):
+    def __init__(self, pages: Sequence[discord.Embed], lang: str) -> None:
+        options = [discord.SelectOption(label=str(page.title)[:100], value=str(place)) for place, page in enumerate(pages)][:25]
+        super().__init__(placeholder=t("Choose a topic", lang), options=options, row=1)
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        assert self.view is not None
+        await interaction.response.edit_message(embed=self.view.pages[int(self.values[0])], view=self.view)
+
+
+class SearchButton(discord.ui.Button[HelpView]):
+    def __init__(self, lang: str) -> None:
+        super().__init__(label=t("Search", lang), emoji="🔎", style=discord.ButtonStyle.secondary, custom_id="vb:help:search", row=2)
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        assert self.view is not None
+        await interaction.response.send_modal(SearchModal(self.view))
+
+
+class SearchModal(discord.ui.Modal):
+    def __init__(self, view: HelpView) -> None:
+        super().__init__(title=t("What do you want to do?", view.lang))
+        self.page = view
+        self.wish: discord.ui.TextInput[Any] = discord.ui.TextInput(
+            label=t("In your own words", view.lang), placeholder=t("For example: make it louder", view.lang), max_length=100)
+        self.add_item(self.wish)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:  # type: ignore[override]
+        cog, lang = self.page.cog, self.page.lang
+        wish = str(self.wish.value)
+        embed = cog.results_page(discord.utils.escape_markdown(wish), cog.search(wish, lang), lang)
+        await interaction.response.edit_message(embed=embed, view=self.page)
 
 
 class HelpCommands(commands.Cog):
@@ -123,6 +185,44 @@ class HelpCommands(commands.Cog):
         category = _module_to_category(module, lang)
         yield (category, full_name, description)
 
+    def _entries(self, lang: str) -> List[Entry]:
+        """Return area, name and description of every command."""
+        entries: List[Entry] = []
+        for command in self.bot.tree.get_commands():
+            if isinstance(command, (app_commands.Command, app_commands.Group)):
+                entries.extend(self._flatten_command(command, lang))
+        return entries
+
+    def search(self, wish: str, lang: Optional[str]) -> List[Entry]:
+        """Return the commands that fit a wish in plain words, the best one first."""
+        words = _words(wish)
+        found = []
+        for area, name, text in self._entries(lang or ENGLISH):
+            parts = ((5, _words(KEYWORDS.get(name, ""))), (4, _words(name)), (1, _words(text)))
+            points = sum(max((weight for weight, terms in parts if any(_alike(word, term) for term in terms)), default=0) for word in words)
+            if points:
+                found.append((points, (area, name, text)))
+        return [entry for _points, entry in sorted(found, key=lambda pair: -pair[0])[:RESULTS]]
+
+    @staticmethod
+    def results_page(title: str, entries: Sequence[Entry], lang: str) -> discord.Embed:
+        """Show a few commands."""
+        embed = discord.Embed(title=title[:256], color=discord.Color.blurple())
+        if not entries:
+            embed.description = t("I found nothing for that. Try another word, or choose a topic below.", lang)
+        for _area, name, text in entries:
+            embed.add_field(name=name, value=text, inline=False)
+        embed.set_footer(text=legal_footer(lang))
+        return embed
+
+    def _start_page(self, lang: str, prefix: Optional[str]) -> discord.Embed:
+        text = t("Join a voice channel and type `/play` with the name of a song. The buttons show you the rest.", lang)
+        if prefix:
+            text += " " + t("Music also works as a chat message, for example `{prefix}play`.", lang, prefix=prefix)
+        embed = discord.Embed(title=t("What do you want to do?", lang), description=text, color=discord.Color.blurple())
+        embed.set_footer(text=legal_footer(lang))
+        return embed
+
     async def _chat_prefix(self, guild: Optional[discord.Guild]) -> Optional[str]:
         """Return the prefix for commands as a chat message, or None if they do not work here."""
         if not guild or not self.bot.intents.message_content:
@@ -146,11 +246,7 @@ class HelpCommands(commands.Cog):
         return embed
 
     def _build_pages(self, lang: str, prefix: Optional[str] = None) -> List[discord.Embed]:
-        entries: List[Tuple[str, str, str]] = []
-        for command in self.bot.tree.get_commands():
-            if isinstance(command, (app_commands.Command, app_commands.Group)):
-                entries.extend(self._flatten_command(command, lang))
-
+        entries = self._entries(lang)
         grouped = defaultdict(list)
         for category, name, description in sorted(entries, key=lambda item: (item[0], item[1])):
             grouped[category].append((name, description))
@@ -184,10 +280,7 @@ class HelpCommands(commands.Cog):
         return pages
 
     def _find_command_match(self, name: str, lang: str) -> Optional[Tuple[str, str, str]]:
-        targets: List[Tuple[str, str, str]] = []
-        for command in self.bot.tree.get_commands():
-            if isinstance(command, (app_commands.Command, app_commands.Group)):
-                targets.extend(self._flatten_command(command, lang))
+        targets = self._entries(lang)
         lookup = {full.lower(): (category, desc) for category, full, desc in targets}
         for key, (category, desc) in lookup.items():
             if key == name.lower() or key.endswith(f" {name.lower()}") or key.lstrip("/").lower() == name.lower():
@@ -227,7 +320,7 @@ class HelpCommands(commands.Cog):
             embed.add_field(name=t("You can add", lang), value=t("Nothing, just send the command.", lang), inline=False)
         return embed
 
-    @app_commands.command(name="help", description="Show all commands.")
+    @app_commands.command(name="help", description="Find the right command for what you want to do.")
     @app_commands.describe(command="Show more about this command")
     async def help(self, interaction: discord.Interaction, command: Optional[str] = None) -> None:
         lang = language_for(interaction)
@@ -241,19 +334,14 @@ class HelpCommands(commands.Cog):
             await interaction.response.send_message(embed=detail, ephemeral=True)
             return
 
-        pages = self._build_pages(lang, await self._chat_prefix(interaction.guild))
-        categories = [str(page.title) for page in pages]
-        view = HelpPaginationView(pages, categories, lang)
-        await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
+        prefix = await self._chat_prefix(interaction.guild)
+        pages = self._build_pages(lang, prefix)
+        await interaction.response.send_message(embed=self._start_page(lang, prefix), view=HelpView(self, pages, lang), ephemeral=True)
 
     @help.autocomplete("command")
     async def help_autocomplete(self, interaction: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:
         lang = language_for(interaction)
-        entries: List[Tuple[str, str, str]] = []
-        for command in self.bot.tree.get_commands():
-            if isinstance(command, (app_commands.Command, app_commands.Group)):
-                entries.extend(self._flatten_command(command, lang))
-        values = [name for _, name, _ in entries]
+        values = [name for _, name, _ in self._entries(lang)]
         current_lower = current.lower()
         filtered = [v for v in values if current_lower in v.lower()][:25]
         return [app_commands.Choice(name=v, value=v) for v in filtered]

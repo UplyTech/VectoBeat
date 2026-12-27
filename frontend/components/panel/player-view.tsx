@@ -30,9 +30,10 @@ export function PlayerView({ server }: { server: PanelServer }) {
     <>
       <h1 className="sr-only">{text({ en: "Player", de: "Player" })}</h1>
       <BotAway />
-      <fieldset disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
+      {/* Without any answer nobody knows what is playing, so the page does not claim anything. */}
+      <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
         <Deck server={server} loading={loading} />
-        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
           <div className="min-w-0">
             <SongSearch inputRef={search} />
             <Queue search={search} loading={loading || !state} />
@@ -121,7 +122,7 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
                 {song ? (
                   <>
                     <span className="truncate">{song.author}</span>
-                    {wisher && <span className="text-foreground/60">{text({ en: `wished for by ${wisher}`, de: `gewünscht von ${wisher}` })}</span>}
+                    {wisher && <span className="text-foreground/60">{text({ en: `requested by ${wisher}`, de: `gewünscht von ${wisher}` })}</span>}
                   </>
                 ) : (
                   text({ en: "Search for a song below, then it starts.", de: "Such unten einen Song, dann geht es los." })
@@ -332,7 +333,7 @@ function Queue({ search, loading }: { search: React.RefObject<HTMLInputElement |
       ) : queue.length === 0 ? (
         <Empty title={text({ en: "No songs yet", de: "Noch keine Songs" })}>{text({ en: "New songs land here, whether they come from Discord or from this page.", de: "Neue Songs landen hier, egal ob sie aus Discord oder von dieser Seite kommen." })}</Empty>
       ) : (
-        <ol ref={list} className="-mx-2">
+        <ol ref={list} className="@container -mx-2">
           {queue.map((track, i) => {
             const wisher = track.requesterName ?? (/^\d+$/.test(track.requester ?? "") ? null : track.requester)
             return (
@@ -343,12 +344,12 @@ function Queue({ search, loading }: { search: React.RefObject<HTMLInputElement |
                   <span className="block truncate font-semibold">{track.title}</span>
                   <span className="flex gap-3 text-sm text-foreground/65">
                     <span className="truncate">{track.author}</span>
-                    {wisher && <span className="truncate text-foreground/55 max-sm:hidden">{text({ en: `from ${wisher}`, de: `von ${wisher}` })}</span>}
+                    {wisher && <span className="truncate text-foreground/55 @max-xl:hidden">{text({ en: `from ${wisher}`, de: `von ${wisher}` })}</span>}
                   </span>
                 </span>
-                <span className="hidden text-sm tabular-nums text-foreground/60 sm:block">{clock(track.duration)}</span>
+                <span className="hidden text-sm tabular-nums text-foreground/60 @md:block">{clock(track.duration)}</span>
                 <span className="flex shrink-0 items-center">
-                  <span className="hidden sm:contents">
+                  <span className="hidden @xl:contents">
                     <button type="button" disabled={i === 0} data-part="up" onClick={() => step(i, i - 1)} aria-label={text({ en: `Move ${track.title} up`, de: `${track.title} nach oben` })} className="p-2 text-foreground/55 hover:text-foreground disabled:opacity-25">
                       <ArrowUp size={17} />
                     </button>

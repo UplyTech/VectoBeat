@@ -9,7 +9,7 @@ import pytest
 from src.services.panel_service import PanelError, PanelService
 from src.services.server_settings_service import GuildSettingsState, ServerSettingsService
 from src.configs.schema import ControlPanelAPIConfig
-from tests.test_voteskip import DJ_ROLE, Server
+from tests.test_voteskip import DJ_ROLE, Server, shown
 
 
 def with_mode(server, mode):
@@ -20,7 +20,7 @@ def with_mode(server, mode):
 async def skip(server, user, **options):
     inter = server.interaction(user, **options)
     await server.cog.skip.callback(server.cog, inter)
-    return inter.response.send_message.await_args.kwargs
+    return shown(inter.response.send_message)
 
 
 @pytest.mark.asyncio
@@ -65,8 +65,8 @@ async def test_djs_do_not_wait_for_a_vote(tmp_path):
 @pytest.mark.asyncio
 async def test_dj_only_also_closes_the_vote(tmp_path):
     server = with_mode(Server(tmp_path, 1), "dj")
-    assert (await skip(server, 1))["ephemeral"] is True
-    assert (await server.vote(1))["ephemeral"] is True
+    assert "DJ role" in (await skip(server, 1))["text"]
+    assert "DJ role" in (await server.vote(1))["text"]
     assert server.player.skips == 0
     await skip(server, 1, roles=[DJ_ROLE])
     assert server.player.skips == 1
@@ -91,6 +91,7 @@ async def test_unreachable_settings_do_not_break_skipping(tmp_path):
 
 def panel(mode, *, is_dj=False, member=True):
     player = MagicMock(is_connected=True, queue=[], skip=AsyncMock())
+    player.fetch.return_value = None
     guild = MagicMock(id=1)
     guild.get_member.return_value = None
     missing = discord.NotFound(MagicMock(status=404), "unknown")

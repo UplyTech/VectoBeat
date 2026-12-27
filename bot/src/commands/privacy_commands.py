@@ -56,7 +56,11 @@ class PrivacyCommands(commands.Cog):
             text = t("I can't reach the statistics right now. Nothing was changed. Please try again later.", lang)
             await inter.followup.send(embed=factory.error(text), ephemeral=True)
             return
-        await inter.followup.send(embed=self._embed(factory, action, own, lang), ephemeral=True)
+        embed = self._embed(factory, action, own, lang)
+        if action == "show" and own.get("favorites"):
+            text = tn("{count} song. `/favorites clear` deletes only these.", "{count} songs. `/favorites clear` deletes only these.", own["favorites"], lang)
+            embed.add_field(name=t("Favorites", lang), value=text, inline=False)
+        await inter.followup.send(embed=embed, ephemeral=True)
 
     @staticmethod
     def _embed(factory: EmbedFactory, action: str, own: Dict[str, Any], lang: str) -> discord.Embed:
@@ -73,7 +77,7 @@ class PrivacyCommands(commands.Cog):
         if action == "delete":
             return factory.success(
                 t("Everything is deleted", lang),
-                t("Your counts are gone and your ID is no longer in the song history of any server. Your statistics are off.", lang),
+                t("Your counts and favorites are gone and your ID is no longer in the song history of any server. Your statistics are off.", lang),
             )
         if not own["on"]:
             return factory.primary(

@@ -120,7 +120,7 @@ async def test_only_listeners_may_vote_and_someone_alone_decides(tmp_path):
     run = AsyncMock()
     outside = server.interaction(5)
     await song_rules.ask_listeners(server.bot, outside, server.player, "sort", "x", run)
-    assert outside.response.send_message.await_args.kwargs["ephemeral"] is True
+    assert outside.response.send_message.await_args.args == ("Join my voice channel to vote.",)
     run.assert_not_awaited()
     await song_rules.ask_listeners(server.bot, server.interaction(1), server.player, "sort", "x", run)
     run.assert_awaited_once()

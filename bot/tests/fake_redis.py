@@ -32,11 +32,6 @@ class FakeRedis:
         self._touch(key)
         return True
 
-    async def getdel(self, key):
-        value = self.keys.pop(key, None)
-        self._touch(key)
-        return value
-
     async def exists(self, key):
         return int(any(key in store for store in self._stores))
 

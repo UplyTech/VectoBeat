@@ -15,8 +15,11 @@ from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional, Set
 
 import discord
 
+from src.services.bot_options import option
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.replies import short_answer
+from src.utils.tone import say
 
 logger = logging.getLogger("VectoBeat.SongRules")
 
@@ -54,6 +57,29 @@ class SongRules:
         return accepted, too_long, len(fitting) - len(accepted)
 
 
+# ---------------------------------------------------------------------- whose turn it is
+def take_turns(queue: List[Any], current: Any = None) -> None:
+    """Sort the queue so that everybody has one song, then everybody a second one, and so on.
+
+    The order within a person stays. Whoever is being played has had a turn already.
+    """
+    turns: Dict[Any, int] = {}
+    if current is not None:
+        turns[getattr(current, "requester", None) or 0] = 1
+    rounds = []
+    for track in queue:
+        person = getattr(track, "requester", None) or 0
+        rounds.append(turns.get(person, 0))
+        turns[person] = rounds[-1] + 1
+    queue[:] = [track for _turn, _place, track in sorted(zip(rounds, range(len(queue)), queue), key=lambda entry: entry[:2])]
+
+
+async def arrange(bot: Any, player: Any) -> None:
+    """Let people take turns if the server wants that. Call it after songs were added."""
+    if await option(bot, player.guild_id, "takeTurns"):
+        take_turns(player.queue, player.current)
+
+
 # ---------------------------------------------------------------------- who may
 def verdict(bot: Any, guild_id: int, member: discord.Member, mode: str) -> str:
     """Return ``yes``, ``dj`` (only DJs may) or ``vote`` (the listeners decide).
@@ -66,6 +92,11 @@ def verdict(bot: Any, guild_id: int, member: discord.Member, mode: str) -> str:
     if mode == "vote":
         return "vote"
     return "yes" if mode == "auto" and manager.has_access(guild_id, member) else "dj"
+
+
+def votes_needed(listeners: int, percent: int = 50) -> int:
+    """Return how many votes a skip needs: more than ``percent`` of the listeners, at most all of them."""
+    return max(1, min(listeners, listeners * percent // 100 + 1))
 
 
 async def mode_of(bot: Any, guild_id: int, action: str) -> str:
@@ -175,8 +206,7 @@ async def _count(bot: Any, inter: discord.Interaction, player: Any, proposal: Pr
     """Count the vote of the person behind ``inter``. Tells people outside the channel to join and raises."""
     channel = inter.guild.get_channel(player.channel_id) if player.channel_id else None
     if inter.user.id not in getattr(channel, "voice_states", {}):
-        lang = language_for(inter)
-        await _answer(inter, embed=EmbedFactory(inter.guild.id, lang).warning(t("Join my voice channel to vote.", lang)), ephemeral=True)
+        await short_answer(inter, "Join my voice channel to vote.")
         raise PermissionError
     listeners = await listeners_of(bot, inter.guild, channel, player)
     return await vote(player, proposal.id, inter.user.id, listeners)
@@ -186,8 +216,8 @@ def _title(kind: str, lang: str) -> str:
     return t("Add this song?", lang) if kind == "add" else t("Change the queue?", lang)
 
 
-def _done(kind: str, lang: str) -> str:
-    return t("Added to the queue", lang) if kind == "add" else t("The queue was changed", lang)
+def _done(bot: Any, guild_id: int, kind: str, lang: str) -> str:
+    return say(bot, guild_id, "Added to the queue", lang) if kind == "add" else t("The queue was changed", lang)
 
 
 async def ask_listeners(
@@ -203,7 +233,7 @@ async def ask_listeners(
     lang = language_for(inter, public=True)
     factory = EmbedFactory(inter.guild.id, lang)
     if not counted or counted[0] <= 0:
-        await _answer(inter, embed=factory.success(_done(kind, lang), label))
+        await _answer(inter, embed=factory.success(_done(bot, inter.guild.id, kind, lang), label))
         return
     view = SongVoteView(bot, player, proposal, lang)
     view.origin = inter
@@ -236,7 +266,7 @@ class SongVoteView(discord.ui.View):
             await interaction.followup.send(embed=EmbedFactory(interaction.guild.id, own).warning(t("This vote is over.", own)), ephemeral=True)
         elif counted[0] <= 0:
             self.stop()
-            await interaction.response.edit_message(embed=factory.success(_done(self.proposal.kind, self.lang), self.proposal.label), view=None)
+            await interaction.response.edit_message(embed=factory.success(_done(self.bot, interaction.guild.id, self.proposal.kind, self.lang), self.proposal.label), view=None)
         elif counted[1]:
             text = f"{t('You have already voted.', own)} {missing_votes(counted[0], own)}"
             await interaction.response.send_message(embed=EmbedFactory(interaction.guild.id, own).warning(_title(self.proposal.kind, own), text), ephemeral=True)

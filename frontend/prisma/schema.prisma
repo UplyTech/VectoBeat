@@ -489,6 +489,24 @@ model NewsletterSubscriber {
   @@map("newsletter_subscribers")
 }
 
+/// "Tell me when it starts" while paid plans cannot be bought (lib/plan-notice.ts). Deleted once the mail is out.
+model PlanNotice {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  /// Set for signed-in people, whose address Discord has verified.
+  discordId          String?   @map("discord_id")
+  language           String    @default("en") @db.VarChar(12)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  confirmedAt        DateTime? @map("confirmed_at")
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+  confirmTokenHash   String?   @unique @map("confirm_token_hash") @db.VarChar(64)
+  unsubscribeToken   String    @unique @map("unsubscribe_token") @db.VarChar(64)
+  sendingSince       DateTime? @map("sending_since")
+
+  @@index([discordId])
+  @@map("plan_notices")
+}
+
 model NewsletterCampaign {
   id             String   @id @default(uuid())
   subject        String

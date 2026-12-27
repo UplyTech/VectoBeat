@@ -2,18 +2,26 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
-import { localeOf } from "./i18n/languages"
+import { localeFor } from "./country"
 import { pick, translate, type Words } from "./i18n/translate"
 import { detectUiLanguage, type UiLanguage } from "./ui-language-detect"
 
 export { detectUiLanguage, legalHref, LANGUAGE_KEY, type UiLanguage } from "./ui-language-detect"
 
 const LanguageContext = createContext<UiLanguage | null>(null)
+const CountryContext = createContext<string | null>(null)
 
 /** The root layout reads the language on the server and hands it down, so the first paint is already right. */
-export function UiLanguageProvider({ language, children }: { language: UiLanguage; children: ReactNode }) {
-  return <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>
+export function UiLanguageProvider({ language, country = null, children }: { language: UiLanguage; country?: string | null; children: ReactNode }) {
+  return (
+    <LanguageContext.Provider value={language}>
+      <CountryContext.Provider value={country}>{children}</CountryContext.Provider>
+    </LanguageContext.Provider>
+  )
 }
+
+/** Two-letter code of the visitor's country, null when neither browser nor visitor named one. */
+export const useCountry = () => useContext(CountryContext)
 
 export function useUiLanguage(): UiLanguage {
   const provided = useContext(LanguageContext)
@@ -63,8 +71,8 @@ export function useSetUiLanguage() {
   )
 }
 
-/** Locale for dates and numbers in the current language. */
-export const useLocale = () => localeOf(useUiLanguage())
+/** Locale for dates and numbers: words of the language, order and signs of the country. */
+export const useLocale = () => localeFor(useUiLanguage(), useCountry())
 
 /** `text({ en, de })` in the current language. */
 export function useText() {

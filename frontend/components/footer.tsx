@@ -14,6 +14,7 @@ import {
 } from "react-icons/si"
 import { useEffect, useState } from "react"
 import { BotStatus } from "@/components/site/bot-status"
+import { CountrySelect } from "@/components/site/country-select"
 import { LanguageSwitch } from "@/components/site/language-switch"
 import { SmartLink } from "@/components/site/smart-link"
 import { Button } from "@/components/ui/button"
@@ -263,6 +264,7 @@ export default function Footer() {
               <Heart size={16} /> <span>{donationLoading ? t.supportOpening : t.supportButton}</span>
             </button>
             <SmartLink link={LINKS.cancelContracts} className="btn btn-sm btn-line" />
+            <CountrySelect />
             <LanguageSwitch />
           </div>
           {donationError && !donationDialogOpen && <span role="alert" className="text-destructive">{donationError}</span>}

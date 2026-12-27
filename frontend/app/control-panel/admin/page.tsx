@@ -43,7 +43,8 @@ import { AdminEnterpriseManager } from "@/components/admin-enterprise-manager"
 import { AdminFederationManager } from "@/components/admin-federation-manager"
 import { AdminAutoQueuePanel } from "@/components/admin-auto-queue-panel"
 import { apiClient } from "@/lib/api-client"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { Numbers } from "@/components/admin/numbers"
+import { AdminOverview } from "@/components/admin/overview"
 
 interface BlogPost {
   id: string
@@ -503,8 +504,9 @@ export default function AdminControlPanelPage() {
   } | null>(null)
   const [systemHealth, setSystemHealth] = useState<any | null>(null)
   const [systemHealthError, setSystemHealthError] = useState<string | null>(null)
-  const [healthMetrics, setHealthMetrics] = useState<any[]>([])
-  const [healthMetricsLoading, setHealthMetricsLoading] = useState(false)
+  /** null while loading */
+  const [healthMetrics, setHealthMetrics] = useState<any[] | null>(null)
+  const [loaded, setLoaded] = useState(false)
   const [systemEndpointSearch, setSystemEndpointSearch] = useState("")
   const [logEvents, setLogEvents] = useState<any[]>([])
   const [logsLoading, setLogsLoading] = useState(false)
@@ -525,7 +527,7 @@ export default function AdminControlPanelPage() {
   const [infractions, setInfractions] = useState<any[]>([])
   const [banAppeals, setBanAppeals] = useState<any[]>([])
   const [appealsLoading, setAppealsLoading] = useState(false)
-  const [_appealsError, setAppealsError] = useState<string | null>(null)
+  const [appealsError, setAppealsError] = useState<string | null>(null)
   const [selectedAppeal, setSelectedAppeal] = useState<any>(null)
   const [packageSearch, setPackageSearch] = useState("")
   const [runtimeInfo, setRuntimeInfo] = useState<{
@@ -937,7 +939,6 @@ export default function AdminControlPanelPage() {
 
   const loadHealthMetrics = useCallback(async () => {
     if (!discordId) return
-    setHealthMetricsLoading(true)
     try {
       const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {}
       const payload = await apiClient<any>(`/api/admin/metrics/health?discordId=${discordId}`, {
@@ -948,8 +949,7 @@ export default function AdminControlPanelPage() {
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error("Failed to load health metrics array:", error)
-    } finally {
-      setHealthMetricsLoading(false)
+      setHealthMetrics([])
     }
   }, [authToken, discordId])
 
@@ -1114,10 +1114,8 @@ export default function AdminControlPanelPage() {
     if (!loading && !accessDenied) {
       loadPosts()
       loadCampaigns()
-      loadSupportTickets()
-      loadAdminUsers()
-      loadAdminSubscriptions()
-      loadContactMessages()
+      // "To do today" is only right once these are in.
+      void Promise.allSettled([loadSupportTickets(), loadAdminUsers(), loadAdminSubscriptions(), loadContactMessages(), loadAppealsData()]).then(() => setLoaded(true))
       loadSystemKeys()
       loadEnvEntries()
       loadSystemHealth()
@@ -1126,7 +1124,6 @@ export default function AdminControlPanelPage() {
       loadRuntimeInfo()
       loadConnectivity()
       loadForumData()
-      loadAppealsData()
     }
   }, [
     loading,
@@ -1411,48 +1408,6 @@ export default function AdminControlPanelPage() {
     [supportTickets],
   )
 
-  const activityFeed = useMemo(() => {
-    const parseTimestamp = (value?: string | Date | null) => {
-      if (!value) return 0
-      const date = value instanceof Date ? value : new Date(value)
-      return Number.isNaN(date.getTime()) ? 0 : date.getTime()
-    }
-
-    const feed = [
-      ...posts.map((post) => ({
-        id: `post-${post.id}`,
-        label: post.title,
-        type: "Blog update",
-        badge: "Blog",
-        meta: post.category,
-        status: `${post.views?.toLocaleString() ?? 0} views`,
-        dateText: post.publishedAt ? new Date(post.publishedAt).toLocaleString() : "Scheduled",
-        timestamp: parseTimestamp(post.publishedAt),
-      })),
-      ...campaigns.map((campaign) => ({
-        id: `campaign-${campaign.id}`,
-        label: campaign.subject,
-        type: "Campaign",
-        badge: "Newsletter",
-        meta: campaign.recipientCount ? `${campaign.recipientCount} recipients` : "Draft",
-        status: campaign.sentAt ? "Delivered" : "Pending",
-        dateText: campaign.sentAt ? new Date(campaign.sentAt).toLocaleString() : "Not sent",
-        timestamp: parseTimestamp(campaign.sentAt ?? campaign.createdAt),
-      })),
-      ...supportTickets.map((msg) => ({
-        id: `ticket-${msg.id}`,
-        label: msg.subject || msg.name,
-        type: "Ticket",
-        badge: msg.status ?? "Ticket",
-        meta: msg.email,
-        status: msg.status === "open" ? "Awaiting response" : msg.status,
-        dateText: msg.createdAt ? new Date(msg.createdAt).toLocaleString() : "Incoming",
-        timestamp: parseTimestamp(msg.createdAt ?? msg.updatedAt),
-      })),
-    ]
-
-    return feed.sort((a, b) => b.timestamp - a.timestamp).slice(0, 6)
-  }, [campaigns, supportTickets, posts])
 
   const formatMetricValue = (value: number | string, format?: "currency") => {
     if (typeof value === "number") {
@@ -1556,7 +1511,7 @@ export default function AdminControlPanelPage() {
               </div>
             </section>
 
-            <section className="rounded-lg border border-border/50 bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search posts...")}
@@ -1582,7 +1537,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadPosts}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -1603,7 +1558,7 @@ export default function AdminControlPanelPage() {
                   {filteredPosts.map((post) => (
                     <div
                       key={post.id}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
                     >
                       <div>
                         <p className="text-sm text-foreground/60 mb-1 font-medium">{post.category}</p>
@@ -1615,13 +1570,13 @@ export default function AdminControlPanelPage() {
                       <div className="flex gap-2">
                         <Link
                           href={buildBlogHref(post.slug, post.id)}
-                          className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           <T>View</T>
                         </Link>
                         <button
                           onClick={() => handleEditPost(post)}
-                          className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           <T>Edit</T>
                         </button>
@@ -1651,8 +1606,7 @@ export default function AdminControlPanelPage() {
         const subscriberCount = newsletterSubscribers.length
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Campaigns", value: totalCampaigns, detail: "All-time newsletters" },
                 { label: "Recipients reached", value: totalRecipients, detail: "Total targeted" },
                 { label: "Pending", value: pendingCampaigns, detail: "Draft or scheduled" },
@@ -1661,18 +1615,9 @@ export default function AdminControlPanelPage() {
                   value: subscriberCount,
                   detail: "Active mailing list",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search campaigns...")}
@@ -1695,7 +1640,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadCampaigns}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -1715,7 +1660,7 @@ export default function AdminControlPanelPage() {
                   {filteredCampaigns.map((campaign) => (
                     <div
                       key={campaign.id}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                     >
                       <div>
                         <p className="font-semibold">{campaign.subject}</p>
@@ -1737,24 +1682,14 @@ export default function AdminControlPanelPage() {
       case "ticket":
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Open", value: openTickets, detail: "Awaiting response" },
                 { label: "Resolved", value: ticketResolvedCount, detail: "Marked as resolved" },
                 { label: "Closed", value: ticketClosedCount, detail: "Completed conversations" },
                 { label: "Archived", value: ticketArchivedCount, detail: "Moved to archive" },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search tickets...")}
@@ -1795,13 +1730,13 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadSupportTickets}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
                   <button
                     onClick={() => setIsTicketModalOpen(true)}
-                    className="btn btn-sm btn-flow"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Create ticket</T>
                   </button>
@@ -1869,7 +1804,7 @@ export default function AdminControlPanelPage() {
                   )}
                 </div>
 
-                <div className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-4 min-h-[420px]">
+                <div className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-4 min-h-[420px]">
                   {!selectedTicketId ? (
                     <div className="flex flex-1 items-center justify-center text-sm text-foreground/60">
                       <T>Select a ticket to view its conversation.</T>
@@ -2160,7 +2095,7 @@ export default function AdminControlPanelPage() {
                               setTicketAttachmentFiles([])
                               setTicketAttachmentKey((key) => key + 1)
                             }}
-                            className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                            className="btn btn-sm btn-line"
                           >
                             <T>Reset</T>
                           </button>
@@ -2188,8 +2123,7 @@ export default function AdminControlPanelPage() {
       case "contacts": {
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Total messages", value: contactMessages.length, detail: "All contact form submissions" },
                 {
                   label: "Open",
@@ -2206,18 +2140,9 @@ export default function AdminControlPanelPage() {
                   value: contactMessages.filter((msg) => msg.response).length,
                   detail: "Replies delivered",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search contacts…")}
@@ -2242,13 +2167,13 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadContactMessages}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
                   <button
                     onClick={() => setIsContactModalOpen(true)}
-                    className="btn btn-sm btn-flow"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Create contact</T>
                   </button>
@@ -2312,7 +2237,7 @@ export default function AdminControlPanelPage() {
                     })}
                   </div>
 
-                  <div className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-4 min-h-[420px]">
+                  <div className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-4 min-h-[420px]">
                     {!selectedContact ? (
                       <div className="flex flex-1 items-center justify-center text-sm text-foreground/60">
                         <T>Select a contact to view details and reply by email.</T>
@@ -2419,7 +2344,7 @@ export default function AdminControlPanelPage() {
                                 setContactPriority("")
                                 setSelectedContactId(null)
                               }}
-                              className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                              className="btn btn-sm btn-line"
                             >
                               <T>Reset</T>
                             </button>
@@ -2448,10 +2373,7 @@ export default function AdminControlPanelPage() {
             )
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
-                { label: "Actions", value: BOT_ACTIONS.length, detail: "Available lifecycle actions" },
-                { label: "Pending", value: botActionLoading ? 1 : 0, detail: "Actions in progress" },
+            <Numbers items={[
                 { label: "Endpoints", value: (systemHealth?.history?.length ?? 0) || "—", detail: "Bot nodes" },
                 {
                   label: "Uptime",
@@ -2461,31 +2383,14 @@ export default function AdminControlPanelPage() {
                       : "—",
                   detail: "From bot metrics",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-1 flex-wrap gap-3">
-                  <input aria-label={tr("Search actions…")}
-                    type="search"
-                    placeholder={tr("Search actions…")}
-                    onChange={(e) => setBotActionMessage(e.target.value ? `Filter: ${e.target.value}` : null)}
-                    className="field flex-1 min-w-[200px]"
-                  />
-                </div>
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadSystemHealth}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh metrics</T>
                   </button>
@@ -2498,13 +2403,13 @@ export default function AdminControlPanelPage() {
                 {BOT_ACTIONS.map((action) => (
                   <div
                     key={action.key}
-                    className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-2"
+                    className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-2"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <p className="font-semibold"><T>{action.label}</T></p>
                       <button
                         type="button"
-                        className="btn btn-sm btn-flow disabled:opacity-60"
+                        className="btn btn-sm btn-line disabled:opacity-60"
                         disabled={botActionLoading === action.key || (action.key === "start" && isBotOnline)}
                          onClick={() => setConfirmModal({
                            title: `Run Bot Action: ${action.label}`,
@@ -2732,8 +2637,7 @@ export default function AdminControlPanelPage() {
             : systemHealth?.snapshot?.timestamp
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 {
                   label: "Nodes",
                   value: (systemHealth?.history?.length ?? 0) || "—",
@@ -2757,18 +2661,9 @@ export default function AdminControlPanelPage() {
                       : "—",
                   detail: "Reported uptime",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search endpoints...")}
@@ -2782,7 +2677,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadSystemHealth}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -2792,7 +2687,7 @@ export default function AdminControlPanelPage() {
               <div className="grid md:grid-cols-2 gap-3">
                 {filteredEndpoints.length ? (
                   filteredEndpoints.map((item) => (
-                    <div key={item.label} className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                    <div key={item.label} className="border-b border-border/70 py-4 last:border-0 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-sm text-foreground/60 font-medium"><T>{item.label}</T></p>
                         <div className="flex gap-2">
@@ -2824,7 +2719,7 @@ export default function AdminControlPanelPage() {
                 )}
               </div>
               <div className="grid md:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Connectivity</T></p>
                     <span className="text-sm text-foreground/60"><T>Last update {formatDateTime(latestHealthTimestamp)}</T></span>
@@ -2856,7 +2751,7 @@ export default function AdminControlPanelPage() {
                     ))}
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Packages</T></p>
                     <input aria-label={tr("Filter packages...")}
@@ -2887,17 +2782,17 @@ export default function AdminControlPanelPage() {
                 {resourceOverview.map((res) => (
                   <div
                     key={res.label}
-                    className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1"
+                    className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-1"
                   >
                     <p className="text-sm text-foreground/60 font-medium"><T>{res.label}</T></p>
-                    <p className="text-2xl font-bold">
+                    <p className="font-sans text-lg font-semibold tracking-normal">
                       {typeof res.value === "number" ? res.value.toLocaleString() : String(res.value)}
                     </p>
                   </div>
                 ))}
               </div>
               <div className="grid md:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Snapshot</T></p>
                     <span className="text-sm text-foreground/60">
@@ -2930,7 +2825,7 @@ export default function AdminControlPanelPage() {
                     <p className="text-sm text-foreground/60"><T>No snapshot metrics available.</T></p>
                   )}
                 </div>
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>History</T></p>
                     <span className="text-sm text-foreground/60"><T>{historyItems.length} entries</T></span>
@@ -2959,7 +2854,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Runtime</T></p>
                     <span className="text-sm text-foreground/60"><T>Deployment</T></span>
@@ -2983,7 +2878,7 @@ export default function AdminControlPanelPage() {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Frontend session</T></p>
                     <span className="text-sm text-foreground/60"><T>Client</T></span>
@@ -3023,7 +2918,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Backend</T></p>
                     <span className="text-sm text-foreground/60"><T>Server</T></span>
@@ -3053,7 +2948,7 @@ export default function AdminControlPanelPage() {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-foreground/60 font-medium"><T>Configuration</T></p>
                     <span className="text-sm text-foreground/60"><T>Env</T></span>
@@ -3093,8 +2988,7 @@ export default function AdminControlPanelPage() {
         })
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Items", value: logEvents.length, detail: "Recent combined activity" },
                 {
                   label: "Blog",
@@ -3111,18 +3005,9 @@ export default function AdminControlPanelPage() {
                   value: logEvents.filter((item) => item.type === "Campaign").length,
                   detail: "Newsletter events",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search logs...")}
@@ -3157,7 +3042,7 @@ export default function AdminControlPanelPage() {
                   </label>
                   <button
                     onClick={loadLogs}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -3167,7 +3052,7 @@ export default function AdminControlPanelPage() {
                         ? `/api/admin/logs?discordId=${encodeURIComponent(discordId)}&download=1`
                         : undefined
                     }
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                     aria-disabled={!discordId}
                   >
                     <T>Download JSON</T>
@@ -3183,7 +3068,7 @@ export default function AdminControlPanelPage() {
                   {filteredLogs.map((item) => (
                     <div
                       key={`log-${item.id}`}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-1"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-semibold">{item.type}</span>
@@ -3214,24 +3099,14 @@ export default function AdminControlPanelPage() {
       case "users": {
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Total users", value: totalUsers, detail: "Tracked profiles" },
                 { label: "Admins", value: adminCount, detail: "Role: admin" },
                 { label: "Operators", value: operatorCount, detail: "Role: operator" },
                 { label: "Active this week", value: recentActiveUsers, detail: "Last seen ≤ 7 days" },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search users...")}
@@ -3255,7 +3130,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadAdminUsers}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -3271,7 +3146,7 @@ export default function AdminControlPanelPage() {
                     return (
                       <div
                         key={user.id}
-                        className="rounded-lg border border-border/50 bg-card p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                        className="border-b border-border/70 py-4 last:border-0 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
@@ -3321,7 +3196,7 @@ export default function AdminControlPanelPage() {
                                 href={publicProfileHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                                className="btn btn-sm btn-line"
                               >
                                 <T>Public profile</T>
                               </Link>
@@ -3329,7 +3204,7 @@ export default function AdminControlPanelPage() {
                             <button
                               type="button"
                               onClick={() => setUserPreview(user)}
-                              className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                              className="btn btn-sm btn-line"
                             >
                               <T>Quick view</T>
                             </button>
@@ -3349,24 +3224,14 @@ export default function AdminControlPanelPage() {
       case "subscriptions": {
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Active", value: activeSubscriptionCount, detail: "Billing every month" },
                 { label: "Canceled", value: canceledSubscriptionCount, detail: "Ended plans" },
                 { label: "Past due", value: overdueSubscriptionCount, detail: "Need attention" },
                 { label: "MRR (€)", value: subscriptionMRR, detail: "Active monthly revenue" },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between mb-4">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search subscriptions...")}
@@ -3390,7 +3255,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadAdminSubscriptions}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -3410,7 +3275,7 @@ export default function AdminControlPanelPage() {
                   {filteredSubscriptions.map((sub) => (
                     <div
                       key={sub.id}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
                     >
                       <div>
                         <p className="font-semibold">{sub.name}</p>
@@ -3418,7 +3283,7 @@ export default function AdminControlPanelPage() {
                           <T>Server ID {sub.discordServerId} • Tier {sub.tier || "—"}</T>
                         </p>
                         <p className="text-sm text-foreground/60">
-                          <T>Period {new Date(sub.currentPeriodStart).toLocaleDateString()} →{" "}
+                          <T>Period {new Date(sub.currentPeriodStart).toLocaleDateString()} –{" "}
                           {new Date(sub.currentPeriodEnd).toLocaleDateString()}</T>
                         </p>
                       </div>
@@ -3450,7 +3315,7 @@ export default function AdminControlPanelPage() {
                         <button
                           type="button"
                           onClick={() => setSubscriptionPreview(sub)}
-                          className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           <T>View</T>
                         </button>
@@ -3475,8 +3340,7 @@ export default function AdminControlPanelPage() {
           .sort((a, b) => a.getTime() - b.getTime())[0]
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Active invoices", value: upcoming, detail: "Due in current cycle" },
                 { label: "Overdue", value: overdue, detail: "Need attention" },
                 { label: "MRR (€)", value: monthlyRecurring, detail: "Active revenue" },
@@ -3485,18 +3349,9 @@ export default function AdminControlPanelPage() {
                   value: nextRenewal ? formatDateTime(nextRenewal) : "—",
                   detail: "Closest billing date",
                 },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search billing…")}
@@ -3528,7 +3383,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadAdminSubscriptions}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Refresh</T>
                   </button>
@@ -3548,7 +3403,7 @@ export default function AdminControlPanelPage() {
                   filteredBillingItems.map((item) => (
                     <div
                       key={`billing-${item.id}`}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
                     >
                       <div>
                         <p className="font-semibold">{item.name}</p>
@@ -3567,14 +3422,14 @@ export default function AdminControlPanelPage() {
                         <button
                           type="button"
                           onClick={() => setBillingPreview(item)}
-                          className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                          className="btn btn-sm btn-line"
                         >
                           <T>View</T>
                         </button>
                         <button
                           type="button"
                           onClick={() => openInvoiceForSubscription(item.id)}
-                          className="btn btn-sm btn-flow"
+                          className="btn btn-sm btn-line"
                         >
                           <T>Invoice</T>
                         </button>
@@ -3613,24 +3468,14 @@ export default function AdminControlPanelPage() {
         }
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Configured keys", value: configuredCount, detail: "Active secrets in runtime" },
                 { label: "Missing (required)", value: requiredMissing, detail: "Keys that block automation" },
                 { label: "Missing (optional)", value: optionalMissing, detail: "Recommended hardening" },
                 { label: "Env entries", value: envEntries.length || 0, detail: "Variables in .env" },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search API keys…")}
@@ -3644,7 +3489,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadSystemKeys}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                     disabled={systemKeyLoading}
                   >
                     <T>{systemKeyLoading ? "Refreshing…" : "Refresh"}</T>
@@ -3670,7 +3515,7 @@ export default function AdminControlPanelPage() {
                   {filteredSystemKeys.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                      className="border-b border-border/70 py-4 last:border-0 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-3 flex-wrap">
@@ -3700,7 +3545,7 @@ export default function AdminControlPanelPage() {
                           type="button"
                           onClick={() => handleGenerateSystemKey(entry.id)}
                           disabled={systemKeyGenerating === entry.id}
-                          className="btn btn-sm btn-flow disabled:opacity-60"
+                          className="btn btn-sm btn-line disabled:opacity-60"
                         >
                           <T>{systemKeyGenerating === entry.id ? "Generating…" : "Generate new key"}</T>
                         </button>
@@ -3708,7 +3553,7 @@ export default function AdminControlPanelPage() {
                           <button
                             type="button"
                             onClick={() => copyToClipboard(entry.envVar)}
-                            className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                            className="btn btn-sm btn-line"
                           >
                             <T>Copy env var</T>
                           </button>
@@ -3735,7 +3580,7 @@ export default function AdminControlPanelPage() {
                   <button
                     type="button"
                     onClick={() => copyToClipboard(generatedSystemKey.value)}
-                    className="btn btn-sm btn-flow"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Copy key</T>
                   </button>
@@ -3748,7 +3593,7 @@ export default function AdminControlPanelPage() {
               </section>
             )}
 
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-1 flex-wrap gap-3">
                   <input aria-label={tr("Search env…")}
@@ -3762,7 +3607,7 @@ export default function AdminControlPanelPage() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={loadEnvEntries}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                     disabled={envLoading}
                   >
                     <T>{envLoading ? "Refreshing…" : "Reload .env"}</T>
@@ -3770,7 +3615,7 @@ export default function AdminControlPanelPage() {
                   <button
                     type="button"
                     onClick={() => setIsEnvModalOpen(true)}
-                    className="btn btn-sm btn-flow"
+                    className="btn btn-sm btn-line"
                   >
                     <T>Add entry</T>
                   </button>
@@ -3781,7 +3626,7 @@ export default function AdminControlPanelPage() {
                 {endpoints.map((endpoint) => (
                   <div
                     key={endpoint.label}
-                    className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1"
+                    className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-1"
                   >
                     <p className="text-sm font-semibold"><T>{endpoint.label}</T></p>
                     <p className="text-sm text-foreground/60 break-all"><T>{endpoint.value || "Not configured"}</T></p>
@@ -3824,7 +3669,7 @@ export default function AdminControlPanelPage() {
                 <button
                   type="button"
                   onClick={loadEnvEntries}
-                  className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                  className="btn btn-sm btn-line"
                   disabled={envLoading}
                 >
                   <T>Reset</T>
@@ -3833,7 +3678,7 @@ export default function AdminControlPanelPage() {
                   type="button"
                   onClick={handleEnvSave}
                   disabled={envLoading}
-                  className="btn btn-sm btn-flow disabled:opacity-60"
+                  className="btn btn-sm btn-line disabled:opacity-60"
                 >
                   <T>{envLoading ? "Saving…" : "Save .env"}</T>
                 </button>
@@ -3848,7 +3693,7 @@ export default function AdminControlPanelPage() {
       case "forum": {
         return (
           <div className="space-y-6">
-            <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+            <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   <h2 className="font-sans tracking-normal text-lg font-semibold text-foreground"><T>Forum manager</T></h2>
@@ -3876,7 +3721,7 @@ export default function AdminControlPanelPage() {
                   </select>
                   <button
                     onClick={() => loadForumData()}
-                    className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                    className="btn btn-sm btn-line"
                     disabled={forumLoading}
                   >
                     <T>{forumLoading ? "Refreshing…" : "Refresh"}</T>
@@ -3887,19 +3732,19 @@ export default function AdminControlPanelPage() {
 
               {forumStats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="rounded-lg border border-border/50 bg-card p-4">
+                  <div className="border-b border-border/70 py-4 last:border-0">
                     <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Total threads</T></p>
                     <p className="text-xl font-bold">{forumStats.totalThreads || 0}</p>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-card p-4">
+                  <div className="border-b border-border/70 py-4 last:border-0">
                     <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Total posts</T></p>
                     <p className="text-xl font-bold">{forumStats.totalPosts || 0}</p>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-card p-4">
+                  <div className="border-b border-border/70 py-4 last:border-0">
                     <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Active authors</T></p>
                     <p className="text-xl font-bold">{forumStats.activeAuthors || 0}</p>
                   </div>
-                  <div className="rounded-lg border border-border/50 bg-card p-4">
+                  <div className="border-b border-border/70 py-4 last:border-0">
                     <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Last activity</T></p>
                     <p className="text-sm font-semibold truncate">
                       <T>{forumStats.lastActivityAt ? new Date(forumStats.lastActivityAt).toLocaleDateString() : "No recent activity"}</T>
@@ -3910,7 +3755,7 @@ export default function AdminControlPanelPage() {
 
 
               <div className="grid lg:grid-cols-3 gap-4">
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold"><T>Categories</T></h3>
                     <span className="text-sm text-foreground/60">{forumCategories.length}</span>
@@ -3939,7 +3784,7 @@ export default function AdminControlPanelPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold"><T>Threads</T></h3>
                     <span className="text-sm text-foreground/60">{forumThreads.length}</span>
@@ -3957,14 +3802,14 @@ export default function AdminControlPanelPage() {
                           <div className="cursor-pointer" onClick={() => setForumSelectedThread(thread.id)}>
                             <p className="text-sm font-semibold wrap-break-word">{thread.title}</p>
                             <p className="text-sm text-foreground/60">
-                              <T>{thread.categorySlug || "forum"} · {thread.authorName || "Team"} · {thread.replies} replies</T>
+                              <T>{thread.categorySlug || "forum"}, {thread.authorName || "Team"}, {thread.replies} replies</T>
                             </p>
                           </div>
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => setForumSelectedThread(thread.id)}
-                              className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                              className="btn btn-sm btn-line"
                             >
                               <T>View</T>
                             </button>
@@ -3983,7 +3828,7 @@ export default function AdminControlPanelPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                <div className="border-b border-border/70 py-4 last:border-0 space-y-2">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold"><T>Posts</T></h3>
                     <span className="text-sm text-foreground/60">{forumPosts.length}</span>
@@ -3992,7 +3837,7 @@ export default function AdminControlPanelPage() {
                     {forumPosts.map((post) => (
                       <div key={post.id} className="border border-border/40 rounded-lg px-3 py-2 bg-background/70 space-y-2">
                         <p className="text-sm text-foreground/60">
-                          <T>{post.authorName || "Member"} · {new Date(post.createdAt).toLocaleString()}</T>
+                          <T>{post.authorName || "Member"}, {new Date(post.createdAt).toLocaleString()}</T>
                         </p>
                         <p className="text-sm text-foreground/90 whitespace-pre-wrap wrap-break-word">{post.body}</p>
                         <div className="flex justify-end">
@@ -4015,7 +3860,7 @@ export default function AdminControlPanelPage() {
                 </div>
               </div>
 
-              <section className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+              <section className="border-b border-border/70 py-4 last:border-0 space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold"><T>Latest events</T></h3>
                   <span className="text-sm text-foreground/60"><T>{forumEvents.length} events</T></span>
@@ -4029,7 +3874,7 @@ export default function AdminControlPanelPage() {
                       <div>
                         <p className="font-semibold text-foreground text-sm">{event.action}</p>
                         <p className="text-sm text-foreground/60">
-                          <T>{event.entityType} · {event.actorName || "Unknown"} · {event.categorySlug || "forum"}</T>
+                          <T>{event.entityType}, {event.actorName || "Unknown"}, {event.categorySlug || "forum"}</T>
                         </p>
                       </div>
                       <span className="text-sm text-foreground/60">
@@ -4058,35 +3903,25 @@ export default function AdminControlPanelPage() {
       case "appeals":
         return (
           <>
-            <section className="grid lg:grid-cols-4 md:grid-cols-2 gap-4">
-              {[
+            <Numbers items={[
                 { label: "Active bans", value: infractions.filter(i => i.type === 'ban').length, detail: "Users currently banned" },
                 { label: "Pending appeals", value: banAppeals.filter(a => a.status === 'pending').length, detail: "Awaiting review" },
                 { label: "Accepted", value: banAppeals.filter(a => a.status === 'accepted').length, detail: "Appeals approved" },
                 { label: "Total infractions", value: infractions.length, detail: "Warnings, kicks, bans" },
-              ].map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">
-                    {card.value.toLocaleString()}
-                  </p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
+              ]} />
 
             <div className="grid lg:grid-cols-2 gap-6">
-              <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+              <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
                 <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Recent appeals</T></h2>
                 {appealsLoading ? (
                   <p className="text-sm text-foreground/60"><T>Loading appeals...</T></p>
                 ) : banAppeals.length ? (
                   <div className="space-y-3">
                     {banAppeals.map((appeal) => (
-                      <div key={appeal.id} className="rounded-lg border border-border/50 bg-card p-4 space-y-2">
+                      <div key={appeal.id} className="border-b border-border/70 py-4 last:border-0 space-y-2">
                         <div className="flex items-center justify-between">
                           <p className="font-semibold text-sm"><T>Discord ID: {appeal.discordId}</T></p>
-                          <span className={`px-2 py-0.5 rounded-full text-sm font-bold uppercase ${
+                          <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${
                             appeal.status === 'pending' ? 'bg-amber-500/10 text-amber-400' :
                             appeal.status === 'accepted' ? 'bg-green-500/10 text-green-400' :
                             'bg-red-500/10 text-destructive'
@@ -4097,7 +3932,7 @@ export default function AdminControlPanelPage() {
                         <p className="text-sm text-foreground/80 line-clamp-2 italic"><T>&quot;{appeal.message}&quot;</T></p>
                         <div className="flex gap-2 justify-end">
                           <button 
-                            className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                            className="btn btn-sm btn-line"
                             onClick={() => setSelectedAppeal(appeal)}
                           >
                             <T>View details</T>
@@ -4111,14 +3946,14 @@ export default function AdminControlPanelPage() {
                 )}
               </section>
 
-              <section className="rounded-lg border border-border/50 bg-card p-6 space-y-4">
+              <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
                 <h2 className="font-sans tracking-normal text-lg font-semibold"><T>Active infractions</T></h2>
                 {appealsLoading ? (
                   <p className="text-sm text-foreground/60"><T>Loading infractions...</T></p>
                 ) : infractions.length ? (
                   <div className="space-y-3">
                     {infractions.slice(0, 10).map((infraction) => (
-                      <div key={infraction.id} className="rounded-lg border border-border/50 bg-card p-4 flex justify-between items-center">
+                      <div key={infraction.id} className="border-b border-border/70 py-4 last:border-0 flex justify-between items-center">
                         <div>
                           <p className="font-semibold text-sm">{infraction.type.toUpperCase()}: {infraction.discordId}</p>
                           <p className="text-sm text-foreground/60 line-clamp-1">{infraction.reason}</p>
@@ -4163,236 +3998,28 @@ export default function AdminControlPanelPage() {
         return <AdminAutoQueuePanel />
       case "overview":
       default: {
-        const overviewHighlights: MetricStat[] = [
-          {
-            label: "Active users",
-            value: totalUsers,
-            detail: "Profiles synced across Discord",
-          },
-          {
-            label: "Privileged staff",
-            value: adminCount + operatorCount,
-            detail: "Admins & operators",
-          },
-          {
-            label: "Open tickets",
-            value: openTickets,
-            detail: "Require moderator attention",
-          },
-          {
-            label: "Active plans",
-            value: activeSubscriptionCount,
-            detail: "Billing every month",
-          },
-          { label: "MRR (€)", value: subscriptionMRR, detail: "Projected monthly revenue", format: "currency" },
-          {
-            label: "Newsletter reach",
-            value: newsletterReach,
-            detail: "Recipients across campaigns",
-          },
-          {
-            label: "Pending replies",
-            value: pendingTicketReplies,
-            detail: "Draft a response",
-          },
-          {
-            label: "Published updates",
-            value: posts.length,
-            detail: "Live blog posts",
-          },
-        ]
-
-        const sentCampaigns = campaigns.filter((campaign) => campaign.sentAt).length
-        const pendingCampaigns = campaigns.length - sentCampaigns
-        const revenueSnapshot: MetricStat[] = [
-          { label: "Active plans", value: activeSubscriptionCount, detail: "Billing this month" },
-          { label: "Past due", value: overdueSubscriptionCount, detail: "Need follow-up" },
-          { label: "MRR (€)", value: subscriptionMRR, detail: "Projected €", format: "currency" },
-        ]
-        const communicationsPulse: MetricStat[] = [
-          { label: "Subscribers", value: newsletterSubscribers.length, detail: "Reachable audience" },
-          { label: "Campaigns sent", value: sentCampaigns, detail: "Delivered newsletters" },
-          { label: "Campaigns pending", value: pendingCampaigns, detail: "Queued drafts" },
-          { label: "Open tickets", value: openTickets, detail: "Awaiting response" },
-        ]
-
-        const quickActions = [
-          {
-            label: "Server feature controls",
-            description: "Jump directly to server-level bot automation settings.",
-            href: { pathname: "/control-panel" },
-          },
-          {
-            label: "Live telemetry",
-            description: "Inspect uptime, listeners, and real-time bot metrics.",
-            href: { pathname: "/stats" },
-          },
-          {
-            label: "Pricing & entitlements",
-            description: "Audit plan unlocks before enabling premium toggles.",
-            href: { pathname: "/pricing" },
-          },
-        ]
-
+        const newest = (list: Array<{ id: string; title: string; kind: { en: string; de: string }; at: string | null }>) => list
+        const latest = newest([
+          ...supportTickets.map((msg) => ({ id: `ticket-${msg.id}`, title: msg.subject || msg.name || msg.id, kind: { en: "Ticket", de: "Ticket" }, at: msg.createdAt ?? null })),
+          ...contactMessages.map((msg) => ({ id: `message-${msg.id}`, title: msg.subject || msg.topic || msg.name, kind: { en: "Message", de: "Nachricht" }, at: msg.createdAt ?? null })),
+          ...campaigns.filter((campaign) => campaign.sentAt).map((campaign) => ({ id: `campaign-${campaign.id}`, title: campaign.subject, kind: { en: "Newsletter", de: "Newsletter" }, at: campaign.sentAt ?? null })),
+          ...posts.map((post) => ({ id: `post-${post.id}`, title: post.title, kind: { en: "Article", de: "Artikel" }, at: post.publishedAt ?? null })),
+        ])
+          .sort((a, b) => Date.parse(b.at ?? "") - Date.parse(a.at ?? "") || 0)
+          .slice(0, 6)
         return (
-          <>
-            <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {overviewHighlights.map((card) => (
-                <div key={card.label} className="rounded-lg border border-border/50 bg-card p-5">
-                  <p className="text-sm text-foreground/60 mb-2 font-medium"><T>{card.label}</T></p>
-                  <p className="text-3xl font-bold">{formatMetricValue(card.value, card.format)}</p>
-                  <p className="text-sm text-foreground/60 mt-1"><T>{card.detail}</T></p>
-                </div>
-              ))}
-            </section>
-
-            <section className="grid lg:grid-cols-3 gap-6">
-              <div className="rounded-lg border border-border/50 bg-card p-6">
-                <h2 className="text-2xl font-bold mb-4"><T>Revenue snapshot</T></h2>
-                <div className="space-y-3">
-                  {revenueSnapshot.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="flex items-center justify-between rounded-lg border border-border/30 bg-card px-4 py-3"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold"><T>{stat.label}</T></p>
-                        <p className="text-sm text-foreground/60"><T>{stat.detail}</T></p>
-                      </div>
-                      <span className="text-xl font-bold">{formatMetricValue(stat.value, stat.format)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-border/50 bg-card p-6">
-                <h2 className="text-2xl font-bold mb-4"><T>Communications pulse</T></h2>
-                <div className="space-y-3">
-                  {communicationsPulse.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="flex items-center justify-between rounded-lg border border-border/30 bg-card px-4 py-3"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold"><T>{stat.label}</T></p>
-                        <p className="text-sm text-foreground/60"><T>{stat.detail}</T></p>
-                      </div>
-                      <span className="text-xl font-bold">{formatMetricValue(stat.value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-border/50 bg-card p-6">
-                <h2 className="text-2xl font-bold mb-4"><T>Admin shortcuts</T></h2>
-                <div className="space-y-4">
-                  {quickActions.map((action) => (
-                    <Link
-                      key={action.label}
-                      href={action.href}
-                      className="rounded-lg border border-border/50 bg-card block p-4 hover:border-primary/40 hover:bg-card transition-colors"
-                    >
-                      <p className="font-semibold"><T>{action.label}</T></p>
-                      <p className="text-sm text-foreground/60"><T>{action.description}</T></p>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-            </section>
-
-            {(healthMetrics.length > 0 || healthMetricsLoading) && (
-              <section className="rounded-lg border border-border/50 bg-card p-6 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-2xl font-bold"><T>Predictive health scoring</T></h2>
-                  <div className="flex items-center gap-3">
-                    {healthMetricsLoading && (
-                      <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
-                    )}
-                    <span className="text-sm text-foreground/60">
-                      <T>{healthMetricsLoading ? "Fetching live telemetry..." : "Live telemetry across shards"}</T>
-                    </span>
-                  </div>
-                </div>
-                <div className={`h-64 mt-4 w-full transition-opacity duration-500 ${healthMetricsLoading ? "opacity-30 pointer-events-none" : "opacity-100"}`}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={healthMetrics}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                      <XAxis 
-                        dataKey="recordedAt" 
-                        tickFormatter={(val) => new Date(val).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} 
-                        stroke="#888" 
-                        fontSize={12}
-                      />
-                      <YAxis stroke="#888" fontSize={12} />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: '#111', borderColor: '#333' }}
-                        labelFormatter={(val) => new Date(val as string | number).toLocaleString()}
-                      />
-                      <Line type="monotone" dataKey="uptimePercent" stroke="#10b981" strokeWidth={2} name="Uptime %" dot={false} />
-                      <Line type="monotone" dataKey="avgResponseMs" stroke="#8b5cf6" strokeWidth={2} name="Avg Response (ms)" dot={false} />
-                      <Line type="monotone" dataKey="incidents24h" stroke="#ef4444" strokeWidth={2} name="Incidents" dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-                {healthMetricsLoading && healthMetrics.length === 0 && (
-                   <div className="absolute inset-0 flex items-center justify-center bg-background/20 backdrop-blur-[2px]">
-                      <p className="text-sm font-medium animate-pulse"><T>Analyzing system health...</T></p>
-                   </div>
-                )}
-              </section>
-            )}
-
-
-            <section className="rounded-lg border border-border/50 bg-card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-bold"><T>Priority tickets</T></h2>
-                <span className="text-sm text-foreground/60">
-                  <T>{openTickets} open • {ticketClosedCount} closed</T>
-                </span>
-              </div>
-              {recentOpenTickets.length ? (
-                <div className="space-y-3">
-                  {recentOpenTickets.map((ticket) => (
-                    <div key={ticket.id} className="rounded-lg border border-border/50 bg-card p-4">
-                      <p className="font-semibold">{ticket.subject || ticket.name}</p>
-                      <p className="text-sm text-foreground/60 mb-2">{ticket.email}</p>
-                      <p className="text-sm text-foreground/80 line-clamp-3">{ticket.message}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-foreground/60"><T>No open tickets right now. Great job!</T></p>
-              )}
-            </section>
-
-            <section className="rounded-lg border border-border/50 bg-card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-bold"><T>Recent activity</T></h2>
-                <span className="text-sm text-foreground/60"><T>{activityFeed.length ? "Live stream" : "No activity yet"}</T></span>
-              </div>
-              {activityFeed.length ? (
-                <div className="space-y-3">
-                  {activityFeed.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold"><T>{item.label}</T></span>
-                        <span className="text-sm text-primary/70 font-medium">{item.badge}</span>
-                      </div>
-                      <p className="text-sm text-foreground/60">{item.meta}</p>
-                      <p className="text-sm text-foreground/60"><T>{item.status}</T></p>
-                      <p className="text-sm text-foreground/60">{item.dateText}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-foreground/60"><T>No activity has been tracked yet.</T></p>
-              )}
-            </section>
-          </>
+          <AdminOverview
+            loaded={loaded}
+            failed={Boolean(supportTicketsError || contactError || appealsError || subscriptionsError)}
+            waiting={{ tickets: openTickets, messages: contactMessages.filter((msg) => msg.status === "open").length, appeals: banAppeals.filter((appeal) => appeal.status === "pending").length, payments: overdueSubscriptionCount }}
+            people={totalUsers}
+            plans={activeSubscriptionCount}
+            monthly={subscriptionMRR}
+            readers={newsletterSubscribers.length}
+            health={healthMetrics}
+            latest={latest}
+            onOpen={(tab) => setActiveTab(tab as AdminTabKey)}
+          />
         )
       }
     }
@@ -5234,7 +4861,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setIsContactModalOpen(false)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -5359,7 +4986,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setIsSubscriptionModalOpen(false)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -5400,7 +5027,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setIsEnvModalOpen(false)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -5432,7 +5059,7 @@ export default function AdminControlPanelPage() {
                 <input id="api-key-form-env-var"
                   value={apiKeyForm.envVar}
                   onChange={(e) => setApiKeyForm((prev) => ({ ...prev, envVar: e.target.value }))}
-                  className="field uppercase"
+                  className="field"
                   placeholder={tr("BOT_TOKEN")}
                   required
                 />
@@ -5471,7 +5098,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setIsApiKeyModalOpen(false)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -5489,17 +5116,17 @@ export default function AdminControlPanelPage() {
         <Modal title={tr("Subscription overview")} onClose={() => setSubscriptionPreview(null)}>
           <div className="space-y-6">
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border border-border/50 bg-card p-4">
+              <div className="border-b border-border/70 py-4 last:border-0">
                 <p className="text-sm text-foreground/60 mb-2 font-medium"><T>Plan status</T></p>
-                <p className="text-2xl font-bold capitalize"><T>{subscriptionPreview.status}</T></p>
+                <p className="font-sans text-lg font-semibold tracking-normal capitalize"><T>{subscriptionPreview.status}</T></p>
                 <p className="text-sm text-foreground/60">
                   <T>Tier {subscriptionPreview.tier} — {subscriptionPreview.pricePerMonth.toFixed(2)} € / month</T>
                 </p>
               </div>
-              <div className="rounded-lg border border-border/50 bg-card p-4">
+              <div className="border-b border-border/70 py-4 last:border-0">
                 <p className="text-sm text-foreground/60 mb-2 font-medium"><T>Current period</T></p>
                 <p className="text-sm font-semibold">
-                  {formatDateTime(subscriptionPreview.currentPeriodStart)} →{" "}
+                  {formatDateTime(subscriptionPreview.currentPeriodStart)} –{" "}
                   {formatDateTime(subscriptionPreview.currentPeriodEnd)}
                 </p>
                 <p className="text-sm text-foreground/60"><T>Renews automatically unless canceled</T></p>
@@ -5545,7 +5172,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setSubscriptionPreview(null)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Close</T>
               </button>
@@ -5557,9 +5184,9 @@ export default function AdminControlPanelPage() {
       {billingPreview && (
         <Modal title={tr("Billing details")} onClose={() => setBillingPreview(null)}>
           <div className="space-y-6">
-            <div className="rounded-lg border border-border/50 bg-card p-4 flex flex-col gap-1">
+            <div className="border-b border-border/70 py-4 last:border-0 flex flex-col gap-1">
               <p className="text-sm text-foreground/60 font-medium"><T>Invoice status</T></p>
-              <p className="text-2xl font-bold"><T>{billingPreview.overdue ? "Overdue" : "Scheduled"}</T></p>
+              <p className="font-sans text-lg font-semibold tracking-normal"><T>{billingPreview.overdue ? "Overdue" : "Scheduled"}</T></p>
               <p className="text-sm text-foreground/60">
                 <T>Next invoice on {formatDateTime(billingPreview.currentPeriodEnd)}</T>
               </p>
@@ -5592,7 +5219,7 @@ export default function AdminControlPanelPage() {
                 </p>
                 <p>
                   <span className="text-foreground/60"><T>Current period:</T></span>{" "}
-                  {formatDateTime(billingPreview.currentPeriodStart)} → {formatDateTime(billingPreview.currentPeriodEnd)}
+                  {formatDateTime(billingPreview.currentPeriodStart)} – {formatDateTime(billingPreview.currentPeriodEnd)}
                 </p>
               </div>
             </div>
@@ -5608,7 +5235,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={() => setBillingPreview(null)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Close</T>
               </button>
@@ -5941,7 +5568,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={closeBlogModal}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -5960,7 +5587,7 @@ export default function AdminControlPanelPage() {
       {isNewsletterModalOpen && (
         <Modal title={tr("Create newsletter campaign")} onClose={closeNewsletterModal}>
           <form className="space-y-4" onSubmit={handleCreateCampaign}>
-            <div className="rounded-lg border border-border/50 bg-card p-4">
+            <div className="border-b border-border/70 py-4 last:border-0">
               <p className="text-sm font-semibold mb-1">
                 <T>Delivering to {newsletterSubscribers.length.toLocaleString()} subscribers</T>
               </p>
@@ -6003,7 +5630,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={closeNewsletterModal}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -6093,7 +5720,7 @@ export default function AdminControlPanelPage() {
               <button
                 type="button"
                 onClick={closeTicketModal}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -6117,7 +5744,7 @@ export default function AdminControlPanelPage() {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setConfirmModal(null)}
-                className="border border-border/60 text-foreground hover:bg-card px-4 py-2 text-sm rounded-lg font-semibold transition-colors"
+                className="btn btn-sm btn-line"
               >
                 <T>Cancel</T>
               </button>
@@ -6145,7 +5772,7 @@ export default function AdminControlPanelPage() {
             </div>
             <div>
               <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Status</T></p>
-              <span className={`px-2 py-0.5 rounded-full text-sm font-bold uppercase ${
+              <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${
                 selectedAppeal.status === 'pending' ? 'bg-amber-500/10 text-amber-400' :
                 selectedAppeal.status === 'accepted' ? 'bg-green-500/10 text-green-400' :
                 'bg-red-500/10 text-destructive'
@@ -6155,7 +5782,7 @@ export default function AdminControlPanelPage() {
             </div>
             <div>
               <p className="text-sm text-foreground/60 mb-1 font-medium"><T>Appeal message</T></p>
-              <div className="rounded-lg border border-border/50 bg-card p-4 italic">
+              <div className="border-b border-border/70 py-4 last:border-0 italic">
                 <T>&quot;{selectedAppeal.message}&quot;</T>
               </div>
             </div>

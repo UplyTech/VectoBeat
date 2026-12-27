@@ -81,15 +81,13 @@ export default async function FeaturesPage() {
       intro: text({ en: "For servers with events, many channels and a team that wants to know what is going on.", de: "Für Server mit Events, vielen Kanälen und einem Team, das wissen will, was los ist." }),
       items: text({
         en: [
-          ["Several music servers", "If one of them fails, another one takes over."],
           ["A team in the browser", "Moderators use player and playlists without getting rights on Discord."],
-          ["Statistics", "See what was played, by whom, and when the most people were listening."],
+          ["Statistics", "See what was played, by whom, and at which hour the most songs were played."],
           ["Log", "From Pro on, every changed setting has a name and a time next to it."],
         ],
         de: [
-          ["Mehrere Musikserver", "Fällt einer aus, übernimmt ein anderer."],
           ["Ein Team im Browser", "Mods benutzen Player und Playlists, ohne Rechte auf Discord zu bekommen."],
-          ["Statistik", "Sieh, was lief, von wem es kam und wann die meisten zugehört haben."],
+          ["Statistik", "Sieh, was lief, von wem es kam und zu welcher Stunde die meisten Songs liefen."],
           ["Protokoll", "Ab Pro stehen neben jeder geänderten Einstellung Name und Uhrzeit."],
         ],
       }) as Array<[string, string]>,

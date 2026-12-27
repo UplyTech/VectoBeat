@@ -30,3 +30,13 @@ export const createPersonalStatsHandler = (deps: Deps = {}) => {
 }
 
 export const handlePersonalStats = createPersonalStatsHandler()
+
+/** For a deleted account: the counts and the ID in the song histories go as well. */
+export const forgetMusicStats = async (discordId: string, call: typeof callGuildAction = callGuildAction) =>
+  (await call("0", STEPS.delete.action, { actorId: discordId })).status === 200
+
+/** For the data export. Null means that the bot could not be reached, which is not the same as nothing stored. */
+export const readMusicStats = async (discordId: string, call: typeof callGuildAction = callGuildAction): Promise<PersonalStats | null> => {
+  const { status, body } = await call("0", STEPS.show.action, { actorId: discordId })
+  return status === 200 ? ((body.result as PersonalStats | undefined) ?? null) : null
+}

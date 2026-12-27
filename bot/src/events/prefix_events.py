@@ -15,7 +15,7 @@ from discord.ext import commands
 
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
-from src.utils.message_interaction import MessageInteraction
+from src.utils.message_interaction import MessageInteraction, TidyInteraction
 from src.utils.permissions import permission_label
 from src.utils.prefix import (
     DEFAULT_PREFIX,
@@ -30,7 +30,9 @@ from src.utils.prefix import (
     slash_command,
     typed_parameters,
 )
+from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
+from src.utils.tracks import visible_song
 
 MSG_NOTHING_PLAYING = mark("Nothing is playing right now.")
 SEARCH_SECONDS = 60.0
@@ -66,7 +68,13 @@ class PrefixEvents(commands.Cog):
         self._prefixes[guild.id] = prefix
         text = after_prefix(message.content, prefix, bot_id)
         if text:
-            await self._handle(cast(Any, MessageInteraction(self.bot, message)), text, prefix)
+            await self._handle(cast(Any, self._interaction(message)), text, prefix)
+
+    def _interaction(self, message: discord.Message) -> MessageInteraction:
+        """In the music channel all answers go away again."""
+        assert message.guild is not None
+        in_music_channel = str(message.channel.id) == self.bot.profile_manager.get(message.guild.id).music_channel_id
+        return (TidyInteraction if in_music_channel else MessageInteraction)(self.bot, message)
 
     async def _handle(self, inter: discord.Interaction, text: str, prefix: str) -> None:
         name, rest = find_command(text)
@@ -174,15 +182,15 @@ class PrefixEvents(commands.Cog):
         embed = factory.primary(t("Search results", lang), "\n".join(lines))
         await inter.followup.send(embed=embed, view=SearchView(controls, tracks, lang), ephemeral=True)
 
-    async def lyrics(self, inter: discord.Interaction) -> None:
-        """Show the lines around the current one, and a link to all of them."""
+    async def lyrics(self, inter: discord.Interaction, *, private: bool = False) -> None:
+        """Show the lines around the current one, and a link to all of them. The button answers privately."""
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id, lang)  # type: ignore[union-attr]
         player = self.bot.lavalink.player_manager.get(inter.guild.id)  # type: ignore[union-attr]
-        if not player or not player.is_playing or not player.current:
-            await inter.response.send_message(embed=factory.warning(t(MSG_NOTHING_PLAYING, lang)), ephemeral=True)
+        if not player or not player.is_playing or not visible_song(player):
+            await short_answer(inter, MSG_NOTHING_PLAYING)
             return
-        await inter.response.defer()
+        await inter.response.defer(ephemeral=private)
         track = player.current
         service = self.bot.lyrics_service
         found = player.fetch("lyrics_payload") or await service.fetch(
@@ -193,7 +201,7 @@ class PrefixEvents(commands.Cog):
             warning = factory.warning(t("I found no lyrics for this song.", lang))
             await inter.followup.send(embed=warning, ephemeral=True)
             return
-        await inter.followup.send(embed=factory.primary(track.title, text))
+        await inter.followup.send(embed=factory.primary(track.title, text), ephemeral=private)
 
 
 class SearchView(discord.ui.View):

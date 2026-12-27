@@ -19,19 +19,29 @@
 | `/dj clear` | Remove all DJ roles, so that everyone may skip, stop and sort. | `src/commands/dj_commands.py::DJCommands.clear` |
 | `/dj remove-role` | Remove a role from the DJ roles. | `src/commands/dj_commands.py::DJCommands.remove_role` |
 | `/dj show` | Show the DJ roles and the latest actions. | `src/commands/dj_commands.py::DJCommands.show` |
+| `/favorites clear` | Delete all your favorites. | `src/commands/favorites_commands.py::FavoritesCommands.clear` |
+| `/favorites list` | Show your favorite songs. | `src/commands/favorites_commands.py::FavoritesCommands.show` |
+| `/favorites play` | Add your favorite songs to the queue. | `src/commands/favorites_commands.py::FavoritesCommands.play` |
+| `/favorites remove` | Take a song out of your favorites. | `src/commands/favorites_commands.py::FavoritesCommands.remove` |
 | `/guildinfo` | Show details about this server. | `src/commands/info_commands.py::InfoCommands.guildinfo` |
-| `/help` | Show all commands. | `src/commands/help_commands.py::HelpCommands.help` |
+| `/help` | Find the right command for what you want to do. | `src/commands/help_commands.py::HelpCommands.help` |
+| `/karaoke` | Show the lyrics line by line while the song plays. | `src/commands/quiz_commands.py::QuizCommands.karaoke` |
 | `/lavalink` | Show how the music servers are doing. | `src/commands/info_commands.py::InfoCommands.lavalink` |
 | `/loop` | Repeat the current song or the whole queue. | `src/commands/music_controls.py::MusicControls.loop` |
 | `/macro` | Use a prepared answer. Only you see it at first. | `src/commands/moderator_toolkit.py::ModeratorToolkit.macro` |
 | `/membership checkout` | Book a plan for this server. You pay on Stripe. | `src/commands/membership_commands.py::MembershipCommands.checkout` |
 | `/membership status` | Show the plan of this server. | `src/commands/membership_commands.py::MembershipCommands.status` |
+| `/mood` | Play a mix that fits your mood. | `src/commands/discover_commands.py::DiscoverCommands.mood` |
 | `/move` | Move a song to another place in the queue. | `src/commands/queue_commands.py::QueueCommands.move` |
+| `/musicchannel create` | Let me create a music channel. | `src/commands/music_channel_commands.py::MusicChannelCommands.create` |
+| `/musicchannel off` | Stop using the music channel. The channel itself stays. | `src/commands/music_channel_commands.py::MusicChannelCommands.off` |
+| `/musicchannel set` | Use one of your channels as the music channel. | `src/commands/music_channel_commands.py::MusicChannelCommands.choose` |
 | `/nowplaying` | Show the current song. The message updates itself. | `src/commands/music_controls.py::MusicControls.nowplaying` |
 | `/pause` | Pause the music. | `src/commands/music_controls.py::MusicControls.pause` |
 | `/permissions` | Show what I may do in this channel and what is missing. | `src/commands/info_commands.py::InfoCommands.permissions` |
 | `/ping` | Check how fast I answer. | `src/commands/info_commands.py::InfoCommands.ping` |
 | `/play` | Play a song or a playlist. | `src/commands/music_controls.py::MusicControls.play` |
+| `/playfile` | Play a sound file from your device. | `src/commands/discover_commands.py::DiscoverCommands.playfile` |
 | `/playlist delete` | Delete a saved playlist. | `src/commands/queue_commands.py::QueueCommands.playlist_delete` |
 | `/playlist list` | Show all saved playlists of this server. | `src/commands/queue_commands.py::QueueCommands.playlist_list` |
 | `/playlist load` | Add a saved playlist to the queue. | `src/commands/queue_commands.py::QueueCommands.playlist_load` |
@@ -46,6 +56,9 @@
 | `/profile show` | Show how music plays on this server. | `src/commands/profile_commands.py::ProfileCommands.show` |
 | `/queue` | Show the songs in the queue. | `src/commands/queue_commands.py::QueueCommands.queue` |
 | `/queueinfo` | Show how long the queue is and what comes next. | `src/commands/queue_commands.py::QueueCommands.queueinfo` |
+| `/quiz start` | Start a quiz. The music goes on afterwards. | `src/commands/quiz_commands.py::QuizCommands.start` |
+| `/quiz stop` | End the quiz. The music goes on. | `src/commands/quiz_commands.py::QuizCommands.stop` |
+| `/radio` | Play a radio station from all over the world. | `src/commands/discover_commands.py::DiscoverCommands.radio` |
 | `/remove` | Remove a song from the queue. | `src/commands/queue_commands.py::QueueCommands.remove` |
 | `/replay` | Play the current song from the beginning. | `src/commands/music_controls.py::MusicControls.replay` |
 | `/resume` | Continue the paused music. | `src/commands/music_controls.py::MusicControls.resume` |
@@ -101,4 +114,4 @@ With the default prefix `!`, see `docs/bot.md`.
 | `!playlist list` | – | Show all saved playlists of this server. | `/playlist list` |
 | `!join` | `!connect` | Bring me into your voice channel. | `/connect` |
 | `!leave` | `!disconnect` | Send me out of the voice channel. | `/disconnect` |
-| `!help` | – | Show all commands. | `/help` |
+| `!help` | – | Find the right command for what you want to do. | `/help` |

@@ -55,8 +55,8 @@ export function RightsView({ guildId, tier, state }: { guildId: string; tier: Me
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
       {state && (
-        <div className="mb-5 grid items-start gap-5 xl:grid-cols-2">
-          {state.loading ? <FeatureSettings groups={[]} loading settings={state.settings} tier={tier} onChange={state.change} /> : <RightsSettings settings={state.settings} hasDjRoles={Boolean(value?.selected.length)} onChange={state.change} />}
+        <div className="mb-5 space-y-5">
+          {state.loading ? <FeatureSettings groups={[]} loading settings={state.settings} tier={tier} onChange={state.change} /> : <RightsSettings settings={state.settings} hasDjRoles={value ? value.selected.length > 0 : null} onChange={state.change} />}
           <FeatureSettings
             groups={["members"]}
             loading={state.loading}

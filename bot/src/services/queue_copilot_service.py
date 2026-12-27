@@ -60,7 +60,7 @@ class QueueCopilotService:
         trimmed = 0
         for track in queue:
             duration = getattr(track, "duration", 0) or 0
-            if duration and duration > limit_ms:
+            if duration and duration > limit_ms and not getattr(track, "is_stream", False):
                 trimmed += 1
                 continue
             kept.append(track)

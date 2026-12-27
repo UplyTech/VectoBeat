@@ -2,9 +2,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import type { NextRequest } from "next/server"
 import { codeIn, serviceOf } from "@/components/panel/links"
+import { wrapWords } from "@/components/panel/recap-art"
 import { busiest, compare } from "@/components/panel/stats-math"
 import { EVENING_FROM, blocksOf, minutesOf, nextStart } from "@/components/panel/week"
-import { createPersonalStatsHandler } from "@/lib/personal-stats"
+import { createPersonalStatsHandler, forgetMusicStats } from "@/lib/personal-stats"
 
 test("links are recognised by their host, codes in every spelling", () => {
   assert.equal(serviceOf("https://open.spotify.com/playlist/37i9"), "spotify")
@@ -68,4 +69,19 @@ test("own statistics belong to whoever is signed in", async () => {
   assert.equal(calls.length, 0)
   await handler(true)(request, { discordId: "42", step: "on", actorId: "1" })
   assert.deepEqual(calls, [["0", "me-stats-set", { on: true, actorId: "42" }]])
+})
+
+test("words on a picture break into lines and end with an ellipsis", () => {
+  const width = (line: string) => line.length
+  assert.deepEqual(wrapWords("Our November in music", 12, 3, width), ["Our November", "in music"])
+  assert.deepEqual(wrapWords("one two three four", 7, 1, width), ["one tw…"])
+  assert.deepEqual(wrapWords("Donaudampfschiff", 8, 2, width), ["Donauda…"])
+})
+
+test("a deleted account is forgotten by the bot too", async () => {
+  const calls: unknown[][] = []
+  const answer = (status: number) => async (...args: unknown[]) => (calls.push(args), { status, body: {} })
+  assert.equal(await forgetMusicStats("42", answer(200)), true)
+  assert.equal(await forgetMusicStats("42", answer(503)), false)
+  assert.deepEqual(calls[0], ["0", "me-stats-delete", { actorId: "42" }])
 })

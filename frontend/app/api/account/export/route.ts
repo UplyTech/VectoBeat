@@ -8,6 +8,7 @@ import { pick, type Words } from "@/lib/i18n/translate"
 import { PdfGenerator, formatPdfDate } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
 import { buildJsonExport } from "@/lib/account-export-json"
+import { readMusicStats } from "@/lib/personal-stats"
 
 // Every export is logged (privacy policy: entry deleted after 30 days, lib/retention.ts).
 const logExportRequest = async (discordId: string) => {
@@ -31,9 +32,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const [userData, storedProfile] = await Promise.all([
+  const [userData, storedProfile, music] = await Promise.all([
     getFullUserData(discordId),
-    getStoredUserProfile(discordId)
+    getStoredUserProfile(discordId),
+    readMusicStats(discordId),
   ])
 
   if (!userData) {
@@ -43,7 +45,7 @@ export async function GET(request: NextRequest) {
   // Machine-readable copy for data portability (Art. 20 GDPR, review M3).
   if (request.nextUrl.searchParams.get("format") === "json") {
     await logExportRequest(discordId)
-    const body = JSON.stringify(buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), null, 2)
+    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later." }, null, 2)
     return new NextResponse(body, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -189,6 +191,15 @@ export async function GET(request: NextRequest) {
       h.password
     ])
     gen.drawTable([say("Date", "Datum"), say("Password (hash or encrypted)", "Passwort (Hash oder verschlüsselt)")], rows, [150, 300])
+  }
+
+  // 6c. Music statistics, kept by the bot
+  gen.drawSectionTitle(say("Music statistics", "Musik-Statistik"))
+  if (music) {
+    gen.drawKeyValue(say("Counted under your name", "Unter deinem Namen gezählt"), yesNo(music.on))
+    gen.drawKeyValue(say("Songs added", "Hinzugefügte Songs"), String(music.songs))
+  } else {
+    gen.drawKeyValue(say("Status", "Status"), say("The bot could not be reached, please try again later", "Der Bot war nicht erreichbar, bitte versuch es später noch einmal"))
   }
 
   // 7. Preferences

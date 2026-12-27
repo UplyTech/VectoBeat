@@ -12,6 +12,7 @@ import lavalink
 
 from src.configs.schema import QueueSyncConfig
 from src.services.server_settings_service import ServerSettingsService
+from src.utils.tracks import visible_song
 
 SNAPSHOT_TIERS = {"starter", "pro", "enterprise"}
 REALTIME_TIERS = {"pro", "enterprise"}
@@ -161,7 +162,7 @@ class QueueSyncService:
                 queue.append(serialized)
 
         return {
-            "nowPlaying": serialize(getattr(player, "current", None)),
+            "nowPlaying": serialize(visible_song(player)),
             "queue": queue,
             "paused": bool(getattr(player, "paused", False)),
             "volume": getattr(player, "volume", None),

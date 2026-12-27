@@ -17,9 +17,15 @@ import { cn } from "@/lib/utils"
 type Hit = { id: string; name: string; note?: string; picture: ReactNode; run: () => void }
 
 /** Which page shows a group of settings. */
-const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", branding: "look", automation: "automation", security: "automation", analytics: "data" }
+const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", members: "dj", region: "region", branding: "look", automation: "automation", security: "automation", analytics: "data", webhooks: "data" }
 /** Settings that are not part of the shared list. */
-const MORE_SETTINGS = [{ field: "bot-volume", label: "Default volume", description: "Applies when the bot joins a new voice channel.", view: "sound" }]
+const MORE_SETTINGS = [
+  { field: "start-volume", view: "sound", label: { en: "Volume at the start", de: "Lautstärke zu Beginn" } },
+  { field: "home-channel", view: "sound", label: { en: "Usual voice channel", de: "Üblicher Sprachkanal" } },
+  { field: "right-addMode", view: "dj", label: { en: "Add songs", de: "Songs hinzufügen" } },
+  { field: "right-skipMode", view: "dj", label: { en: "Skip songs", de: "Songs überspringen" } },
+  { field: "right-sortMode", view: "dj", label: { en: "Sort the queue", de: "Warteschlange sortieren" } },
+]
 const PER_KIND = 5
 const plain = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
 
@@ -83,7 +89,7 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
     const viewHits = pages.filter((page) => fits(tr(page.label), page.label)).slice(0, words.length ? PER_KIND : 6).map(({ id: view, label, Icon }) => ({ id: `view-${view}`, name: tr(label), picture: <Icon size={20} />, run: leave(() => onSelect(view)) }))
     sections.push({ title: text({ en: "Pages", de: "Seiten" }), hits: viewHits })
     if (words.length) {
-      const settings = [...MORE_SETTINGS, ...SERVER_FEATURE_GROUPS.flatMap((group) => group.options.map((option) => ({ field: `setting-${option.key}`, label: option.label, description: option.description, view: PAGE_OF[group.id] })))]
+      const settings = [...MORE_SETTINGS.map((entry) => ({ ...entry, label: text(entry.label), description: "" })), ...SERVER_FEATURE_GROUPS.flatMap((group) => group.options.map((option) => ({ field: `setting-${option.key}`, label: option.label, description: option.description, view: PAGE_OF[group.id] })))]
         .filter(({ label, description, view }) => pages.some((page) => page.id === view) && fits(tr(label), tr(description)))
         .slice(0, PER_KIND)
         .map(({ field, label, view }) => ({ id: field, name: tr(label), note: tr(pages.find((page) => page.id === view)?.label ?? ""), picture: <SlidersHorizontal size={20} />, run: leave(() => openSetting(view, field)) }))

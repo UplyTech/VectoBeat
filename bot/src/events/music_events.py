@@ -13,10 +13,13 @@ from lavalink.events import QueueEndEvent, TrackEndEvent, TrackStartEvent, Track
 
 from src.configs.settings import CONFIG
 from src.services.autoplay_service import AutoplayError
+from src.services.bot_options import option
 from src.services.lavalink_service import VectoPlayer
 from src.services.server_settings_service import GuildSettingsState
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
+from src.utils.replies import ERROR_SECONDS
+from src.utils.tone import say
 from src.utils.tracks import source_name
 
 if TYPE_CHECKING:
@@ -26,6 +29,7 @@ if TYPE_CHECKING:
     from src.services.analytics_export_service import AnalyticsExportService
 
 logger = logging.getLogger(__name__)
+LAST_SONG_SECONDS = 60.0
 
 
 class MusicEvents(commands.Cog):
@@ -112,22 +116,11 @@ class MusicEvents(commands.Cog):
             queue_duration += max(0, int(duration))
         return {"queue_length": queue_length, "queue_duration_ms": queue_duration}
 
-    def _requester_name(self, guild: Optional[discord.Guild], track: lavalink.AudioTrack) -> Optional[str]:
-        """Resolve the display name for the requester stored on the track metadata."""
-        requester_id = getattr(track, "requester", None)
-        if not requester_id:
-            return None
-        if guild:
-            member = guild.get_member(requester_id)
-            if member:
-                return member.display_name
-        user = self.bot.get_user(requester_id)
-        if user:
-            return user.display_name
-        return str(requester_id)
-
     def _channel(self, player: VectoPlayer) -> Optional[discord.abc.Messageable]:
         """Find the message channel associated with a Lavalink player."""
+        session = getattr(self.bot, "session", None)
+        if session and (channel := session.messages.channel_for(player)):
+            return channel
         channel_id = getattr(player, "text_channel_id", None)
         if not channel_id:
             return None
@@ -138,6 +131,15 @@ class MusicEvents(commands.Cog):
         if isinstance(channel, discord.abc.Messageable):
             return channel
         return None
+
+    def _is_music_channel(self, channel: Any) -> bool:
+        """The music channel stays tidy, the player message there says enough."""
+        session = getattr(self.bot, "session", None)
+        return bool(session and session.messages.is_music_channel(channel.guild, channel))
+
+    async def _one_message(self, player: VectoPlayer) -> bool:
+        """Return whether the server wants one player message and nothing else."""
+        return bool(getattr(self.bot, "session", None)) and await option(self.bot, player.guild_id, "playerMessage") == "one"
 
     def _language_and_factory(self, channel: discord.abc.Messageable) -> Tuple[str, EmbedFactory]:
         """Return the language and the embed factory for messages in this channel."""
@@ -266,6 +268,8 @@ class MusicEvents(commands.Cog):
         player: VectoPlayer = event.player  # type: ignore[assignment]
         # A song on repeat is the same object again, but needs new votes.
         player.store("skip_votes", None)
+        if player.fetch("quiz"):  # nobody may see the answer
+            return
         if player.fetch("suppress_next_announcement", False):
             player.store("suppress_next_announcement", False)
             return
@@ -281,9 +285,8 @@ class MusicEvents(commands.Cog):
         if not channel:
             return
 
-        lang, factory = self._language_and_factory(channel)
+        lang, _factory = self._language_and_factory(channel)
         track = event.track
-        guild = channel.guild if isinstance(channel, discord.abc.GuildChannel) else None
         profile_manager = getattr(self.bot, "profile_manager", None)
         announcement_style = player.fetch("announcement_style")
         if announcement_style is None and profile_manager:
@@ -353,31 +356,17 @@ class MusicEvents(commands.Cog):
                 },
             )
 
-        if announcement_style == "minimal":
-            message = f"🎶 **{t('Now playing', lang)}:** {track.title} — `{track.author}`"
-            try:
-                await channel.send(message, silent=True, suppress_embeds=True)
-            except Exception as exc:
-                logger.error("Failed to send minimal now playing message: %s", exc)
-            return
+        answered = player.fetch("skip_announcement")
+        player.store("skip_announcement", None)
+        # The player message comes from session_service.py. This is the short form some servers have chosen.
+        if announcement_style == "minimal" and not answered and not self._is_music_channel(channel):
+            if await option(self.bot, player.guild_id, "playerMessage") != "on_request":
+                message = f"🎶 **{t('Now playing', lang)}:** {track.title} — `{track.author}`"
+                try:
+                    await channel.send(message, silent=True, suppress_embeds=True, allowed_mentions=discord.AllowedMentions.none())
+                except Exception as exc:
+                    logger.error("Failed to send minimal now playing message: %s", exc)
 
-        embed = factory.track_card(
-            title=track.title,
-            author=track.author,
-            duration=_fmt(track.duration),
-            url=track.uri,
-            requester=self._requester_name(guild, track),
-            thumbnail=getattr(track, "artwork_url", None),
-            footer_extra=f"🎶 {t('Now playing', lang)}",
-        )
-        if lyrics_service and lyrics_payload:
-            snippet = lyrics_service.snippet(lyrics_payload, position_ms=0, lang=lang)
-            if snippet:
-                embed.add_field(name=t("Lyrics", lang), value=snippet, inline=False)
-        try:
-            await channel.send(embed=embed, silent=True)
-        except Exception as exc:
-            logger.error("Failed to send now playing embed: %s", exc)
         await self._emit_queue_event(
             player,
             "play",
@@ -432,7 +421,7 @@ class MusicEvents(commands.Cog):
 
         player: VectoPlayer = event.player  # type: ignore[assignment]
         channel = self._channel(player)
-        if not channel:
+        if not channel or player.fetch("quiz"):
             return
         self._cancel_fade_task(player.guild_id)
 
@@ -549,16 +538,18 @@ class MusicEvents(commands.Cog):
                                 getattr(recommendation, "identifier", "unknown"),
                                 player.guild_id,
                             )
-                        try:
-                            await channel.send(
-                                embed=factory.primary(
-                                    t("Autoplay goes on with", lang),
-                                    f"**{recommendation.title}** — `{recommendation.author}`",
-                                ),
-                                silent=True,
-                            )
-                        except Exception as exc:
-                            logger.error("Failed to send autoplay announcement: %s", exc)
+                        # The player message names the song and says "Autoplay", so one message is enough.
+                        if not await self._one_message(player):
+                            try:
+                                await channel.send(
+                                    embed=factory.primary(
+                                        t("Autoplay goes on with", lang),
+                                        f"**{recommendation.title}** — `{recommendation.author}`",
+                                    ),
+                                    silent=True,
+                                )
+                            except Exception as exc:
+                                logger.error("Failed to send autoplay announcement: %s", exc)
                         await self._record_compliance(
                             player,
                             "autoplay_continue",
@@ -570,14 +561,14 @@ class MusicEvents(commands.Cog):
                         )
                         return
 
-        lang, factory = self._language_and_factory(channel)
-        try:
-            await channel.send(
-                embed=factory.primary(t("That was the last song", lang), t("Add more with `/play`.", lang)),
-                silent=True,
-            )
-        except Exception as exc:
-            logger.error("Failed to send queue finished message: %s", exc)
+        if not self._is_music_channel(channel):
+            lang, factory = self._language_and_factory(channel)
+            title = say(self.bot, player.guild_id, "That was the last song", lang)
+            fades: Dict[str, Any] = {"delete_after": LAST_SONG_SECONDS} if await self._one_message(player) else {}
+            try:
+                await channel.send(embed=factory.primary(title, t("Add more with `/play`.", lang)), silent=True, **fades)
+            except Exception as exc:
+                logger.error("Failed to send queue finished message: %s", exc)
         await self._emit_queue_event(
             player,
             "queue_finished",
@@ -610,10 +601,10 @@ class MusicEvents(commands.Cog):
             channel = self._channel(player)
             if not channel:
                 return
-            lang, factory = self._language_and_factory(channel)
+            lang, _factory = self._language_and_factory(channel)
             try:
-                error_embed = factory.error(t("I couldn't play this song. It may no longer be available.", lang))
-                await channel.send(embed=error_embed, silent=True)
+                sentence = say(self.bot, player.guild_id, "I couldn't play this song. It may no longer be available.", lang)
+                await channel.send(sentence, silent=True, delete_after=ERROR_SECONDS)
             except Exception as exc:
                 logger.error("Failed to send load failure message: %s", exc)
             track = getattr(player, "current", None)
@@ -640,16 +631,6 @@ class MusicEvents(commands.Cog):
                 "track_load_failed",
                 {"track": track_payload},
             )
-
-
-def _fmt(ms: int) -> str:
-    """Helper to convert milliseconds to a readable duration string."""
-    seconds = max(0, int(ms // 1000))
-    minutes, sec = divmod(seconds, 60)
-    hours, minutes = divmod(minutes, 60)
-    if hours:
-        return f"{hours:d}:{minutes:02d}:{sec:02d}"
-    return f"{minutes:d}:{sec:02d}"
 
 
 async def setup(bot: commands.Bot) -> None:

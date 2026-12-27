@@ -14,7 +14,7 @@ export type Evening = {
 }
 
 /** Songs until six in the morning belong to the evening before. */
-const DAY_STARTS = 6
+export const DAY_STARTS = 6
 
 /** The history is newest first, and so is the result. */
 export const groupEvenings = (history: Track[], limit: number): Evening[] => {

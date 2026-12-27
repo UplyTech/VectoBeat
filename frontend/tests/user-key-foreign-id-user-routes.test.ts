@@ -87,6 +87,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up; only sends the double opt-in mail",
   "app/api/newsletter/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
   "app/api/newsletter/unsubscribe/route.ts": "own check: personal unsubscribe token from the newsletter link (RFC 8058 one-click)",
+  "app/api/plan-notice/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
+  "app/api/plan-notice/unsubscribe/route.ts": "own check: personal unsubscribe token from the mail (RFC 8058 one-click); deletes only that entry",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
   "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",

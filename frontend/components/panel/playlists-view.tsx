@@ -91,7 +91,7 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
     <>
       <ViewHeader
         title={text({ en: "Playlists", de: "Playlists" })}
-        intro={text({ en: "Everyone with access to this panel can add, sort and remove songs. Changes are saved at once.", de: "Alle mit Zugang zu diesem Panel können Songs hinzufügen, sortieren und entfernen. Änderungen sind sofort gespeichert." })}
+        intro={text({ en: "Everyone with access to the panel can edit them.", de: "Alle mit Zugang zum Panel können sie bearbeiten." })}
         actions={
           unlocked && (
             <>

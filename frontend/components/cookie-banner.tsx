@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { COOKIE_BANNER_COPY } from "@/lib/cookie-banner-copy"
+import { CountrySelect } from "@/components/site/country-select"
+import { LanguageSwitch } from "@/components/site/language-switch"
 import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
 import { apiClient } from "@/lib/api-client"
 import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
@@ -96,7 +98,8 @@ export function CookieBanner() {
   // Set when the question was opened by hand: the focus moves in and later back to that button.
   const opener = useRef<HTMLElement | null>(null)
   const uiLanguage = useUiLanguage()
-  const copy = useText()(COOKIE_BANNER_COPY)
+  const text = useText()
+  const copy = text(COOKIE_BANNER_COPY)
   const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [syncError, setSyncError] = useState(false)
@@ -317,10 +320,19 @@ export function CookieBanner() {
       onKeyDown={(event) => event.key === "Escape" && readConsentCookie() && close()}
       className="panel fixed inset-x-3 bottom-3 z-50 bg-card p-5 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[26rem] sm:p-6"
     >
+      {/* The first visit also settles language and country, in the same small window. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <LanguageSwitch />
+        <CountrySelect className="min-w-0 flex-1" />
+      </div>
       <p id="cookie-question" className="font-display text-xl font-extrabold">{copy.title}</p>
       <p className="mt-2 text-foreground/75">{copy.intro}</p>
-      <p className="mt-2 text-sm text-foreground/65">
-        {copy.details} {copy.change}{" "}
+      <details className="mt-2 text-sm text-foreground/65">
+        <summary className="cursor-pointer py-1 font-semibold text-foreground/85">{text({ en: "What exactly is counted", de: "Was genau gezählt wird" })}</summary>
+        <p className="mt-1">{copy.details}</p>
+      </details>
+      <p className="mt-1 text-sm text-foreground/65">
+        {copy.change}{" "}
         <Link href={legalHref("/privacy", uiLanguage)} className="text-primary underline underline-offset-4">
           {copy.privacyLink}
         </Link>

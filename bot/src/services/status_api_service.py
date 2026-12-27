@@ -29,6 +29,7 @@ from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
 from src.services.panel_service import PanelError
 from src.services.profile_service import start_volume
+from src.utils.tracks import visible_song
 
 
 class StatusAPIService:
@@ -696,7 +697,7 @@ class StatusAPIService:
         settings_service = getattr(self.bot, "server_settings", None)
         for player in players:
             guild = self.bot.get_guild(player.guild_id)
-            track = getattr(player, "current", None)
+            track = visible_song(player)
             listeners = listener_map.get(player.guild_id, 0)
             node = getattr(player, "node", None)
             desired_region = None

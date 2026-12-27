@@ -24,9 +24,9 @@ export const rightInForce = (key: Key, settings: ServerFeatureSettings, hasDjRol
   return hasDjRoles && !(key === "addMode" && settings.collaborativeQueue) ? "dj" : "everyone"
 }
 
-export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: ServerFeatureSettings; hasDjRoles: boolean; onChange: (_updates: Partial<ServerFeatureSettings>) => void }) {
+export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: ServerFeatureSettings; /** null until the bot has answered */ hasDjRoles: boolean | null; onChange: (_updates: Partial<ServerFeatureSettings>) => void }) {
   const text = useText()
-  const inForce = ROWS.map((row) => rightInForce(row.key, settings, hasDjRoles))
+  const inForce = ROWS.map((row) => rightInForce(row.key, settings, Boolean(hasDjRoles)))
   return (
     <Block title={text({ en: "Who may do what?", de: "Wer darf was?" })} note={text({ en: "DJs and people who manage the server may always do everything.", de: "DJs und Leute, die den Server verwalten, dürfen immer alles." })}>
       {ROWS.map((row, i) => (
@@ -47,7 +47,7 @@ export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: S
         </div>
       ))}
       {inForce.includes("vote") && <p className="mt-4 text-[15px] text-foreground/65">{text({ en: "In a vote, more than half of the people in the voice channel have to agree. A DJ needs no vote.", de: "Bei einer Abstimmung muss mehr als die Hälfte der Leute im Sprachkanal zustimmen. DJs brauchen keine Abstimmung." })}</p>}
-      {inForce.includes("dj") && !hasDjRoles && <p className="mt-4 text-[15px] text-amber-300">{text({ en: "You have no DJ role yet. Until then only people who manage the server may do this.", de: "Du hast noch keine DJ-Rolle. Bis dahin dürfen das nur Leute, die den Server verwalten." })}</p>}
+      {inForce.includes("dj") && hasDjRoles === false && <p className="mt-4 text-[15px] text-amber-300">{text({ en: "You have no DJ role yet. Until then only people who manage the server may do this.", de: "Du hast noch keine DJ-Rolle. Bis dahin dürfen das nur Leute, die den Server verwalten." })}</p>}
     </Block>
   )
 }

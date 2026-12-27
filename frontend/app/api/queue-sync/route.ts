@@ -3,10 +3,8 @@ import { authorizeRequest } from "@/lib/api-auth"
 import { getApiKeySecrets } from "@/lib/api-keys"
 import { getQueueSnapshot, setQueueSnapshot } from "@/lib/queue-sync-store"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
-import { emitQueueUpdate } from "@/lib/server-settings-sync"
+import { QUEUE_KEY_TYPES, emitQueueUpdate } from "@/lib/server-settings-sync"
 import type { QueueSnapshot } from "@/types/queue-sync"
-
-const AUTH_TOKEN_TYPES = ["queue_sync", "control_panel", "status_api", "status_events"]
 
 type QueueReadDeps = {
     verifyAccess?: typeof verifyControlPanelGuildAccess
@@ -14,7 +12,7 @@ type QueueReadDeps = {
 }
 
 /**
- * Initial snapshot for the control panel's queue view (QueueSyncPanel). Same
+ * Initial snapshot for the control panel's queue view. Same
  * guild check as the queue:join socket room: a signed-in user with access to
  * that guild. The bot only writes (POST).
  */
@@ -53,7 +51,7 @@ type QueueWriteDeps = {
 export const createQueueWriteHandler = (deps: QueueWriteDeps = {}) => async (request: NextRequest) => {
     const store = deps.store ?? setQueueSnapshot
     const announce = deps.announce ?? emitQueueUpdate
-    const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
+    const secrets = await getApiKeySecrets(QUEUE_KEY_TYPES, { includeEnv: true })
     if (!authorizeRequest(request, secrets, { allowLocalhost: true })) {
         return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }

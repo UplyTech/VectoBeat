@@ -37,10 +37,10 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
     <>
       <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
       <BotAway />
-      <fieldset disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
+      <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
         {loading ? <NowLoading /> : song ? <Now onOpen={() => onOpen("player")} /> : null}
         <Moods first={!loading && !song} />
-        <div className="mt-4 max-w-2xl"><SongSearch /></div>
+        <div className="mt-4 lg:max-w-2xl"><SongSearch /></div>
       </fieldset>
       <div className="mt-14 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <ToDo server={server} history={history} ready={!loading && !historyLoading && !away} onOpen={onOpen} />
@@ -122,7 +122,7 @@ function Moods({ first }: { first: boolean }) {
   }
   return (
     <section aria-labelledby="moods" className={cn(!first && "mt-9", first && "relative overflow-hidden rounded-2xl bg-[#150f1f] p-5 sm:p-9")}>
-      {first && <Image src="/3d/record-04.webp" alt="" width={420} height={420} className="absolute -right-24 -top-28 opacity-80 max-sm:hidden" priority />}
+      {first && <Image src="/3d/record-04.webp" alt="" width={420} height={420} className="absolute -right-24 -top-28 opacity-80 max-xl:hidden" priority />}
       <div className="relative">
         <h2 id="moods" className={cn(first ? "max-w-[14ch] text-3xl font-extrabold sm:text-5xl" : "font-sans text-lg font-semibold tracking-normal")}>{first ? text({ en: "What kind of evening is it?", de: "Was wird das für ein Abend?" }) : text({ en: "Something different?", de: "Lust auf etwas anderes?" })}</h2>
         {first && <p className="mt-3 max-w-[44ch] text-lg text-foreground/70">{text({ en: "One tap and the bot joins and plays.", de: "Ein Tipp, und der Bot kommt dazu und spielt." })}</p>}

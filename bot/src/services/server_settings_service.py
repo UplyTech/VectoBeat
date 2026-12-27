@@ -14,6 +14,8 @@ import aiofiles
 import aiohttp
 
 from src.configs.schema import ControlPanelAPIConfig
+from src.services.bot_options import BOT_DEFAULTS
+from src.services.song_filter import check
 from src.services.song_rules import MINUTE, PLAN_SONG_MS, SongRules
 from src.utils.plan_capabilities import get_plan_capabilities, normalize_tier
 from src.utils.tracks import source_name
@@ -60,6 +62,7 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "customDomainTlsStatus": "pending",
     "assetPackUrl": "",
     "mailFromAddress": "",
+    **BOT_DEFAULTS,
 }
 
 # "auto" keeps the rule from before the setting: DJ roles decide, and without one everyone may skip.
@@ -415,8 +418,11 @@ class ServerSettingsService:
         return level, set(allowed)
 
     async def filter_tracks_for_guild(self, guild_id: int, tracks: Iterable["lavalink.AudioTrack"]) -> Tuple[List["lavalink.AudioTrack"], Optional[Set[str]], str]:
-        snapshot = list(tracks)
+        state = await self.get_settings(guild_id)
+        snapshot = (await check(state.settings, tracks)).tracks
         level, allowed = await self.source_policy(guild_id)
+        if state.settings.get("streamerMode") is True:  # has a stricter list of its own
+            allowed = None
         if not allowed:
             return snapshot, None, level
         filtered = [track for track in snapshot if source_name(track) in allowed]

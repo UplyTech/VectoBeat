@@ -13,11 +13,12 @@ from discord.ext import commands
 
 from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService, PlaylistStorageError
 from src.services.server_settings_service import QueueCapacity
-from src.services.song_rules import ask_listeners, mode_of, verdict
+from src.services.song_rules import arrange, ask_listeners, mode_of, verdict
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.time import ms_to_clock
-from src.utils.tracks import LOOP_NAMES, load_kind
+from src.utils.tracks import LOOP_NAMES, load_kind, visible_song
+from src.utils.replies import send_short, short_answer
 from src.utils.progress import SlashProgress
 from src.utils.pagination import EmbedPaginator
 
@@ -225,8 +226,7 @@ class QueueCommands(commands.Cog):
             return decision
         if (error := self._require_dj(inter, strict=mode in ("dj", "vote"))) is None:
             return "yes"
-        lang = language_for(inter)
-        await inter.response.send_message(embed=EmbedFactory(inter.guild.id, lang).error(error), ephemeral=True)
+        await send_short(inter, error)
         return None
 
     async def _ask_to_sort(
@@ -245,7 +245,7 @@ class QueueCommands(commands.Cog):
 
         Without DJ roles everyone passes, unless ``strict`` leaves it to admins.
         """
-        lang = language_for(inter)
+        lang = language_for(inter, public=True)
         if not inter.guild:
             return t(MSG_GUILD_ONLY, lang)
         manager = self._dj_manager()
@@ -528,12 +528,12 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or (not player.queue and not player.current):
-            await inter.response.send_message(embed=factory.warning(t(MSG_QUEUE_EMPTY, lang)), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         items: List[str] = []
-        if player.current:
-            items.append(f"**{t('Now', lang)}** {track_str(player.current)}")
+        if current := visible_song(player):
+            items.append(f"**{t('Now', lang)}** {track_str(current)}")
         items.extend(track_str(track) for track in player.queue)
 
         paginator = EmbedPaginator(
@@ -578,12 +578,12 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            await inter.response.send_message(embed=factory.warning(t(MSG_QUEUE_EMPTY, lang)), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         idx = index - 1
         if not 0 <= idx < len(player.queue):
-            await inter.response.send_message(embed=factory.warning(t(MSG_NO_SUCH_POSITION, lang)), ephemeral=True)
+            await short_answer(inter, MSG_NO_SUCH_POSITION)
             return
 
         if decision == "vote":
@@ -625,7 +625,7 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            await inter.response.send_message(embed=factory.warning(t("The queue is already empty.", lang)), ephemeral=True)
+            await short_answer(inter, "The queue is already empty.")
             return
 
         if decision == "vote":
@@ -663,8 +663,7 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or len(player.queue) < 2:
-            warning_embed = factory.warning(t("The queue needs at least 2 songs for this.", lang))
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await short_answer(inter, "The queue needs at least 2 songs for this.")
             return
 
         if decision == "vote":
@@ -708,14 +707,13 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            warning_embed = factory.warning(t(MSG_QUEUE_EMPTY, lang))
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         src_idx = src - 1
         dest_idx = dest - 1
         if not (0 <= src_idx < len(player.queue) and 0 <= dest_idx < len(player.queue)):
-            await inter.response.send_message(embed=factory.warning(t(MSG_NO_SUCH_POSITION, lang)), ephemeral=True)
+            await short_answer(inter, MSG_NO_SUCH_POSITION)
             return
 
         if decision == "vote":
@@ -760,16 +758,16 @@ class QueueCommands(commands.Cog):
 
         player = await self._player(inter.guild)
         if not player or (not player.queue and not player.current):
-            await inter.response.send_message(embed=factory.warning(t(MSG_QUEUE_EMPTY, lang)), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         total_tracks = len(player.queue)
         total_duration = sum(track.duration or 0 for track in player.queue)
 
         embed = factory.primary(t("Queue", lang))
-        if player.current:
-            embed.add_field(name=t("Now", lang), value=track_str(player.current), inline=False)
-            total_duration += max((player.current.duration or 0) - player.position, 0)
+        if current := visible_song(player):
+            embed.add_field(name=t("Now", lang), value=track_str(current), inline=False)
+            total_duration += max((current.duration or 0) - player.position, 0)
         embed.add_field(name=t("Songs", lang), value=f"`{total_tracks}`", inline=True)
         embed.add_field(name=t("Total length", lang), value=f"`{ms_to_clock(total_duration)}`", inline=True)
         repeat = t(LOOP_NAMES.get(getattr(player, "loop", 0), LOOP_NAMES[0]), lang)
@@ -836,8 +834,8 @@ class QueueCommands(commands.Cog):
             return
 
         tracks: List[lavalink.AudioTrack] = []
-        if include_current and player.current:
-            tracks.append(player.current)
+        if include_current and (current := visible_song(player)):
+            tracks.append(current)
         tracks.extend(player.queue)
 
         service = self._playlist_service()
@@ -1031,7 +1029,7 @@ class QueueCommands(commands.Cog):
                 )
             tracks = filtered_tracks
 
-        should_start = not player.is_playing and not player.paused and not player.current
+        should_start = not player.is_playing and not player.paused and not player.current and not getattr(player, "starting", False)
 
         for track in tracks:
             player.add(track)
@@ -1046,8 +1044,10 @@ class QueueCommands(commands.Cog):
                 if bot_logger:
                     bot_logger.debug("Queue copilot failed: %s", exc)
 
+        await arrange(self.bot, player)
+
         if should_start:
-            player.store("suppress_next_announcement", True)
+            player.store("skip_announcement", True)
             await player.play()
 
         summary = "\n".join(f"`{idx+1}` {track.title}" for idx, track in enumerate(tracks[:5]))

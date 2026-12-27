@@ -2,9 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next"
 import { deliverToGuildRoom, ensureSocketServer } from "@/lib/socket-server"
 import { getApiKeySecrets } from "@/lib/api-keys"
 import { matchesSecret } from "@/lib/api-auth"
+import { QUEUE_KEY_TYPES } from "@/lib/server-settings-sync"
 import { logError } from "@/lib/utils/error-handling"
-
-const AUTH_TOKEN_TYPES = ["server_settings", "status_events"]
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
@@ -12,7 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: "method_not_allowed" })
   }
 
-  const secrets = await getApiKeySecrets(AUTH_TOKEN_TYPES, { includeEnv: true })
+  const secrets = await getApiKeySecrets(QUEUE_KEY_TYPES, { includeEnv: true })
   const header = req.headers.authorization
   const token = header?.startsWith("Bearer ") ? header.slice(7) : ""
   if (!token || !matchesSecret(token, secrets)) {

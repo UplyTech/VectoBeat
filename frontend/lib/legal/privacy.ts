@@ -167,6 +167,11 @@ export const privacy: LegalDocumentSet = {
               privacyMail +
               ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen.",
           ),
+          p(
+            "Solange bezahlte Pläne noch nicht gekauft werden können, können Sie sich mit dem Knopf „Sag mir Bescheid, wenn es losgeht“ eintragen. Sie erhalten dann eine einzige E-Mail, sobald der Verkauf beginnt. Auch das geschieht nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sind Sie angemeldet, verwenden wir die von Discord bestätigte E-Mail-Adresse Ihres Kontos und speichern Ihre Discord-ID dazu; sonst gilt der Eintrag erst, wenn Sie den Link in unserer Bestätigungs-E-Mail nutzen. Wir speichern außerdem Ihre Sprache und die Zeitpunkte von Eintrag und Bestätigung. Abmelden können Sie sich über denselben Knopf, solange Sie angemeldet sind, per Link in der E-Mail oder per E-Mail an " +
+              privacyMail +
+              ". Nach dem Versand löschen wir den Eintrag, spätestens nach 12 Monaten; nicht bestätigte Einträge nach 30 Tagen.",
+          ),
         ],
       },
       {
@@ -193,7 +198,11 @@ export const privacy: LegalDocumentSet = {
               ["discord_token, discord_user_id, discord_id, discordId", "Cookie und lokaler Speicher", "Anmeldung und Sitzung", "7 Tage bzw. bis zur Abmeldung"],
               ["Anmelde-Prüfwerte (OAuth)", "Cookie", "Schutz des Anmeldevorgangs", "5 Minuten"],
               ["vectobeat_cookie_consent", "lokaler Speicher", "Ihre Entscheidung im Banner", "30 Tage"],
-              ["preferred_language", "lokaler Speicher", "von Ihnen gewählte Sprache", "bis Sie sie ändern"],
+              ["preferred_language", "Cookie und lokaler Speicher", "von Ihnen gewählte Sprache", "1 Jahr bzw. bis Sie sie ändern"],
+              ["country", "Cookie", "von Ihnen gewähltes Land für Währung, Datum und Zahlen", "1 Jahr"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…", "lokaler Speicher", "Ihre Anordnung im Control Panel und bereits gesehene Hinweise", "bis Sie den Speicher löschen"],
+              ["vectobeat_welcome_…", "lokaler Speicher", "Antworten bei der Einrichtung, falls Sie unterbrechen", "bis die Einrichtung fertig ist"],
+              ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Sitzungsspeicher", "letzter Stand des Players, angenommene Einladung und geteilte Playlist", "bis Sie den Tab schließen"],
             ],
           ),
           p(
@@ -445,6 +454,11 @@ export const privacy: LegalDocumentSet = {
               privacyMail +
               ". Unconfirmed sign-ups are deleted after 30 days.",
           ),
+          p(
+            "As long as paid plans cannot be bought yet, you can use the button \"Tell me when it starts\". You then get one single email once sales begin. This, too, happens only with your consent (Art. 6(1)(a) GDPR). If you are signed in, we use the email address of your account that Discord has verified and store your Discord ID with it; otherwise the entry only counts once you use the link in our confirmation email. We also store your language and the times of entry and confirmation. You can withdraw with the same button while signed in, with the link in the email, or by email to " +
+              privacyMail +
+              ". We delete the entry after the email has been sent, at the latest after 12 months; unconfirmed entries after 30 days.",
+          ),
         ],
       },
       {
@@ -471,7 +485,11 @@ export const privacy: LegalDocumentSet = {
               ["discord_token, discord_user_id, discord_id, discordId", "Cookie and local storage", "Sign-in and session", "7 days or until sign-out"],
               ["Sign-in check values (OAuth)", "Cookie", "Protecting the sign-in", "5 minutes"],
               ["vectobeat_cookie_consent", "Local storage", "Your choice in the banner", "30 days"],
-              ["preferred_language", "Local storage", "Language you chose", "until you change it"],
+              ["preferred_language", "Cookie and local storage", "Language you chose", "1 year or until you change it"],
+              ["country", "Cookie", "Country you chose for currency, dates and numbers", "1 year"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…", "Local storage", "Your arrangement of the Control Panel and hints you have already seen", "until you clear the storage"],
+              ["vectobeat_welcome_…", "Local storage", "Answers from the setup in case you stop half-way", "until the setup is finished"],
+              ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Session storage", "Last state of the player, an accepted invitation and a shared playlist", "until you close the tab"],
             ],
           ),
           p(

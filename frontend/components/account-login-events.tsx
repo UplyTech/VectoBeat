@@ -1,8 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { Block } from "@/components/panel/ui"
 import { T } from "@/components/site/t"
-import { useLocale } from "@/lib/ui-language"
+import { useLocale, useText } from "@/lib/ui-language"
 
 type LoginEvent = {
   id: string
@@ -19,6 +20,7 @@ type LoginEvent = {
  */
 export function AccountLoginEvents({ discordId, authToken }: { discordId: string; authToken: string | null }) {
   const locale = useLocale()
+  const text = useText()
   const [events, setEvents] = useState<LoginEvent[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -48,35 +50,24 @@ export function AccountLoginEvents({ discordId, authToken }: { discordId: string
   }, [load])
 
   return (
-    <div className="p-4 bg-background rounded-lg space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="max-w-[60ch]">
-          <p className="font-semibold"><T>Sign-in history</T></p>
-          <p className="text-sm text-foreground/70">
-            <T>Your sign-ins from the last 90 days. We store the time, a shortened IP address, country and city, and the browser. Only you and the UplyTech support can see this; every support access is logged.</T>
-          </p>
-        </div>
-        <button type="button" onClick={() => void load()} className="btn btn-sm btn-line">
-          <T>Refresh</T>
-        </button>
-      </div>
-      {error && <p role="alert" className="text-sm text-destructive"><T>{error}</T></p>}
-      {loading ? (
-        <p className="text-sm text-foreground/60"><T>Loading sign-ins...</T></p>
-      ) : events.length ? (
-        <ul className="divide-y divide-border/40 text-sm">
-          {events.map((event) => (
-            <li key={event.id} className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
-              <span>{new Date(event.createdAt).toLocaleString(locale)}</span>
-              <span className="text-foreground/60">
-                {[event.userAgent, event.location, event.ipAddress].filter(Boolean).join(" • ") || <T>No details stored</T>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-foreground/60"><T>No sign-ins recorded yet.</T></p>
-      )}
-    </div>
+    <Block title={text({ en: "Sign-ins of the last 90 days", de: "Anmeldungen der letzten 90 Tage" })}>
+      <p className="mb-4 max-w-[70ch] text-[15px] text-foreground/65">
+        {text({
+          en: "We store the time, a shortened IP address, country and city, and the browser. Only you and our support can see this. Every look by the support is logged.",
+          de: "Wir speichern Zeit, eine gekürzte IP-Adresse, Land und Stadt und den Browser. Sehen können das nur du und unser Support. Jeder Blick des Supports wird protokolliert.",
+        })}
+      </p>
+      {error && <p role="alert" className="text-amber-300"><T>{error}</T></p>}
+      {loading && <p role="status" className="text-foreground/60">{text({ en: "Loading …", de: "Wird geladen …" })}</p>}
+      {!loading && !error && events.length === 0 && <p className="text-foreground/65">{text({ en: "None yet.", de: "Noch keine." })}</p>}
+      <ul>
+        {events.map((event) => (
+          <li key={event.id} className="flex flex-col gap-x-6 border-b border-border/70 py-2.5 last:border-0 sm:flex-row sm:justify-between">
+            <time dateTime={event.createdAt} className="shrink-0">{new Date(event.createdAt).toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</time>
+            <span className="min-w-0 break-words text-foreground/60 sm:text-right">{[event.location, event.ipAddress, event.userAgent].filter(Boolean).join(", ")}</span>
+          </li>
+        ))}
+      </ul>
+    </Block>
   )
 }

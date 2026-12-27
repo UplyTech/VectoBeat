@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import defaultdict
 from collections.abc import Sequence
 from typing import Any
@@ -16,14 +17,27 @@ from lavalink.errors import AuthenticationError
 from src.configs.schema import LavalinkConfig
 
 
+STARTING_SECONDS = 5.0
+
+
 class VectoPlayer(lavalink.DefaultPlayer):
     """Custom Lavalink player that stores guild metadata."""
 
-    __slots__ = ("text_channel_id",)
+    __slots__ = ("text_channel_id", "_asked_at")
 
     def __init__(self, guild_id: int, node: lavalink.Node) -> None:
         super().__init__(guild_id, node)
         self.text_channel_id: int | None = None
+        self._asked_at = 0.0
+
+    @property
+    def starting(self) -> bool:
+        """Return whether a song was sent to Lavalink a moment ago. ``current`` changes only once it has confirmed that."""
+        return self._next is not None and time.monotonic() - self._asked_at < STARTING_SECONDS
+
+    async def play_track(self, *arguments: Any, **options: Any) -> Any:
+        self._asked_at = time.monotonic()
+        return await super().play_track(*arguments, **options)
 
     async def skip(self) -> None:
         """Play the next song. With a song on repeat, ``play`` alone would start the same one again."""

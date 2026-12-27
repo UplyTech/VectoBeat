@@ -83,7 +83,7 @@ export function PluginMarketplace({ guildId }: { guildId: string }) {
   if (!plugins.length) {
     return (
       <Empty title={text({ en: "No plugins yet", de: "Noch keine Plugins" })} action={<Link href="/forum" className="btn btn-line">{text({ en: "Suggest a plugin", de: "Plugin vorschlagen" })}</Link>}>
-        {text({ en: "Tell us what your server is missing. The first ones come from such wishes.", de: "Sag uns, was deinem Server fehlt. Aus solchen Wünschen entstehen die ersten." })}
+        {text({ en: "Tell us what your server is missing.", de: "Sag uns, was deinem Server fehlt." })}
       </Empty>
     )
   }

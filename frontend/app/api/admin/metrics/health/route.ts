@@ -30,11 +30,12 @@ export async function GET(req: NextRequest) {
         if (!prisma) return NextResponse.json({ error: "Database unavailable" }, { status: 500 })
 
         const snapshots = await prisma.botMetricSnapshot.findMany({
-            orderBy: { recordedAt: "asc" },
+            orderBy: { recordedAt: "desc" },
             take: 100,
         })
 
-        return NextResponse.json(snapshots)
+        // The newest hundred, oldest first.
+        return NextResponse.json(snapshots.reverse())
     } catch (error) {
         console.error("Get Health Metrics Error:", error)
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })

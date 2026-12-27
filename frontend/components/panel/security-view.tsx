@@ -40,7 +40,7 @@ export function SecurityView({ guildId }: { guildId: string }) {
         [
           // Uses of a key are in both lists.
           ...changes.events.filter((entry) => entry.source !== "used").map((entry): LogEvent => ({ id: entry.id, kind: entry.type === "api" ? "keys" : entry.source === "settings_changed" ? "settings" : "bot", action: entry.source, actor: nobody(entry.actorName), createdAt: entry.createdAt, metadata: entry.metadata })),
-          ...access.logs.map((entry): LogEvent => ({ id: entry.id, kind: entry.type === "panel_login" ? "logins" : "keys", action: entry.type === "panel_login" ? "panel_login" : "used", actor: nobody(entry.actorName), createdAt: entry.createdAt, metadata: { tokenLabel: entry.type === "panel_login" ? undefined : (entry.tokenLabel ?? /^Token (.+) used$/.exec(entry.description ?? "")?.[1]), ip: entry.ipAddress, place: entry.location, device: entry.userAgent, address: entry.type === "panel_login" ? undefined : entry.source } })),
+          ...access.logs.map((entry): LogEvent => ({ id: entry.id, kind: entry.type === "panel_login" ? "logins" : "keys", action: entry.type === "panel_login" ? "panel_login" : "used", actor: entry.type === "panel_login" ? nobody(entry.actorName) : null, createdAt: entry.createdAt, metadata: { tokenLabel: entry.type === "panel_login" ? undefined : (entry.tokenLabel ?? /^Token (.+) used$/.exec(entry.description ?? "")?.[1]), ip: entry.ipAddress, place: entry.location, device: entry.userAgent, address: entry.type === "panel_login" ? undefined : entry.source } })),
         ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
       )
     } catch {

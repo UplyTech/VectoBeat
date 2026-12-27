@@ -77,12 +77,18 @@ class Server:
         inter = self.interaction(user, **options)
         await self.cog.voteskip.callback(self.cog, inter)
         inter.response.send_message.assert_awaited_once()
-        return inter.response.send_message.await_args.kwargs
+        return shown(inter.response.send_message)
 
     async def press(self, view, user, **options):
         inter = self.interaction(user, **options)
         await view.skip_too.callback(inter)
         return inter
+
+
+def shown(send):
+    """Return what was sent. A short sentence for everybody has a ``text`` and goes away by itself."""
+    call = send.await_args
+    return {**call.kwargs, "text": call.args[0] if call.args else None}
 
 
 @pytest.mark.asyncio
@@ -168,7 +174,7 @@ async def test_votes_of_people_who_left_do_not_count(tmp_path):
 async def test_only_listeners_vote(tmp_path):
     server = Server(tmp_path, 1)
     answer = await server.vote(2)
-    assert answer["ephemeral"] is True
+    assert answer["text"] == "Join my voice channel to vote." and answer["delete_after"] == 10
     assert server.player.skips == 0
 
 
@@ -240,9 +246,9 @@ async def test_failed_skip_keeps_the_votes(tmp_path):
 async def test_nothing_to_skip(tmp_path):
     server = Server(tmp_path, 1)
     server.player.current, server.player.is_playing = None, False
-    assert (await server.vote(1))["ephemeral"] is True
+    assert (await server.vote(1))["text"] == "Nothing is playing right now."
     server.player = None
-    assert (await server.vote(1))["ephemeral"] is True
+    assert (await server.vote(1))["text"] == "I'm not in a voice channel."
 
 
 @pytest.mark.asyncio

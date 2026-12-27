@@ -100,6 +100,7 @@ export const deleteUserAccount = async (
     deleted.newsletterSubscriber = emails.length
       ? count(await tx.newsletterSubscriber.deleteMany({ where: { email: { in: emails } } }))
       : 0
+    deleted.planNotice = count(await tx.planNotice.deleteMany({ where: emails.length ? { OR: [{ discordId }, { email: { in: emails } }] } : { discordId } }))
     return false
   }, { isolationLevel: "Serializable" })
 

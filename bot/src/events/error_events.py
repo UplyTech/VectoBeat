@@ -10,7 +10,7 @@ from src.utils.embeds import EmbedFactory
 from src.utils.exceptions import UserFacingError
 from src.utils.i18n import language_for, t
 from src.utils.permissions import MEMBER_PERMISSION_LABELS, PERMISSION_LABELS, permission_label
-from src.utils.replies import send_private
+from src.utils.replies import send_private, short_answer
 
 
 class ErrorEvents(commands.Cog):
@@ -43,6 +43,9 @@ class ErrorEvents(commands.Cog):
                 "".join(traceback.format_exception(type(error), error, error.__traceback__)),
             )
         try:
+            if isinstance(cause, UserFacingError):
+                await short_answer(interaction, cause.message)
+                return
             lang = language_for(interaction)
             factory = EmbedFactory(getattr(interaction.guild, "id", None), lang)
             await send_private(interaction, factory.error(self._message(cause, lang)))
@@ -53,8 +56,6 @@ class ErrorEvents(commands.Cog):
     @staticmethod
     def _message(cause: BaseException, lang: str) -> str:
         """Return what the user gets to read."""
-        if isinstance(cause, UserFacingError):
-            return t(cause.message, lang)
         if isinstance(cause, app_commands.MissingPermissions):
             names = [permission_label(name, lang) for name in cause.missing_permissions if name in {**PERMISSION_LABELS, **MEMBER_PERMISSION_LABELS}]
             return t("You need this permission: {permissions}.", lang, permissions=", ".join(f"`{name}`" for name in names))

@@ -146,14 +146,14 @@ function Title({ title, onRename }: { title: string; onRename: (_title: string) 
   )
 }
 
-/** One playlist with all its songs. It asks every five seconds what others have changed. */
+/** One playlist with all its songs. It asks every eight seconds what others have changed. */
 export function PlaylistEditor({ guildId, known, onChange, onRename, onDelete }: { guildId: string; known: Playlist; onChange: () => void; onRename: (_name: string) => void; onDelete: () => void }) {
   const text = useText()
   const changeText = useChangeText()
   const { run, say } = useBotAction(guildId)
   // Nothing may slip away under the hand that is sorting.
   const [sorting, setSorting] = useState(false)
-  const { value, setValue, reload } = useBot<Playlist>(guildId, "playlist", { data: { name: known.name }, every: sorting ? undefined : 5 })
+  const { value, setValue, reload } = useBot<Playlist>(guildId, "playlist", { data: { name: known.name }, every: sorting ? undefined : 8 })
   const [shown, setShown] = useState(PAGE)
   const playlist = value ?? known
   const songs = playlist.tracks
