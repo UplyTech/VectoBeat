@@ -1,58 +1,58 @@
-import { getPool, createContactMessage } from "./db"
+import { clean, community, CommunityError, orEmpty, type Db } from "./community/core"
 
-export const REVIEW_TOPIC = "review"
-/** Set by an admin in the Contacts tab. Nothing is shown before that. */
-export const REVIEW_PUBLISHED = "published"
+export type Review = { id: string; name: string; server: string | null; rating: number; message: string; usesBot: boolean; createdAt: string }
+type Row = { id: string; name: string; server: string | null; rating: number; message: string; usesBot: boolean; status: string; refusal: string | null; createdAt: Date }
 
-export type Review = { id: string; name: string; server: string | null; rating: number; message: string; createdAt: string }
+const show = (row: Row): Review => ({ id: row.id, name: row.name, server: row.server, rating: row.rating, message: row.message, usesBot: row.usesBot, createdAt: row.createdAt.toISOString() })
 
-const clampRating = (value: unknown) => Math.min(5, Math.max(1, Math.round(Number(value)) || 0))
+/** Reviews of signed-in people that somebody of the team has read, newest first. Bad ones stand here just the same. */
+export const listPublishedReviews = (limit = 60, open: () => Db = community): Promise<Review[]> =>
+  orEmpty((async () => (await open().review.findMany({ where: { status: "published" }, orderBy: { publishedAt: "desc" }, take: limit })).map(show))(), [])
 
-/** Reviews real people sent in and an admin released, newest first. */
-export const listPublishedReviews = async (limit = 60): Promise<Review[]> => {
-  try {
-    const db = getPool()
-    if (!db) return []
-    const rows = await db.contactMessage.findMany({
-      where: { topic: REVIEW_TOPIC, status: REVIEW_PUBLISHED },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-    })
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      server: row.company,
-      rating: clampRating(row.subject),
-      message: row.message,
-      createdAt: row.createdAt.toISOString(),
-    }))
-  } catch (error) {
-    console.error("[VectoBeat] Failed to load reviews:", error)
-    return []
-  }
+export const ownReview = async (discordId: string, db: Db = community()) => {
+  const row: Row | null = await db.review.findUnique({ where: { discordId } })
+  return row && { ...show(row), status: row.status as "waiting" | "published" | "refused", refusal: row.refusal }
 }
 
-export type ReviewInput = { name: string; email: string; server: string; rating: number; message: string }
+export type ReviewInput = { name: string; server: string; rating: number; message: string }
 
 export const parseReview = (body: unknown): ReviewInput | null => {
-  if (!body || typeof body !== "object") return null
-  const { name, email, server, rating, message, consent } = body as Record<string, unknown>
-  const clean = (value: unknown, limit: number) => (typeof value === "string" ? value.trim().slice(0, limit) : "")
-  const stars = Number(rating)
-  const input = { name: clean(name, 60), email: clean(email, 190), server: clean(server, 80), rating: stars, message: clean(message, 600) }
-  const valid = input.name && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.email) && input.message.length >= 20 && Number.isInteger(stars) && stars >= 1 && stars <= 5 && consent === true
+  const { name, server, rating, message, consent } = (body && typeof body === "object" ? body : {}) as Record<string, unknown>
+  const input = { name: clean(name, 60), server: clean(server, 80), rating: Number(rating), message: clean(message, 1200) }
+  const valid = input.name && input.message.length >= 20 && Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5 && consent === true
   return valid ? input : null
 }
 
-/** Stored as a contact message, so it lands in the admin area like every other request. */
-export const saveReview = (input: ReviewInput) =>
-  createContactMessage({
-    name: input.name,
-    email: input.email,
-    company: input.server || null,
-    topic: REVIEW_TOPIC,
-    priority: "low",
-    subject: String(input.rating),
-    message: input.message,
-    status: "open",
-  })
+/** One review per person. A changed one is read again before it appears. */
+export const saveReview = async (discordId: string, input: ReviewInput, usesBot: boolean, db: Db = community()) => {
+  const data = { ...input, server: input.server || null, usesBot, status: "waiting", refusal: null, publishedAt: null }
+  await db.review.upsert({ where: { discordId }, update: data, create: { discordId, ...data } })
+}
+
+export const deleteReview = async (discordId: string, db: Db = community()) => void (await db.review.deleteMany({ where: { discordId } }))
+
+export const waitingReviews = async (db: Db = community()): Promise<Review[]> => (await db.review.findMany({ where: { status: "waiting" }, orderBy: { createdAt: "asc" }, take: 100 })).map(show)
+
+/** A refusal needs a reason, and "too few stars" is not one. The person reads it on the review page. */
+export const settleReview = async (id: unknown, publish: boolean, reason: unknown, db: Db = community()) => {
+  const refusal = clean(reason, 300)
+  if (!publish && refusal.length < 5) throw new CommunityError("reason_needed")
+  const { count } = await db.review.updateMany({ where: { id: clean(id, 64) }, data: publish ? { status: "published", publishedAt: new Date(), refusal: null } : { status: "refused", refusal } })
+  if (!count) throw new CommunityError("review_missing", 404)
+}
+
+const address = (value: string | undefined) => {
+  try {
+    const url = new URL(value ?? "")
+    return url.protocol === "https:" ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** Other places for reviews. They only appear once their address is set. */
+export const reviewPlaces = (env: Record<string, string | undefined> = process.env) =>
+  [
+    { name: "Trustpilot", url: address(env.TRUSTPILOT_URL) },
+    { name: "top.gg", url: address(env.TOPGG_URL) },
+  ].filter((place): place is { name: string; url: string } => Boolean(place.url))

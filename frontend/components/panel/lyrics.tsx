@@ -5,6 +5,7 @@ import { usePlayer, usePosition } from "./player-context"
 import { callBot, codeOf, useBotWords } from "./use-music"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
+import { calm } from "@/lib/motion"
 
 type Lyrics = { title: string; source: string | null; url: string | null; lines: Array<{ at: number; text: string }> }
 
@@ -43,8 +44,7 @@ export function LyricsPane({ className }: { className?: string }) {
   useEffect(() => {
     const element = box.current?.querySelector<HTMLElement>(`[data-line="${Math.max(0, line)}"]`)
     if (!box.current || !element || Date.now() - touched.current < HANDS_OFF) return
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    box.current.scrollTo({ top: element.offsetTop - box.current.clientHeight * 0.38, behavior: calm ? "auto" : "smooth" })
+    box.current.scrollTo({ top: element.offsetTop - box.current.clientHeight * 0.38, behavior: calm() ? "auto" : "smooth" })
   }, [line, current])
 
   const hold = () => {

@@ -8,6 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.command_info import PLAY, SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, language_for, mark, t
 from src.utils.permissions import manages_server, permission_label
@@ -18,6 +19,9 @@ MSG_NOT_TIDY = mark("I can't delete messages there. If the channel should stay t
 
 
 class MusicChannelCommands(commands.Cog):
+    help_area = mark("Music channel")
+    help_place = 70
+
     def __init__(self, bot: Any) -> None:
         self.bot = bot
 
@@ -64,7 +68,8 @@ class MusicChannelCommands(commands.Cog):
             lines.append(t(MSG_NOT_TIDY, lang, permission=permission_label("manage_messages", lang)))
         await inter.followup.send(embed=factory.success(t("Saved", lang), "\n".join(lines)), ephemeral=True)
 
-    @musicchannel.command(name="create", description="Let me create a music channel.")
+    @musicchannel.command(name="create", description="Let me create a music channel.",
+                          extras=about(topic=PLAY, place=5, words="channel requests musikkanal wünsche kanal"))
     async def create(self, inter: discord.Interaction) -> None:
         if await self._refused(inter):
             return
@@ -93,7 +98,8 @@ class MusicChannelCommands(commands.Cog):
             return
         await self._use(inter, channel)
 
-    @musicchannel.command(name="set", description="Use one of your channels as the music channel.")
+    @musicchannel.command(name="set", description="Use one of your channels as the music channel.",
+                          extras=about(topic=SET_UP, place=3))
     @app_commands.describe(channel="The text channel for song names")
     async def choose(self, inter: discord.Interaction, channel: discord.TextChannel) -> None:
         if await self._refused(inter):

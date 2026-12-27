@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { exec } from "child_process"
 import { promisify } from "util"
 import path from "path"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 const run = promisify(exec)
 
@@ -69,14 +69,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "system", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "system", "security_scan")
 
   const [npmResult, pipResult] = await Promise.all([npmAudit(), pipAudit()])
   const totalScore = score(npmResult.counts) + score(pipResult.counts)

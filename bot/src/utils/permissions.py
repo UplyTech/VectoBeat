@@ -38,7 +38,8 @@ MEMBER_PERMISSION_LABELS: Dict[str, str] = {"manage_guild": mark("Manage Server"
 
 def permission_label(name: str, lang: str) -> str:
     """Return the name of a permission as Discord shows it."""
-    return t({**PERMISSION_LABELS, **MEMBER_PERMISSION_LABELS}[name], lang)
+    label = {**PERMISSION_LABELS, **MEMBER_PERMISSION_LABELS}.get(name)
+    return t(label, lang) if label else name.replace("_", " ").title()
 
 
 def permission_lines(granted: Any, names: Iterable[str], lang: str) -> str:

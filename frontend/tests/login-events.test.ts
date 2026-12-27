@@ -217,7 +217,7 @@ test("the staff overview of users carries only the time of the last sign-in", as
 
 test("route inventory: the own route needs the user guard, the staff route the staff guard", () => {
   const userGuard: GuardSpec[] = [{ module: "@/lib/route-guards", name: "requireUser" }]
-  const staffGuard: GuardSpec[] = [{ module: "@/lib/route-guards", name: "requireStaff" }]
+  const staffGuard: GuardSpec[] = [{ module: "@/lib/route-guards", name: "requireTeam" }]
   assert.ok(handlerReachesCheck("app/api/account/security/login-events/route.ts", "GET", userGuard))
   assert.ok(handlerReachesCheck("app/api/admin/users/login-events/route.ts", "GET", staffGuard))
   // The own route must not be a staff-only route and vice versa.

@@ -9,6 +9,7 @@ import { usePreview } from "./use-preview"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { MOODS, QUESTIONS, STARTER_PLAYLIST, writeDraft, type WelcomeAnswers, type WelcomeDraft } from "@/lib/welcome"
+import { calm } from "@/lib/motion"
 
 export type WelcomeInfo = {
   setup: {
@@ -79,7 +80,7 @@ export function Questions({ guildId, info, draft, problem, saving, onFinish }: P
 
   const show = (next: number) => {
     preview.stop()
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setStep(next)
+    if (calm()) return setStep(next)
     const back = next < step
     setMotion({ out: true, back })
     timer.current = window.setTimeout(() => {

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from src.main import VectoBeat
 
 from src.services.dj_permission_service import DJPermissionManager
+from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.tracks import LOOP_NAMES
@@ -48,6 +49,9 @@ def _manager(bot: "VectoBeat") -> DJPermissionManager:
 
 class DJCommands(commands.Cog):
     """Guild-level DJ role configuration and auditing helpers."""
+
+    help_area = mark("DJ roles")
+    help_place = 80
 
     def __init__(self, bot: commands.Bot):
         self.bot = cast("VectoBeat", bot)
@@ -125,7 +129,9 @@ class DJCommands(commands.Cog):
 
         await inter.response.send_message(embed=embed, ephemeral=True)
 
-    @dj.command(name="add-role", description="Make a role a DJ role.")
+    @dj.command(name="add-role", description="Make a role a DJ role.",
+                extras=about(topic=SET_UP, place=2, words="rights roles permission rechte rolle", example="Crew"))
+    @app_commands.describe(role="Who has this role becomes a DJ")
     async def add_role(self, inter: discord.Interaction, role: discord.Role) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)
@@ -148,6 +154,7 @@ class DJCommands(commands.Cog):
         await inter.response.send_message(embed=embed, ephemeral=True)
 
     @dj.command(name="remove-role", description="Remove a role from the DJ roles.")
+    @app_commands.describe(role="Who has this role is no longer a DJ")
     async def remove_role(self, inter: discord.Interaction, role: discord.Role) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)

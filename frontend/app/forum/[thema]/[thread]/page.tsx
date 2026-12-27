@@ -1,185 +1,107 @@
+export const dynamic = "force-dynamic"
+export { generateMetadata } from "./metadata"
+
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
-
+import { ArrowLeft, Check } from "lucide-react"
+import { AnswerForm } from "@/components/community/forum-forms"
+import { PostTools } from "@/components/community/post-tools"
+import { ThreadState } from "@/components/community/thread-state"
+import { WriteGate } from "@/components/community/write-gate"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
-import { ForumStatus } from "@/components/forum-status"
-import { ForumReplyBox } from "@/components/forum-actions"
-import { listForumCategories, listForumPosts, listForumThreads } from "@/lib/db"
+import { orEmpty } from "@/lib/community/core"
+import { readThread, type Post } from "@/lib/community/forum"
+import { gateOf } from "@/lib/community/gate"
+import { getViewer } from "@/lib/community/viewer"
 import { topicWords } from "@/lib/forum-topics"
-import type { Words } from "@/lib/i18n/translate"
-import { getText } from "@/lib/ui-language-server"
+import { jsonLd } from "@/lib/json-ld"
 import { siteUrl } from "@/lib/seo"
-import { getForumViewerContext, resolveForumParams } from "../../utils"
-import DOMPurify from "isomorphic-dompurify"
+import { getText } from "@/lib/ui-language-server"
+import { cn } from "@/lib/utils"
 
-type Params = { thema: string; thread: string }
+export default async function ForumThreadPage({ params }: { params: Promise<{ thema: string; thread: string }> }) {
+  const { thema, thread: id } = await params
+  const [text, viewer] = await Promise.all([getText(), getViewer()])
+  const thread = await orEmpty((async () => readThread(decodeURIComponent(id), viewer))(), null)
+  if (!thread || thread.slug !== decodeURIComponent(thema)) notFound()
 
-const formatDate = (value: string, locale: string) => {
-  try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
-  } catch {
-    return value
-  }
-}
+  const topic = topicWords({ slug: thread.slug, title: thread.topic }).title
+  const path = `/forum/${encodeURIComponent(thread.slug)}/${encodeURIComponent(thread.id)}`
+  const when = new Intl.DateTimeFormat(text.locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" })
+  const nameOf = (post: Post) => post.author ?? (post.fromDiscord ? text({ en: "Somebody on Discord", de: "Jemand auf Discord" }) : text({ en: "Member", de: "Mitglied" }))
+  const schema = (post: Post) => ({ "@type": "Answer", text: post.body, dateCreated: post.at, author: { "@type": "Person", name: post.author ?? "Discord" }, url: `${siteUrl}${path}#${post.id}` })
 
-const safeSegment = (value: string) => {
-  const raw = typeof value === "string" ? value.trim() : ""
-  if (/^[A-Za-z0-9-_]+$/.test(raw)) return raw
-  try {
-    return encodeURIComponent(raw)
-  } catch {
-    return ""
-  }
-}
-
-export default async function ForumThreadPage({ params }: { params: Promise<Params> | Params }) {
-  const { thema, thread } = await resolveForumParams(params)
-  const categorySlug = decodeURIComponent(thema)
-  const threadId = decodeURIComponent(thread)
-
-  const [viewer, categories, threads] = await Promise.all([
-    getForumViewerContext(),
-    listForumCategories(),
-    listForumThreads(categorySlug),
-  ])
-
-  const category = categories.find((entry) => entry.slug === categorySlug)
-  if (!category) {
-    notFound()
-  }
-
-  const currentThread = threads.find((entry) => entry.id === threadId)
-  if (!currentThread) {
-    notFound()
-  }
-
-  const text = await getText()
-  const show = (value: string | Words) => (typeof value === "string" ? value : text(value))
-  const posts = await listForumPosts(currentThread.id)
-
-  const otherThreads = threads.filter((entry) => entry.id !== currentThread.id).slice(0, 6)
-  const safeCategorySlug = safeSegment(category.slug)
-  const safeThreadId = safeSegment(currentThread.id)
-  const safeCategoryPath = safeCategorySlug ? `/forum/${safeCategorySlug}` : "/forum"
-  const safeThreadPath = safeCategorySlug && safeThreadId ? `/forum/${safeCategorySlug}/${safeThreadId}` : "/forum"
-  const buildThreadPath = (id: string) => {
-    const safeId = safeSegment(id)
-    return safeCategorySlug && safeId ? `/forum/${safeCategorySlug}/${safeId}` : safeCategoryPath
-  }
-  const structuredData = [
-    {
-      "@context": "https://schema.org",
-      "@type": "DiscussionForumPosting",
-      headline: currentThread.title,
-      articleBody: currentThread.summary || `${currentThread.replies} replies in this VectoBeat discussion.`,
-      url: `${siteUrl}${safeThreadPath}`,
-      about: currentThread.tags?.join(", "),
-      isPartOf: `${siteUrl}${safeCategoryPath}`,
-      interactionStatistic: [
-        {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/CommentAction",
-          userInteractionCount: currentThread.replies,
-        },
-      ],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-        { "@type": "ListItem", position: 2, name: "Forum", item: `${siteUrl}/forum` },
-        { "@type": "ListItem", position: 3, name: category.title, item: `${siteUrl}${safeCategoryPath}` },
-        { "@type": "ListItem", position: 4, name: currentThread.title, item: `${siteUrl}${safeThreadPath}` },
-      ],
-    },
-  ]
-
-  // Sichere JSON-Daten vor XSS-Angriffen
-  const safeJsonData = DOMPurify.sanitize(JSON.stringify(structuredData), {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-    KEEP_CONTENT: true
-  })
+  const who = (post: Post) => (
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      {post.handle ? <Link href={`/profile/${encodeURIComponent(post.handle)}`} className="text-lg font-semibold hover:text-primary">{nameOf(post)}</Link> : <span className="text-lg font-semibold">{nameOf(post)}</span>}
+      {post.role === "team" && <span className="text-primary">{text({ en: "Team", de: "Team" })}</span>}
+      {post.role === "helper" && <span className="text-[#c4a3ff]">{text({ en: "Helper", de: "Helfer" })}</span>}
+      {post.badges.map((badge) => <span key={badge} className="rounded-md bg-secondary/35 px-2 text-sm leading-6 text-[#e4d8ff]">{badge}</span>)}
+      <time dateTime={post.at} className="text-foreground/60">{when.format(new Date(post.at))}</time>
+      {post.fromDiscord && <span className="text-foreground/60">{text({ en: "from Discord", de: "von Discord" })}</span>}
+      {post.waiting && <span className="text-amber-300">{text({ en: "waiting for a check, only you and the team see it", de: "wartet auf Prüfung, nur du und das Team sehen es" })}</span>}
+    </p>
+  )
+  const tools = (post: Post, isQuestion = false) => (
+    <PostTools threadId={thread.id} postId={post.id} isQuestion={isQuestion} solution={post.solution} mayMark={!post.waiting && !thread.waiting && Boolean(thread.mine || viewer?.helper)} mayDelete={Boolean(post.mine || viewer?.staff)} mine={post.mine} signedIn={Boolean(viewer)} />
+  )
 
   return (
     <div className="min-h-screen">
       <Navigation />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonData }}
-        className="sr-only"
+        dangerouslySetInnerHTML={jsonLd({
+          "@context": "https://schema.org",
+          "@type": "QAPage",
+          mainEntity: {
+            "@type": "Question", name: thread.title, text: thread.question?.body ?? thread.title, answerCount: thread.answers.length, dateCreated: thread.question?.at ?? thread.at, author: { "@type": "Person", name: thread.question?.author ?? "VectoBeat" },
+            ...(thread.answers.some((post) => post.solution) ? { acceptedAnswer: schema(thread.answers[0]) } : {}),
+            suggestedAnswer: thread.answers.filter((post) => !post.solution && !post.waiting).map(schema),
+          },
+        })}
       />
+      <main className="wrap max-w-4xl pb-24 pt-28 md:pt-36">
+        <Link href={`/forum/${encodeURIComponent(thread.slug)}`} className="inline-flex min-h-10 items-center gap-2 text-foreground/65 hover:text-primary"><ArrowLeft size={18} aria-hidden /> {typeof topic === "string" ? topic : text(topic)}</Link>
+        <h1 className="mt-3 break-words text-4xl font-extrabold sm:text-5xl">{thread.title}</h1>
+        {thread.waiting && <p className="mt-5 text-lg text-amber-300">{text({ en: "We take a short look at this first. Until then only you and the team see it.", de: "Wir sehen kurz drüber. Bis dahin seht nur du und das Team es." })}</p>}
 
-      <main className="wrap grid items-start gap-x-14 gap-y-12 pb-24 pt-28 md:pt-36 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <article>
-          <Link href={safeCategoryPath} className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
-            <ArrowLeft size={18} aria-hidden /> {show(topicWords(category).title)}
-          </Link>
-          <h1 className="mt-4 text-4xl font-extrabold sm:text-5xl">{currentThread.title}</h1>
-          {currentThread.summary && <p className="mt-4 text-lg text-foreground/75 sm:text-xl">{currentThread.summary}</p>}
-          {["locked", "archived"].includes(currentThread.status) && (
-            <p className="mt-4 text-foreground/70">{text({ en: "This thread is closed. You can still read it.", de: "Dieser Beitrag ist geschlossen. Lesen kannst du ihn weiter." })}</p>
-          )}
-
-          {viewer.canModerate && viewer.discordId && <ForumStatus discordId={viewer.discordId} threadId={currentThread.id} status={currentThread.status || "open"} />}
-
-          <ol className="mt-10 space-y-8">
-            {posts.map((post) => (
-              <li key={post.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4">
-                <span aria-hidden className="grid size-11 place-items-center rounded-full bg-secondary font-display text-lg font-extrabold text-secondary-foreground">
-                  {(post.authorName || "?").slice(0, 1).toUpperCase()}
-                </span>
-                <div>
-                  <p className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="font-semibold">{post.authorName || text({ en: "Member", de: "Mitglied" })}</span>
-                    {["admin", "operator"].includes(post.role ?? "") && <span className="text-primary">{text({ en: "Team", de: "Team" })}</span>}
-                    <time dateTime={new Date(post.createdAt).toISOString()} className="text-foreground/55">{formatDate(post.createdAt, text.locale)}</time>
-                  </p>
-                  <p className="mt-1.5 whitespace-pre-line text-lg leading-relaxed text-foreground/85">{post.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {posts.length === 0 && <p className="text-lg text-foreground/70">{text({ en: "No answer yet.", de: "Noch keine Antwort." })}</p>}
-
-          <div className="mt-12">
-            {viewer.canComment ? (
-              <ForumReplyBox discordId={viewer.discordId ?? ""} threadId={currentThread.id} />
-            ) : (
-              <div className="panel p-6">
-                <h2 className="text-2xl font-extrabold">{text({ en: "Do you know the answer?", de: "Weißt du die Antwort?" })}</h2>
-                <p className="mt-2 max-w-[56ch] text-foreground/75">
-                  {text({ en: "Replying comes with Pro and Enterprise. On our Discord server everyone can join in.", de: "Antworten ist bei Pro und Enterprise dabei. Auf unserem Discord-Server können alle mitreden." })}
-                </p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <a href="https://discord.gg/RkZWWHW9hk" target="_blank" rel="noopener noreferrer" className="btn btn-flow">{text({ en: "Join on Discord", de: "Auf Discord mitreden" })}</a>
-                  <Link href={viewer.discordId ? "/pricing" : "/login"} className="btn btn-line">{viewer.discordId ? text({ en: "See plans", de: "Pläne ansehen" }) : text({ en: "Sign in", de: "Anmelden" })}</Link>
-                </div>
-              </div>
-            )}
-          </div>
+        <article className="mt-8" id={thread.question?.id}>
+          {thread.question ? (
+            <>
+              {who(thread.question)}
+              <p className="mt-3 whitespace-pre-line break-words text-xl leading-relaxed">{thread.question.body}</p>
+              {tools(thread.question, true)}
+            </>
+          ) : <p className="text-lg text-foreground/65">{text({ en: "The question was deleted by its author.", de: "Die Frage wurde von der Person gelöscht, die sie gestellt hat." })}</p>}
         </article>
+        {viewer?.staff && <ThreadState key={thread.status} threadId={thread.id} status={thread.status} />}
 
-        {otherThreads.length > 0 && (
-          <aside className="lg:pt-10">
-            <h2 className="text-xl font-extrabold">{text({ en: "Also in this topic", de: "Auch in diesem Thema" })}</h2>
-            <ul className="mt-3 space-y-4">
-              {otherThreads.map((entry) => (
-                <li key={entry.id}>
-                  <Link href={buildThreadPath(entry.id)} className="group block">
-                    <span className="block font-semibold transition-colors group-hover:text-primary">{entry.title}</span>
-                    {entry.summary && <span className="line-clamp-2 text-foreground/65">{entry.summary}</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
+        <h2 className="mt-14 text-3xl font-extrabold">
+          {thread.answers.length === 0 ? text({ en: "No answer yet", de: "Noch keine Antwort" }) : thread.answers.length === 1 ? text({ en: "1 answer", de: "1 Antwort" }) : text({ en: `${thread.answers.length} answers`, de: `${thread.answers.length} Antworten` })}
+        </h2>
+        <ol className="mt-6">
+          {thread.answers.map((post) => (
+            <li key={post.id} id={post.id} className={cn("scroll-mt-24 py-7", post.solution ? "-mx-5 rounded-xl bg-[#2a1156] px-5 sm:-mx-8 sm:px-8" : "border-b border-border")}>
+              {post.solution && <p className="font-display mb-3 flex items-center gap-2 text-xl font-extrabold text-primary"><Check size={22} strokeWidth={3} aria-hidden /> {text({ en: "This helped", de: "Das hat geholfen" })}</p>}
+              {who(post)}
+              <p className="mt-2 whitespace-pre-line break-words text-lg leading-relaxed text-foreground/90">{post.body}</p>
+              {tools(post)}
+            </li>
+          ))}
+        </ol>
+
+        <section id="answer" className="mt-14 scroll-mt-24">
+          {thread.closed && !viewer?.staff ? (
+            <p className="text-lg text-foreground/75">{text({ en: "This thread is closed. You can still read it.", de: "Dieser Beitrag ist geschlossen. Lesen kannst du ihn weiter." })}</p>
+          ) : !thread.waiting && (
+            <WriteGate start={gateOf(viewer)} title={text({ en: "Do you know the answer?", de: "Weißt du die Antwort?" })} back={`${path}#answer`}>
+              <AnswerForm threadId={thread.id} />
+            </WriteGate>
+          )}
+        </section>
       </main>
-
       <Footer />
     </div>
   )

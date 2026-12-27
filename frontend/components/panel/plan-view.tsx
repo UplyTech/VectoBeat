@@ -12,6 +12,7 @@ import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
 import { LINKS } from "@/lib/site-links"
 import { SmartLink } from "@/components/site/smart-link"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { usePrice } from "@/lib/money"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
@@ -31,7 +32,7 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
   const paymentsEnabled = usePaymentsEnabled()
   const plan = MEMBERSHIP_TIERS[tier]
   const { value: playlists } = useMusicList<unknown[]>(guildId, "playlists", tier !== "free")
-  const money = (amount: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount)
+  const { price, euro, converted } = usePrice()
   const renewal = subscription?.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : null
   const next = NEXT[tier]
   const better = next && MEMBERSHIP_TIERS[next.plan]
@@ -83,7 +84,7 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
             ))}
         </div>
       </section>
-      {total.plans > 1 && <p className="mt-4 text-foreground/65">{text({ en: `Together with your other servers: ${total.plans} plans, ${money(total.monthly)} a month.`, de: `Zusammen mit deinen anderen Servern: ${total.plans} Pläne, ${money(total.monthly)} im Monat.` })}</p>}
+      {total.plans > 1 && <p className="mt-4 text-foreground/65">{text({ en: `Together with your other servers: ${total.plans} plans, ${euro(total.monthly)} a month.`, de: `Zusammen mit deinen anderen Servern: ${total.plans} Pläne, ${euro(total.monthly)} im Monat.` })}</p>}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Block title={text({ en: "What is included", de: "Was enthalten ist" })}>
           <ul>
@@ -105,7 +106,7 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
         {next && better && (paymentsEnabled || next.plan === "enterprise") && (
           <Block title={text({ en: `With ${better.name} you also get`, de: `Mit ${better.name} kommt dazu` })}>
             <p className="text-lg">{text({ en: `${next.adds.en[0].toUpperCase()}${next.adds.en.slice(1)}.`, de: `${next.adds.de[0].toUpperCase()}${next.adds.de.slice(1)}.` })}</p>
-            {better.monthlyPrice !== null && <p className="mt-2 text-foreground/65">{text({ en: `${money(better.monthlyPrice)} a month for this server.`, de: `${money(better.monthlyPrice)} im Monat für diesen Server.` })}</p>}
+            {better.monthlyPrice !== null && <p className="mt-2 text-foreground/65">{text({ en: `${price(better.monthlyPrice)} a month for this server.`, de: `${price(better.monthlyPrice)} im Monat für diesen Server.` })}{converted && ` ${text({ en: `Billed as ${euro(better.monthlyPrice)}.`, de: `Abgerechnet werden ${euro(better.monthlyPrice)}.` })}`}</p>}
             <Link href={next.plan === "enterprise" ? "/enterprise" : `/pricing#${next.plan}`} className="btn btn-flow mt-5">
               {next.plan === "enterprise" ? text({ en: "Ask for a price", de: "Preis anfragen" }) : text({ en: `Switch to ${better.name}`, de: `Auf ${better.name} wechseln` })}
             </Link>

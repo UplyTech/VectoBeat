@@ -10,6 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 from redis import RedisError
 
+from src.utils.command_info import FUN, about
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.pagination import EmbedPaginator
 
@@ -17,6 +18,9 @@ logger = logging.getLogger("VectoBeat.Favorites")
 
 
 class FavoritesCommands(commands.Cog):
+    help_area = mark("Favorites")
+    help_place = 40
+
     def __init__(self, bot: Any) -> None:
         self.bot = bot
 
@@ -36,7 +40,8 @@ class FavoritesCommands(commands.Cog):
         await inter.response.send_message(t(problem, language_for(inter)), ephemeral=True)
         return []
 
-    @favorites.command(name="list", description="Show your favorite songs.")
+    @favorites.command(name="list", description="Show your favorite songs.",
+                       extras=about(topic=FUN, place=1, words="favorites favourites heart lieblingssongs lieblingslieder favoriten herz merken"))
     async def show(self, inter: discord.Interaction) -> None:
         entries = await self._entries(inter)
         if not entries:
@@ -55,7 +60,8 @@ class FavoritesCommands(commands.Cog):
             return embed
         return page
 
-    @favorites.command(name="play", description="Add your favorite songs to the queue.")
+    @favorites.command(name="play", description="Add your favorite songs to the queue.",
+                       extras=about(topic=FUN, place=2))
     @app_commands.describe(song="Only this one. Without it I add all of them.")
     async def play(self, inter: discord.Interaction, song: str | None = None) -> None:
         if inter.guild is None:

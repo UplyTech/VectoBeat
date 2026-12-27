@@ -7,15 +7,12 @@ import { SmartLink } from "./smart-link"
 import { LINKS } from "@/lib/site-links"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
+import { deck } from "@/lib/sound/deck"
+import { inLoop } from "@/lib/sound/spin"
+import { loopSeconds, tuneById, TUNES, type Tune } from "@/lib/sound/tunes"
+import { useDeck } from "@/lib/sound/use-deck"
+import { calm } from "@/lib/motion"
 
-type Song = { id: string; title: string; mood: { en: string; de: string }; seconds: number; tint: string }
-
-// Made for VectoBeat, so the demo may really play them.
-const SONGS: Song[] = [
-  { id: "rooftop", title: "Rooftop Static", mood: { en: "Funk", de: "Funk" }, seconds: 174, tint: "#ff8a1e" },
-  { id: "low-tide", title: "Low Tide", mood: { en: "Lo-fi", de: "Lo-fi" }, seconds: 141, tint: "#5ec8b8" },
-  { id: "last-train", title: "Last Train Home", mood: { en: "Synthwave", de: "Synthwave" }, seconds: 203, tint: "#a874ff" },
-]
 const MEMBERS = [
   { name: "Mila", tint: "#ff8a1e" },
   { name: "Kaya", tint: "#a874ff" },
@@ -31,7 +28,7 @@ type Entry =
   | { id: number; kind: "chat"; author: number; text: string }
   | { id: number; kind: "command"; text: string }
   | { id: number; kind: "reply"; text: string }
-  | { id: number; kind: "song"; song: Song; next: Song[] }
+  | { id: number; kind: "song"; song: Tune }
   | { id: number; kind: "ask" }
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`
@@ -54,17 +51,18 @@ const Bars = ({ active, tint }: { active: boolean; tint: string }) => (
 export function DiscordDemo({ className }: { className?: string }) {
   const text = useText()
   const [entries, setEntries] = useState<Entry[]>([])
-  const [queue, setQueue] = useState<Song[]>([])
-  const [paused, setPaused] = useState(false)
+  /** What comes after the song on the deck. */
+  const [next, setNext] = useState<Tune[]>([])
+  const { tune: current, playing, failed } = useDeck()
+  const paused = Boolean(current) && !playing
   const [elapsed, setElapsed] = useState(0)
   const [value, setValue] = useState("")
   const [lines, setLines] = useState(0)
   const touched = useRef(false)
   const asked = useRef(false)
-  const audio = useRef<HTMLAudioElement | null>(null)
+  const heard = useRef(0)
   const chat = useRef<HTMLDivElement>(null)
   const counter = useRef(1)
-  const current = queue[0] ?? null
 
   const add = useCallback((...items: Array<Entry extends infer E ? (E extends Entry ? Omit<E, "id"> : never) : never>) => {
     setEntries((old) => [...old, ...items.map((item) => ({ ...item, id: counter.current++ }) as Entry)].slice(-12))
@@ -74,14 +72,15 @@ export function DiscordDemo({ className }: { className?: string }) {
     chat.current?.scrollTo({ top: chat.current.scrollHeight })
   }, [entries])
 
-  useEffect(() => () => audio.current?.pause(), [])
+  // The music belongs to this page.
+  useEffect(() => () => deck.stop(), [])
 
   // The conversation writes itself, then the command types itself. Only sending it is up to the visitor.
   // A link like /?song=low-tide puts that song into the box.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("song")
-    const command = `/play ${(SONGS.find((song) => song.id === wanted) ?? SONGS[0]).title}`
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const command = `/play ${(tuneById(wanted) ?? TUNES[2]).title}`
+    if (calm()) {
       const now = window.setTimeout(() => {
         setLines(2)
         setValue((old) => old || command)
@@ -97,27 +96,33 @@ export function DiscordDemo({ className }: { className?: string }) {
 
   // After a while of listening the bot itself asks whether it may come along.
   useEffect(() => {
-    if (!current || paused || asked.current || elapsed < 9) return
+    if (!playing || asked.current || heard.current < 9) return
     asked.current = true
     add({ kind: "ask" })
-  }, [current, paused, elapsed, add])
+  }, [playing, elapsed, add])
 
   useEffect(() => {
-    if (!current || paused) return
-    const timer = window.setInterval(() => setElapsed((seconds) => Math.min(seconds + 1, current.seconds)), 1000)
+    if (!current || !playing) return
+    const timer = window.setInterval(() => {
+      heard.current += 0.5
+      setElapsed(inLoop(deck.now(), loopSeconds(current)))
+    }, 500)
     return () => window.clearInterval(timer)
-  }, [current, paused])
+  }, [current, playing])
 
-  const start = (list: Song[]) => {
-    const player = (audio.current ??= new Audio())
-    player.src = `/demo/${list[0].id}.mp3`
-    player.loop = true
-    if (player.volume === 1) player.volume = 0.6
-    player.play().catch(() => undefined)
-    setPaused(false)
-    setElapsed(0)
-    setQueue(list)
-    add({ kind: "song", song: list[0], next: list.slice(1) })
+  // The record further down the page can change the song as well. Then the chat says so.
+  const shown = useRef<Tune | null>(null)
+  useEffect(() => {
+    if (current && current !== shown.current) {
+      setElapsed(0)
+      add({ kind: "song", song: current })
+    }
+    shown.current = current
+  }, [current, add])
+
+  const start = (list: Tune[]) => {
+    setNext(list.slice(1))
+    void deck.play(list[0].id)
   }
 
   const run = (raw: string) => {
@@ -127,40 +132,34 @@ export function DiscordDemo({ className }: { className?: string }) {
     if (!input) return
     const [name, ...rest] = input.replace(/^\//, "").split(/\s+/)
     const argument = rest.join(" ").toLowerCase()
+    const queue = current ? [current, ...next] : []
     add({ kind: "command", text: input.startsWith("/") ? input : `/${input}` })
     switch (name.toLowerCase()) {
       case "play": {
-        const song = SONGS.find((entry) => argument && entry.title.toLowerCase().includes(argument)) ?? SONGS.find((entry) => !queue.includes(entry)) ?? SONGS[0]
+        const song = TUNES.find((entry) => argument && `${entry.title} ${entry.style.en}`.toLowerCase().includes(argument)) ?? TUNES.find((entry) => !queue.includes(entry)) ?? TUNES[0]
         if (!queue.length) return start([song])
-        if (paused && song === current) {
-          void audio.current?.play()
-          setPaused(false)
-          return
-        }
-        if (!queue.includes(song)) setQueue([...queue, song])
+        if (paused && song === current) return deck.resume()
+        if (!queue.includes(song)) setNext([...next, song])
         return add({ kind: "reply", text: text({ en: `Added to the queue: ${song.title}`, de: `In der Warteschlange: ${song.title}` }) })
       }
       case "pause":
-        audio.current?.pause()
-        setPaused(true)
+        deck.pause()
         return add({ kind: "reply", text: text({ en: "Paused. Continue with /resume.", de: "Pausiert. Weiter geht es mit /resume." }) })
       case "resume":
-        if (current) void audio.current?.play()
-        setPaused(false)
+        deck.resume()
         return add({ kind: "reply", text: text({ en: "And on it goes.", de: "Weiter geht's." }) })
       case "skip": {
         if (!current) break
-        const rest = queue.slice(1)
-        return start(rest.length ? rest : [SONGS[(SONGS.indexOf(current) + 1) % SONGS.length]])
+        return start(next.length ? next : [TUNES[(TUNES.indexOf(current) + 1) % TUNES.length]])
       }
       case "volume": {
         const level = Math.min(200, Math.max(0, Number.parseInt(argument, 10) || 100))
-        if (audio.current) audio.current.volume = Math.min(1, level / 170)
+        deck.setVolume(level / 200)
         return add({ kind: "reply", text: text({ en: `Volume: ${level}%`, de: `Lautstärke: ${level} %` }) })
       }
       case "stop":
-        audio.current?.pause()
-        setQueue([])
+        deck.stop()
+        setNext([])
         return add({ kind: "reply", text: text({ en: "Stopped. The queue is empty.", de: "Gestoppt. Die Warteschlange ist leer." }) })
       case "queue":
         return add({ kind: "reply", text: queue.length ? queue.map((song, i) => `${i + 1}. ${song.title}`).join("   ") : text({ en: "The queue is empty. Try /play.", de: "Die Warteschlange ist leer. Versuch /play." }) })
@@ -168,22 +167,23 @@ export function DiscordDemo({ className }: { className?: string }) {
     add({ kind: "reply", text: text({ en: "In this demo: /play, /pause, /resume, /skip, /queue, /volume, /stop", de: "In dieser Demo: /play, /pause, /resume, /skip, /queue, /volume, /stop" }) })
   }
 
+  // One round of the tune, then it is the next one's turn.
+  useEffect(() => {
+    if (playing && current && next.length && deck.now() >= loopSeconds(current)) start(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at twice a second, as the time moves on
+  }, [elapsed])
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     run(value)
     setValue("")
   }
 
-  const playing = Boolean(current) && !paused
-
-  // The room on the home page switches its lights on together with the music, and has its own play button.
+  // The living room and the film send their commands through the chat, so that everybody sees them.
   const runRef = useRef(run)
   useEffect(() => {
     runRef.current = run
   })
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("demo:state", { detail: playing }))
-  }, [playing])
   useEffect(() => {
     const listen = (event: Event) => runRef.current((event as CustomEvent<string>).detail)
     window.addEventListener("demo:run", listen)
@@ -277,18 +277,18 @@ export function DiscordDemo({ className }: { className?: string }) {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-white">{entry.song.title}</p>
-                            <p className="text-sm text-white/60">{text(entry.song.mood)}</p>
+                            <p className="text-sm text-white/60">{text(entry.song.style)}</p>
                           </div>
                           <Bars active={live && playing} tint={entry.song.tint} />
                         </div>
                         {live && (
                           <>
                             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/12">
-                              <div className="h-full rounded-full" style={{ width: `${(elapsed / entry.song.seconds) * 100}%`, background: entry.song.tint }} />
+                              <div className="h-full rounded-full" style={{ width: `${(elapsed / loopSeconds(entry.song)) * 100}%`, background: entry.song.tint }} />
                             </div>
                             <p aria-hidden className="mt-1.5 flex justify-between text-sm tabular-nums text-white/65">
                               <span>{clock(elapsed)}</span>
-                              <span>{clock(entry.song.seconds)}</span>
+                              <span>{clock(loopSeconds(entry.song))}</span>
                             </p>
                             <div className="mt-2.5 flex flex-wrap gap-2">
                               {controls.map(({ command, label, Icon }) => (
@@ -309,12 +309,13 @@ export function DiscordDemo({ className }: { className?: string }) {
 
           <div className="space-y-2.5 border-t border-black/40 p-3">
             <div className="flex flex-wrap gap-2">
-              {SONGS.map((song) => (
+              {TUNES.map((song) => (
                 <button key={song.id} type="button" onClick={() => run(`/play ${song.title}`)} className="rounded-md bg-white/7 px-2.5 py-1.5 text-sm text-white/80 transition-colors hover:bg-white/15 hover:text-white">
-                  {song.title}
+                  {text(song.style)}
                 </button>
               ))}
             </div>
+            {failed && <p role="alert" className="text-sm text-amber-300">{text({ en: "Somebody has pulled the cable: this browser does not play the sample. In Discord it works.", de: "Da hat wohl jemand das Kabel gezogen: Dieser Browser spielt die Probe nicht ab. In Discord klappt es." })}</p>}
             <form onSubmit={submit} className="flex gap-2">
               <input
                 value={value}

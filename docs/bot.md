@@ -141,3 +141,23 @@ The setting `skipMode` (Control Panel, Queue; also question 2 on `/welcome`) app
 - `/api/bot/concierge`, `/api/bot/success-pod`, `/api/bot/scale-contact` handle concierge and success-pod lifecycles.
 
 See `docs/architecture.md` for the full topology and `docs/deployment.md` for compose guidance.
+
+## The command list maintains itself
+
+`/help`, the page `/commands` and the view "Commands" in the Control Panel show what the running bot has loaded.
+There is no list to keep up to date. A command that is added, renamed, changed or unloaded is right in `/help` at once,
+on the website after 30 seconds at the latest. While the bot is away, the website shows the last list (`bot_commands`).
+
+What the code cannot say stands next to the command (`bot/src/utils/command_info.py`):
+
+```python
+class QuizCommands(commands.Cog):
+    help_area = mark("Quiz and karaoke")  # heading, otherwise the name of the file
+    help_place = 50                       # smaller comes first
+
+    @app_commands.command(name="karaoke", description="…",
+                          extras=about(topic=FUN, place=3, words="lyrics songtext", example="…"))
+```
+
+All of it is optional. Parameters, choices, number ranges and needed rights are read from the command itself.
+Commands with `staff=True` or in a cog with `help_staff = True` are never shown to users.

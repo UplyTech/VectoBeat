@@ -1,6 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
 import {
-  getUserRole,
   saveBlogPost,
   deleteBlogPost,
   getBlogPostByIdentifier,
@@ -11,8 +10,8 @@ import {
   type BlogReactionSummary,
   type BlogComment,
 } from "@/lib/db"
-import { verifyRequestForUser } from "@/lib/auth"
-import { claimedDiscordId, requireStaff } from "@/lib/route-guards"
+import { claimedDiscordId, requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -28,7 +27,7 @@ const sanitizeIdentifier = (value: string) => {
 // everyone else gets published posts only.
 const callerIsStaff = async (request: NextRequest) => {
   if (!claimedDiscordId(request)) return false
-  const guard = await requireStaff(request)
+  const guard = await requireTeam(request, "blog", "see")
   return guard.ok
 }
 
@@ -79,15 +78,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "blog", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "blog", "delete_post", identifier)
 
     const success = await deleteBlogPost(identifier)
     if (!success) {
@@ -116,15 +109,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "blog", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "blog", "save_post", identifier)
 
     const post = await saveBlogPost({ id: identifier, ...updates } as any)
     if (!post) {

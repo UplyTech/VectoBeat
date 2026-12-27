@@ -13,13 +13,17 @@ from discord.ext import commands
 from src.commands.discover_commands import MOOD_CHOICES, mood_songs
 from src.services.playlist_service import PlaylistStorageError
 from src.services.quiz_service import CHOICES, Quiz, playable
-from src.utils.i18n import language_for, t
+from src.utils.command_info import FUN, about
+from src.utils.i18n import language_for, mark, t
 from src.utils.replies import send_short, short_answer
 
 logger = logging.getLogger("VectoBeat.QuizCommands")
 
 
 class QuizCommands(commands.Cog):
+    help_area = mark("Quiz and karaoke")
+    help_place = 50
+
     def __init__(self, bot: Any) -> None:
         self.bot = bot
         self._running: Set[asyncio.Task[None]] = set()
@@ -29,7 +33,8 @@ class QuizCommands(commands.Cog):
     def _player(self, inter: Any) -> Any:
         return self.bot.lavalink.player_manager.get(inter.guild.id)
 
-    @quiz.command(name="start", description="Start a quiz. The music goes on afterwards.")
+    @quiz.command(name="start", description="Start a quiz. The music goes on afterwards.",
+                  extras=about(topic=FUN, place=4, words="quiz game guess spiel raten"))
     @app_commands.describe(
         mood="Which songs? Without a choice: party", playlist="Or the songs of a saved playlist of this server", rounds="Number of songs")
     @app_commands.choices(mood=MOOD_CHOICES)
@@ -97,7 +102,8 @@ class QuizCommands(commands.Cog):
         game.end()
         await inter.response.send_message(t("The quiz is over", language_for(inter)), ephemeral=True)
 
-    @app_commands.command(name="karaoke", description="Show the lyrics line by line while the song plays.")
+    @app_commands.command(name="karaoke", description="Show the lyrics line by line while the song plays.",
+                          extras=about(topic=FUN, place=3, words="lyrics sing text songtext liedtext singen"))
     async def karaoke(self, inter: discord.Interaction) -> None:
         """Start, or stop if it is running."""
         if inter.guild is None:

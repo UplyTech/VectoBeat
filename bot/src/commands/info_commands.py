@@ -15,6 +15,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.health_service import HealthState
+from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons
@@ -65,6 +66,9 @@ FEATURE_LABELS = {
 
 class InfoCommands(commands.Cog):
     """Diagnostic commands for VectoBeat."""
+
+    help_area = mark("About the bot")
+    help_place = 120
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -592,7 +596,8 @@ class InfoCommands(commands.Cog):
         add_legal_buttons(view, lang)
         await inter.response.send_message(embed=embed, view=view)
 
-    @app_commands.command(name="guildinfo", description="Show details about this server.")
+    @app_commands.command(name="guildinfo", description="Show details about this server.",
+                          extras=about(needs="manage_guild"))
     @app_commands.checks.has_permissions(manage_guild=True)
     async def guildinfo(self, inter: discord.Interaction) -> None:
         """Show information about the guild the command is run in."""

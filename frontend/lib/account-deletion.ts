@@ -5,9 +5,11 @@
  * - contract data (subscriptions) until the end of its period (lib/retention.ts),
  *   invoices with Stripe for 8 years (§ 147 AO, § 14b UStG);
  * - support tickets and moderation data until their own deletion periods;
- * - forum threads that others answered stay, without name and ID.
+ * - forum threads that others answered and ideas that others voted for stay,
+ *   without name and ID (lib/community/own-data.ts).
  * A paid plan that still runs blocks the deletion; it has to be cancelled first.
  */
+import { forgetCommunity } from "./community/own-data"
 import { getPrismaClient } from "./prisma"
 import { LIVE_SUBSCRIPTION_STATUSES } from "./retention"
 import { decryptJson, isEncryptionAvailable } from "./encryption"
@@ -93,10 +95,7 @@ export const deleteUserAccount = async (
 
     deleted.blogComment = count(await tx.blogComment.deleteMany({ where: { authorId: discordId } }))
     deleted.blogReactionVote = count(await tx.blogReactionVote.deleteMany({ where: { authorId: discordId } }))
-    deleted.forumPost = count(await tx.forumPost.deleteMany({ where: { authorId: discordId } }))
-    deleted.forumThread = count(
-      await tx.forumThread.updateMany({ where: { authorId: discordId }, data: { authorId: null, authorName: DELETED_AUTHOR_NAME } }),
-    )
+    Object.assign(deleted, await forgetCommunity(discordId, tx, DELETED_AUTHOR_NAME))
     deleted.newsletterSubscriber = emails.length
       ? count(await tx.newsletterSubscriber.deleteMany({ where: { email: { in: emails } } }))
       : 0

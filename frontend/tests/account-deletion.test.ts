@@ -28,8 +28,21 @@ const seed = (): Record<string, Row[]> => ({
   userSecurity: [{ id: "sec1", discordId: ME }],
   userLinkedAccount: [{ id: "la1", discordId: ME }],
   blogComment: [{ id: "bc1", authorId: ME }, { id: "bc2", authorId: OTHER }],
-  forumPost: [{ id: "fp1", authorId: ME }, { id: "fp2", authorId: OTHER }],
-  forumThread: [{ id: "ft1", authorId: ME, authorName: "me" }],
+  forumPost: [
+    { id: "fp1", authorId: ME, threadId: "ft1", visibility: "public", createdAt: new Date(0) },
+    { id: "fp2", authorId: OTHER, threadId: "ft1", visibility: "public", createdAt: new Date(60_000) },
+    { id: "fp3", authorId: ME, threadId: "ft2", visibility: "public", createdAt: new Date(0) },
+  ],
+  forumThread: [{ id: "ft1", authorId: ME, authorName: "me", createdAt: new Date(0) }, { id: "ft2", authorId: ME, authorName: "me", createdAt: new Date(0) }],
+  communityMember: [{ discordId: ME }],
+  profileDesign: [{ discordId: ME }],
+  pointBooking: [{ discordId: ME, amount: 5 }, { discordId: OTHER, amount: 5 }],
+  achievementUnlock: [{ subject: "person", subjectId: ME }, { subject: "server", subjectId: "9" }],
+  friendship: [{ personA: ME, personB: OTHER }],
+  review: [{ discordId: ME }],
+  idea: [{ id: "i1", authorId: ME, authorName: "me", votes: 2 }, { id: "i2", authorId: ME, authorName: "me", votes: 1 }],
+  ideaVote: [{ ideaId: "i1", voterId: ME }, { ideaId: "i1", voterId: OTHER }, { ideaId: "i2", voterId: ME }],
+  communityReport: [{ id: "r1", reporterId: ME }],
   newsletterSubscriber: [{ id: "n1", email: "me@example.test" }, { id: "n2", email: "other@example.test" }],
   subscription: [{ id: "sub-old", discordId: ME, status: "canceled" }],
   contactMessage: [{ id: "t1", email: "me@example.test" }],
@@ -48,7 +61,12 @@ test("deletes or anonymises the account's personal data and keeps what the polic
   }
   assert.deepEqual(tables.blogComment.map((row) => row.id), ["bc2"])
   assert.deepEqual(tables.forumPost.map((row) => row.id), ["fp2"])
-  assert.deepEqual(tables.forumThread[0], { id: "ft1", authorId: null, authorName: DELETED_AUTHOR_NAME })
+  // A thread without answers from others goes, the other one stays without the name.
+  assert.deepEqual(tables.forumThread, [{ id: "ft1", authorId: null, authorName: DELETED_AUTHOR_NAME, createdAt: new Date(0), replies: 2 }])
+  for (const model of ["communityMember", "profileDesign", "friendship", "review"]) assert.equal(tables[model].length, 0, model)
+  assert.deepEqual([tables.pointBooking.length, tables.achievementUnlock.map((row) => row.subject)], [1, ["server"]])
+  assert.deepEqual(tables.idea, [{ id: "i1", authorId: null, authorName: null, votes: 1 }])
+  assert.doesNotMatch(JSON.stringify([tables.ideaVote, tables.communityReport]), new RegExp(ME))
   assert.deepEqual(tables.newsletterSubscriber.map((row) => row.id), ["n2"])
   // Kept until their own periods (privacy policy § 17).
   assert.equal(tables.subscription.length, 1)

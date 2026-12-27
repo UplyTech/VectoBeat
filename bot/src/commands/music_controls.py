@@ -17,6 +17,7 @@ from src.services.server_settings_service import QueueCapacity, ServerSettingsSe
 from src.services.bot_options import option
 from src.services.song_filter import Filtered, check
 from src.services.song_rules import arrange, ask_listeners, listeners_of, mode_of, verdict, votes_needed
+from src.utils.command_info import PLAY, PLAYING, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import permission_lines
@@ -59,6 +60,9 @@ VOTE_BUTTON_SECONDS = 600
 
 class MusicControls(commands.Cog):
     """Slash commands for managing playback, volume and queue behaviour."""
+
+    help_area = mark("Music")
+    help_place = 10
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -828,7 +832,8 @@ class MusicControls(commands.Cog):
         return "\n".join(lines)
 
     # ------------------------------------------------------------------ commands
-    @app_commands.command(name="play", description="Play a song or a playlist.")
+    @app_commands.command(name="play", description="Play a song or a playlist.",
+                          extras=about(topic=PLAY, place=0, words="song music listen link spotify youtube musik hören abspielen lied spielen", example="Rooftop Static"))
     @app_commands.describe(query="A song title or a link to a song or playlist")
     async def play(self, inter: discord.Interaction, query: str) -> None:
         """Queue one or more tracks based on a search query or direct URL."""
@@ -1014,7 +1019,8 @@ class MusicControls(commands.Cog):
         )
         return len(selected)
 
-    @app_commands.command(name="skip", description="Skip the current song.")
+    @app_commands.command(name="skip", description="Skip the current song.",
+                          extras=about(topic=PLAYING, place=2, words="next nächster nächstes weiter überspringen"))
     async def skip(self, inter: discord.Interaction) -> None:
         """Skip the active track, or count a vote if the server has chosen that."""
         mode = await self._skip_mode(inter)
@@ -1059,7 +1065,8 @@ class MusicControls(commands.Cog):
             {"remaining": len(player.queue)},
         )
 
-    @app_commands.command(name="voteskip", description="Vote to skip the current song.")
+    @app_commands.command(name="voteskip", description="Vote to skip the current song.",
+                          extras=about(topic=PLAYING, place=3, words="vote abstimmen abstimmung"))
     async def voteskip(self, inter: discord.Interaction) -> None:
         """Skip once enough listeners want to, usually more than half. DJs and admins skip at once."""
         await self.vote_to_skip(inter)
@@ -1182,7 +1189,8 @@ class MusicControls(commands.Cog):
         """Return the IDs of the people in the voice channel."""
         return await listeners_of(self.bot, guild, channel, player)
 
-    @app_commands.command(name="stop", description="Stop the music and empty the queue.")
+    @app_commands.command(name="stop", description="Stop the music and empty the queue.",
+                          extras=about(place=8, words="end finish beenden aufhören stoppen"))
     async def stop(self, inter: discord.Interaction) -> None:
         """Stop playback completely and clear the queue."""
         factory, player = await self._prepare_dj_command(inter, check_playing=False)
@@ -1206,7 +1214,8 @@ class MusicControls(commands.Cog):
             {"cleared": True},
         )
 
-    @app_commands.command(name="pause", description="Pause the music.")
+    @app_commands.command(name="pause", description="Pause the music.",
+                          extras=about(topic=PLAYING, place=4, words="break anhalten pausieren"))
     async def pause(self, inter: discord.Interaction) -> None:
         """Pause the player."""
         factory, player = await self._prepare_dj_command(inter, check_playing=True)
@@ -1222,7 +1231,8 @@ class MusicControls(commands.Cog):
         if player.current:
             await self._log_dj_action(inter, "pause", details=player.current.title)
 
-    @app_commands.command(name="resume", description="Continue the paused music.")
+    @app_commands.command(name="resume", description="Continue the paused music.",
+                          extras=about(place=7, words="continue fortsetzen weiterspielen"))
     async def resume(self, inter: discord.Interaction) -> None:
         """Resume the player if it is paused."""
         factory, player = await self._prepare_dj_command(inter, check_playing=True)
@@ -1238,7 +1248,8 @@ class MusicControls(commands.Cog):
         if player.current:
             await self._log_dj_action(inter, "resume", details=player.current.title)
 
-    @app_commands.command(name="nowplaying", description="Show the current song. The message updates itself.")
+    @app_commands.command(name="nowplaying", description="Show the current song. The message updates itself.",
+                          extras=about(topic=PLAYING, place=1, words="current title running aktuell läuft titel player"))
     async def nowplaying(self, inter: discord.Interaction) -> None:
         """Put the player at the bottom of this channel."""
         if not inter.guild:
@@ -1255,7 +1266,8 @@ class MusicControls(commands.Cog):
         if embed:
             await inter.response.send_message(embed=embed)
 
-    @app_commands.command(name="volume", description="Set the volume from 0 to 200 percent.")
+    @app_commands.command(name="volume", description="Set the volume from 0 to 200 percent.",
+                          extras=about(topic=PLAYING, place=5, words="louder quieter loud quiet sound lauter leiser laut leise ton lautstärke", example="60"))
     @app_commands.describe(level="Volume in percent, 100 is normal")
     async def volume(self, inter: discord.Interaction, level: app_commands.Range[int, 0, 200]) -> None:
         """Adjust the playback volume."""
@@ -1315,7 +1327,9 @@ class MusicControls(commands.Cog):
 
         await inter.response.send_message(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="loop", description="Repeat the current song or the whole queue.")
+    @app_commands.command(name="loop", description="Repeat the current song or the whole queue.",
+                          extras=about(topic=PLAYING, place=6, words="repeat again wiederholen wiederholung dauerschleife schleife", example="Queue"))
+    @app_commands.describe(mode="What to repeat")
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="Off", value=0),
@@ -1333,7 +1347,8 @@ class MusicControls(commands.Cog):
         await inter.response.send_message(embed=embed, ephemeral=True)
         await self._log_dj_action(inter, "loop", details=mode.name)
 
-    @app_commands.command(name="timeshift", description="Jump to a point in the current song.")
+    @app_commands.command(name="timeshift", description="Jump to a point in the current song.",
+                          extras=about(place=9, words="seek jump spulen vorspulen springen", example="1:30"))
     @app_commands.describe(position="Minutes and seconds, for example 1:30")
     async def timeshift(self, inter: discord.Interaction, position: str):
         """Move to a timestamp within the current track without restarting playback."""

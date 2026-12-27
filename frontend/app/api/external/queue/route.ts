@@ -4,6 +4,7 @@ import { getServerSettings, getGuildSubscriptionTier, recordApiTokenEvent } from
 import { getQueueSnapshot } from "@/lib/queue-sync-store"
 import type { MembershipTier } from "@/lib/memberships"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
+import { isExpiredToken } from "@/lib/api-scopes"
 import { authBypassEnabled } from "@/lib/auth"
 
 const normalizeToken = (header: string | null) => {
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   const tokens = Array.isArray((settings as any)?.apiTokens) ? ((settings as any).apiTokens as any[]) : []
   const hashed = createHash("sha256").update(token).digest("hex")
   const match = tokens.find((entry) => typeof entry?.hash === "string" && entry.hash === hashed)
-  if (!match) {
+  if (!match || isExpiredToken(match)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
   const scopes = Array.isArray(match.scopes) && match.scopes.length ? match.scopes : ["queue.read"]

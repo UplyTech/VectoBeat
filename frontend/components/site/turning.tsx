@@ -26,7 +26,7 @@ export function Turning({ className }: { className?: string }) {
           ))}
           <circle cx="300" cy="300" r="100" fill="#6d3bd1" />
           <circle cx="300" cy="300" r="100" fill="none" stroke="#ff8a1e" strokeWidth="7" />
-          <image href="/logo.png" x="222" y="222" width="156" height="156" />
+          <image href="/logo-small.webp" x="222" y="222" width="156" height="156" />
         </g>
         <circle cx="300" cy="300" r="296" fill="url(#shine)" />
         <circle cx="300" cy="300" r="5" fill="#07050a" />

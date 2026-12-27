@@ -117,8 +117,9 @@ const mergeByKey = <T extends { views: number }>(rows: T[], keyOf: (row: T) => s
 
 /**
  * What anonymous visitors and sockets get: voice connections only as counts
- * (no guild or channel ids or names), page and referrer paths without query
- * strings. The full overview stays for verified admins.
+ * (no guild or channel ids or names), page paths without query strings, nothing
+ * about who wrote in the forum or where visitors came from. The full overview
+ * stays for verified admins.
  */
 export const toPublicAnalytics = (analytics: AnalyticsOverview): AnalyticsOverview => {
   const voice = Array.isArray(analytics.activeVoiceConnections) ? analytics.activeVoiceConnections : []
@@ -133,10 +134,9 @@ export const toPublicAnalytics = (analytics: AnalyticsOverview): AnalyticsOvervi
       (analytics.topPages ?? []).map((row) => ({ path: stripQuery(row.path), views: row.views })),
       (row) => row.path,
     ),
-    referrerPaths: mergeByKey(
-      (analytics.referrerPaths ?? []).map((row) => ({ host: row.host, path: stripQuery(row.path), views: row.views })),
-      (row) => `${row.host} ${row.path}`,
-    ),
+    referrerHosts: [],
+    referrerPaths: [],
+    forumEvents: [],
   }
 }
 

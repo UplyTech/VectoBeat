@@ -13,6 +13,7 @@ from discord.ext import commands
 
 from src.services.bot_options import option
 from src.services.own_files import MAX_FILES, is_sound, load
+from src.utils.command_info import PLAY, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
 
@@ -46,6 +47,9 @@ async def mood_songs(bot: Any, guild: Any, mood: str) -> List[Any]:
 
 
 class DiscoverCommands(commands.Cog):
+    help_area = mark("Mood, radio and files")
+    help_place = 20
+
     def __init__(self, bot: Any) -> None:
         self.bot = bot
 
@@ -64,7 +68,8 @@ class DiscoverCommands(commands.Cog):
             await inter.response.defer()
         return await self._controls.come_along(inter)
 
-    @app_commands.command(name="mood", description="Play a mix that fits your mood.")
+    @app_commands.command(name="mood", description="Play a mix that fits your mood.",
+                          extras=about(topic=PLAY, place=2, words="mood party focus chill gaming stimmung laune konzentration", example="party"))
     @app_commands.describe(mood="How do you feel?")
     @app_commands.choices(mood=MOOD_CHOICES)
     async def mood(self, inter: discord.Interaction, mood: str) -> None:
@@ -77,7 +82,8 @@ class DiscoverCommands(commands.Cog):
             return
         await self._controls.add_songs(inter, player, songs, several=True)
 
-    @app_commands.command(name="radio", description="Play a radio station from all over the world.")
+    @app_commands.command(name="radio", description="Play a radio station from all over the world.",
+                          extras=about(topic=PLAY, place=3, words="radio station sender", example="jazz"))
     @app_commands.describe(station="Name of the station, or a genre such as jazz")
     async def radio(self, inter: discord.Interaction, station: str) -> None:
         """A station has no end, so whatever is waiting is played before it."""
@@ -109,7 +115,8 @@ class DiscoverCommands(commands.Cog):
             return []
         return [app_commands.Choice(name=f"{entry.name} · {entry.country}"[:100].rstrip(" ·"), value=entry.name) for entry in found]
 
-    @app_commands.command(name="playfile", description="Play a sound file from your device.")
+    @app_commands.command(name="playfile", description="Play a sound file from your device.",
+                          extras=about(topic=PLAY, place=4, words="file upload mp3 datei hochladen eigene"))
     @app_commands.describe(file="MP3, FLAC, OGG, WAV or M4A")
     async def playfile(self, inter: discord.Interaction, file: discord.Attachment) -> None:
         await self.play_files(inter, [file])

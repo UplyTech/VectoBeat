@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { randomUUID } from "crypto"
-import { verifyRequestForUser } from "@/lib/auth"
 import { stripe } from "@/lib/stripe"
 import type Stripe from "stripe"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
-import { getUserContact, getUserRole, listAllSubscriptions, updateSubscriptionById, upsertSubscription, upsertUserContact } from "@/lib/db"
+import { getUserContact, listAllSubscriptions, updateSubscriptionById, upsertSubscription, upsertUserContact } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
 import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
-const isPrivileged = (role: string) => role === "admin" || role === "operator"
 const defaultCurrency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
 
 export async function GET(request: NextRequest) {
@@ -17,15 +17,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const role = await getUserRole(discordId)
-  if (!isPrivileged(role)) {
-    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "plans", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const subscriptions = await listAllSubscriptions()
   return NextResponse.json({ subscriptions })
@@ -38,19 +31,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "discordId and updates are required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (!isPrivileged(role)) {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "plans", "change", discordId)
+    if (!guard.ok) return guard.response
     // Sales off (#80): staff cannot start new paid subscriptions either.
     if (!paymentsEnabled()) {
       return paymentsDisabledResponse()
     }
+    await auditTeam(guard, "plans", "create_plan", String(updates.discordServerId || updates.guildId || ""), { tier: String(updates.tier || "starter") })
 
     const targetDiscordId =
       typeof updates.discordId === "string" && updates.discordId.trim().length
@@ -198,15 +185,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "discordId, subscriptionId, and updates are required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (!isPrivileged(role)) {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "plans", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "plans", "change_plan", subscriptionId, { fields: Object.keys(updates).join(", ").slice(0, 200) })
 
     const payload: Record<string, any> = {}
     if (typeof updates.status === "string") {

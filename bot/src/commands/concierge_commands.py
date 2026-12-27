@@ -9,6 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.concierge_service import ConciergeService
+from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
@@ -26,6 +27,9 @@ def _service(bot: commands.Bot) -> ConciergeService:
 
 class ConciergeCommands(commands.Cog):
     """Expose concierge request + staff tooling."""
+
+    help_area = mark("Personal help")
+    help_place = 160
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -141,7 +145,8 @@ class ConciergeCommands(commands.Cog):
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log(inter, action="usage_view", metadata={"remaining": remaining})
 
-    @concierge.command(name="resolve", description="Team only: mark a request as done.")
+    @concierge.command(name="resolve", description="Team only: mark a request as done.",
+                       extras=about(staff=True))
     @app_commands.describe(
         request_id="Number of the request",
         note="How it was solved",

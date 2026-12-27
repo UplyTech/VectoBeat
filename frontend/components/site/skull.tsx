@@ -2,11 +2,14 @@
 
 import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
+import { calm } from "@/lib/motion"
+import { deck } from "@/lib/sound/deck"
 
 export type SkullMood = "auto" | "look" | "nod" | "sleep" | "oops" | "search" | "happy"
 
 const COLUMNS = 5
 const AHEAD = 7
+/** Without music there are 112 beats a minute. */
 const BEAT = 60_000 / 112
 const BREATH = 1100
 const IDLE = 12_000
@@ -31,7 +34,7 @@ const clamp = (value: number) => Math.min(1, Math.max(-1, value))
 
 /**
  * The skull from the logo. On "auto" it sleeps until somebody touches the page, then follows the
- * pointer or the last touch, and nods along while the demo plays music.
+ * pointer or the last touch, and nods on the beat while the sample music plays.
  * `start` is the direction it faces first: 0 to 14, row by row from the top left, 7 is straight ahead.
  */
 export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: SkullMood; className?: string; start?: number }) {
@@ -46,7 +49,7 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
     const element = box.current
     const image = picture.current
     const fade = overlay.current
-    if (!element || !image || !fade || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!element || !image || !fade || calm()) return
 
     const ready = new Map<string, HTMLImageElement>()
     let stopped = false
@@ -137,7 +140,7 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
       }
       const age = now - since
       if (mode === "look") look(now, passed)
-      else if (mode === "nod") show(NOD[Math.floor(((age % BEAT) / BEAT) * NOD.length)])
+      else if (mode === "nod") show(NOD[Math.floor((mood === "nod" ? age / BEAT : deck.beat()) * NOD.length) % NOD.length])
       else if (mode === "sleep") show(SLEEP[Math.floor(age / BREATH) % SLEEP.length], shown.startsWith("sleep"))
       else show(mode)
     }
@@ -148,9 +151,8 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
       if (point) pointer = { x: point.clientX, y: point.clientY }
       moved = true
     }
-    const music = (event: Event) => {
-      const plays = Boolean((event as CustomEvent<boolean>).detail)
-      // The demo also reports silence when it appears; that is no reason to wake up.
+    const music = () => {
+      const plays = deck.get().playing
       if (plays !== playing) touchedAt = performance.now()
       playing = plays
     }
@@ -171,13 +173,13 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
 
     const inputs = ["pointermove", "pointerdown", "touchmove", "scroll", "keydown"]
     if (mood === "auto" || mood === "look") for (const name of inputs) window.addEventListener(name, touch, { passive: true })
-    if (mood === "auto") window.addEventListener("demo:state", music)
+    const quiet = mood === "auto" ? deck.subscribe(music) : null
     return () => {
       stopped = true
       observer.disconnect()
       window.cancelAnimationFrame(raf)
       for (const name of inputs) window.removeEventListener(name, touch)
-      window.removeEventListener("demo:state", music)
+      quiet?.()
       fade.getAnimations().forEach((animation) => animation.cancel())
       image.src = src(first)
     }

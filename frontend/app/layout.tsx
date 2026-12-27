@@ -11,6 +11,7 @@ import { SkipLink } from "@/components/site/skip-link"
 import { UiLanguageProvider } from "@/lib/ui-language"
 import { LANGUAGES } from "@/lib/i18n/languages"
 import { MoneyProvider } from "@/lib/money"
+import { LESS_MOTION_SCRIPT } from "@/lib/motion"
 import { getMoney } from "@/lib/money-server"
 import { getCountry, getText, getUiLanguage } from "@/lib/ui-language-server"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
@@ -55,6 +56,7 @@ export default async function RootLayout({
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         {/* The Content-Security-Policy is sent as a header for every path from next.config.mjs. */}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
+        <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />
       </head>
       <body className={`font-sans antialiased`}>
         <UiLanguageProvider language={language} country={await getCountry()}>

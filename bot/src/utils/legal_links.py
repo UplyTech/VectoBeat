@@ -28,8 +28,8 @@ def legal_footer(lang: str) -> str:
     return f"{t('Privacy policy', lang)}: {PRIVACY_URL}"
 
 
-def add_legal_buttons(view: discord.ui.View, lang: str) -> discord.ui.View:
+def add_legal_buttons(view: discord.ui.View, lang: str, row: int | None = None) -> discord.ui.View:
     """Append link buttons to the legal pages to a view."""
     for label, url in LEGAL_LINKS:
-        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=url, label=t(label, lang)))
+        view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=url, label=t(label, lang), row=row))
     return view

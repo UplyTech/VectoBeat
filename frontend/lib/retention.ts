@@ -104,6 +104,7 @@ export type RetentionResult = {
   successPodRequests: number
   apiTokenEvents: number
   forumEvents: number
+  communityReports: number
   dataExportRequests: number
   errors: string[]
 }
@@ -133,6 +134,7 @@ export const purgeExpiredPersonalData = async (
     successPodRequests: 0,
     apiTokenEvents: 0,
     forumEvents: 0,
+    communityReports: 0,
     dataExportRequests: 0,
     errors: [],
   }
@@ -303,6 +305,11 @@ export const purgeExpiredPersonalData = async (
 
   await step("forumEvents", async () =>
     count(await db.forumEvent.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
+  )
+
+  // Settled reports are moderation data. Open ones stay until somebody has looked at them.
+  await step("communityReports", async () =>
+    count(await db.communityReport.deleteMany({ where: { status: { in: ["removed", "kept"] }, createdAt: { lt: monthsBefore(now, RETENTION.moderationMonths) } } })),
   )
 
   await step("dataExportRequests", async () =>

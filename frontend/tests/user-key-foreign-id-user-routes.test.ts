@@ -55,7 +55,7 @@ const PUBLIC_WRITES: Record<string, string> = {
 // key, staff role, Stripe or Discord signature.
 // Text pattern to discover routes that have some auth check (guild routes).
 const AUTH_CHECK_TEXT =
-  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent/
+  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|requireTeam\(|webhooks\.constructEvent/
 
 // The guards the per-handler inventory accepts (R7b-3): only these exports
 // of these modules count, imported under any alias.
@@ -63,6 +63,7 @@ const AUTH_CHECK: GuardSpec[] = [
   { module: "@/lib/auth", name: "verifyRequestForUser" },
   { module: "@/lib/route-guards", name: "requireUser" },
   { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/route-guards", name: "requireTeam" },
   { module: "@/lib/control-panel-auth", name: "verifyControlPanelGuildAccess" },
   { module: "@/lib/api-auth", name: "authorizeRequest" },
   { module: "@/lib/api-auth", name: "matchesSecret" },
@@ -89,6 +90,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/newsletter/unsubscribe/route.ts": "own check: personal unsubscribe token from the newsletter link (RFC 8058 one-click)",
   "app/api/plan-notice/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
   "app/api/plan-notice/unsubscribe/route.ts": "own check: personal unsubscribe token from the mail (RFC 8058 one-click); deletes only that entry",
+  "app/api/community/mails/route.ts": "own check: personal token from a community mail (RFC 8058 one-click); switches off that one kind of mail",
+  "app/api/forum/search/route.ts": "public search in solved forum threads",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
   "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
@@ -101,7 +104,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/reviews/route.ts GET": "public list of reviews that staff have approved",
-  "app/api/reviews/route.ts POST": "review form without sign-in; the text is stored for staff and published only after approval",
   "app/api/status-summary/route.ts GET": "public: whether the bot runs and how fast it answers, no per-guild data",
   "app/api/blog/route.ts GET": "public list of published blog posts",
   "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
@@ -113,7 +115,7 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   // check does not end the handler, so it is not an access check).
   "app/api/blog/[id]/route.ts GET": "public published post; a staff caller also sees scheduled posts",
   "app/api/blog/[id]/reactions/route.ts GET": "public reaction counts; a verified caller also gets their own reaction",
-  "app/api/forum/threads/route.ts GET": "public forum threads; a verified caller also gets their pro/team flags",
+  "app/api/forum/threads/route.ts GET": "public forum threads",
   "app/api/donate/route.ts POST": "public donation checkout; a verified caller gets their saved billing name and address",
 }
 
@@ -123,7 +125,7 @@ const ALL_ROUTES = (fs.readdirSync(ROOT, { recursive: true }) as string[])
   .filter((file) => ROUTE_FILE.test(file))
   .sort()
 const source = (file: string) => fs.readFileSync(file, "utf8")
-const ROUTES = ALL_ROUTES.filter((file) => source(file).includes("verifyRequestForUser"))
+const ROUTES = ALL_ROUTES.filter((file) => /verifyRequestForUser|requireUser\(|requireTeam\(/.test(source(file)))
 
 // A guildId taken from the request: query, path params or the JSON body.
 const GUILD_FROM_REQUEST =

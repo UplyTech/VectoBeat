@@ -1,5 +1,6 @@
 """/help: five buttons, the areas, a search and the guide."""
 
+import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -48,15 +49,31 @@ async def test_the_first_page(cog):
 
 
 @pytest.mark.asyncio
-async def test_the_buttons_name_commands_that_exist(cog):
+async def test_the_buttons_show_commands_that_exist(cog):
     view = (await open_help(cog))["view"]
-    known = {name for _category, name, _text in cog._entries("en")}
+    known = {entry.slash for entry in cog.entries()}
     for button in [item for item in view.children if item.row == 0]:
         inter = interaction()
         await button.callback(inter)
-        embed = inter.response.edit_message.await_args.kwargs["embed"]
-        names = [field.name.split(" <")[0] for field in embed.fields]
-        assert names and set(names) <= known, names
+        shown = re.findall(r"\*\*(/[^*]+)\*\*", inter.response.edit_message.await_args.kwargs["embed"].description)
+        assert shown and set(shown) <= known, shown
+
+
+@pytest.mark.asyncio
+async def test_a_command_with_a_second_word_is_explained(cog):
+    inter = interaction("de")
+    await cog.help.callback(cog, inter, "/playlist save")
+    page = str(inter.response.send_message.await_args.kwargs["embed"].to_dict())
+    assert "/playlist save <name>" in page and "Beispiel" in page
+    inter = interaction()
+    await cog.help.callback(cog, inter, "lauter")
+    assert "/volume" in inter.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_suggestions_go_by_meaning(cog):
+    found = [choice.value for choice in await cog.help_autocomplete(interaction("de"), "lauter")]
+    assert found[0] == "/volume" and len(await cog.help_autocomplete(interaction(), "")) <= 25
 
 
 @pytest.mark.asyncio
@@ -65,7 +82,7 @@ async def test_the_buttons_name_commands_that_exist(cog):
     ("save my songs as a playlist", "en-US", "/playlist save"), ("make it louder", "en-US", "/volume"), ("Lieblingssongs", "de", "/favorites list"),
 ])
 async def test_the_search_understands_plain_words(cog, wish, locale, command):
-    assert command in [name for _category, name, _text in cog.search(wish, i18n.match_language(locale))][:3]
+    assert command in [entry.slash for entry in cog.search(wish, i18n.match_language(locale))][:3]
 
 
 @pytest.mark.asyncio

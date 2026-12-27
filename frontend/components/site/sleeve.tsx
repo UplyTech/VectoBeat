@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 import { RecordLoader } from "./record-loader"
+import { calm } from "@/lib/motion"
 
 type Phase = "away" | "in" | "out"
 const APP = /^\/(control-panel|account|two-factor|welcome)/
@@ -18,7 +19,7 @@ export function Sleeve() {
   const since = useRef(0)
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (calm()) return
     const click = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const anchor = (event.target as Element | null)?.closest?.("a")

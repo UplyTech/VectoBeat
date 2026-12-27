@@ -1294,3 +1294,19 @@ input[type="radio"] {
 @media (prefers-reduced-motion: reduce) {
   .sleeve, .record-spin { animation: none !important; }
 }
+
+/* The switch "less motion" in the account does what the setting of the system does. */
+[data-motion="less"] { scroll-behavior: auto; }
+[data-motion="less"] *,
+[data-motion="less"] *::before,
+[data-motion="less"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion="less"] .enter { animation: none !important; }
+
+/* A fader stands upright: up is more. */
+.fader { writing-mode: vertical-lr; direction: rtl; touch-action: none; cursor: grab; margin: 0; }
+.fader:active { cursor: grabbing; }

@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - Player message with a large cover, moving progress, the next three songs and who asked for the song. Buttons for pause, skip, stop, volume, queue, lyrics and favorites, also after a restart. One message that updates itself, one per song, or only on request (`playerMessage`).
 - Music channel: `/musicchannel create`, `set` and `off`. Writing the name of a song there is enough.
+- `/help`, the command page of the website and the one in the Control Panel read their list from the running bot. New, renamed or removed commands are right everywhere by themselves. `/help` shows what you can use on this server, its commands can be tapped, and it suggests commands by meaning while you type.
 - `/mood`, `/radio`, `/playfile`, `/karaoke` and `/quiz`.
 - `/favorites` and a heart below each song: up to 500 songs per person, on every server. `/privacy stats delete` removes them too.
 - Three tones for the bot: casual, matter-of-fact or with a skull (`botTone`).

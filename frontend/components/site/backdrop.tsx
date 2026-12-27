@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
+import { calm } from "@/lib/motion"
 
 const GROOVES = [150, 178, 206, 240, 268, 300, 334, 372, 404, 440, 478, 512, 552, 588]
 const BARS = Array.from({ length: 48 }, (_, i) => 26 + Math.round(70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6))))
@@ -12,7 +13,7 @@ export function Backdrop() {
   const bars = ["/", "/login", "/maintenance", "/stats"].includes(usePathname() ?? "")
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (calm()) return
     let queued = 0
     let x = 0
     let y = 0

@@ -8,7 +8,7 @@ from discord.ext import commands
 from typing import Any, Dict, Optional, TYPE_CHECKING
 
 from src.utils.embeds import EmbedFactory
-from src.utils.i18n import language_for, t
+from src.utils.i18n import language_for, mark, t
 
 if TYPE_CHECKING:
     from src.services.scaling_service import ScalingService
@@ -23,6 +23,10 @@ def _service(bot: commands.Bot) -> ScalingService:
 
 class ScalingCommands(commands.Cog):
     """Expose scaling status and allow privileged manual evaluations."""
+
+    help_area = mark("Automatic scaling")
+    help_place = 900
+    help_staff = True
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot

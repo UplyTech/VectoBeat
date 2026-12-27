@@ -241,6 +241,10 @@ model BotCommand {
   description String?
   category    String
   usage       String?
+  /// Order in the list of the bot
+  place       Int      @default(0)
+  /// The entry as the bot sent it: parameters, translations and so on
+  details     Json?
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -527,13 +531,17 @@ model ContactMessage {
   topic       String?
   priority    String   @default("normal")
   subject     String?
-  message     String
+  message     String   @db.LongText
   status      String   @default("open")
-  response    String?
+  response    String?  @db.LongText
   respondedBy String?  @map("responded_by")
   respondedAt DateTime? @map("responded_at")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+  /// desk | form | mail; empty for entries from before the team area.
+  source       String?  @db.VarChar(8)
+  assignedTo   String?  @map("assigned_to") @db.VarChar(32)
+  assignedName String?  @map("assigned_name") @db.VarChar(100)
   conversation ContactMessageThread[]
 
   @@map("contact_messages")
@@ -545,7 +553,7 @@ model ContactMessageThread {
   authorId      String?  @map("author_id")
   authorName    String?  @map("author_name")
   role          String   @default("user")
-  body          String
+  body          String   @db.LongText
   attachments   Json?
   createdAt     DateTime @default(now()) @map("created_at")
 
@@ -663,6 +671,11 @@ model ForumThread {
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
 
+  /// public | held (waits for a check) | hidden (taken off by the team)
+  visibility      String  @default("public") @db.VarChar(16)
+  /// Thread on our Discord server that belongs to it.
+  discordThreadId String? @unique @map("discord_thread_id") @db.VarChar(32)
+
   category ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   posts    ForumPost[]
 
@@ -682,6 +695,12 @@ model ForumPost {
   body       String      @db.Text
   role       String      @default("member")
   isSolution Boolean     @default(false) @map("is_solution")
+  /// public | held | hidden, as in ForumThread
+  visibility String      @default("public") @db.VarChar(16)
+  /// site | discord
+  source     String      @default("site") @db.VarChar(16)
+  /// Lets an edit or a deletion on Discord reach the forum too.
+  discordMessageId String? @unique @map("discord_message_id") @db.VarChar(32)
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime    @updatedAt @map("updated_at")
 
@@ -938,4 +957,397 @@ model ContractConfirmation {
   sentAt         DateTime? @map("sent_at")
 
   @@map("contract_confirmations")
+}
+
+// Community (docs/community.md)
+
+/// What a person has decided for the community pages. The row appears with the first decision.
+model CommunityMember {
+  discordId        String    @id @map("discord_id") @db.VarChar(32)
+  /// Version of the forum rules that were agreed to (lib/community/rules.ts).
+  rulesVersion     Int       @default(0) @map("rules_version")
+  rulesAcceptedAt  DateTime? @map("rules_accepted_at")
+  /// Reliable member with a few rights of the moderation.
+  helper           Boolean   @default(false)
+  /// Last answer of the bot: is the person on our Discord server, and with which roles?
+  onServer         Boolean   @default(false) @map("on_server")
+  roles            Json?
+  checkedAt        DateTime? @map("checked_at")
+  /// Replies in Discord threads: name | anonymous | none. Null is treated like anonymous.
+  discordReplies   String?   @map("discord_replies") @db.VarChar(16)
+  /// Answer to "show or hide my profile?". Null means not asked yet, the profile stays hidden.
+  profileChoiceAt  DateTime? @map("profile_choice_at")
+  /// Appears in the ranking over all servers.
+  worldRanking     Boolean   @default(false) @map("world_ranking")
+  achievementMessages Boolean @default(true) @map("achievement_messages")
+  mailReplies      DateTime? @map("mail_replies")
+  mailIdeas        DateTime? @map("mail_ideas")
+  mailToken        String?   @unique @map("mail_token") @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@map("community_members")
+}
+
+model ProfileDesign {
+  discordId  String   @id @map("discord_id") @db.VarChar(32)
+  cover      String   @default("grooves") @db.VarChar(24)
+  colour     String   @default("orange") @db.VarChar(24)
+  record     String   @default("black") @db.VarChar(24)
+  /// Sections in their order. What is missing is not shown.
+  sections   Json
+  /// Up to twelve songs with title and artist.
+  shelf      Json
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("profile_designs")
+}
+
+model CommunityReport {
+  id         String    @id @default(uuid())
+  /// thread | post | idea | playlist
+  kind       String    @db.VarChar(16)
+  targetId   String    @map("target_id") @db.VarChar(64)
+  reporterId String    @map("reporter_id") @db.VarChar(32)
+  reason     String    @db.VarChar(24)
+  note       String?   @db.VarChar(500)
+  /// open | removed | kept
+  status     String    @default("open") @db.VarChar(16)
+  handledBy  String?   @map("handled_by") @db.VarChar(32)
+  handledAt  DateTime? @map("handled_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@unique([kind, targetId, reporterId], name: "community_reports_once")
+  @@index([status, createdAt], name: "community_reports_status_idx")
+  @@map("community_reports")
+}
+
+/// Words that hold a text back until somebody has looked at it.
+model FilterWord {
+  word      String   @id @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("filter_words")
+}
+
+model Idea {
+  id               String    @id @default(uuid())
+  title            String    @db.VarChar(140)
+  body             String    @db.Text
+  /// open | planned | building | done | declined
+  status           String    @default("open") @db.VarChar(16)
+  reason           String?   @db.VarChar(600)
+  authorId         String?   @map("author_id") @db.VarChar(32)
+  authorName       String?   @map("author_name") @db.VarChar(80)
+  visibility       String    @default("public") @db.VarChar(16)
+  votes            Int       @default(0)
+  discordMessageId String?   @map("discord_message_id") @db.VarChar(32)
+  doneAt           DateTime? @map("done_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([visibility, status], name: "ideas_status_idx")
+  @@index([authorId], name: "ideas_author_idx")
+  @@map("ideas")
+}
+
+model IdeaVote {
+  ideaId    String   @map("idea_id") @db.VarChar(64)
+  voterId   String   @map("voter_id") @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([ideaId, voterId])
+  @@index([voterId], name: "idea_votes_voter_idx")
+  @@map("idea_votes")
+}
+
+/// Achievements of people and servers. What exists stands in lib/community/achievements.ts.
+model AchievementUnlock {
+  /// person | server
+  subject     String   @db.VarChar(8)
+  subjectId   String   @map("subject_id") @db.VarChar(32)
+  achievement String   @db.VarChar(48)
+  level       Int
+  unlockedAt  DateTime @default(now()) @map("unlocked_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@id([subject, subjectId, achievement])
+  @@map("achievement_unlocks")
+}
+
+/// Last known sums of a server, sent by the bot. Without anybody's ID.
+model ServerProgress {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  counts    Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("server_progress")
+}
+
+/// Points account: one row per booking, the balance is the sum.
+model PointBooking {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id") @db.VarChar(32)
+  amount    Int
+  reason    String   @db.VarChar(24)
+  /// What it was for. Together with the reason it is booked only once.
+  ref       String   @db.VarChar(96)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([discordId, reason, ref], name: "point_bookings_once")
+  @@map("point_bookings")
+}
+
+/// Pro days that were not bought. Kept apart from subscriptions, which stay with Stripe.
+model ProDay {
+  id        String   @id @default(uuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  guildName String?  @map("guild_name") @db.VarChar(120)
+  discordId String?  @map("discord_id") @db.VarChar(32)
+  /// points
+  source    String   @db.VarChar(16)
+  days      Int
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, endsAt], name: "pro_days_guild_idx")
+  @@index([discordId], name: "pro_days_person_idx")
+  @@map("pro_days")
+}
+
+/// Friends: one row per pair, the smaller ID first. It counts once both have agreed.
+model Friendship {
+  personA    String    @map("person_a") @db.VarChar(32)
+  personB    String    @map("person_b") @db.VarChar(32)
+  askedBy    String    @map("asked_by") @db.VarChar(32)
+  acceptedAt DateTime? @map("accepted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@id([personA, personB])
+  @@index([personB], name: "friendships_b_idx")
+  @@map("friendships")
+}
+
+model Review {
+  id          String    @id @default(uuid())
+  discordId   String    @unique @map("discord_id") @db.VarChar(32)
+  name        String    @db.VarChar(60)
+  server      String?   @db.VarChar(80)
+  rating      Int
+  message     String    @db.VarChar(1200)
+  /// VectoBeat was on one of the person's servers when the review was sent.
+  usesBot     Boolean   @default(false) @map("uses_bot")
+  /// waiting | published | refused
+  status      String    @default("waiting") @db.VarChar(16)
+  refusal     String?   @db.VarChar(300)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+
+  @@index([status, publishedAt], name: "reviews_status_idx")
+  @@map("reviews")
+}
+
+/// Playlist of the week: suggestions, one vote per person and week.
+model WeeklyPlaylist {
+  id         String   @id @default(uuid())
+  /// ISO week, for example 2027-W01
+  week       String   @db.VarChar(8)
+  title      String   @db.VarChar(100)
+  url        String   @db.VarChar(300)
+  authorId   String?  @map("author_id") @db.VarChar(32)
+  authorName String?  @map("author_name") @db.VarChar(80)
+  visibility String   @default("public") @db.VarChar(16)
+  votes      Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([week, visibility], name: "weekly_playlists_week_idx")
+  @@index([authorId], name: "weekly_playlists_author_idx")
+  @@map("weekly_playlists")
+}
+
+model WeeklyVote {
+  week       String @db.VarChar(8)
+  voterId    String @map("voter_id") @db.VarChar(32)
+  playlistId String @map("playlist_id") @db.VarChar(64)
+
+  @@id([week, voterId])
+  @@index([playlistId], name: "weekly_votes_playlist_idx")
+  @@map("weekly_votes")
+}
+
+/// Quiz evening or listening party.
+model CommunityEvent {
+  id        String    @id @default(uuid())
+  /// quiz | party
+  kind      String    @db.VarChar(12)
+  title     String    @db.VarChar(120)
+  body      String    @db.VarChar(1000)
+  startsAt  DateTime  @map("starts_at")
+  /// Playlist of a listening party.
+  url       String?   @db.VarChar(300)
+  cancelled Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([startsAt], name: "community_events_start_idx")
+  @@map("community_events")
+}
+
+model PartyServer {
+  eventId   String    @map("event_id") @db.VarChar(64)
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String    @map("guild_name") @db.VarChar(120)
+  joinedBy  String?   @map("joined_by") @db.VarChar(32)
+  /// Set by the bot once the music has started there.
+  playedAt  DateTime? @map("played_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@id([eventId, guildId])
+  @@index([joinedBy], name: "party_servers_person_idx")
+  @@map("party_servers")
+}
+
+/// Servers whose owners agree to be shown as server of the month.
+model MonthCandidate {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  guildName String   @map("guild_name") @db.VarChar(120)
+  about     String   @db.VarChar(400)
+  invite    String?  @db.VarChar(120)
+  agreedBy  String?  @map("agreed_by") @db.VarChar(32)
+  agreedAt  DateTime @default(now()) @map("agreed_at")
+  /// First day of the month it was chosen for, for example 2027-01
+  month     String?  @unique @db.VarChar(7)
+
+  @@index([agreedBy], name: "month_candidates_person_idx")
+  @@map("month_candidates")
+}
+
+/// Things the bot has to do on Discord. It asks for them and reports back.
+model CommunityOutbox {
+  id        String    @id @default(uuid())
+  kind      String    @db.VarChar(24)
+  payload   Json
+  tries     Int       @default(0)
+  nextAt    DateTime  @default(now()) @map("next_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([nextAt], name: "community_outbox_next_idx")
+  @@map("community_outbox")
+}
+
+/// Every change somebody of the team makes: who, what, on which entry. No message texts.
+model TeamAudit {
+  id        String   @id @default(uuid())
+  actorId   String   @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  area      String   @db.VarChar(24)
+  action    String   @db.VarChar(48)
+  target    String?  @db.VarChar(191)
+  details   Json?
+  /// null while it runs, false when it did not work.
+  ok        Boolean?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "team_audit_created_idx")
+  @@index([target, createdAt], name: "team_audit_target_idx")
+  @@map("team_audit")
+}
+
+/// Notes on a ticket that only the team sees. Kept apart from the conversation so they cannot reach the customer.
+model TicketNote {
+  id         String   @id @default(uuid())
+  ticketId   String   @map("ticket_id")
+  authorId   String   @map("author_id") @db.VarChar(32)
+  authorName String?  @map("author_name") @db.VarChar(100)
+  body       String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([ticketId, createdAt], name: "ticket_notes_ticket_idx")
+  @@map("ticket_notes")
+}
+
+/// Mails of the support mailbox, received and sent.
+model SupportMail {
+  id          String   @id @default(uuid())
+  /// in | out
+  direction   String   @db.VarChar(3)
+  /// SHA-256 of the Message-ID, so a mail is stored once however long its ID is.
+  messageHash String   @unique @map("message_hash") @db.VarChar(64)
+  messageId   String   @map("message_id") @db.Text
+  references  String?  @map("reference_ids") @db.Text
+  ticketId    String?  @map("ticket_id")
+  fromName    String?  @map("from_name") @db.VarChar(191)
+  fromAddress String   @map("from_address") @db.VarChar(254)
+  toAddress   String?  @map("to_address") @db.VarChar(254)
+  subject     String?  @db.VarChar(500)
+  text        String   @db.LongText
+  /// Already cleaned: no scripts, styles, pictures or forms.
+  html        String?  @db.LongText
+  /// new | done | spam
+  status      String   @default("new") @db.VarChar(8)
+  /// bulk mail or an automatic answer; never answered automatically
+  automatic   Boolean  @default(false)
+  uidValidity String?  @map("uid_validity") @db.VarChar(24)
+  uid         Int?
+  receivedAt  DateTime @map("received_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  files       SupportMailFile[]
+
+  @@index([status, receivedAt], name: "support_mails_status_idx")
+  @@index([ticketId, receivedAt], name: "support_mails_ticket_idx")
+  @@index([fromAddress], name: "support_mails_from_idx")
+  @@map("support_mails")
+}
+
+model SupportMailFile {
+  id      String  @id @default(uuid())
+  mailId  String  @map("mail_id")
+  name    String  @db.VarChar(191)
+  type    String  @db.VarChar(100)
+  size    Int
+  /// type | size: why the file was not kept
+  refused String? @db.VarChar(8)
+  content Bytes?  @db.LongBlob
+
+  mail SupportMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
+
+  @@index([mailId], name: "support_mail_files_mail_idx")
+  @@map("support_mail_files")
+}
+
+/// Which GitHub issue came from which ticket or error.
+model TeamIssueLink {
+  id        String   @id @default(uuid())
+  /// ticket | error
+  kind      String   @db.VarChar(8)
+  ref       String   @db.VarChar(64)
+  issue     Int
+  createdBy String   @map("created_by") @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([kind, ref], name: "team_issue_links_ref_idx")
+  @@map("team_issue_links")
+}
+
+/// Translations that volunteers send in on /translate.
+model TranslationSuggestion {
+  id         String    @id @default(uuid())
+  language   String    @db.VarChar(12)
+  source     String    @db.Text
+  sourceHash String    @map("source_hash") @db.VarChar(64)
+  text       String    @db.Text
+  /// waiting | accepted | declined
+  status     String    @default("waiting") @db.VarChar(8)
+  /// Empty once the account is deleted.
+  authorId   String?   @map("author_id") @db.VarChar(32)
+  /// Only set when the person wants to be named on the list of helpers.
+  authorName String?   @map("author_name") @db.VarChar(60)
+  reviewedBy String?   @map("reviewed_by") @db.VarChar(32)
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@unique([language, sourceHash, authorId], name: "translation_suggestions_once")
+  @@index([status, language], name: "translation_suggestions_status_idx")
+  @@map("translation_suggestions")
 }

@@ -1,4 +1,6 @@
 
+import { auditTeam } from "@/lib/team/audit"
+import { may } from "@/lib/team/roles"
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestForUser } from "@/lib/auth";
 import { getUserRole, getPrismaClient, handlePrismaError } from "@/lib/db";
@@ -37,7 +39,7 @@ export async function POST(request: NextRequest) {
     }
 
     const role = await getUserRole(discordId);
-    if (!["admin", "developer", "operator"].includes(role)) {
+    if (!may(role, "plugins", "change")) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
@@ -68,6 +70,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, description, version, author, price, language, requiresDedicatedShard } = parseResult.data;
+
+    await auditTeam({ discordId, name: auth.user?.displayName }, "plugins", "upload_plugin", name)
 
     // 4. File Content Verification
     let content: string;

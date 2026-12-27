@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getAutoQueueStats, listLearningLogs } from "@/lib/auto-queue"
-import { requireStaff } from "@/lib/route-guards"
+import { requireTeam } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
-    const guard = await requireStaff(request)
+    const guard = await requireTeam(request, "autoqueue", "see")
     if (!guard.ok) return guard.response
     try {
         const searchParams = request.nextUrl.searchParams

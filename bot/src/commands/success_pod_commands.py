@@ -9,6 +9,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
@@ -61,6 +62,9 @@ def _format_timestamp(value: Optional[str]) -> str:
 
 class SuccessPodCommands(commands.Cog):
     """Expose commands for Enterprise customers + staff to track success pod work."""
+
+    help_area = mark("Requests")
+    help_place = 170
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -236,7 +240,8 @@ class SuccessPodCommands(commands.Cog):
         await inter.followup.send(embed=embed, ephemeral=True)
         self._log_action(inter, action="contact_view")
 
-    @success.command(name="acknowledge", description="Team only: confirm a request.")
+    @success.command(name="acknowledge", description="Team only: confirm a request.",
+                     extras=about(staff=True))
     @app_commands.describe(
         request_id="Number of the request, see /success status",
         note="A note that the customer sees",
@@ -281,7 +286,8 @@ class SuccessPodCommands(commands.Cog):
             metadata={"requestId": request_id, "assignedTo": assigned_to},
         )
 
-    @success.command(name="schedule", description="Team only: set an appointment for a request.")
+    @success.command(name="schedule", description="Team only: set an appointment for a request.",
+                     extras=about(staff=True))
     @app_commands.describe(
         request_id="Number of the request, see /success status",
         scheduled_for="Date and time, for example 2027-05-12T14:30Z",
@@ -339,7 +345,8 @@ class SuccessPodCommands(commands.Cog):
             metadata={"requestId": request_id, "scheduledFor": parsed, "assignedTo": assigned_to},
         )
 
-    @success.command(name="resolve", description="Team only: mark a request as done.")
+    @success.command(name="resolve", description="Team only: mark a request as done.",
+                     extras=about(staff=True))
     @app_commands.describe(
         request_id="Number of the request, see /success status",
         note="How it was solved, the customer sees this",
@@ -373,7 +380,8 @@ class SuccessPodCommands(commands.Cog):
             metadata={"requestId": request_id},
         )
 
-    @success.command(name="set-contact", description="Team only: change the contact person.")
+    @success.command(name="set-contact", description="Team only: change the contact person.",
+                     extras=about(staff=True))
     @app_commands.describe(
         manager_name="Name of the contact person",
         manager_email="Email address",

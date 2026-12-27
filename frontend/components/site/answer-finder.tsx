@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { Search } from "lucide-react"
+import { SolvedThreads, useSolved } from "@/components/community/solved-search"
 import { Faq } from "./faq"
 import { FAQ_GROUPS } from "@/lib/faq"
 import { GUIDE } from "@/lib/guide"
@@ -11,7 +12,7 @@ import { useText, useTr } from "@/lib/ui-language"
 const QUESTIONS = FAQ_GROUPS.flatMap((group) => group.items)
 const plain = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 
-/** Type a word, get the answer: searches the frequent questions and the guide in the language of the page. */
+/** Type a word, get the answer: searches the frequent questions and the guide in the language of the page, and solved questions of the forum. */
 export function AnswerFinder() {
   const text = useText()
   const tr = useTr()
@@ -32,9 +33,10 @@ export function AnswerFinder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `words` follows from `query`
   }, [query, text, tr])
 
+  const solved = useSolved(query)
   const searching = words.length > 0
   const questions = searching ? found.questions : QUESTIONS.slice(0, 5)
-  const nothing = searching && !found.questions.length && !found.articles.length
+  const nothing = searching && !found.questions.length && !found.articles.length && solved.ready && !solved.threads.length
 
   return (
     <div>
@@ -66,6 +68,12 @@ export function AnswerFinder() {
           <p className="text-lg text-foreground/75">{text({ en: "Nothing about that yet. Ask us, the ways are right below.", de: "Dazu steht hier noch nichts. Frag uns, die Wege stehen gleich darunter." })}</p>
         ) : (
           questions.length > 0 && <Faq items={questions} />
+        )}
+        {solved.threads.length > 0 && (
+          <section className="mt-10">
+            <h2 className="mb-5 text-2xl font-extrabold">{text({ en: "Solved in the forum", de: "Im Forum gelöst" })}</h2>
+            <SolvedThreads threads={solved.threads} />
+          </section>
         )}
       </div>
     </div>

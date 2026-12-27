@@ -11,8 +11,9 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.panel_errors import PanelError
+from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
-from src.utils.i18n import language_for, t, tn
+from src.utils.i18n import language_for, mark, t, tn
 
 SERVERS_SHOWN = 10
 
@@ -20,13 +21,17 @@ SERVERS_SHOWN = 10
 class PrivacyCommands(commands.Cog):
     """The same choice as on the website, for people who only use Discord."""
 
+    help_area = mark("Privacy")
+    help_place = 110
+
     def __init__(self, bot: Any) -> None:
         self.bot = bot
         self.logger = logging.getLogger("VectoBeat.Privacy")
 
     privacy = app_commands.Group(name="privacy", description="Decide what I count about you.")
 
-    @privacy.command(name="stats", description="Your own statistics: switch them on or off, look at them or delete them.")
+    @privacy.command(name="stats", description="Your own statistics: switch them on or off, look at them or delete them.",
+                     extras=about(topic=SET_UP, place=5, words="privacy data delete datenschutz daten löschen statistik"))
     @app_commands.describe(action="What should happen?")
     @app_commands.choices(action=[
         app_commands.Choice(name="on: count my songs under my name", value="on"),

@@ -9,6 +9,8 @@ import { PdfGenerator, formatPdfDate } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
 import { buildJsonExport } from "@/lib/account-export-json"
 import { readMusicStats } from "@/lib/personal-stats"
+import { community, orEmpty } from "@/lib/community/core"
+import { exportCommunity } from "@/lib/community/own-data"
 
 // Every export is logged (privacy policy: entry deleted after 30 days, lib/retention.ts).
 const logExportRequest = async (discordId: string) => {
@@ -32,10 +34,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const [userData, storedProfile, music] = await Promise.all([
+  const [userData, storedProfile, music, communityData] = await Promise.all([
     getFullUserData(discordId),
     getStoredUserProfile(discordId),
     readMusicStats(discordId),
+    orEmpty((async () => exportCommunity(discordId, community()))(), null),
   ])
 
   if (!userData) {
@@ -45,7 +48,7 @@ export async function GET(request: NextRequest) {
   // Machine-readable copy for data portability (Art. 20 GDPR, review M3).
   if (request.nextUrl.searchParams.get("format") === "json") {
     await logExportRequest(discordId)
-    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later." }, null, 2)
+    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later.", community: communityData ?? "The database could not be reached. Please export again later." }, null, 2)
     return new NextResponse(body, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -200,6 +203,22 @@ export async function GET(request: NextRequest) {
     gen.drawKeyValue(say("Songs added", "Hinzugefügte Songs"), String(music.songs))
   } else {
     gen.drawKeyValue(say("Status", "Status"), say("The bot could not be reached, please try again later", "Der Bot war nicht erreichbar, bitte versuch es später noch einmal"))
+  }
+
+  // 6d. Community
+  if (communityData) {
+    const { decisions, posts, ideas, points, achievements, friends, review } = communityData
+    gen.drawSectionTitle("Community")
+    gen.drawKeyValue(say("Forum posts", "Beiträge im Forum"), String(posts.length))
+    gen.drawKeyValue(say("Ideas", "Ideen"), String(ideas.length))
+    gen.drawKeyValue(say("Achievements", "Erfolge"), String(achievements.length))
+    gen.drawKeyValue(say("Points", "Punkte"), String(points.reduce((sum: number, row: { amount: number }) => sum + row.amount, 0)))
+    gen.drawKeyValue(say("Friends", "Freunde"), String(friends.length))
+    gen.drawKeyValue(say("Review", "Bewertung"), review ? `${review.rating}/5` : "-")
+    gen.drawKeyValue(say("In the ranking over all servers", "In der Rangliste über alle Server"), yesNo(decisions?.worldRanking))
+    gen.drawKeyValue(say("Mail about forum answers", "Mail bei Antworten im Forum"), yesNo(decisions?.mailReplies))
+    gen.drawKeyValue(say("Mail about finished ideas", "Mail bei fertigen Ideen"), yesNo(decisions?.mailIdeas))
+    gen.drawKeyValue(say("All texts", "Alle Texte"), say("in the JSON file", "in der JSON-Datei"))
   }
 
   // 7. Preferences

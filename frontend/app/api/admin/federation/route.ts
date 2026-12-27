@@ -1,29 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { cookies } from "next/headers"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getPrismaClient, getUserRole } from "@/lib/db"
-
-const checkAdmin = async (req: NextRequest) => {
-    const cookieStore = await cookies()
-    const discordId =
-        cookieStore.get("discord_user_id")?.value ||
-        cookieStore.get("discord_id")?.value ||
-        cookieStore.get("discordId")?.value ||
-        req.nextUrl.searchParams.get("discordId")
-
-    if (!discordId) return false
-
-    const verification = await verifyRequestForUser(req, discordId)
-    if (!verification.valid) return false
-
-    const role = await getUserRole(discordId)
-    return role === "admin" || role === "operator"
-}
+import { getPrismaClient } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function GET(req: NextRequest) {
-    if (!await checkAdmin(req)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+    const guard = await requireTeam(req, "servers", "see")
+    if (!guard.ok) return guard.response
 
     try {
         const prisma = getPrismaClient()
@@ -41,9 +23,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-    if (!await checkAdmin(req)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+    const guard = await requireTeam(req, "servers", "change")
+    if (!guard.ok) return guard.response
 
     try {
         const id = req.nextUrl.searchParams.get("id")
@@ -52,6 +33,7 @@ export async function DELETE(req: NextRequest) {
         const prisma = getPrismaClient()
         if (!prisma) return NextResponse.json({ error: "Database unavailable" }, { status: 500 })
 
+        await auditTeam(guard, "servers", "remove_bot_process", id)
         await prisma.botInstance.delete({
             where: { id }
         })

@@ -18,6 +18,7 @@ import { Turning } from "@/components/site/turning"
 import { DiscordDemo } from "@/components/site/discord-demo"
 import { LiveNumbers } from "@/components/site/live-numbers"
 import { Prop3D, type PropName } from "@/components/site/prop-3d"
+import { RecordDeck } from "@/components/site/record-deck"
 import { QueueList } from "@/components/site/queue-list"
 import { ReviewWall } from "@/components/site/review-wall"
 import { Room } from "@/components/site/room"
@@ -57,8 +58,8 @@ const structuredData = [
 ]
 
 export default async function Home() {
-  const [text, metrics, groups] = await Promise.all([getText(), fetchHomeMetrics(), getBotCommands().catch(() => [])])
-  const commandCount = groups.reduce((sum, group) => sum + group.commands.length, 0)
+  const [text, metrics, commands] = await Promise.all([getText(), fetchHomeMetrics(), getBotCommands().catch(() => [])])
+  const commandCount = commands.length
 
   const steps: Array<{ object: PropName; title: string; body: string }> = [
     {
@@ -123,6 +124,8 @@ export default async function Home() {
         </section>
 
         <Room />
+
+        <RecordDeck />
 
         <section className="wrap pt-28">
           <h2 className="max-w-[16ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "Three steps, then it plays.", de: "Drei Schritte, dann läuft's." })}</h2>

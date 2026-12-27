@@ -387,7 +387,7 @@ async def test_help(chat):
     answers = await chat.write("?help")
     assert "`?play`" in chat.text(answers)
     pages = answers[-1].parts["view"].pages
-    page = "\n".join(f"{field.name} {field.value}" for field in pages[-1].fields)
+    page = pages[-1].description
     assert "?search" in page and "?volume, ?vol, ?v" in page and "Set the volume" in page
     assert "?seek <position>" in chat.text(await chat.write("?help seek"))
     assert "no command called" in chat.text(await chat.write("?help nonsense"))
@@ -402,7 +402,7 @@ async def test_slash_help_leaves_the_prefix_out_when_it_is_off(chat):
     await cog.help.callback(cog, inter)
     answer = inter.response.send_message.await_args.kwargs
     assert "`!" not in answer["embed"].description
-    assert all(not field.name.startswith("!") for page in answer["view"].pages for field in page.fields)
+    assert all("**!" not in page.description for page in answer["view"].pages)
 
 
 # ------------------------------------------------------------------ answers

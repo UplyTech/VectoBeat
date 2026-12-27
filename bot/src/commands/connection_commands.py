@@ -17,6 +17,7 @@ from lavalink.errors import ClientError
 
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.profile_service import start_volume
+from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.permissions import permission_label, permission_lines
@@ -31,6 +32,9 @@ MSG_NO_MUSIC_SERVER = mark("I can't reach the music server right now. Please try
 
 class ConnectionCommands(commands.Cog):
     """Voice connection controls."""
+
+    help_area = mark("Voice channel")
+    help_place = 60
 
     def __init__(self, bot: commands.Bot):
         self.bot: VectoBeat = cast(Any, bot) # type: ignore
@@ -87,7 +91,8 @@ class ConnectionCommands(commands.Cog):
             if player.volume != desired_volume:
                 await player.set_volume(desired_volume)
 
-    @app_commands.command(name="connect", description="Bring me into your voice channel.")
+    @app_commands.command(name="connect", description="Bring me into your voice channel.",
+                          extras=about(place=1, words="join come beitreten holen"))
     async def connect(self, inter: discord.Interaction) -> None:
         """Connect the bot to the caller's voice channel with diagnostics."""
         lang = language_for(inter)
@@ -179,7 +184,8 @@ class ConnectionCommands(commands.Cog):
             embed.add_field(name=t("Permissions", lang), value=summary, inline=False)
             await inter.response.send_message(embed=embed)
 
-    @app_commands.command(name="disconnect", description="Send me out of the voice channel.")
+    @app_commands.command(name="disconnect", description="Send me out of the voice channel.",
+                          extras=about(place=2, words="leave verlassen rauswerfen gehen"))
     async def disconnect(self, inter: discord.Interaction) -> None:
         """Disconnect from voice and destroy the Lavalink player."""
         lang = language_for(inter)

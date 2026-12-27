@@ -3,7 +3,7 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { fileTypeFromBuffer } from 'file-type';
-import { requireStaff } from '@/lib/route-guards';
+import { requireTeam } from '@/lib/route-guards';
 
 // The extension comes from the checked MIME type, never from the file name,
 // so no .html or .svg can land in public/uploads.
@@ -17,7 +17,7 @@ const EXTENSION_BY_TYPE = new Map<string, string>([
 
 // Blog images from the admin panel: staff only.
 export async function POST(request: NextRequest) {
-  const guard = await requireStaff(request);
+  const guard = await requireTeam(request, "blog", "change");
   if (!guard.ok) return guard.response;
   try {
     const formData = await request.formData();

@@ -17,6 +17,7 @@ const AUTH_CHECK: GuardSpec[] = [
   { module: "@/lib/auth", name: "verifyRequestForUser" },
   { module: "@/lib/route-guards", name: "requireUser" },
   { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/route-guards", name: "requireTeam" },
   { module: "@/lib/stripe", name: "stripe.webhooks.constructEvent", throws: true },
 ]
 

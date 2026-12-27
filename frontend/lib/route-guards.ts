@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { verifyRequestForUser } from "./auth"
 import { getUserRole } from "./db"
+import { isSameOriginRequest } from "./same-origin"
+import { isTeamRole, may, type Level, type TeamArea, type TeamRole } from "./team/roles"
 
 const STAFF_ROLES = new Set(["admin", "operator"])
 
@@ -59,4 +61,25 @@ export const requireStaff = async (request: NextRequest, explicitDiscordId?: unk
     return { ok: false, response: NextResponse.json({ error: "forbidden" }, { status: 403 }) }
   }
   return guard
+}
+
+export type TeamGuard = Extract<Guard, { ok: true }> & { role: TeamRole; name: string }
+
+/**
+ * A verified caller of the VectoBeat team whose role may see or change this
+ * area (lib/team/roles.ts). Changes also have to come from our own pages.
+ */
+export const requireTeam = async (
+  request: NextRequest,
+  area: TeamArea,
+  level: Level,
+  explicitDiscordId?: unknown,
+): Promise<TeamGuard | Extract<Guard, { ok: false }>> => {
+  const guard = await requireUser(request, explicitDiscordId)
+  if (!guard.ok) return guard
+  const role = await getUserRole(guard.discordId)
+  if (!isTeamRole(role) || !may(role, area, level) || (level === "change" && !isSameOriginRequest(request))) {
+    return { ok: false, response: NextResponse.json({ error: "forbidden" }, { status: 403 }) }
+  }
+  return { ...guard, role, name: guard.user?.displayName?.trim() || guard.user?.username?.trim() || "VectoBeat" }
 }

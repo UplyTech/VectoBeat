@@ -3,11 +3,11 @@
 import { useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { FeatureSettings, SettingRow, TextSetting } from "./feature-settings"
+import { MessagePreview } from "./message-preview"
 import { ViewHeader } from "./ui"
 import { useUndo } from "./undo"
 import { usePanelRequest } from "./use-panel-request"
 import type { ServerSettingsState } from "./use-server-settings"
-import { BotMessage } from "@/components/site/bot-message"
 import { ApiError } from "@/lib/api-client"
 import { BRANDING_CNAME_TARGET } from "@/lib/config"
 import type { MembershipTier } from "@/lib/memberships"
@@ -22,22 +22,17 @@ export function LookView({ guildId, tier, state }: { guildId: string; tier: Memb
   const text = useText()
   const { settings } = state
   const starter = TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf("starter")
-  const prefix = starter ? settings.customPrefix : "!"
   return (
     <>
       <ViewHeader title={text({ en: "Name and look", de: "Name und Aussehen" })} intro={text({ en: "How the bot appears on your server.", de: "So tritt der Bot auf deinem Server auf." })} />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
+        <FeatureSettings groups={["messages"]} loading={state.loading} settings={settings} tier={tier} onChange={state.change} />
+        {/* On a phone the preview follows the settings it shows, on a wide screen it stays beside all of them. */}
+        <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full">{!state.loading && <MessagePreview settings={settings} tier={tier} />}</div>
         <div className="space-y-5">
           <FeatureSettings groups={["branding"]} loading={state.loading} settings={settings} tier={tier} onChange={state.change} hide={settings.prefixEnabled ? [] : ["customPrefix"]} />
           {starter && !state.loading && <Branding guildId={guildId} state={state} />}
         </div>
-        <figure className="xl:sticky xl:top-8">
-          <BotMessage command={settings.prefixEnabled ? `${prefix}play Late Moon` : "/play Late Moon"} title={text({ en: "Now playing", de: "Läuft gerade" })} tint={starter ? settings.brandingAccentColor : undefined}>
-            Late Moon, Velvet Exit
-            {starter && settings.embedCtaLabel && settings.embedCtaUrl && <span className="mt-2 block text-[#5ea8ff]">{settings.embedCtaLabel}</span>}
-          </BotMessage>
-          <figcaption className="mt-3 text-[15px] text-foreground/60">{text({ en: "This is how a message looks with your settings.", de: "So sieht eine Nachricht mit deinen Einstellungen aus." })}</figcaption>
-        </figure>
       </div>
     </>
   )

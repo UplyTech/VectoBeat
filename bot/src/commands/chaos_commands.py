@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 from src.services.chaos_service import ChaosService
 from src.utils.embeds import EmbedFactory
-from src.utils.i18n import language_for, t
+from src.utils.i18n import language_for, mark, t
 
 
 def _service(bot: "VectoBeat") -> ChaosService:
@@ -25,6 +25,10 @@ def _service(bot: "VectoBeat") -> ChaosService:
 
 class ChaosCommands(commands.Cog):
     """Allow administrators to trigger or inspect chaos drills."""
+
+    help_area = mark("Failure drills")
+    help_place = 910
+    help_staff = True
 
     def __init__(self, bot: commands.Bot):
         self.bot = cast("VectoBeat", bot)

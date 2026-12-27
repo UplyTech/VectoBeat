@@ -1,8 +1,9 @@
 import { randomBytes } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole, getApiCredentialsByType, rotateApiCredential } from "@/lib/db"
+import { getApiCredentialsByType, rotateApiCredential } from "@/lib/db"
 import { invalidateApiKeyCache, normalizeApiKeyType } from "@/lib/api-keys"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 const maskValue = (value: string | null) => {
   if (!value) return null
@@ -80,28 +81,14 @@ const KEY_DEFINITIONS = [
   },
 ] as const
 
-const ensureAdmin = async (request: NextRequest, discordId: string) => {
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return { ok: false, status: 401 as const, error: "Unauthorized" }
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return { ok: false, status: 403 as const, error: "Insufficient permissions" }
-  }
-  return { ok: true as const }
-}
-
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
   if (!discordId) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const guard = await ensureAdmin(request, discordId)
-  if (!guard.ok) {
-    return NextResponse.json({ error: guard.error }, { status: guard.status })
-  }
+  const guard = await requireTeam(request, "keys", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const credentialTypes = KEY_DEFINITIONS.map((definition) => normalizeApiKeyType(definition.id))
   const credentials = await getApiCredentialsByType(credentialTypes)
@@ -151,10 +138,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "discordId and service are required" }, { status: 400 })
   }
 
-  const guard = await ensureAdmin(request, discordId)
-  if (!guard.ok) {
-    return NextResponse.json({ error: guard.error }, { status: guard.status })
-  }
+  const guard = await requireTeam(request, "keys", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "keys", "new_service_key", service)
 
   const definition = KEY_DEFINITIONS.find((entry) => entry.id === service)
   if (!definition) {

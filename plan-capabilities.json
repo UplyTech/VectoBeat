@@ -42,7 +42,7 @@
       "exportWebhooks": false
     },
     "features": {
-      "apiTokens": true,
+      "apiTokens": false,
       "webhookExports": false,
       "successPod": false,
       "regionalRouting": false,

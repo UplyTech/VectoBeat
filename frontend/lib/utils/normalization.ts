@@ -1,4 +1,5 @@
 import { randomInt } from 'crypto'
+import { TEAM_ROLES } from "../team/roles"
 
 export const normalizeInput = (value?: string | null, maxLength = 255) => {
   if (typeof value !== "string") return null
@@ -65,12 +66,10 @@ export const generateFallbackHandle = (base?: string, discordId?: string) => {
 
 export const normalizeApiKeyType = (value: string) => value.trim().toLowerCase()
 
-export const normalizeRole = (role?: string | null): 'member' | 'partner' | 'supporter' | 'operator' | 'admin' => {
-  const normalized = role?.trim().toLowerCase()
-  return normalized === "admin" || normalized === "operator" || normalized === "partner" || normalized === "supporter"
-    ? normalized
-    : "member"
-}
+const ROLES = ["member", "partner", "supporter", ...TEAM_ROLES] as const
+export type UserRole = (typeof ROLES)[number]
+
+export const normalizeRole = (role?: string | null): UserRole => ROLES.find((known) => known === role?.trim().toLowerCase()) ?? "member"
 
 export const normalizeUsageValue = (value: number | null | undefined) => {
   if (value === null || value === undefined || isNaN(value) || value < 0) {

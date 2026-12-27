@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { Lock } from "lucide-react"
 import { aheadOfUtc, fromUtcWindow, toUtcWindow } from "./hours"
+import { settingValue } from "./setting-words"
 import { Block, Switch } from "./ui"
 import { T } from "@/components/site/t"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
@@ -87,6 +88,7 @@ export function SettingsLoading() {
 
 function Option({ option, settings, tier, onChange }: { option: ServerFeatureOption } & Common) {
   const tr = useTr()
+  const text = useText()
   const id = `setting-${option.key}`
   const unlocked = covers(tier, option.minTier)
   const value = settings[option.key]
@@ -125,6 +127,13 @@ function Option({ option, settings, tier, onChange }: { option: ServerFeatureOpt
       </SettingRow>
     )
   }
+  if (option.type === "range" && option.unit === "minutes") {
+    return (
+      <SettingRow {...row} wide>
+        <SliderSetting id={id} value={Number(value)} min={option.min ?? 1} max={option.max ?? 60} step={option.step ?? 1} disabled={disabled} show={(minutes) => settingValue(option.key, minutes, text, tr)} onCommit={change} />
+      </SettingRow>
+    )
+  }
   if (option.type === "range") {
     return (
       <SettingRow {...row} wide>
@@ -154,6 +163,13 @@ function Option({ option, settings, tier, onChange }: { option: ServerFeatureOpt
       </SettingRow>
     )
   }
+  if (option.key === "blockedSongs") {
+    return (
+      <SettingRow {...row} wide>
+        <LongTextSetting id={id} value={String(value ?? "")} maxLength={option.maxLength ?? 1000} onCommit={change} />
+      </SettingRow>
+    )
+  }
   return (
     <SettingRow {...row} wide>
       <TextSetting id={id} value={typeof value === "string" ? value : ""} placeholder={option.placeholder} maxLength={option.maxLength ?? 32} disabled={disabled} onCommit={change} />
@@ -175,6 +191,25 @@ export function TextSetting({ id, value, placeholder, maxLength, disabled = fals
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   return <input id={id} type={type} value={draft} placeholder={placeholder} maxLength={maxLength} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} onBlur={() => draft.trim() !== value && onCommit(draft.trim())} className="field disabled:opacity-50" />
+}
+
+function LongTextSetting({ id, value, maxLength, onCommit }: { id: string; value: string; maxLength: number; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  return <textarea id={id} rows={3} value={draft} maxLength={maxLength} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onBlur={() => draft.trim() !== value && onCommit(draft.trim())} className="field" />
+}
+
+/** Saved when the handle is let go. */
+export function SliderSetting({ id, value, min, max, step, disabled = false, show, onCommit }: { id: string; value: number; min: number; max: number; step: number; disabled?: boolean; show: (value: number) => string; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  const commit = () => draft !== value && onCommit(draft)
+  return (
+    <span className="grid gap-1">
+      <input id={id} type="range" min={min} max={max} step={step} value={draft} disabled={disabled} aria-describedby={`${id}-hint`} aria-valuetext={show(draft)} onChange={(event) => setDraft(Number(event.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} className="slider w-full" style={{ "--fill": `${((draft - min) / (max - min)) * 100}%` } as CSSProperties} />
+      <span className="text-right tabular-nums">{show(draft)}</span>
+    </span>
+  )
 }
 
 /** The picker reports every step on the way to a colour. The last one is saved. */

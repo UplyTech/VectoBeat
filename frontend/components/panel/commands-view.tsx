@@ -1,73 +1,122 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Check, Copy } from "lucide-react"
 import { Block, ViewHeader } from "./ui"
 import { BotMessage } from "@/components/site/bot-message"
 import { QueueList } from "@/components/site/queue-list"
-import { T } from "@/components/site/t"
 import { apiClient } from "@/lib/api-client"
-import type { BotCommandGroup } from "@/lib/commands"
+import { commandPicker, groupCommands, writeCommand, type BotCommand, type CommandParameter } from "@/lib/bot-commands"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
-/** Used most, with an example of what comes after them. */
-const POPULAR = ["play", "queue", "skip", "volume", "nowplaying", "playlist save"]
-const EXAMPLES: Record<string, { en: string; de: string }> = {
-  play: { en: "Rooftop Static", de: "Rooftop Static" },
-  volume: { en: "60", de: "60" },
-  "dj add-role": { en: "Crew", de: "Crew" },
-  "playlist save": { en: "friday", de: "freitag" },
+type Values = Record<string, string>
+
+/** The field that fits what the bot expects: a choice, a switch, a number or text. */
+function ParameterField({ parameter, value, onChange }: { parameter: CommandParameter; value: string; onChange: (value: string) => void }) {
+  const text = useText()
+  const choices = parameter.type === "boolean" ? [{ en: "Yes", de: "Ja" }, { en: "No", de: "Nein" }] : parameter.choices
+  const isNumber = parameter.type === "integer" || parameter.type === "number"
+  return (
+    <label className="grid gap-1.5 font-medium">
+      <span>
+        <code className="font-mono">{parameter.name}</code>
+        {!parameter.required && <span className="font-normal text-foreground/60"> {text({ en: "(optional)", de: "(kann fehlen)" })}</span>}
+      </span>
+      {text(parameter.description) && <span className="font-normal text-foreground/65">{text(parameter.description)}</span>}
+      {choices.length > 0 ? (
+        <select value={value} onChange={(event) => onChange(event.target.value)} className="field">
+          <option value="">{text({ en: "Choose", de: "Auswählen" })}</option>
+          {choices.map((choice) => (
+            <option key={choice.en} value={text(choice)}>
+              {text(choice)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input value={value} type={isNumber ? "number" : "text"} min={parameter.min ?? undefined} max={parameter.max ?? undefined} onChange={(event) => onChange(event.target.value)} className="field" />
+      )}
+    </label>
+  )
 }
 
-/** Commands with an answer worth showing. The rest get their description. */
-const FIRST = ["play", "queue", "nowplaying", "volume", "skip", "dj add-role", "playlist save"]
-
+/** Put a command together. List, order, fields and examples come from the running bot. */
 export function CommandsView({ accent }: { accent: string }) {
   const text = useText()
-  const [groups, setGroups] = useState<BotCommandGroup[]>([])
-  const [name, setName] = useState("play")
-  const [argument, setArgument] = useState("Rooftop Static")
+  const [commands, setCommands] = useState<BotCommand[] | null>(null)
+  const [name, setName] = useState<string | null>(null)
+  const [values, setValues] = useState<Values>({})
   const [copied, setCopied] = useState(false)
 
-  useEffect(() => {
-    apiClient<{ groups?: BotCommandGroup[]; commands?: BotCommandGroup[] }>("/api/commands")
-      .then((data) => setGroups(Array.isArray(data) ? data : (data.groups ?? data.commands ?? [])))
-      .catch(() => undefined)
+  const load = useCallback(() => {
+    apiClient<{ commands: BotCommand[] }>("/api/commands")
+      .then((data) => setCommands(data.commands))
+      .catch(() => setCommands((current) => current ?? []))
   }, [])
+  useEffect(() => {
+    load()
+    const refresh = () => document.visibilityState === "visible" && load()
+    document.addEventListener("visibilitychange", refresh)
+    return () => document.removeEventListener("visibilitychange", refresh)
+  }, [load])
 
-  const commands = useMemo(() => {
-    const all = groups.flatMap((group) => group.commands ?? []).map((command) => ({ ...command, name: command.name.replace(/^\/+/, "") }))
-    const known = all.length > 0 ? all : FIRST.map((entry) => ({ name: entry, description: "" }))
-    const rank = (entry: string) => (FIRST.includes(entry) ? FIRST.indexOf(entry) : FIRST.length)
-    return [...known].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
-  }, [groups])
-  const pick = (next: string) => {
-    setName(next)
-    setArgument(EXAMPLES[next] ? text(EXAMPLES[next]) : "")
+  const topics = useMemo(() => commandPicker(commands ?? []), [commands])
+  const groups = useMemo(() => groupCommands(commands ?? []), [commands])
+  // A command that the bot no longer has falls back to the first one.
+  const command = commands?.find((entry) => entry.name === name) ?? topics[0]?.commands[0] ?? commands?.[0]
+
+  const exampleOf = useCallback(
+    (entry: BotCommand): Values => {
+      const [first] = entry.parameters
+      if (!first || !entry.example) return {}
+      const choice = first.choices.find((item) => item.en === entry.example)
+      return { [first.name]: choice ? text(choice) : entry.example }
+    },
+    [text],
+  )
+  const pick = (entry: BotCommand) => {
+    setName(entry.name)
+    setValues(exampleOf(entry))
   }
-  const command = commands.find((entry) => entry.name === name)
-  const full = `/${name}${argument.trim() ? ` ${argument.trim()}` : ""}`
 
-  const answers: Record<string, { title: string; body?: React.ReactNode; buttons?: string[] }> = {
-    play: { title: argument || "Rooftop Static", body: text({ en: "Playing now in Living room", de: "Läuft jetzt in Wohnzimmer" }), buttons: [text({ en: "Pause", de: "Pause" }), text({ en: "Skip", de: "Überspringen" })] },
+  const header = <ViewHeader title={text({ en: "Commands", de: "Befehle" })} intro={text({ en: "Put a command together and see how the answer looks on your server. Nothing is sent.", de: "Setz einen Befehl zusammen und sieh, wie die Antwort auf deinem Server aussieht. Es wird nichts abgeschickt." })} />
+  if (!command)
+    return (
+      <>
+        {header}
+        <p role="status" className="text-lg text-foreground/70">
+          {commands ? text({ en: "The bot is not sending its command list right now. Type a slash in Discord to see all commands.", de: "Der Bot liefert gerade keine Befehlsliste. Tippe in Discord einen Schrägstrich, dann siehst du alle Befehle." }) : text({ en: "Asking the bot for its commands.", de: "Die Befehle kommen gerade vom Bot." })}
+        </p>
+      </>
+    )
+
+  const filled = name ? values : exampleOf(command)
+  const full = writeCommand(command, filled)
+  const said = filled[command.parameters[0]?.name ?? ""]?.trim()
+  // Answers worth a picture. Every other command shows what it does.
+  const pictures: Record<string, { title: string; body?: ReactNode; buttons?: string[] }> = {
+    play: { title: said || "Rooftop Static", body: text({ en: "Playing now in Living room", de: "Läuft jetzt in Wohnzimmer" }), buttons: [text({ en: "Pause", de: "Pause" }), text({ en: "Skip", de: "Überspringen" })] },
     nowplaying: { title: "Rooftop Static", body: "1:23 / 2:54" },
     queue: { title: text({ en: "Queue", de: "Warteschlange" }), body: <QueueList /> },
-    volume: { title: text({ en: `Volume: ${argument || 100}%`, de: `Lautstärke: ${argument || 100} %` }) },
-    skip: { title: text({ en: "Skipped", de: "Übersprungen" }), body: text({ en: "Next: Low Tide", de: "Als Nächstes: Low Tide" }) },
-    "dj add-role": { title: text({ en: `${argument || "Crew"} may now skip, stop and sort.`, de: `${argument || "Crew"} darf jetzt überspringen, stoppen und sortieren.` }) },
-    "playlist save": { title: text({ en: `“${argument || "friday"}” saved`, de: `„${argument || "freitag"}“ gespeichert` }), body: text({ en: "4 songs", de: "4 Songs" }) },
+    volume: { title: text({ en: `Volume: ${said || 100}%`, de: `Lautstärke: ${said || 100} %` }) },
   }
-  const answer = answers[name] ?? { title: full, body: <T>{command?.description ?? ""}</T> }
+  const answer = pictures[command.name] ?? { title: `/${command.name}`, body: text(command.description) }
 
   return (
     <>
-      <ViewHeader title={text({ en: "Commands", de: "Befehle" })} intro={text({ en: "Put a command together and see how the answer looks on your server. Nothing is sent.", de: "Setz einen Befehl zusammen und sieh, wie die Antwort auf deinem Server aussieht. Es wird nichts abgeschickt." })} />
-      <div role="group" aria-label={text({ en: "Used most", de: "Am häufigsten gebraucht" })} className="mb-5 flex flex-wrap gap-2.5">
-        {POPULAR.map((entry) => (
-          <button key={entry} type="button" aria-pressed={entry === name} onClick={() => pick(entry)} className={cn("min-h-12 rounded-xl border px-5 font-mono text-lg transition-colors", entry === name ? "border-primary bg-primary/15 text-primary" : "border-border bg-card hover:border-primary")}>
-            /{entry}
-          </button>
+      {header}
+      <div className="mb-6 grid gap-x-8 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-y-4">
+        {topics.map((topic) => (
+          <div key={topic.name.en} role="group" aria-label={text(topic.name)} className="contents">
+            <p className="font-semibold sm:pt-2.5">{text(topic.name)}</p>
+            <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-0 sm:flex-wrap sm:px-0">
+              {topic.commands.map((entry) => (
+                <button key={entry.name} type="button" aria-pressed={entry === command} onClick={() => pick(entry)} className={cn("min-h-11 shrink-0 rounded-lg border px-3.5 font-mono transition-colors", entry === command ? "border-primary bg-primary/15 text-primary" : "border-border hover:border-primary")}>
+                  /{entry.name}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -76,29 +125,32 @@ export function CommandsView({ accent }: { accent: string }) {
             <label className="grid gap-1.5 font-medium">
               {text({ en: "Command", de: "Befehl" })}
               <select
-                value={name}
-                onChange={(event) => pick(event.target.value)}
+                value={command.name}
+                onChange={(event) => {
+                  const next = commands?.find((entry) => entry.name === event.target.value)
+                  if (next) pick(next)
+                }}
                 className="field font-mono"
               >
-                {commands.map((entry) => (
-                  <option key={entry.name} value={entry.name}>
-                    /{entry.name}
-                  </option>
+                {groups.map((group) => (
+                  <optgroup key={group.category.en} label={text(group.category)}>
+                    {group.commands.map((entry) => (
+                      <option key={entry.name} value={entry.name}>
+                        /{entry.name}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
-              {command?.description && (
-                <span className="font-normal text-foreground/65">
-                  <T>{command.description}</T>
-                </span>
-              )}
+              <span className="font-normal text-foreground/65">{text(command.description)}</span>
             </label>
-            <label className="grid gap-1.5 font-medium">
-              {text({ en: "What comes after it", de: "Was dahintersteht" })}
-              <input value={argument} onChange={(event) => setArgument(event.target.value)} className="field" />
-            </label>
+            {command.parameters.map((parameter) => (
+              <ParameterField key={`${command.name} ${parameter.name}`} parameter={parameter} value={filled[parameter.name] ?? ""} onChange={(value) => { setName(command.name); setValues({ ...filled, [parameter.name]: value }) }} />
+            ))}
+            {command.needs.length > 0 && <p className="text-foreground/65">{text({ en: "Needs the right:", de: "Braucht das Recht:" })} {command.needs.map((right) => text(right)).join(", ")}</p>}
             <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3">
               <span role="status" className="sr-only">{copied && text({ en: "Copied", de: "Kopiert" })}</span>
-              <code className="min-w-0 break-all font-mono text-lg text-primary">{full}</code>
+              <code className="min-w-0 break-words font-mono text-lg text-primary">{full}</code>
               <button
                 type="button"
                 onClick={() =>

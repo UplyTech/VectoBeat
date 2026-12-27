@@ -18,7 +18,6 @@ import time
 
 import aiofiles
 import discord
-from discord import app_commands
 import lavalink
 from aiohttp import ClientSession, web, ClientTimeout
 from lavalink.events import TrackStartEvent
@@ -29,6 +28,7 @@ from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
 from src.services.panel_service import PanelError
 from src.services.profile_service import start_volume
+from src.utils.command_info import reference, version
 from src.utils.tracks import visible_song
 
 
@@ -49,6 +49,8 @@ class StatusAPIService:
         self._command_events: deque[float] = deque()
         self._incident_events: deque[float] = deque()
         self._listener_events: deque[Tuple[float, int]] = deque()
+        self._commands_known: Tuple[List[Dict[str, Any]], str] = ([], "")
+        self._commands_loaded: Optional[Tuple[int, ...]] = None
         self._commands_total = 0
         self._incidents_total = 0
         self._usage_storage_path = Path(__file__).resolve().parents[2] / "data" / "bot_usage_totals.json"
@@ -277,7 +279,7 @@ class StatusAPIService:
         listener_peak_24h, listener_sum_24h = self._listener_window()
         latency_avg_ms, latency_best_ms, latency_p95_ms, shard_lookup, loop_lag_ms = self._latency_snapshot()
         shards, shards_online, shards_total = self._build_shard_snapshot(shard_lookup)
-        commands, categories = self._command_reference()
+        commands, commands_version = self._command_reference()
         uptime_seconds = round(HealthState.uptime(), 2)
         uptime_percent = round(HealthState.uptime_percent(), 2)
         listener_map = {int(detail["guildId"]): detail["listeners"] for detail in listener_detail}
@@ -332,8 +334,7 @@ class StatusAPIService:
             "commandCount24h": commands_24h,
             "commandsTotal": self._commands_total,
             "commands": commands,
-            "commandReference": categories,
-            "commandCategories": categories,
+            "commandsVersion": commands_version,
             "playersDetail": player_states,
             "listenerDetail": listener_detail,
             "isOnline": True,
@@ -989,46 +990,17 @@ class StatusAPIService:
             return round(value, 6)
         return value
 
-    def _command_reference(self) -> Tuple[List[Dict[str, str]], Dict[str, List[Dict[str, str]]]]:
-        commands: List[Dict[str, str]] = []
-        categories: Dict[str, List[Dict[str, str]]] = {}
+    def _command_reference(self) -> Tuple[List[Dict[str, Any]], str]:
+        """Return the public commands and a mark that changes with them. The tree is read again only if it is another one."""
         tree = getattr(self.bot, "tree", None)
         if not tree:
-            return commands, categories
+            return [], ""
+        loaded = tuple(id(command) for command in tree.walk_commands())
+        if loaded != self._commands_loaded:
+            entries = reference(tree)
+            self._commands_known, self._commands_loaded = (entries, version(entries)), loaded
+        return self._commands_known
 
-        for command in tree.walk_commands():
-            name = f"/{command.qualified_name}"
-            description = command.description or ""
-            category = self._derive_category(command)
-            entry = {
-                "name": name,
-                "description": description,
-                "category": category,
-            }
-            commands.append(entry)
-            categories.setdefault(category, []).append(
-                {
-                    "name": name,
-                    "description": description,
-                }
-            )
-
-        commands.sort(key=lambda item: item["name"])
-        for values in categories.values():
-            values.sort(key=lambda item: item["name"])
-        return commands, categories
-
-    @staticmethod
-    def _derive_category(command: app_commands.Command) -> str:
-        cog_name = getattr(command, "cog_name", None)
-        if isinstance(cog_name, str) and cog_name:
-            return cog_name.replace("_", " ").title()
-        module = getattr(command, "module", None)
-        if isinstance(module, str) and module:
-            suffix = module.split(".")[-1]
-            if suffix:
-                return suffix.replace("_", " ").title()
-        return "General"
     def _voice_snapshot(self) -> Tuple[int, int, List[Dict[str, Any]]]:
         voice_clients: List[discord.VoiceClient] = list(getattr(self.bot, "voice_clients", []))
         connections = len(voice_clients)

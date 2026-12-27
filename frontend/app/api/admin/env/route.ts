@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
 import fs from "fs/promises"
 import path from "path"
 import dotenv from "dotenv"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 const getEnvPath = (target: "frontend" | "bot") =>
   target === "bot" ? path.resolve(process.cwd(), "../bot/.env") : path.resolve(process.cwd(), ".env")
@@ -34,15 +34,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "keys", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const fileEnv = await readEnvFile(target)
   const merged: Record<string, string> = { ...fileEnv }
@@ -52,7 +45,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const entries = Object.entries(merged).map(([key, value]) => ({ key, value }))
+  // Whether a value is there, never the value itself: passwords do not belong in a browser.
+  const entries = Object.entries(merged)
+    .map(([key, value]) => ({ key, set: Boolean(value) }))
+    .sort((a, b) => (a.key < b.key ? -1 : 1))
   return NextResponse.json({ entries, source: { file: getEnvPath(target), target } })
 }
 
@@ -66,17 +62,16 @@ export async function PUT(request: NextRequest) {
     if (!discordId) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-    }
-    const role = await getUserRole(discordId)
-    if (!["admin", "operator"].includes(role)) {
-      return NextResponse.json({ error: "forbidden" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "keys", "change", discordId)
+    if (!guard.ok) return guard.response
     if (!updates.length) {
       return NextResponse.json({ error: "no_updates" }, { status: 400 })
     }
+    // A line break in a value would add further variables to the file.
+    if (!updates.every(({ key, value }) => /^[A-Z][A-Z0-9_]{1,80}$/.test(key ?? "") && !/[\r\n\0]/.test(String(value ?? "")))) {
+      return NextResponse.json({ error: "invalid_entry" }, { status: 400 })
+    }
+    await auditTeam(guard, "keys", "change_env", updates.map(({ key }) => key).join(", "), { target })
 
     const current = await readEnvFile(target)
     const next = { ...current }

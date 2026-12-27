@@ -16,10 +16,11 @@ import { verifyRequestForUser } from "@/lib/auth"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
 import { normalizeTierId } from "@/lib/memberships"
+import { auditTeam } from "@/lib/team/audit"
+import { isTeamRole, may } from "@/lib/team/roles"
 import { memberMaySetTicketStatus } from "@/lib/ticket-status"
 
-// Staff see and answer every ticket; everyone else only their own.
-const STAFF_ROLES = new Set(["admin", "operator"])
+// Who may answer tickets sees and answers every ticket (lib/team/roles.ts); everyone else only their own.
 
 type VerifiedUser = Awaited<ReturnType<typeof verifyRequestForUser>>["user"]
 
@@ -29,7 +30,7 @@ const authenticate = async (request: NextRequest) => {
   const auth = await verifyRequestForUser(request, discordId)
   if (!auth.valid) return null
   const role = await getUserRole(discordId)
-  return { discordId, role, isStaff: STAFF_ROLES.has(role), user: auth.user }
+  return { discordId, role, isStaff: may(role, "tickets", "change"), user: auth.user }
 }
 
 const ownsTicket = async (
@@ -153,6 +154,8 @@ export async function POST(
     return NextResponse.json({ error: "Add a message, attachment, or status change." }, { status: 400 })
   }
 
+  if (caller.isStaff) await auditTeam({ discordId, name: caller.user?.displayName }, "tickets", "answer_ticket", ticketId, statusUpdate ? { status: statusUpdate } : undefined)
+
   // Staff may sign with a free-text name; everyone else is named from their
   // own profile, so a member cannot post as "VectoBeat Support".
   const typedAuthorName = body.get("authorName")?.toString().trim() || null
@@ -199,7 +202,8 @@ export async function POST(
       try {
         const fullTicket = await getContactMessageThread(ticketId)
         const requester = fullTicket?.messages?.find((msg: any) => msg.role === "member" && msg.authorId)?.authorId
-        if (requester) {
+        // Somebody of the team keeps the team role.
+        if (requester && !isTeamRole(await getUserRole(requester))) {
           await setUserRole(requester, "partner")
         }
       } catch (error) {

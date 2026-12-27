@@ -1,10 +1,11 @@
 import crypto from "crypto"
+import { proDaysUntil } from "./community/pro-days"
 import { FORUM_TOPICS } from "./forum-topics"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
 import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
 import { generateBackupCode, hashBackupCode, normalizeBackupCode, sameBackupCode, verifyBackupCodeHash } from "./backup-codes"
-import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString } from "./utils/normalization"
+import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString, type UserRole as NormalizedRole } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
 import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./server-settings"
@@ -164,7 +165,7 @@ interface UserProfilePayload {
   apiKey?: string
 }
 
-export type UserRole = "member" | "partner" | "supporter" | "operator" | "admin"
+export type UserRole = NormalizedRole
 const DEFAULT_ROLE: UserRole = "member"
 export type AdminUserSummary = {
   id: string
@@ -433,8 +434,6 @@ const getDecryptedProfilePayload = async (discordId: string) => {
   }
 }
 
-const allowedRoles: UserRole[] = ["member", "partner", "supporter", "operator", "admin"]
-
 export const getUserRole = async (discordId: string): Promise<UserRole> => {
   try {
     const db = getPool()
@@ -451,8 +450,7 @@ export const getUserRole = async (discordId: string): Promise<UserRole> => {
       },
     })
 
-    const normalized = normalizeRole(roleRecord.role)
-    return allowedRoles.includes(normalized) ? normalized : DEFAULT_ROLE
+    return normalizeRole(roleRecord.role)
   } catch (error) {
     logDbError("[VectoBeat] Failed to load user role:", error)
     return DEFAULT_ROLE
@@ -465,9 +463,6 @@ export const setUserRole = async (discordId: string, role: UserRole) => {
     if (!db) return DEFAULT_ROLE
 
     const normalizedRole = normalizeRole(role)
-    if (!allowedRoles.includes(normalizedRole)) {
-      return DEFAULT_ROLE
-    }
 
     const record = await db.userRole.upsert({
       where: { discordId },
@@ -475,8 +470,7 @@ export const setUserRole = async (discordId: string, role: UserRole) => {
       create: { discordId, role: normalizedRole },
     })
 
-    const persisted = normalizeRole(record.role)
-    return allowedRoles.includes(persisted) ? persisted : DEFAULT_ROLE
+    return normalizeRole(record.role)
   } catch (error) {
     logDbError("[VectoBeat] Failed to update user role:", error)
     return DEFAULT_ROLE
@@ -1228,71 +1222,46 @@ export const getGuildSubscriptionTier = async (guildId: string): Promise<Members
       orderBy: { updatedAt: "desc" },
     })
 
-    return normalizeTierId(record?.tier)
+    const tier = normalizeTierId(record?.tier)
+    // Days from the points account (lib/community/pro-days.ts) lift Free and Starter to Pro for a while.
+    if (tier !== "free" && tier !== "starter") return tier
+    return (await proDaysUntil(guildId, db)) ? "pro" : tier
   } catch (error) {
     logDbError("[VectoBeat] Failed to resolve guild membership tier:", error)
     return "free"
   }
 }
 
-type BotCommandRecord = {
-  id: string
-  name: string
-  description: string | null
-  category: string
-  usage: string | null
-  createdAt: Date
-  updatedAt: Date
-}
-
-export type StoredBotCommand = {
-  id: string
-  name: string
-  description: string | null
-  category: string
-  usage: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-const mapBotCommand = (row: BotCommandRecord): StoredBotCommand => ({
-  id: row.id,
-  name: row.name,
-  description: row.description,
-  category: row.category,
-  usage: row.usage,
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
-})
-
-export const getStoredBotCommands = async (): Promise<StoredBotCommand[]> => {
+/** The command list as the bot last sent it, in its order. */
+export const getStoredBotCommands = async (): Promise<unknown[]> => {
   try {
     const db = getPool()
-    if (!db) {
-      return []
-    }
-
-    const commands = await db.botCommand.findMany({
-      orderBy: [
-        { category: "asc" },
-        { name: "asc" },
-      ],
-    })
-
-    return commands.map((command) =>
-      mapBotCommand({
-        id: command.id,
-        name: command.name,
-        description: command.description,
-        category: command.category,
-        usage: command.usage,
-        createdAt: command.createdAt,
-        updatedAt: command.updatedAt,
-      }),
-    )
+    if (!db) return []
+    const rows = await db.botCommand.findMany({ orderBy: { place: "asc" } })
+    return rows.map((row) => row.details ?? { name: row.name, description: row.description ?? "", category: row.category, usage: row.usage ?? "" })
   } catch (error) {
     logDbError("[VectoBeat] Failed to load bot commands:", error)
     return []
+  }
+}
+
+/** Replaces the stored list, so that a command the bot no longer has disappears as well. */
+export const saveBotCommands = async (feed: Array<Record<string, unknown>>): Promise<boolean> => {
+  try {
+    const db = getPool()
+    if (!db || !feed.length) return false
+    const text = (value: unknown, longest = 191) => String(value ?? "").slice(0, longest)
+    await db.$transaction([
+      db.botCommand.deleteMany({}),
+      db.botCommand.createMany({
+        data: feed.map((entry, place) => ({ name: text(entry.name), description: text(entry.description), category: text(entry.category), usage: text(entry.usage), place, details: entry as Prisma.InputJsonObject })),
+        skipDuplicates: true,
+      }),
+    ])
+    return true
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to store bot commands:", error)
+    return false
   }
 }
 
@@ -5588,7 +5557,7 @@ export interface SerializedTicket extends SerializedContactMessage {
   messages: SerializedContactMessageThread[]
 }
 
-const mapContactMessage = (row: ContactMessage): SerializedContactMessage => ({
+const mapContactMessage = (row: Omit<ContactMessage, "source" | "assignedTo" | "assignedName">): SerializedContactMessage => ({
   id: row.id,
   name: row.name,
   email: row.email,
@@ -6098,7 +6067,7 @@ export const listForumCategories = async (): Promise<ForumCategoryRecord[]> => {
     const db = getPool()
     if (!db) return []
     const rows = (await db.forumCategory.findMany({
-      include: { threads: { select: { id: true } } },
+      include: { threads: { where: { visibility: "public" }, select: { id: true } } },
       orderBy: { createdAt: "asc" },
     })) as Array<{
       id: string
@@ -6128,7 +6097,7 @@ export const listForumThreads = async (categorySlug?: string): Promise<ForumThre
   try {
     const db = getPool()
     if (!db) return []
-    const where = categorySlug ? { category: { slug: categorySlug } } : undefined
+    const where = { visibility: "public", ...(categorySlug ? { category: { slug: categorySlug } } : {}) }
     const rows = (await db.forumThread.findMany({
       where,
       include: { category: { select: { slug: true, title: true } } },
@@ -6169,46 +6138,12 @@ export const listForumThreads = async (categorySlug?: string): Promise<ForumThre
   }
 }
 
-export const updateForumThreadStatus = async (threadId: string, status: string): Promise<ForumThreadRecord | null> => {
-  const normalizedStatus = normalizeInput(status ?? "", 32)
-  if (!normalizedStatus) {
-    return null
-  }
-  try {
-    const db = getPool()
-    if (!db) return null
-    const updated = await db.forumThread.update({
-      where: { id: threadId },
-      data: { status: normalizedStatus },
-      include: { category: { select: { slug: true, title: true } } },
-    })
-    return {
-      id: updated.id,
-      categoryId: updated.categoryId,
-      categorySlug: updated.category?.slug ?? null,
-      categoryTitle: updated.category?.title ?? null,
-      title: updated.title,
-      summary: updated.summary ?? null,
-      status: updated.status,
-      authorId: updated.authorId ?? null,
-      authorName: updated.authorName ?? null,
-      tags: (updated.tags || "").split(",").map((t: string) => t.trim()).filter(Boolean),
-      replies: updated.replies,
-      lastReplyAt: updated.lastReplyAt ? updated.lastReplyAt.toISOString() : null,
-      createdAt: updated.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to update forum thread status:", error)
-    return null
-  }
-}
-
 export const listForumPosts = async (threadId: string): Promise<ForumPostRecord[]> => {
   try {
     const db = getPool()
     if (!db) return []
     const rows = (await db.forumPost.findMany({
-      where: { threadId },
+      where: { threadId, visibility: "public" },
       orderBy: { createdAt: "asc" },
       take: 50,
     })) as Array<{
@@ -6411,162 +6346,6 @@ export const getForumStats = async (): Promise<ForumStats> => {
       lastEventAt: null,
       topCategories: [],
     }
-  }
-}
-
-export const createForumThread = async (payload: {
-  categorySlug: string
-  title: string
-  summary?: string | null
-  tags?: string[]
-  authorId?: string | null
-  authorName?: string | null
-  body?: string | null
-}): Promise<ForumThreadRecord | null> => {
-  const title = normalizeInput(payload.title, 200)
-  if (!title) return null
-  const summary = normalizeInput(payload.summary ?? null, 400)
-  const tags = Array.isArray(payload.tags)
-    ? payload.tags
-      .map((tag) => normalizeInput(tag, 48))
-      .filter((value): value is string => Boolean(value))
-    : []
-  const authorId = normalizeInput(payload.authorId ?? null, 64)
-  const authorName = normalizeInput(payload.authorName ?? null, 80)
-  const body = normalizeInput(payload.body ?? null, 5000)
-
-  try {
-    const db = getPool()
-    if (!db) return null
-    await seedForumCategories()
-    const category =
-      (await db.forumCategory.findUnique({ where: { slug: payload.categorySlug } })) ||
-      (await db.forumCategory.findFirst())
-    if (!category) return null
-
-    const thread = await db.$transaction(async (tx: Prisma.TransactionClient) => {
-      const created = await tx.forumThread.create({
-        data: {
-          categoryId: category.id,
-          title,
-          summary,
-          status: "open",
-          authorId,
-          authorName,
-          tags: tags.join(","),
-          replies: body ? 1 : 0,
-          lastReplyAt: body ? new Date() : null,
-        },
-      })
-      if (body) {
-        await tx.forumPost.create({
-          data: {
-            threadId: created.id,
-            authorId,
-            authorName,
-            body,
-            role: "member",
-          },
-        })
-      }
-      return created
-    })
-
-    void recordForumEvent({
-      action: "thread_created",
-      entityType: "thread",
-      entityId: thread.id,
-      actorId: authorId,
-      actorName: authorName,
-      actorRole: "member",
-      categorySlug: category.slug,
-      threadId: thread.id,
-      metadata: { tags },
-    })
-
-    return {
-      id: thread.id,
-      categoryId: thread.categoryId,
-      title: thread.title,
-      summary: thread.summary ?? null,
-      status: thread.status,
-      authorId: thread.authorId ?? null,
-      authorName: thread.authorName ?? null,
-      tags,
-      replies: thread.replies,
-      lastReplyAt: thread.lastReplyAt ? thread.lastReplyAt.toISOString() : null,
-      createdAt: thread.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to create forum thread:", error)
-    return null
-  }
-}
-
-export const createForumPost = async (payload: {
-  threadId: string
-  body: string
-  authorId?: string | null
-  authorName?: string | null
-  role?: string | null
-}): Promise<ForumPostRecord | null> => {
-  const body = normalizeInput(payload.body, 5000)
-  if (!body) return null
-  const role = normalizeInput(payload.role ?? "member", 32) ?? "member"
-  const authorId = normalizeInput(payload.authorId ?? null, 64)
-  const authorName = normalizeInput(payload.authorName ?? null, 80)
-  try {
-    const db = getPool()
-    if (!db) return null
-    const thread = await db.forumThread.findUnique({
-      where: { id: payload.threadId },
-      include: { category: { select: { slug: true } } },
-    })
-    if (!thread) return null
-
-    const record = await db.$transaction(async (tx: Prisma.TransactionClient) => {
-      const post = await tx.forumPost.create({
-        data: {
-          threadId: payload.threadId,
-          body,
-          authorId,
-          authorName,
-          role,
-        },
-      })
-      await tx.forumThread.update({
-        where: { id: payload.threadId },
-        data: {
-          replies: { increment: 1 },
-          lastReplyAt: new Date(),
-        },
-      })
-      return post
-    })
-
-    void recordForumEvent({
-      action: "post_created",
-      entityType: "post",
-      entityId: record.id,
-      actorId: authorId,
-      actorName: authorName,
-      actorRole: role,
-      categorySlug: thread.category?.slug ?? null,
-      threadId: record.threadId,
-    })
-
-    return {
-      id: record.id,
-      threadId: record.threadId,
-      authorId: record.authorId ?? null,
-      authorName: record.authorName ?? null,
-      role: record.role,
-      body: record.body,
-      createdAt: record.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to create forum post:", error)
-    return null
   }
 }
 

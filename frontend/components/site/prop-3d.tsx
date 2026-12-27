@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { calm } from "@/lib/motion"
 
 export type PropName =
   | "record" | "badge" | "headphones" | "gamepad" | "lamp" | "lock" | "cassette" | "bubble" | "code" | "server"
@@ -19,7 +20,7 @@ export function Prop3D({ name, className, start = 4 }: { name: PropName; classNa
 
   useEffect(() => {
     const element = box.current
-    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!element || calm()) return
     let near = false
     let loaded = false
     let queued = 0

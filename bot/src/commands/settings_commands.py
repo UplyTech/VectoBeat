@@ -6,6 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import AUTOMATIC, language_for, languages, mark, t, tn
 
@@ -24,6 +25,9 @@ LANGUAGE_CHOICES = [
 
 class SettingsCommands(commands.Cog):
     """Slash commands to manage control-panel settings from Discord."""
+
+    help_area = mark("Settings")
+    help_place = 100
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -115,7 +119,8 @@ class SettingsCommands(commands.Cog):
         embed.add_field(name=t("Plan", lang), value=state.tier.capitalize(), inline=True)
         await inter.followup.send(embed=embed, ephemeral=True)
 
-    @settings.command(name="language", description="Choose the language I use on this server.")
+    @settings.command(name="language", description="Choose the language I use on this server.",
+                      extras=about(topic=SET_UP, place=1, words="language sprache deutsch english", example="English"))
     @app_commands.describe(language="Automatic follows the language that each person uses in Discord")
     @app_commands.choices(language=LANGUAGE_CHOICES)
     async def language(self, inter: discord.Interaction, language: app_commands.Choice[str]) -> None:

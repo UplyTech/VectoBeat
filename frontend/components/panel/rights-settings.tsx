@@ -1,6 +1,7 @@
 "use client"
 
-import { Choice } from "./feature-settings"
+import { Choice, SettingRow, SliderSetting } from "./feature-settings"
+import { settingValue } from "./setting-words"
 import { Block } from "./ui"
 import type { RightsMode, ServerFeatureSettings } from "@/lib/server-settings"
 import { useText } from "@/lib/ui-language"
@@ -16,6 +17,10 @@ const MODES: Array<{ value: Exclude<RightsMode, "auto">; label: { en: string; de
   { value: "vote", label: { en: "Vote", de: "Abstimmung" } },
   { value: "dj", label: { en: "DJs", de: "DJs" } },
 ]
+
+/** The same sum as votes_needed in bot/src/services/song_rules.py. */
+export const votesNeeded = (listeners: number, percent: number) => Math.max(1, Math.min(listeners, Math.floor((listeners * percent) / 100) + 1))
+const EXAMPLE = 8
 
 /** As long as nobody has chosen, the bot goes by the DJ roles. */
 export const rightInForce = (key: Key, settings: ServerFeatureSettings, hasDjRoles: boolean): Exclude<RightsMode, "auto"> => {
@@ -46,7 +51,20 @@ export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: S
           </div>
         </div>
       ))}
-      {inForce.includes("vote") && <p className="mt-4 text-[15px] text-foreground/65">{text({ en: "In a vote, more than half of the people in the voice channel have to agree. A DJ needs no vote.", de: "Bei einer Abstimmung muss mehr als die Hälfte der Leute im Sprachkanal zustimmen. DJs brauchen keine Abstimmung." })}</p>}
+      {/* /voteskip also works while everyone may skip. Only the DJ rule switches votes off. */}
+      {inForce[1] !== "dj" && (
+        <div className="border-t border-border/70 pt-4">
+          <SettingRow
+            id="vote-percent"
+            label={text({ en: "Votes to skip", de: "Stimmen zum Überspringen" })}
+            description={text({ en: `With ${EXAMPLE} listeners, ${votesNeeded(EXAMPLE, settings.voteSkipPercent)} votes are needed.`, de: `Bei ${EXAMPLE} Zuhörern ${votesNeeded(EXAMPLE, settings.voteSkipPercent) === 1 ? "ist 1 Stimme" : `sind ${votesNeeded(EXAMPLE, settings.voteSkipPercent)} Stimmen`} nötig.` })}
+            wide
+          >
+            <SliderSetting id="vote-percent" value={settings.voteSkipPercent} min={10} max={100} step={5} show={(percent) => settingValue("voteSkipPercent", percent, text, String)} onCommit={(voteSkipPercent) => onChange({ voteSkipPercent })} />
+          </SettingRow>
+        </div>
+      )}
+      {(inForce[0] === "vote" || inForce[2] === "vote") && <p className="mt-4 text-[15px] text-foreground/65">{text({ en: "Votes on adding and sorting need more than half of the listeners. A DJ needs no vote.", de: "Abstimmungen übers Hinzufügen und Sortieren brauchen mehr als die Hälfte der Zuhörer. DJs brauchen keine Abstimmung." })}</p>}
       {inForce.includes("dj") && hasDjRoles === false && <p className="mt-4 text-[15px] text-amber-300">{text({ en: "You have no DJ role yet. Until then only people who manage the server may do this.", de: "Du hast noch keine DJ-Rolle. Bis dahin dürfen das nur Leute, die den Server verwalten." })}</p>}
     </Block>
   )

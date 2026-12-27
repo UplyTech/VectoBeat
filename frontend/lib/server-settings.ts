@@ -38,6 +38,19 @@ export type ServerFeatureSettings = {
   /** 0 means no limit. */
   songsPerPerson: number
   memberAccess: "none" | "look" | "take_part"
+  /** More than this share of the listeners has to vote for skipping. */
+  voteSkipPercent: number
+  takeTurns: boolean
+  blockExplicit: boolean
+  /** Titles and artists, separated by commas. */
+  blockedSongs: string
+  streamerMode: boolean
+  stayConnected: boolean
+  leaveAfterMinutes: number
+  channelStatus: boolean
+  playerMessage: "one" | "per_song" | "on_request"
+  botTone: "casual" | "matter-of-fact" | "skull"
+  eveningSummary: "summary" | "goodbye" | "silent"
   playlistSync: boolean
   analyticsMode: "basic" | "advanced" | "predictive"
   aiRecommendations: boolean
@@ -84,6 +97,17 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   maxSongMinutes: 0,
   songsPerPerson: 0,
   memberAccess: "none",
+  voteSkipPercent: 50,
+  takeTurns: false,
+  blockExplicit: false,
+  blockedSongs: "",
+  streamerMode: false,
+  stayConnected: false,
+  leaveAfterMinutes: 5,
+  channelStatus: false,
+  playerMessage: "one",
+  botTone: "casual",
+  eveningSummary: "summary",
   playlistSync: false,
   analyticsMode: "basic",
   aiRecommendations: false,
@@ -197,7 +221,8 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
     description: "DJs and people who manage the server may always do everything.",
     options: [
       { key: "addMode", label: "Add songs", description: "With /play or on the page for members.", type: "select", choices: RIGHTS_CHOICES },
-      { key: "skipMode", label: "Skip songs", description: "In a vote, more than half of the listeners decide.", type: "select", choices: RIGHTS_CHOICES },
+      { key: "skipMode", label: "Skip songs", description: "With /skip or the button below the message.", type: "select", choices: RIGHTS_CHOICES },
+      { key: "voteSkipPercent", label: "Votes to skip", description: "More than this share of the listeners must agree.", type: "range", min: 10, max: 100, step: 5, unit: "percent" },
       { key: "sortMode", label: "Sort the queue", description: "Also shuffle, remove songs and empty the queue.", type: "select", choices: RIGHTS_CHOICES },
     ],
   },
@@ -218,12 +243,73 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       },
       { key: "maxSongMinutes", label: "Longest song", description: "Longer songs and mixes are not added.", type: "range", min: 0, max: 600, unit: "minutes" },
       { key: "songsPerPerson", label: "Songs per person", description: "That many songs of one person may wait at the same time. DJs have no limit.", type: "range", min: 0, max: 500, unit: "songs" },
+      { key: "takeTurns", label: "Take turns", description: "One song per person in turn.", type: "boolean" },
       {
         key: "playlistSync",
         label: "Keep playlists up to date",
         description: "Playlists from other services update themselves.",
         type: "boolean",
         minTier: "starter",
+      },
+    ],
+  },
+  {
+    id: "filter",
+    title: "Which songs may play?",
+    description: "The bot leaves out everything else and says why.",
+    options: [
+      { key: "blockExplicit", label: "Block explicit songs", description: "Only recognises songs marked in the title.", type: "boolean" },
+      { key: "blockedSongs", label: "Block list", description: "Titles or artists, separated by commas.", type: "text", maxLength: 1000 },
+      { key: "streamerMode", label: "Streamer mode", description: "Only free music from NoCopyrightSounds and incompetech.com, with the credit for your stream.", type: "boolean" },
+    ],
+  },
+  {
+    id: "presence",
+    title: "In the voice channel",
+    description: "How long the bot stays and what stands at the channel.",
+    options: [
+      { key: "stayConnected", label: "Stay around the clock", description: "The bot stays in an empty voice channel.", type: "boolean", minTier: "starter" },
+      { key: "leaveAfterMinutes", label: "Leave after", description: "Minutes without listeners or music.", type: "range", min: 1, max: 60, step: 1, unit: "minutes" },
+      { key: "channelStatus", label: "Song at the voice channel", description: "Needs the right “Set Voice Channel Status” in Discord.", type: "boolean" },
+    ],
+  },
+  {
+    id: "messages",
+    title: "What the bot writes",
+    description: "Its messages in the text channel.",
+    options: [
+      {
+        key: "playerMessage",
+        label: "Player messages",
+        description: "How many messages show the current song.",
+        type: "select",
+        choices: [
+          { value: "one", label: "One that updates itself" },
+          { value: "per_song", label: "One per song" },
+          { value: "on_request", label: "Only on request" },
+        ],
+      },
+      {
+        key: "botTone",
+        label: "Tone",
+        description: "How the bot talks.",
+        type: "select",
+        choices: [
+          { value: "casual", label: "Casual" },
+          { value: "matter-of-fact", label: "Matter-of-fact" },
+          { value: "skull", label: "Skull, with humour" },
+        ],
+      },
+      {
+        key: "eveningSummary",
+        label: "End of an evening",
+        description: "After at least five songs.",
+        type: "select",
+        choices: [
+          { value: "summary", label: "Summary" },
+          { value: "goodbye", label: "Short goodbye" },
+          { value: "silent", label: "Nothing" },
+        ],
       },
     ],
   },

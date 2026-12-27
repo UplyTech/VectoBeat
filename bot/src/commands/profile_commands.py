@@ -10,6 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.profile_service import GuildProfileManager
+from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 
@@ -31,6 +32,9 @@ def _manager(bot: Any) -> GuildProfileManager:
 
 class ProfileCommands(commands.Cog):
     """Expose guild-level configuration toggles for playback behaviour."""
+
+    help_area = mark("Music on this server")
+    help_place = 90
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -109,7 +113,8 @@ class ProfileCommands(commands.Cog):
         profile = _manager(self.bot).get(inter.guild.id)  # type: ignore[union-attr]
         await inter.response.send_message(embed=self._profile_embed(inter, profile), ephemeral=True)
 
-    @profile.command(name="set-volume", description="Set the volume I start with on this server.")
+    @profile.command(name="set-volume", description="Set the volume I start with on this server.",
+                     extras=about(topic=SET_UP, place=4, example="60"))
     @app_commands.describe(level="Volume in percent, 100 is normal")
     async def set_volume(self, inter: discord.Interaction, level: app_commands.Range[int, 0, 200]) -> None:
         if not inter.guild:
@@ -134,6 +139,7 @@ class ProfileCommands(commands.Cog):
         await self._push_bot_defaults(inter.user.id, {"defaultVolume": profile.default_volume})
 
     @profile.command(name="set-autoplay", description="Let me add matching songs when the queue is empty.")
+    @app_commands.describe(enabled="Switch it on or off")
     async def set_autoplay(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
             await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
@@ -191,6 +197,7 @@ class ProfileCommands(commands.Cog):
         )
 
     @profile.command(name="set-mastering", description="Keep all songs about equally loud.")
+    @app_commands.describe(enabled="Switch it on or off")
     async def set_mastering(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
             await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
@@ -211,6 +218,7 @@ class ProfileCommands(commands.Cog):
         await inter.response.send_message(embed=self._profile_embed(inter, profile), ephemeral=True)
 
     @profile.command(name="set-compliance", description="Keep an activity log that you can export.")
+    @app_commands.describe(enabled="Switch it on or off")
     async def set_compliance(self, inter: discord.Interaction, enabled: bool) -> None:
         if not inter.guild:
             await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)

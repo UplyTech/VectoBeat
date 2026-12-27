@@ -21,8 +21,8 @@ export async function generateMetadata() {
 }
 
 export default async function CommandsPage() {
-  const [text, groups] = await Promise.all([getText(), getBotCommands()])
-  const total = groups.reduce((sum, group) => sum + group.commands.length, 0)
+  const [text, commands] = await Promise.all([getText(), getBotCommands()])
+  const total = commands.length
 
   return (
     <div>
@@ -34,7 +34,7 @@ export default async function CommandsPage() {
           intro={text({ en: "Start with /play. The rest is here for the evening it gets bigger. Tap a command to copy it.", de: "Fang mit /play an. Der Rest ist für den Abend, an dem es größer wird. Tippe auf einen Befehl, um ihn zu kopieren." })}
         />
         <div className="wrap">
-          <CommandBrowser groups={groups} />
+          <CommandBrowser commands={commands} />
         </div>
         <ClosingCta title={text({ en: "You only need the first one.", de: "Du brauchst nur den ersten." })} body={text({ en: "/play gets you through the first evening. The rest can wait.", de: "Mit /play kommst du durch den ersten Abend. Der Rest hat Zeit." })} object="gamepad" />
       </main>

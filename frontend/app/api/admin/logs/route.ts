@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
 import { matchesSecret } from "@/lib/api-auth"
 import { getUserRole, listBotActivityEvents, recordBotActivityEvent } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { may } from "@/lib/team/roles"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -13,14 +15,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "logs", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const events = await listBotActivityEvents(limit)
 
@@ -54,7 +50,7 @@ export async function POST(request: NextRequest) {
     const auth = await verifyRequestForUser(request, discordId)
     if (auth.valid) {
       const role = await getUserRole(discordId)
-      authorized = ["admin", "operator"].includes(role)
+      authorized = may(role, "system", "change")
     }
   }
 

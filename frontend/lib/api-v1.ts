@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 import { bearerTokenFrom, matchesSecret } from "./api-auth"
-import { DEFAULT_API_SCOPES } from "./api-scopes"
+import { DEFAULT_API_SCOPES, isExpiredToken } from "./api-scopes"
 import { callGuildAction } from "./bot-status"
 import { getGuildSubscriptionTier, getPool, getServerSettings, recordApiTokenEvent } from "./db"
 import { tierCovers } from "./panel-music"
@@ -80,7 +80,6 @@ const defaultLimit = async (tokenId: string) => {
   }
 }
 
-const isExpired = (token: ServerApiToken) => Boolean(token.expiresAt) && !(Date.parse(token.expiresAt!) > Date.now())
 
 const readBody = async (request: NextRequest): Promise<Record<string, unknown>> => {
   if (Number(request.headers.get("content-length") ?? 0) > BODY_LIMIT) throw new ApiFailure(413, "body_too_large", "The body is too large.")
@@ -144,7 +143,7 @@ export const createApiV1 = (deps: Deps = {}) => {
     if (!owner || !matchesSecret(hash, owner.tokens.map((entry) => entry.hash))) throw unknown()
     const token = owner.tokens.find((entry) => entry.hash === hash)!
     if (token.status === "disabled" || token.leakDetected) throw unauthorized("token_disabled", "This token is switched off.")
-    if (isExpired(token)) throw unauthorized("token_expired", "This token has expired.")
+    if (isExpiredToken(token)) throw unauthorized("token_expired", "This token has expired.")
 
     const wait = await limit(token.id)
     if (wait > 0) throw new ApiFailure(429, "rate_limited", `Too many requests. Try again in ${wait} seconds.`, { "Retry-After": String(wait) })

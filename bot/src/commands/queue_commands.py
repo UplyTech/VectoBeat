@@ -14,6 +14,7 @@ from discord.ext import commands
 from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService, PlaylistStorageError
 from src.services.server_settings_service import QueueCapacity
 from src.services.song_rules import arrange, ask_listeners, mode_of, verdict
+from src.utils.command_info import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.time import ms_to_clock
@@ -63,6 +64,9 @@ PLAN_LABELS = {
 
 class QueueCommands(commands.Cog):
     """Queue management commands."""
+
+    help_area = mark("Queue and playlists")
+    help_place = 30
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -516,7 +520,8 @@ class QueueCommands(commands.Cog):
             return t("You need the `Manage Server` permission for this.", lang)
         return None
 
-    @app_commands.command(name="queue", description="Show the songs in the queue.")
+    @app_commands.command(name="queue", description="Show the songs in the queue.",
+                          extras=about(topic=QUEUE, place=1, words="upcoming list warteschlange liste reihenfolge"))
     async def queue(self, inter: discord.Interaction) -> None:
         """Display the queue using an embed paginator."""
         lang = language_for(inter)
@@ -562,7 +567,8 @@ class QueueCommands(commands.Cog):
         player.queue.pop(index)
         return True
 
-    @app_commands.command(name="remove", description="Remove a song from the queue.")
+    @app_commands.command(name="remove", description="Remove a song from the queue.",
+                          extras=about(topic=QUEUE, place=4, words="delete entfernen löschen", example="3"))
     @app_commands.describe(index="Position in the queue, 1 is the next song")
     async def remove(self, inter: discord.Interaction, index: app_commands.Range[int, 1, 9999]) -> None:
         """Remove a track from the queue by its displayed index."""
@@ -648,7 +654,8 @@ class QueueCommands(commands.Cog):
             {"removed": cleared},
         )
 
-    @app_commands.command(name="shuffle", description="Shuffle the songs in the queue.")
+    @app_commands.command(name="shuffle", description="Shuffle the songs in the queue.",
+                          extras=about(topic=QUEUE, place=2, words="random mix zufall mischen"))
     async def shuffle(self, inter: discord.Interaction) -> None:
         """Shuffle the current queue order."""
         lang = language_for(inter)
@@ -685,7 +692,8 @@ class QueueCommands(commands.Cog):
             {"size": len(player.queue)},
         )
 
-    @app_commands.command(name="move", description="Move a song to another place in the queue.")
+    @app_commands.command(name="move", description="Move a song to another place in the queue.",
+                          extras=about(topic=QUEUE, place=3, words="order sort verschieben sortieren"))
     @app_commands.describe(src="Position of the song", dest="New position")
     async def move(
         self,
@@ -798,7 +806,8 @@ class QueueCommands(commands.Cog):
         guild_only=True,
     )
 
-    @playlist.command(name="save", description="Save the current queue as a playlist.")
+    @playlist.command(name="save", description="Save the current queue as a playlist.",
+                      extras=about(topic=QUEUE, place=5, words="save keep speichern playlist", example="friday"))
     @app_commands.describe(
         name="A short name for the playlist",
         include_current="Also save the song that is playing now",
@@ -896,7 +905,8 @@ class QueueCommands(commands.Cog):
             {"name": cleaned, "tracks": len(tracks)},
         )
 
-    @playlist.command(name="load", description="Add a saved playlist to the queue.")
+    @playlist.command(name="load", description="Add a saved playlist to the queue.",
+                      extras=about(topic=QUEUE, place=6, words="load open laden playlist", example="friday"))
     @app_commands.describe(
         name="Name of the playlist",
         replace_queue="Stop the current song and empty the queue first",
@@ -1263,6 +1273,7 @@ class QueueCommands(commands.Cog):
         await inter.response.send_message(embed=embed, ephemeral=True)
 
     @playlist.command(name="delete", description="Delete a saved playlist.")
+    @app_commands.describe(name="Name of the playlist")
     async def playlist_delete(self, inter: discord.Interaction, name: str):
         lang = language_for(inter)
         if not inter.guild:

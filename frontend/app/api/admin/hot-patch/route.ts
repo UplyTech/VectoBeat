@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
 import { emitBotControl } from "@/lib/bot-control"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
@@ -12,14 +12,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "bot", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "bot", "bot_control", "hot_patch")
 
   const ok = await emitBotControl("/control/hot-patch", { reason, actor: discordId })
   if (!ok) {

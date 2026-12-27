@@ -2,13 +2,9 @@
 
 import { useState } from "react"
 import { Check, Copy } from "lucide-react"
+import { TUNES, type Tune } from "@/lib/sound/tunes"
 import { useText } from "@/lib/ui-language"
 
-const SONGS = [
-  { id: "rooftop", title: "Rooftop Static" },
-  { id: "low-tide", title: "Low Tide" },
-  { id: "last-train", title: "Last Train Home" },
-]
 
 function CopyButton({ value, main }: { value: string; main?: boolean }) {
   const text = useText()
@@ -33,7 +29,7 @@ function CopyButton({ value, main }: { value: string; main?: boolean }) {
 /** Things to paste into Discord: a finished message, and a link that opens the demo with a song. */
 export function Spread({ origin }: { origin: string }) {
   const text = useText()
-  const [song, setSong] = useState(SONGS[0])
+  const [song, setSong] = useState<Tune>(TUNES[2])
   const link = `${origin}/?song=${song.id}#try`
   const message = text({
     en: `I found a music bot for our server. You can try it in the browser first, without inviting anything: ${link}`,
@@ -50,7 +46,7 @@ export function Spread({ origin }: { origin: string }) {
         <h3 className="text-2xl font-semibold">{text({ en: "A link with your song", de: "Ein Link mit deinem Song" })}</h3>
         <p className="mt-2 text-foreground/70">{text({ en: "Whoever opens it finds the song in the box. One press and it plays.", de: "Wer ihn öffnet, findet den Song schon im Feld. Einmal drücken, und er läuft." })}</p>
         <div role="group" aria-label={text({ en: "Song", de: "Song" })} className="mt-4 flex flex-wrap gap-2">
-          {SONGS.map((entry) => (
+          {TUNES.map((entry) => (
             <button key={entry.id} type="button" aria-pressed={entry === song} onClick={() => setSong(entry)} className="btn btn-line aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary">
               {entry.title}
             </button>

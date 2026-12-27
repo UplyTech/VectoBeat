@@ -2,14 +2,14 @@ import { type NextRequest, NextResponse } from "next/server"
 import {
   createNewsletterCampaign,
   listNewsletterCampaigns,
-  getUserRole,
   getUserContact,
   recordBotActivityEvent,
 } from "@/lib/db"
-import { verifyRequestForUser } from "@/lib/auth"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendNewsletterEmail } from "@/lib/email-notifications"
 import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 // Only confirmed addresses (double opt-in); the tokens stay on the server.
 const listSubscribersForPanel = async () =>
@@ -21,15 +21,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const role = await getUserRole(discordId)
-  if (role !== "admin" && role !== "operator") {
-    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "newsletter", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const includeSubscribers = request.nextUrl.searchParams.get("includeSubscribers") === "true"
   const [campaigns, subscribers] = await Promise.all([
@@ -50,15 +43,9 @@ export async function POST(request: NextRequest) {
     const safeSubject = String(subject).trim().slice(0, 200)
     const safeBody = String(body).slice(0, 10000)
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "newsletter", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "newsletter", "send_newsletter")
 
     const subscribers = await listConfirmedNewsletterSubscribers()
     const contact = discordId ? await getUserContact(discordId) : null

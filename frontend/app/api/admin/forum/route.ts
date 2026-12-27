@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
 import {
   getForumStats,
   listForumCategories,
   listForumEvents,
   listForumPosts,
   listForumThreads,
-  getUserRole,
   deleteForumThread,
   deleteForumPost,
 } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -20,14 +20,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId_required" }, { status: 400 })
   }
 
-  const verification = await verifyRequestForUser(request, discordId)
-  if (!verification.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (role !== "admin" && role !== "operator") {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "forum", "see", discordId)
+  if (!guard.ok) return guard.response
 
   try {
     const [stats, categories, threads, events, posts] = await Promise.all([
@@ -63,14 +57,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "threadId or postId required" }, { status: 400 })
   }
 
-  const verification = await verifyRequestForUser(request, discordId)
-  if (!verification.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (role !== "admin" && role !== "operator") {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "forum", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "forum", "delete_post", threadId || postId)
 
   try {
     if (threadId) {

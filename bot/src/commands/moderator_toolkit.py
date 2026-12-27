@@ -57,6 +57,9 @@ BADGES = [
 class ModeratorToolkit(commands.Cog):
     """Macros and badges to speed up moderator responses."""
 
+    help_area = mark("Moderation")
+    help_place = 140
+
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = cast("VectoBeat", bot)
 

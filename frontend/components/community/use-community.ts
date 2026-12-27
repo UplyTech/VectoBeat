@@ -1,0 +1,51 @@
+"use client"
+
+import { useCallback } from "react"
+import { usePanelRequest } from "@/components/panel/use-panel-request"
+import { ApiError } from "@/lib/api-client"
+import type { Words } from "@/lib/i18n/translate"
+import { useText } from "@/lib/ui-language"
+
+const PROBLEMS: Record<string, Words> = {
+  unauthorized: { en: "You are signed out. Please sign in again.", de: "Du bist abgemeldet. Bitte melde dich noch einmal an." },
+  two_factor_required: { en: "Please finish the second step of your sign-in first.", de: "Bitte schließ zuerst den zweiten Schritt deiner Anmeldung ab." },
+  too_many_requests: { en: "That was a lot at once. Try again in a minute.", de: "Das war viel auf einmal. Versuch es in einer Minute noch einmal." },
+  no_database: { en: "We cannot save anything right now. Please try again in a few minutes.", de: "Wir können gerade nichts speichern. Bitte versuch es in ein paar Minuten noch einmal." },
+  bot_unreachable: { en: "The bot is not answering, and it has the numbers. Please try again later.", de: "Der Bot antwortet nicht, und er hat die Zahlen. Bitte versuch es später noch einmal." },
+  bot_not_on_server: { en: "VectoBeat is not on this server.", de: "VectoBeat ist nicht auf diesem Server." },
+  not_on_our_server: { en: "We cannot find you on our Discord server. Join it first, then try again.", de: "Wir finden dich nicht auf unserem Discord-Server. Tritt ihm zuerst bei und versuch es dann noch einmal." },
+  writing_not_ready: { en: "Writing is not possible right now. You can ask on our Discord server.", de: "Schreiben geht gerade nicht. Auf unserem Discord-Server kannst du fragen." },
+  rules_first: { en: "Please agree to the rules first. Reload the page for that.", de: "Bitte stimm zuerst den Regeln zu. Lade dafür die Seite neu." },
+  title_too_short: { en: "The title is a bit short. Say in a few words what it is about.", de: "Der Titel ist etwas kurz. Sag in ein paar Worten, worum es geht." },
+  body_too_short: { en: "Please write a little more.", de: "Bitte schreib noch etwas mehr." },
+  thread_closed: { en: "This thread is closed.", de: "Dieser Beitrag ist geschlossen." },
+  thread_missing: { en: "This thread is gone.", de: "Diesen Beitrag gibt es nicht mehr." },
+  post_missing: { en: "This answer is gone.", de: "Diese Antwort gibt es nicht mehr." },
+  text_missing: { en: "This text is already gone.", de: "Dieser Text ist schon weg." },
+  not_allowed: { en: "You may not do that.", de: "Das darfst du nicht." },
+  forbidden: { en: "You may not do that.", de: "Das darfst du nicht." },
+  reason_needed: { en: "Please give a reason. The person reads it.", de: "Bitte nenn einen Grund. Die Person liest ihn." },
+  word_too_short: { en: "At least three letters, please.", de: "Bitte mindestens drei Buchstaben." },
+  idea_closed: { en: "The vote on this idea is over.", de: "Über diese Idee wird nicht mehr abgestimmt." },
+  playlist_link_unknown: { en: "This is not a link we know. It works with Spotify, YouTube, SoundCloud, Deezer and Apple Music.", de: "Diesen Link kennen wir nicht. Es geht mit Spotify, YouTube, SoundCloud, Deezer und Apple Music." },
+  invite_link_unknown: { en: "The invite has to begin with https://discord.gg/.", de: "Die Einladung muss mit https://discord.gg/ anfangen." },
+  one_playlist_per_week: { en: "You have already suggested a playlist this week.", de: "Du hast diese Woche schon eine Playlist vorgeschlagen." },
+  not_the_own_one: { en: "You cannot vote for your own playlist.", de: "Für deine eigene Playlist kannst du nicht stimmen." },
+  words_not_allowed: { en: "There is a word in it that we do not show. Please write it differently.", de: "Da steht ein Wort drin, das wir nicht zeigen. Bitte schreib es anders." },
+  event_missing: { en: "This evening has already begun or was cancelled.", de: "Dieser Abend hat schon angefangen oder wurde abgesagt." },
+  time_is_over: { en: "This time is already over.", de: "Diese Uhrzeit ist schon vorbei." },
+  person_missing: { en: "We cannot find anybody with this name. Only people with a public profile can be found.", de: "Wir finden niemanden mit diesem Namen. Finden kann man nur Leute mit öffentlichem Profil." },
+  that_is_you: { en: "That is you.", de: "Das bist du selbst." },
+  not_enough_points: { en: "You do not have enough points for that yet.", de: "Dafür hast du noch nicht genug Punkte." },
+  not_yet: { en: "Points cannot be exchanged yet.", de: "Punkte kann man noch nicht einlösen." },
+  invalid_review: { en: "Something is missing: stars, a name and at least 20 letters.", de: "Es fehlt noch etwas: Sterne, ein Name und mindestens 20 Buchstaben." },
+}
+const FAILED: Words = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }
+
+/** Requests to the community routes, and what went wrong in plain words. */
+export function useCommunity() {
+  const text = useText()
+  const ask = usePanelRequest()
+  const problem = useCallback((error: unknown) => text((error instanceof ApiError && PROBLEMS[error.message]) || FAILED), [text])
+  return { ask, problem }
+}

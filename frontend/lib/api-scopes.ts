@@ -42,3 +42,6 @@ export const sanitizeScopes = (input: unknown): string[] => {
   }
   return Array.from(new Set(normalized))
 }
+
+/** A token without an end date does not run out. An unreadable date counts as run out. */
+export const isExpiredToken = (token: { expiresAt?: string | null }, now = Date.now()) => Boolean(token.expiresAt) && !(Date.parse(token.expiresAt!) > now)

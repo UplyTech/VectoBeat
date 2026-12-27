@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { recordAccountSecurityAudit } from "@/lib/db"
 import { loginEventsFor } from "@/lib/login-events"
-import { requireStaff } from "@/lib/route-guards"
+import { requireTeam } from "@/lib/route-guards"
 
 /**
  * UplyTech staff only (M9): the sign-in history of one account, e.g. for a
@@ -10,7 +10,7 @@ import { requireStaff } from "@/lib/route-guards"
  * nothing is shown.
  */
 export async function GET(request: NextRequest) {
-  const guard = await requireStaff(request)
+  const guard = await requireTeam(request, "people", "see")
   if (!guard.ok) return guard.response
   const targetId = request.nextUrl.searchParams.get("targetId")?.trim() ?? ""
   if (!/^\d{5,32}$/.test(targetId)) {

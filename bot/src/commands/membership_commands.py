@@ -32,6 +32,9 @@ def _settings(bot: commands.Bot) -> ServerSettingsService:
 class MembershipCommands(commands.Cog):
     """Expose membership visibility + checkout flows directly in Discord."""
 
+    help_area = mark("Plan")
+    help_place = 130
+
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self._api_base = (CONFIG.control_panel_api.base_url or "http://127.0.0.1:3000").rstrip("/")

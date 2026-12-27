@@ -35,6 +35,9 @@ def _service(bot: "VectoBeat") -> AnalyticsExportService:
 class ComplianceCommands(commands.Cog):
     """Expose compliance-friendly exports for privileged staff."""
 
+    help_area = mark("Activity log")
+    help_place = 150
+
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = cast("VectoBeat", bot)
 
