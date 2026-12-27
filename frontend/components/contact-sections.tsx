@@ -58,7 +58,7 @@ export function ContactSections({ desk }: { desk: ReactNode }) {
       <section className="wrap pt-24">
         <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What we answer first", de: "Was wir zuerst beantworten" })}</h2>
         <p className="mt-4 max-w-[62ch] text-lg text-foreground/70">
-          {text({ en: "You usually hear from us within 2 working days. Servers with Pro or Enterprise come first within each step.", de: "Meist hörst du innerhalb von 2 Werktagen von uns. Server mit Pro oder Enterprise sind innerhalb jeder Stufe zuerst dran." })}
+          {text({ en: "We usually reply within 2 working days, paid plans first within each step.", de: "Meist hörst du innerhalb von 2 Werktagen von uns. Bezahlte Pläne sind innerhalb jeder Stufe zuerst dran." })}
         </p>
         <ol className="mt-8 border-t border-border">
           {order.map(([title, body]) => (

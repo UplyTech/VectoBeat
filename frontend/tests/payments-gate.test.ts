@@ -173,7 +173,7 @@ test("the plan view of the panel offers no plan change while sales are off", () 
       createElement(
         PaymentsProvider,
         { enabled, children: null },
-        createElement(PlanView, { tier: "pro", subscription: null, total: { plans: 1, monthly: 14.99 }, dueSoon: true, onPay: () => undefined }),
+        createElement(PlanView, { guildId: "1", tier: "pro", subscription: null, total: { plans: 1, monthly: 14.99 }, dueSoon: true, onPay: () => undefined }),
       ),
     )
   assert.match(view(false), /data-payments-soon/)

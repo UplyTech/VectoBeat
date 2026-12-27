@@ -11,10 +11,9 @@ import { useText } from "@/lib/ui-language"
 
 type Node = { name: string; region?: string | null; available?: boolean | null; players?: number | null; playingPlayers?: number | null }
 type Routing = { nodes?: Node[]; player?: { nodeName?: string | null; nodeRegion?: string | null } | null }
+/** The only region that exists. Older saved values such as "us" or "apac" count as automatic. */
 const NAMES: Record<string, { en: string; de: string }> = {
-  us: { en: "United States", de: "USA" },
-  eu: { en: "Europe", de: "Europa" },
-  apac: { en: "Asia and Pacific", de: "Asien und Pazifik" },
+  eu: { en: "Germany", de: "Deutschland" },
 }
 
 export function RegionView({ guildId, tier, state }: { guildId: string; tier: MembershipTier; state: ServerSettingsState }) {
@@ -24,7 +23,7 @@ export function RegionView({ guildId, tier, state }: { guildId: string; tier: Me
   const [routing, setRouting] = useState<Routing | null>(null)
   const [failed, setFailed] = useState(false)
   const [moving, setMoving] = useState<"busy" | "done" | "failed" | null>(null)
-  const chosen = state.settings.lavalinkRegion
+  const chosen = state.settings.lavalinkRegion in NAMES ? state.settings.lavalinkRegion : "auto"
   const region = (id?: string | null) => (id && NAMES[id.toLowerCase()] ? text(NAMES[id.toLowerCase()]) : (id ?? ""))
 
   const load = useCallback(async () => {
@@ -54,9 +53,9 @@ export function RegionView({ guildId, tier, state }: { guildId: string; tier: Me
   const waits = Boolean(now && chosen !== "auto" && now.toLowerCase() !== chosen)
   return (
     <>
-      <ViewHeader title={text({ en: "Region", de: "Region" })} intro={text({ en: "The closer the server, the sooner the sound arrives.", de: "Je näher der Server, desto schneller kommt der Ton an." })} />
+      <ViewHeader title={text({ en: "Music server", de: "Musikserver" })} intro={text({ en: "All music comes from our server in Germany.", de: "Alle Musik kommt von unserem Server in Deutschland." })} />
       {!open ? (
-        <PlanLock plan="enterprise">{text({ en: "Play the music from Europe, America or Asia, whichever is closest to your people.", de: "Spiel die Musik aus Europa, Amerika oder Asien, je nachdem, wo deine Leute sind." })}</PlanLock>
+        <PlanLock plan="enterprise">{text({ en: "See which music server plays for you and move over when one is busy.", de: "Sieh, welcher Musikserver für dich spielt, und zieh um, wenn einer ausgelastet ist." })}</PlanLock>
       ) : (
         <div className="space-y-5">
           <FeatureSettings groups={["region"]} loading={state.loading} settings={state.settings} tier={tier} onChange={state.change} />

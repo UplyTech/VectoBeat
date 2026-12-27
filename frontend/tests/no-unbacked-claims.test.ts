@@ -67,7 +67,7 @@ test("C2: no 24/7, SLA, on-call, TAM, uptime or multi-region promises and no inv
 test("C2: support wording matches the terms (2 working days, paid plans first)", () => {
   const wording: Record<string, RegExp> = {
     "app/pricing/page.tsx": /usually reply to support requests within 2 working days; paid plans are answered first/,
-    "app/support-desk/page.tsx": /usually reply within 2 working days, paid plans first/,
+    "components/contact-sections.tsx": /usually reply within 2 working days, paid plans first/,
     "lib/faq.ts": /usually reply within 2 working days and answer requests about paid plans first/,
   }
   for (const [file, expected] of Object.entries(wording)) {
@@ -138,10 +138,9 @@ test("docs: no certification, compliance, 24/7, uptime or account-manager claims
 })
 
 test("review N3: old saved regions (us, apac) are shown as auto in the panel", () => {
-  const panel = fs.readFileSync(path.join(frontendRoot, "app", "control-panel", "page.tsx"), "utf8")
-  assert.match(panel, /const desiredRegion = storedRegion in regionLabels \? storedRegion : "auto"/)
-  assert.match(panel, /value=\{desiredRegion\}/)
-  assert.doesNotMatch(panel, /desiredRegion\.toUpperCase\(\)/)
+  const panel = fs.readFileSync(path.join(frontendRoot, "components", "panel", "region-view.tsx"), "utf8")
+  assert.match(panel, /lavalinkRegion in NAMES \? state\.settings\.lavalinkRegion : "auto"/)
+  assert.doesNotMatch(panel, /America|Asia|apac:|us:/)
   const labels = { auto: "Auto", eu: "Europe (Germany)" } as Record<string, string>
   const show = (stored: string) => labels[stored in labels ? stored : "auto"]
   assert.deepEqual(["us", "apac", "eu", "auto"].map(show), ["Auto", "Auto", "Europe (Germany)", "Auto"])

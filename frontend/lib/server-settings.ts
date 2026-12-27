@@ -349,7 +349,7 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
       {
         key: "webhookEvents",
         label: "Which events",
-        description: "Choose at least one.",
+        description: "Without a choice, all of them are sent.",
         type: "multiselect",
         options: [
           { value: "track_start", label: "Song starts" },

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ChevronDown, KeyRound } from "lucide-react"
 import { CopyLink } from "./copy-link"
 import { SettingRow } from "./feature-settings"
-import { Block, Empty, ViewHeader } from "./ui"
+import { Block, Empty, PlanLock, ViewHeader } from "./ui"
 import { useUndo } from "./undo"
 import { usePanelRequest } from "./use-panel-request"
 import { DEFAULT_API_SCOPES } from "@/lib/api-scopes"
@@ -23,7 +23,8 @@ const RIGHTS: Array<{ value: string; name: { en: string; de: string }; hint: { e
   { value: "integrations.manage", name: { en: "Events", de: "Ereignisse" }, hint: { en: "Send a test event to your address", de: "Ein Test-Ereignis an deine Adresse schicken" } },
 ]
 
-export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: string; expiryDays: number; onExpiryDays: (_days: number) => void }) {
+/** `locked`: the plan has no API. Keys from an earlier plan can still be switched off and deleted. */
+export function ApiKeysView({ guildId, locked, expiryDays, onExpiryDays }: { guildId: string; locked: boolean; expiryDays: number; onExpiryDays: (_days: number) => void }) {
   const text = useText()
   const ask = usePanelRequest()
   const { say } = useUndo()
@@ -46,7 +47,8 @@ export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: st
     }
     setBusy(false)
   }, [])
-  useEffect(() => void attempt(async () => setKeys((await ask<{ tokens?: Key[] }>(PATH, { data: { guildId } })).tokens ?? [])), [ask, attempt, guildId])
+  // Plans without the API are refused by the server; then there is nothing to show.
+  useEffect(() => void attempt(async () => setKeys((await ask<{ tokens?: Key[] }>(PATH, { data: { guildId } }).catch((failure) => { if (locked) return {} as { tokens?: Key[] }; throw failure })).tokens ?? [])), [ask, attempt, guildId, locked])
   useEffect(() => {
     if (creating) field.current?.focus()
   }, [creating])
@@ -106,7 +108,9 @@ export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: st
           </section>
         )}
       </div>
-      <Block title={text({ en: "Your keys", de: "Deine Schlüssel" })}>
+      {locked && <PlanLock plan="pro">{text({ en: "Read the queue, add songs and receive events in your own code.", de: "Lies die Warteschlange, füg Songs hinzu und empfang Ereignisse in deinem eigenen Code." })}</PlanLock>}
+      {(!locked || Boolean(keys?.length)) && (
+      <Block className={locked ? "mt-5" : undefined} title={text({ en: "Your keys", de: "Deine Schlüssel" })}>
         {!keys && !problem && <p role="status" className="text-foreground/60">{text({ en: "Loading keys …", de: "Schlüssel werden geladen …" })}</p>}
         {keys?.length === 0 && !creating && <Empty title={text({ en: "No keys yet", de: "Noch keine Schlüssel" })}>{text({ en: "With a key, your own program can read the queue or add songs.", de: "Mit einem Schlüssel kann dein eigenes Programm die Warteschlange lesen oder Songs hinzufügen." })}</Empty>}
         <ul>
@@ -138,7 +142,7 @@ export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: st
             </div>
           </form>
         ) : (
-          keys && (
+          keys && !locked && (
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <button type="button" onClick={() => setCreating(true)} disabled={full} className="btn btn-flow disabled:opacity-55">
                 <KeyRound size={18} /> {text({ en: "Create key", de: "Schlüssel erstellen" })}
@@ -148,7 +152,8 @@ export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: st
           )
         )}
       </Block>
-      <details className="group mt-5 rounded-xl border border-border bg-card px-5 sm:px-6">
+      )}
+      {!locked && <details className="group mt-5 rounded-xl border border-border bg-card px-5 sm:px-6">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
           {text({ en: "More", de: "Mehr" })} <ChevronDown aria-hidden size={18} className="transition-transform group-open:rotate-180" />
         </summary>
@@ -163,7 +168,7 @@ export function ApiKeysView({ guildId, expiryDays, onExpiryDays }: { guildId: st
             </select>
           </SettingRow>
         </div>
-      </details>
+      </details>}
     </>
   )
 }
