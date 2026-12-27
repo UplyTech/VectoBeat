@@ -34,6 +34,7 @@ const sendConfirmation = (to: string, token: string, language: UiLanguage) => {
   const link = pageUrl("confirm", token)
   const days = RETENTION.unconfirmedNewsletterDays
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: say({ en: "Shall we tell you when paid plans start?", de: "Sollen wir dir Bescheid sagen, wenn die Bezahlpläne starten?" }),
     preview: say({ en: `Confirm here: ${link}`, de: `Hier bestätigen: ${link}` }),
@@ -62,6 +63,7 @@ ${link}
 const sendStart = (to: string, token: string, language: UiLanguage) => {
   const say = <T,>(words: Words<T>) => pick(words, language)
   return sendNotificationEmail({
+    about: "asked",
     to,
     subject: say({ en: "Paid plans have started", de: "Die Bezahlpläne sind da" }),
     preview: say({ en: "You asked us to tell you.", de: "Du wolltest, dass wir Bescheid sagen." }),

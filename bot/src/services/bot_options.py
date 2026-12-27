@@ -18,6 +18,7 @@ CHOICES: Dict[str, Tuple[str, ...]] = {
     "playerMessage": ("one", "per_song", "on_request"),
     "botTone": ("casual", "matter-of-fact", "skull"),
     "eveningSummary": ("summary", "goodbye", "silent"),
+    "achievementNotice": ("private", "channel", "silent"),
 }
 # Default, lowest and highest value.
 NUMBERS: Dict[str, Tuple[int, int, int]] = {"leaveAfterMinutes": (5, 1, 60), "voteSkipPercent": (50, 10, 100)}

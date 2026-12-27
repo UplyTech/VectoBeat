@@ -40,7 +40,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
     <div className="wrap space-y-20 sm:space-y-28">
       {now.length > 0 && (
         <section>
-          <h2 className={H2}>{online ? text({ en: "The bot right now", de: "Der Bot gerade" }) : text({ en: "The bot does not answer", de: "Der Bot antwortet nicht" })}</h2>
+          <h2 className={H2}>{online ? text({ en: "The bot", de: "Der Bot" }) : text({ en: "The bot does not answer", de: "Der Bot antwortet nicht" })}</h2>
           {!online && (
             <p className="mt-3 max-w-[60ch] text-lg text-foreground/75">
               {measured ? text({ en: `These are the last values, from ${measured}.`, de: `Das sind die letzten Werte, vom ${measured}.` }) : text({ en: "These are the last values we have.", de: "Das sind die letzten Werte, die wir haben." })}{" "}

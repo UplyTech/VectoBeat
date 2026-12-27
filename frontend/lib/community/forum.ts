@@ -6,7 +6,8 @@ import { clean, community, CommunityError, orEmpty, type Db } from "./core"
 import { mailReply } from "./mails"
 import { getMember, mayWrite, rightsOf, type Rights } from "./members"
 import { errand } from "./outbox"
-import { book, POINTS, takeBack } from "./points"
+import { POINTS } from "./point-rules"
+import { book, takeBack } from "./points"
 import { visibilityFor } from "./word-filter"
 
 const CLOSED = ["locked", "archived"]
@@ -64,8 +65,9 @@ export const searchSolved = async (query: string, limit = 5, db: Db = community(
     include: { category: true, posts: { where: { isSolution: true, visibility: "public" }, take: 1 } },
     take: 40,
   })
-  const score = (row: ThreadRow) => words.filter((word) => `${row.title} ${row.summary ?? ""} ${row.tags ?? ""}`.toLowerCase().includes(word.toLowerCase())).length
-  return rows.sort((a, b) => score(b) - score(a)).slice(0, limit).map((row) => ({ ...line(row), solution: row.posts[0]?.body.slice(0, 280) }))
+  const score = (row: (typeof rows)[number]) => words.filter((word) => `${row.title} ${row.summary ?? ""} ${row.tags ?? ""} ${row.posts[0]?.body ?? ""}`.toLowerCase().includes(word.toLowerCase())).length
+  // At least half of the words, otherwise "the" and "how" find everything.
+  return rows.filter((row) => score(row) * 2 >= words.length).sort((a, b) => score(b) - score(a)).slice(0, limit).map((row) => ({ ...line(row), solution: row.posts[0]?.body.slice(0, 280) }))
 }
 
 /** One thread with its posts: the question, then the best answer, then the others by time. */

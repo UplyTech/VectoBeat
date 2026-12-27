@@ -1,6 +1,6 @@
 import { ClosingCta } from "@/components/site/closing-cta"
 import { getText } from "@/lib/ui-language-server"
-import { getBlogPostByIdentifier, getBlogPosts } from "@/lib/db"
+import { blogPost, blogPosts } from "@/lib/public-data"
 import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: BlogPageParams) {
   const sanitizedSlug = sanitizeSlug(slug)
 
   try {
-    const post = await getBlogPostByIdentifier(sanitizedSlug)
+    const post = await blogPost(sanitizedSlug)
 
     if (!post) {
       return defaultBlogPostMetadata(sanitizedSlug)
@@ -41,13 +41,13 @@ export async function generateMetadata({ params }: BlogPageParams) {
 export default async function BlogPostPage({ params }: BlogPageParams) {
   const { slug } = await resolveParams(params)
   const sanitizedSlug = sanitizeSlug(slug)
-  const post = await getBlogPostByIdentifier(sanitizedSlug)
+  const post = await blogPost(sanitizedSlug)
 
   if (!post) {
     notFound()
   }
 
-  const allPosts = await getBlogPosts()
+  const allPosts = await blogPosts()
   const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3)
 
   const text = await getText()

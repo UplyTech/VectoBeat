@@ -53,7 +53,7 @@ export function ForumSearch() {
       <label className="relative block">
         <span className="sr-only">{text({ en: "Search solved questions", de: "Gelöste Fragen durchsuchen" })}</span>
         <Search aria-hidden size={22} className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/55" />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} className="field min-h-14 pl-12 text-lg" placeholder={text({ en: "Has somebody asked this before?", de: "Hat das schon mal jemand gefragt?" })} />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} className="field min-h-14 pl-12 text-lg" placeholder={text({ en: "Asked before?", de: "Schon mal gefragt?" })} />
       </label>
       <div aria-live="polite" className="mt-5 empty:hidden">
         {threads.length > 0 ? <SolvedThreads threads={threads} /> : ready && <p className="text-foreground/75">{text({ en: "Not solved here yet. Ask it below.", de: "Hier noch nicht gelöst. Frag unten einfach." })}</p>}

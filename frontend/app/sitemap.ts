@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next"
-import { getBlogPosts, listPublicProfileSlugs } from "@/lib/db"
+import { blogPosts as loadPosts, publicProfiles as loadProfiles } from "@/lib/public-data"
 import { GUIDE } from "@/lib/guide"
 import { siteUrl } from "@/lib/seo"
 
@@ -9,6 +9,10 @@ const STATIC_ROUTES = [
   "/features",
   "/blog",
   "/forum",
+  "/ideas",
+  "/achievements",
+  "/events",
+  "/ranking",
   "/about",
   "/roadmap",
   "/changelog",
@@ -61,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     toEntry(path, now, path === "/" ? 1 : 0.8),
   )
 
-  const blogPosts = await getBlogPosts().catch((error) => {
+  const blogPosts = await loadPosts().catch((error) => {
     console.error("[VectoBeat] Failed to build blog sitemap:", error)
     return []
   })
@@ -81,7 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]
   })
 
-  const publicProfiles = await listPublicProfileSlugs().catch((error) => {
+  const publicProfiles = await loadProfiles().catch((error) => {
     console.error("[VectoBeat] Failed to build profile sitemap:", error)
     return []
   })

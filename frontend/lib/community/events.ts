@@ -2,7 +2,8 @@ import { checkPerson, serverCounts, unlock } from "./achievement-store"
 import { clean, community, CommunityError, isDuplicate, orEmpty, type Db } from "./core"
 import { mayWrite } from "./members"
 import { errand } from "./outbox"
-import { book, POINTS } from "./points"
+import { POINTS } from "./point-rules"
+import { book } from "./points"
 import { visibilityFor } from "./word-filter"
 
 const DAY_MS = 86_400_000

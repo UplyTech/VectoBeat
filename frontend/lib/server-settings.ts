@@ -51,6 +51,7 @@ export type ServerFeatureSettings = {
   playerMessage: "one" | "per_song" | "on_request"
   botTone: "casual" | "matter-of-fact" | "skull"
   eveningSummary: "summary" | "goodbye" | "silent"
+  achievementNotice: "private" | "channel" | "silent"
   playlistSync: boolean
   analyticsMode: "basic" | "advanced" | "predictive"
   aiRecommendations: boolean
@@ -108,6 +109,7 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   playerMessage: "one",
   botTone: "casual",
   eveningSummary: "summary",
+  achievementNotice: "private",
   playlistSync: false,
   analyticsMode: "basic",
   aiRecommendations: false,
@@ -308,6 +310,17 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         choices: [
           { value: "summary", label: "Summary" },
           { value: "goodbye", label: "Short goodbye" },
+          { value: "silent", label: "Nothing" },
+        ],
+      },
+      {
+        key: "achievementNotice",
+        label: "New achievements",
+        description: "Where the bot tells people what they have won.",
+        type: "select",
+        choices: [
+          { value: "private", label: "Private message to the person" },
+          { value: "channel", label: "In the music channel" },
           { value: "silent", label: "Nothing" },
         ],
       },

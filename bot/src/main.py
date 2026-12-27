@@ -54,6 +54,7 @@ from src.services.federation_service import FederationService
 from src.services.predictive_health_service import PredictiveHealthService
 from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
+from src.services.community_service import CommunityService
 from src.services.favorites_service import Favorites
 from src.services.karaoke_service import Karaoke
 from src.services.radio_service import RadioService
@@ -134,6 +135,7 @@ class VectoBeat(commands.AutoShardedBot):
         self.queue_sync = QueueSyncService(CONFIG.queue_sync, self.server_settings)
         self.bot_list = BotListService(self, CONFIG.bot_list)
         self.favorites = Favorites(self)
+        self.community = CommunityService(self, CONFIG.community, CONFIG.control_panel_api)
         self.radio = RadioService()
         self.karaoke = Karaoke(self)
         self.session = SessionService(self)
@@ -168,6 +170,8 @@ class VectoBeat(commands.AutoShardedBot):
                 if self.logger:
                     self.logger.error("Error during cleanup: %s", e)
 
+        if hasattr(self, "community"):
+            await self.community.close()
         if hasattr(self, "session"):
             await self.session.close()
         if hasattr(self, "radio"):
@@ -303,6 +307,7 @@ class VectoBeat(commands.AutoShardedBot):
         await self.status_api.start()
         await self.panel.start()
         await self.bot_list.start()
+        await self.community.start()
         await self.dj_permissions.start()
         # search_cache is synchronous; no start required
         await self.latency_monitor.start()

@@ -215,6 +215,17 @@ class BotListConfig(BaseModel):
     discord_bot_list_token: Optional[str] = None
 
 
+class CommunityConfig(BaseModel):
+    """Our own Discord server: forum, ideas, evenings and roles (docs/community.md)."""
+
+    guild_id: Optional[int] = None
+    forum_channel_id: Optional[int] = None
+    ideas_channel_id: Optional[int] = None
+    events_channel_id: Optional[int] = None
+    # Key of the website to the ID of the role, for example helper or songs-gold.
+    roles: Dict[str, int] = {}
+
+
 class CacheConfig(BaseModel):
     """Caching behaviour for expensive operations."""
 
@@ -266,4 +277,5 @@ class AppConfig(BaseModel):
     control_panel_api: ControlPanelAPIConfig = ControlPanelAPIConfig()
     queue_sync: QueueSyncConfig = QueueSyncConfig()
     bot_list: BotListConfig = BotListConfig()
+    community: CommunityConfig = CommunityConfig()
     security: SensitiveCommandConfig = SensitiveCommandConfig()

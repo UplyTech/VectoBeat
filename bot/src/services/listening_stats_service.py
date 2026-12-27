@@ -275,6 +275,11 @@ class ListeningStats:
             await self._redis.hdel(key, str(user_id))
         await self._redis.delete(self._index(user_id))
 
+    def _tell_website(self, user_id: int) -> None:
+        """Achievements that came from these counts go too."""
+        if community := getattr(self.bot, "community", None):
+            community.forget_music(user_id)
+
     async def choose(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Switch the own statistics on or off. Off also deletes what was counted until now."""
         user_id = self.panel._user_id(data.get("actorId"))
@@ -284,6 +289,7 @@ class ListeningStats:
             await self._redis.hsetnx(CONSENT, str(user_id), datetime.now(timezone.utc).isoformat())
         else:
             await self._remove_counts(user_id)
+            self._tell_website(user_id)
         return await self.person(data)
 
     async def forget(self, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -292,6 +298,7 @@ class ListeningStats:
         if not user_id:
             raise PanelError("invalid_value", 400)
         await self._remove_counts(user_id)
+        self._tell_website(user_id)
         await self._redis.delete(favorites_key(user_id))
         async for key in self._redis.scan_iter("panel:history:*", count=500):
             await self._anonymise(key, str(user_id))

@@ -27,7 +27,7 @@ import { getBotCommands } from "@/lib/commands"
 import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
 import { filmLanguages } from "@/lib/film"
 import { discordInviteWords } from "@/lib/invite-words"
-import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
+import { getSiteNumbers } from "@/lib/site-numbers"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -58,7 +58,7 @@ const structuredData = [
 ]
 
 export default async function Home() {
-  const [text, metrics, commands] = await Promise.all([getText(), fetchHomeMetrics(), getBotCommands().catch(() => [])])
+  const [text, metrics, commands] = await Promise.all([getText(), getSiteNumbers().then((numbers) => numbers?.home ?? null), getBotCommands().catch(() => [])])
   const commandCount = commands.length
 
   const steps: Array<{ object: PropName; title: string; body: string }> = [

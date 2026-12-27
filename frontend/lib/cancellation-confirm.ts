@@ -229,7 +229,7 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
   const mail = endConfirmationMail(reference, ended, language)
   accountAddresses.delete(email)
   // N2: the end date in text form must arrive; check the result and retry.
-  const delivered = await sendWithRetry(send, { to: email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+  const delivered = await sendWithRetry(send, { about: "needed", to: email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
   if (delivered) {
     try {
       await db.contractCancellation.update({ where: { id: row.id }, data: { endMailSentAt: new Date() } })
@@ -240,9 +240,10 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
     logError("[VectoBeat] End-date mail after cancellation confirmation not delivered; support is told", null)
   }
   for (const to of accountAddresses) {
-    await sendWithRetry(send, { to, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+    await sendWithRetry(send, { about: "needed", to, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
   }
   const supportDelivered = await sendWithRetry(send, {
+    about: "needed",
     to: SUPPORT_EMAIL,
     subject: `${delivered ? "" : "Mail fehlt! "}Kündigung bestätigt: ${reference}`,
     html: renderMarkdownEmail({

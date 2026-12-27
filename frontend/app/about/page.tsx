@@ -7,7 +7,7 @@ import { LiveNumbers } from "@/components/site/live-numbers"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
 import { COMPANY_WEBSITE } from "@/lib/legal/company"
-import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
+import { getSiteNumbers } from "@/lib/site-numbers"
 import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -24,7 +24,7 @@ export async function generateMetadata() {
 }
 
 export default async function AboutPage() {
-  const [text, metrics] = await Promise.all([getText(), fetchHomeMetrics()])
+  const [text, metrics] = await Promise.all([getText(), getSiteNumbers().then((numbers) => numbers?.home ?? null)])
 
   const promises = text({
     en: [

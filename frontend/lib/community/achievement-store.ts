@@ -2,7 +2,8 @@ import { callGuildAction } from "../bot-status"
 import { fillStep, findAchievement, metalOf, reached, taskOf, type PersonCounts, type ServerCounts } from "./achievements"
 import { clean, community, isDiscordId, orEmpty, type Db } from "./core"
 import { errand } from "./outbox"
-import { book, LEVEL_POINTS } from "./points"
+import { LEVEL_POINTS } from "./point-rules"
+import { book } from "./points"
 
 export type Unlock = { id: string; level: number; at: string }
 type Row = { achievement: string; level: number; updatedAt: Date }

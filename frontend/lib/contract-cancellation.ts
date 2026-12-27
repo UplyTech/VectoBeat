@@ -315,6 +315,7 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
     logError("[VectoBeat] Cancellation mail pool for customers is empty; confirmations go out on the page only", null)
     if (await (deps.allowAlarm ?? (() => allowPoolAlarm()))()) {
       await send({
+        about: "needed",
         to: SUPPORT_EMAIL,
         subject: "Warnung: Kontingent für Kündigungsbestätigungen erschöpft",
         html: renderMarkdownEmail({
@@ -331,7 +332,7 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
     record.channel = "page_limit"
   } else {
     const mail = customerConfirmationMail(record)
-    const delivered = await send({ to: record.email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
+    const delivered = await send({ about: "needed", to: record.email, subject: mail.subject, html: mail.html, text: mail.text, preview: mail.subject })
     record.confirmationSent = Boolean(delivered?.delivered)
     record.channel = record.confirmationSent ? "email" : "page_failed"
   }
@@ -342,7 +343,7 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
       record.holder = holder.via
       if (holder.email !== record.email && (await (deps.allowMail ?? ((email: string) => allowMailTo(email)))(holder.email))) {
         const notice = holderNoticeMail(record)
-        await send({ to: holder.email, subject: notice.subject, html: notice.html, text: notice.text, preview: notice.subject })
+        await send({ about: "needed", to: holder.email, subject: notice.subject, html: notice.html, text: notice.text, preview: notice.subject })
       }
     }
   } catch (error) {
@@ -359,7 +360,7 @@ const deliverConfirmation = async (record: CancellationRecord, db: Record<string
   // N1: single copies only for known addresses or recognised accounts from
   // clients under their limit, from their own pool. Everything else goes into the hourly digest.
   if ((matched || record.holder) && deps.clientAllowed !== false && (await (deps.allowSupport ?? (() => allowSupportMail()))())) {
-    const copy = await send({ to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
+    const copy = await send({ about: "needed", to: SUPPORT_EMAIL, subject: `Kündigung eingegangen: ${cancellationReference(record.id)}`, html: supportMail(record) })
     if (copy?.delivered) {
       try {
         await db.contractCancellation.update({ where: { id: record.id }, data: { supportNotifiedAt: new Date() } })
@@ -412,6 +413,7 @@ export const sendSupportDigest = async (deps: {
   const send = deps.send ?? sendNotificationEmail
   const subject = `Kündigungen ohne Einzelkopie: ${rows.length}${total > rows.length ? ` von ${total} offenen` : ""}`
   const result = await send({
+    about: "needed",
     to: SUPPORT_EMAIL,
     subject,
     html: renderMarkdownEmail({
@@ -482,6 +484,7 @@ export const submitCancellation = async (
     const delivery = (async () => {
       if (!(await (deps.allowStoreAlarm ?? (() => allowPoolAlarm(Date.now(), "store")))())) return
       await send({
+        about: "needed",
         to: SUPPORT_EMAIL,
         subject: "Warnung: viele Kündigungen von gesperrten Clients",
         html: renderMarkdownEmail({

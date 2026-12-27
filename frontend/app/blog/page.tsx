@@ -3,62 +3,15 @@ import { getText } from "@/lib/ui-language-server"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import Link from "next/link"
-import { headers } from "next/headers"
-import { getBlogPosts } from "@/lib/db"
+import { blogPosts } from "@/lib/public-data"
 import { NewsletterSignup } from "@/components/newsletter-signup"
 import Script from "next/script"
-import { apiClient } from "@/lib/api-client"
 
 export const dynamic = "force-dynamic"
 export { generateMetadata } from "./metadata"
 
-
-const getBaseUrl = (runtimeOrigin?: string | null) => {
-  const candidates = [
-    process.env.NEXT_PUBLIC_URL,
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
-    runtimeOrigin,
-    "http://localhost:3000",
-  ].filter(Boolean) as string[]
-
-  for (const candidate of candidates) {
-    try {
-      const parsed = new URL(candidate)
-      if (!parsed.protocol.startsWith("http")) continue
-      return `${parsed.protocol}//${parsed.host}`
-    } catch {
-      continue
-    }
-  }
-
-  return "https://vectobeat.uplytech.de"
-}
-
-const getRuntimeOrigin = async () => {
-  const headersList = await headers()
-  const host = headersList.get("x-forwarded-host") ?? headersList.get("host")
-  if (!host) return null
-  const isLocal = host.includes("localhost") || host.startsWith("127.") || host.startsWith("0.0.0.0")
-  const protocol = headersList.get("x-forwarded-proto") ?? (isLocal ? "http" : "https")
-  return `${protocol}://${host}`
-}
-
 export default async function BlogPage() {
-  const runtimeOrigin = await getRuntimeOrigin()
-  const baseUrl = getBaseUrl(runtimeOrigin)
-  let posts = await getBlogPosts()
-
-  try {
-    const payload = await apiClient<any>(`${baseUrl}/api/blog`, {
-      next: { revalidate: 60 },
-    })
-    if (Array.isArray(payload?.posts)) {
-      posts = payload.posts
-    }
-  } catch (error) {
-    console.error("[VectoBeat] Failed to load blog posts via API:", error)
-  }
-
+  const posts = await blogPosts()
   const text = await getText()
   const [latest, ...older] = posts
   const slugOf = (post: (typeof posts)[number]) => encodeURIComponent(post.slug?.trim() || String(post.id ?? ""))

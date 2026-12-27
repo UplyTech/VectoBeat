@@ -26,7 +26,11 @@ export const LINKS = {
   compare: link("/compare", "Compare music bots", "Musikbots vergleichen", ["What to look for in a bot", "Worauf es bei einem Bot ankommt"]),
   pricing: link("/pricing", "Pricing", "Preise"),
   enterprise: link("/enterprise", "Enterprise", "Enterprise", ["A plan for large networks", "Ein Plan für große Netzwerke"]),
-  forum: link("/forum", "Forum", "Forum", ["Questions, setups and ideas", "Fragen, Setups und Ideen"]),
+  forum: link("/forum", "Forum", "Forum", ["Questions and answers", "Fragen und Antworten"]),
+  ideas: link("/ideas", "Ideas", "Ideen", ["Suggest something and vote", "Etwas vorschlagen und abstimmen"]),
+  achievements: link("/achievements", "Achievements", "Erfolge", ["Records, patches, pins and tickets", "Schallplatten, Aufnäher, Anstecker und Karten"]),
+  events: link("/events", "Evenings together", "Gemeinsame Abende", ["Playlist of the week, quiz, listening party", "Playlist der Woche, Quiz, Hörparty"]),
+  ranking: link("/ranking", "Rankings", "Ranglisten", ["Who adds the most songs", "Wer die meisten Lieder hinzufügt"]),
   blog: link("/blog", "Blog", "Blog", ["Guides and release notes", "Anleitungen und Neuigkeiten"]),
   discord: link(DISCORD_SERVER_URL, "Discord server", "Discord-Server", ["Talk to us and other admins", "Mit uns und anderen Admins reden"], { external: true }),
   refer: link("/refer", "Invite and earn", "Einladen und verdienen", ["Pro days for every server you bring", "Pro-Tage für jeden Server, den du bringst"]),
@@ -59,14 +63,14 @@ const L = LINKS
 
 export const MENUS: Array<{ id: string; label: Label; links: SiteLink[] }> = [
   { id: "product", label: { en: "Product", de: "Produkt" }, links: [L.features, L.commands, L.panel, L.gaming, L.study, L.creators, L.compare, L.enterprise] },
-  { id: "community", label: { en: "Community", de: "Community" }, links: [L.forum, L.blog, L.discord, L.refer, L.reviews, L.roadmap] },
+  { id: "community", label: { en: "Community", de: "Community" }, links: [L.forum, L.ideas, L.achievements, L.events, L.ranking, L.discord, L.blog, L.reviews, L.refer, L.roadmap] },
   { id: "help", label: { en: "Help", de: "Hilfe" }, links: [L.guide, L.permissions, L.support, L.status, L.stats, L.developer] },
 ]
 
 export const FOOTER_GROUPS: Array<{ label: Label; links: SiteLink[] }> = [
   { label: { en: "Product", de: "Produkt" }, links: [L.features, L.commands, L.pricing, L.enterprise, L.compare, L.panel] },
   { label: { en: "Made for", de: "Für wen" }, links: [L.gaming, L.study, L.creators] },
-  { label: { en: "Community", de: "Community" }, links: [L.discord, L.forum, L.blog, L.reviews, L.refer, L.newsletter] },
+  { label: { en: "Community", de: "Community" }, links: [L.discord, L.forum, L.ideas, L.achievements, L.events, L.ranking, L.blog, L.reviews, L.refer, L.newsletter] },
   { label: { en: "Help", de: "Hilfe" }, links: [L.guide, L.permissions, L.support, L.status, L.stats, L.developer, L.docs] },
   { label: { en: "Project", de: "Projekt" }, links: [L.about, L.roadmap, L.changelog, L.security, L.github, L.press] },
   { label: { en: "Legal", de: "Rechtliches" }, links: [L.imprint, L.privacy, L.terms, L.withdrawal, L.technology] },

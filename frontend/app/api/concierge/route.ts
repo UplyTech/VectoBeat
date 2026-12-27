@@ -158,6 +158,7 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
           ? (settings as any).mailFromAddress.trim()
           : undefined
       await notify({
+        about: "needed",
         to: CONCIERGE_EMAIL,
         subject: title,
         preview: summary.slice(0, 120),

@@ -104,6 +104,7 @@ export const buildContractConfirmation = (order: OrderDetails): NotificationEmai
   )
   const subject = de ? `Vertragsbestätigung: VectoBeat ${order.tierName}` : `Contract confirmation: VectoBeat ${order.tierName}`
   return {
+    about: "needed",
     to: order.email,
     subject,
     preview: subject,

@@ -43,12 +43,14 @@ const PUBLIC_GETS = new Set([
   "app/api/metrics/route.ts",
   "app/api/bot/metrics/route.ts",
   "app/api/verify-session/route.ts",
+  "app/api/reviews/route.ts",
 ])
 
 // Public writes that only use a verified caller's data; a foreign discordId
 // gets the anonymous flow. Covered by the named test file.
 const PUBLIC_WRITES: Record<string, string> = {
   "app/api/donate/route.ts": "public donation checkout; saved address only for the verified owner (stripe-routes-auth.test.ts)",
+  "app/api/auth/sso/route.ts": "not built yet: answers 501 without reading the request",
 }
 
 // Anything that checks a caller: user session/key, guild access, service

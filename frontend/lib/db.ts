@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { changed } from "./site-cache"
 import { proDaysUntil } from "./community/pro-days"
 import { FORUM_TOPICS } from "./forum-topics"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
@@ -2411,6 +2412,7 @@ export const updateAccountProfileSettings = async (
       where: { discordId },
       data: { displayName: updates.displayName },
     })
+    changed("profiles")
   }
 
   return getAccountProfileSettings(discordId)
@@ -5164,6 +5166,7 @@ export const saveBlogPost = async (input: BlogPostInput): Promise<BlogPost | nul
       }
     }
 
+    changed("blog")
     return record ? mapBlogPost(record) : null
   } catch (error) {
     logDbError("[VectoBeat] Failed to save blog post:", error)
@@ -5182,6 +5185,7 @@ export const deleteBlogPost = async (identifier: string) => {
       },
     })
 
+    changed("blog")
     return result.count > 0
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete blog post:", error)
@@ -5216,6 +5220,7 @@ export const updateBlogPost = async (identifier: string, updates: Partial<BlogPo
       data,
     })
 
+    changed("blog")
     return mapBlogPost({
       id: updated.id,
       slug: updated.slug,

@@ -10,7 +10,7 @@ export const config = {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    await ensureSocketServer(res, { withMetrics: true })
+    await ensureSocketServer(res)
     res.end()
   } catch (error) {
     logError("Socket initialisation failed", error)

@@ -68,7 +68,7 @@ const ensureApiAccess = (tier: MembershipTier) => getPlanCapabilities(tier).feat
 const notify = async (email: string | undefined | null, event: ApiTokenMailEvent, label: unknown) => {
   if (!email) return
   const language = await recipientLanguage({ email })
-  await sendNotificationEmail({ to: email, ...apiTokenMail({ event, label: String(label ?? ""), language }) })
+  await sendNotificationEmail({ about: event === "expired" || event === "revoked" || event === "mark_leak" ? "needed" : "securityNotifications", to: email, ...apiTokenMail({ event, label: String(label ?? ""), language }) })
 }
 
 const disableExpiredTokens = async (

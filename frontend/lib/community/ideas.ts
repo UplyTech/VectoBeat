@@ -5,7 +5,8 @@ import { mailIdeaDone } from "./mails"
 import { mayWrite } from "./members"
 import { IDEA_STATES, type Idea, type IdeaState } from "./idea-words"
 import { errand } from "./outbox"
-import { book, POINTS } from "./points"
+import { POINTS } from "./point-rules"
+import { book } from "./points"
 import { visibilityFor } from "./word-filter"
 
 type Row = Prisma.IdeaGetPayload<object>

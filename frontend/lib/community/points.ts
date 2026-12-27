@@ -1,9 +1,6 @@
 import { community, isDuplicate, type Db } from "./core"
+import type { POINTS } from "./point-rules"
 
-/** What brings points. Reviews bring none, because a paid opinion is worth nothing. */
-export const POINTS = { solution: 10, idea: 25, playlist: 15 } as const
-export const LEVEL_POINTS = [5, 10, 25, 50]
-export const POINTS_PER_DAY = 50
 export type PointReason = keyof typeof POINTS | "achievement" | "redeemed"
 
 /** Books points once for the same matter. Returns false if they were booked before. */

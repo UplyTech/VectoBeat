@@ -565,6 +565,27 @@ def _ids_from_env(var_name: str) -> List[int]:
     return ids
 
 
+def _roles_from_env(var_name: str) -> Dict[str, int]:
+    """Read ``helper:123,songs-gold:456``."""
+    pairs = (entry.partition(":") for entry in (os.getenv(var_name) or "").split(","))
+    return {name.strip(): int(role) for name, _, role in ((n, c, r.strip()) for n, c, r in pairs) if name.strip() and role.isdigit()}
+
+
+_community = {
+    field: ids[0]
+    for field, variable in {
+        "guild_id": "COMMUNITY_GUILD_ID",
+        "forum_channel_id": "COMMUNITY_FORUM_CHANNEL_ID",
+        "ideas_channel_id": "COMMUNITY_IDEAS_CHANNEL_ID",
+        "events_channel_id": "COMMUNITY_EVENTS_CHANNEL_ID",
+    }.items()
+    if (ids := _ids_from_env(variable))
+}
+if _community or os.getenv("COMMUNITY_ROLES"):
+    CONFIG.community = CONFIG.community.model_copy(
+        update={**_community, "roles": _roles_from_env("COMMUNITY_ROLES") or CONFIG.community.roles}
+    )
+
 success_ids = _ids_from_env("SUCCESS_POD_STAFF_IDS")
 concierge_ids = _ids_from_env("CONCIERGE_STAFF_IDS")
 compliance_ids = _ids_from_env("COMPLIANCE_EXPORT_ADMIN_IDS")

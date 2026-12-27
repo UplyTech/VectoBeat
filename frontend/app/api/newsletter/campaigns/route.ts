@@ -3,11 +3,11 @@ import {
   createNewsletterCampaign,
   listNewsletterCampaigns,
   getUserContact,
-  recordBotActivityEvent,
 } from "@/lib/db"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendNewsletterEmail } from "@/lib/email-notifications"
 import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
+import { isMailTopic } from "@/lib/mail-consent"
 import { requireTeam } from "@/lib/route-guards"
 import { auditTeam } from "@/lib/team/audit"
 
@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { discordId, subject, body } = await request.json()
+    const { discordId, subject, body, topic: wanted } = await request.json()
+    const topic = isMailTopic(wanted) ? wanted : "releaseNotes"
     if (!discordId || !subject || !body) {
       return NextResponse.json({ error: "discordId, subject and body are required" }, { status: 400 })
     }
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     const guard = await requireTeam(request, "newsletter", "change", discordId)
     if (!guard.ok) return guard.response
-    await auditTeam(guard, "newsletter", "send_newsletter")
+    await auditTeam(guard, "newsletter", "send_newsletter", null, { topic })
 
     const subscribers = await listConfirmedNewsletterSubscribers()
     const contact = discordId ? await getUserContact(discordId) : null
@@ -73,6 +74,8 @@ export async function POST(request: NextRequest) {
         subject: safeSubject,
         markdown: safeBody,
         unsubscribeToken: subscriber.unsubscribeToken,
+        askedAt: subscriber.confirmedAt,
+        topic,
         language: await recipientLanguage({ email: subscriber.email }),
       })
       if (result.delivered) {
@@ -93,18 +96,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       campaign,
       stats: {
-        targeted: subscribers.length,
-        delivered,
-        samples: sampleResults,
-      },
-    })
-    await recordBotActivityEvent({
-      type: "campaign.send",
-      name: subject,
-      guildId: null,
-      success: true,
-      metadata: {
-        discordId,
         targeted: subscribers.length,
         delivered,
         samples: sampleResults,

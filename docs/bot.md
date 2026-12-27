@@ -46,6 +46,7 @@ All of them have a default in `bot/src/services/bot_options.py` and work without
 | `channelStatus` | switch | off | The song as status of the voice channel |
 | `voteSkipPercent` | 10–100 | 50 | More than this share of the listeners has to vote |
 | `eveningSummary` | `summary`, `goodbye`, `silent` | `summary` | What comes after at least five songs |
+| `achievementNotice` | `private`, `channel`, `silent` | `private` | Where new achievements are told: private message, music channel, nowhere |
 | `takeTurns` | switch | off | One song per person in turn |
 | `blockExplicit` | switch | off | Leaves out songs marked as explicit |
 | `blockedSongs` | text, separated by commas or lines | empty | Titles and artists that are not played |

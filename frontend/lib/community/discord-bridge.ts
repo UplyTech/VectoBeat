@@ -86,7 +86,7 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
       return choose(input, db)
     case "vote": {
       if (!isDiscordId(input.userId)) throw new CommunityError("invalid_person")
-      return vote(input.userId, input.ideaId, undefined, db)
+      return vote(input.userId, input.ideaId, undefined, db, { quiet: true })
     }
     case "progress":
       return progress(input, db)

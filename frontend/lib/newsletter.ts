@@ -51,6 +51,7 @@ const sendConfirmationMail = async (to: string, token: string, language: UiLangu
   const link = newsletterConfirmUrl(token)
   const days = RETENTION.unconfirmedNewsletterDays
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: say({ en: "Please confirm your newsletter sign-up", de: "Bitte bestätige deine Newsletter-Anmeldung" }),
     preview: say({ en: `Confirm here: ${link}`, de: `Hier bestätigen: ${link}` }),
@@ -147,10 +148,10 @@ export const listConfirmedNewsletterSubscribers = async () => {
     if (!db) return []
     const rows = await db.newsletterSubscriber.findMany({
       where: { confirmedAt: { not: null }, unsubscribeToken: { not: null } },
-      select: { email: true, name: true, unsubscribeToken: true },
+      select: { email: true, name: true, unsubscribeToken: true, confirmedAt: true },
       orderBy: { subscribedAt: "asc" },
     })
-    return rows.map((row) => ({ email: row.email, name: row.name, unsubscribeToken: row.unsubscribeToken as string }))
+    return rows.map((row) => ({ email: row.email, name: row.name, unsubscribeToken: row.unsubscribeToken as string, confirmedAt: row.confirmedAt }))
   } catch (error) {
     logError("[VectoBeat] Failed to load confirmed newsletter subscribers:", error)
     return []

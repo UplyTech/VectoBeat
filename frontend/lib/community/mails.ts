@@ -36,7 +36,7 @@ const mail = async (discordId: string, kind: Kind, content: Parameters<typeof bu
   const to = await (deps.address ?? storedAddress)(discordId)
   if (!to) return false
   const language = await (deps.language ?? recipientLanguage)({ discordId, email: to })
-  return (await (deps.send ?? sendNotificationEmail)({ to, ...buildCommunityMail(kind, member.mailToken, language, content) })).delivered
+  return (await (deps.send ?? sendNotificationEmail)({ about: "asked", to, ...buildCommunityMail(kind, member.mailToken, language, content) })).delivered
 }
 
 export const mailReply = (discordId: string, reply: { title: string; path: string; name: string | null; body: string }, db: Db = community(), deps: Deps = {}) => {
@@ -55,7 +55,7 @@ export const mailReply = (discordId: string, reply: { title: string; path: strin
 
 export const mailIdeaDone = (discordId: string, idea: { title: string; reason: string }, db: Db = community(), deps: Deps = {}) =>
   mail(discordId, "ideas", {
-    path: "/ideas?show=done",
+    path: "/ideas#done",
     subject: { en: `Your idea is done: ${idea.title}`, de: `Deine Idee ist fertig: ${idea.title}` },
     title: { en: "Your idea is done", de: "Deine Idee ist fertig" },
     markdown: {

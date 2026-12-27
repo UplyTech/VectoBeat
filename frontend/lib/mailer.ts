@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer"
+import { mailAllowed, type MailReason } from "./mail-consent"
 import { logError } from "./utils/error-handling"
 
 const smtpHost = process.env.SMTP_HOST
@@ -23,6 +24,10 @@ const transporter = canSendMail
   : null
 
 export interface NotificationEmailPayload {
+  /** Why the mail is sent. A topic is checked against the switches in the account of the reader. */
+  about: MailReason
+  /** Newsletter: when the reader confirmed the sign-up. */
+  askedAt?: Date | null
   to: string
   subject: string
   preview?: string
@@ -32,11 +37,18 @@ export interface NotificationEmailPayload {
   from?: string
   /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
   headers?: Record<string, string>
+  /** For a conversation by mail: own Message-ID and the IDs of the mails before it. */
+  thread?: { messageId: string; inReplyTo?: string | null; references?: string[] }
+  replyTo?: string
   /** Text attachments, e.g. terms and withdrawal notice with the contract confirmation (§ 312f BGB). */
   attachments?: Array<{ filename: string; content: string; contentType?: string }>
 }
 
 export const sendNotificationEmail = async (payload: NotificationEmailPayload) => {
+  // First of all, also without a mail server, so that a refusal is never hidden.
+  if (payload.about !== "needed" && payload.about !== "asked" && !(await mailAllowed(payload.to, payload.about, { askedAt: payload.askedAt }))) {
+    return { delivered: false, reason: "opted_out" }
+  }
   if (!transporter) {
     return { delivered: false, reason: "Transport unavailable" }
   }
@@ -49,6 +61,14 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
       text: payload.text || payload.preview || "",
       html: payload.html,
       ...(payload.headers ? { headers: payload.headers } : {}),
+      ...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
+      ...(payload.thread
+        ? {
+            messageId: payload.thread.messageId,
+            ...(payload.thread.inReplyTo ? { inReplyTo: payload.thread.inReplyTo } : {}),
+            ...(payload.thread.references?.length ? { references: payload.thread.references } : {}),
+          }
+        : {}),
       ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
     })
 

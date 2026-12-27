@@ -1,9 +1,9 @@
 import { paymentsEnabled } from "../payments"
 import { community, CommunityError, type Db } from "./core"
-import { account, POINTS_PER_DAY } from "./points"
+import { DAY_CHOICES, POINTS_PER_DAY } from "./point-rules"
+import { account } from "./points"
 
 const DAY_MS = 86_400_000
-export const DAY_CHOICES = [1, 3, 7] as const
 
 /**
  * Points can be exchanged once plans are sold, or earlier as trial days if COMMUNITY_TRIAL_DAYS is on.

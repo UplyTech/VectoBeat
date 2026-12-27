@@ -1,3 +1,4 @@
+import type { MailTopic } from "@/lib/mail-consent"
 import { sendNotificationEmail } from "@/lib/mailer"
 import { escapeMarkdown as md, renderDetailsEmail, renderMarkdownEmail } from "@/lib/email-templates"
 import { recipientLanguage } from "@/lib/email-language"
@@ -21,6 +22,7 @@ const SECURITY_BUTTON: Words = { en: "Open your account", de: "Konto öffnen" }
 export const sendWelcomeEmail = async ({ to, name, language }: { to: string; name: string; language: UiLanguage }) => {
   const say = speaker(language)
   return sendNotificationEmail({
+    about: "releaseNotes",
     to,
     subject: say({ en: "Welcome to VectoBeat", de: "Willkommen bei VectoBeat" }),
     preview: say({ en: "Three steps to your first song.", de: "In drei Schritten zum ersten Song." }),
@@ -61,6 +63,7 @@ export const sendSecurityAlertEmail = async ({
     de: "Warst du das? Dann musst du nichts tun. Wenn nicht, beende die Sitzung in deinem Konto unter „Sicherheit“ und ändere dein Discord-Passwort.",
   })
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: title,
     preview: check,
@@ -133,6 +136,7 @@ export const sendTwoFactorAlertEmail = async ({
   const say = speaker(language)
   const texts = say(TWO_FACTOR_TEXTS[kind])
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: texts.subject,
     preview: texts.body,
@@ -223,6 +227,7 @@ ${say({ en: "Is something still open? Then write to us in the ticket.", de: "Ist
   }
 
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: mailSubject,
     preview,
@@ -261,6 +266,7 @@ export const notificationSettingsMail = ({
   const say = speaker(language)
   const title = say({ en: "Your notifications were changed", de: "Deine Benachrichtigungen wurden geändert" })
   return {
+    about: "securityNotifications" as const,
     to,
     subject: title,
     preview: say({ en: "This is what we write to you about from now on.", de: "Darüber schreiben wir dir ab jetzt." }),
@@ -341,11 +347,17 @@ export const sendNewsletterEmail = async ({
   sample = false,
   unsubscribeToken,
   language,
+  topic = "releaseNotes",
+  askedAt,
 }: {
   to: string
   subject: string
   markdown: string
   sample?: boolean
+  /** Which switch in the account it belongs to. */
+  topic?: MailTopic
+  /** When the reader confirmed the newsletter. */
+  askedAt?: Date | null
   /** Required for subscriber mails; samples to staff have none. */
   unsubscribeToken?: string | null
   language: UiLanguage
@@ -366,6 +378,8 @@ export const sendNewsletterEmail = async ({
   })
 
   return sendNotificationEmail({
+    about: sample ? "needed" : topic,
+    askedAt,
     to,
     subject: sample ? say({ en: `Sample: ${subject}`, de: `Probe: ${subject}` }) : subject,
     preview: summarizeMarkdown(markdown),
@@ -397,6 +411,7 @@ export const sendContactReplyEmail = async ({
   const say = speaker(language)
   const topic = subject?.trim() || say({ en: "Your message to VectoBeat", de: "Deine Nachricht an VectoBeat" })
   return sendNotificationEmail({
+    about: "needed",
     to,
     subject: `Re: ${topic}`,
     preview: message.slice(0, 140),
@@ -439,6 +454,7 @@ export const sendBlogPostAnnouncement = async ({
 
 [${say({ en: "Read the post", de: "Beitrag lesen" })}](${postUrl})`,
       unsubscribeToken: subscriber.unsubscribeToken,
+      askedAt: subscriber.confirmedAt,
       language,
     })
     if (result.delivered) {

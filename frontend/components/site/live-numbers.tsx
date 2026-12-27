@@ -11,7 +11,6 @@ export async function LiveNumbers({ metrics, className }: { metrics: HomeMetrics
   if (!totals) return null
   const numbers = [
     { from: 10, value: totals.serverCount, shown: formatCount(totals.serverCount), label: text({ en: "servers with VectoBeat", de: "Server mit VectoBeat" }) },
-    { from: 5, value: totals.activeUsers, shown: formatCount(totals.activeUsers), label: text({ en: "listening right now", de: "hören gerade zu" }) },
     { from: 100, value: totals.totalStreams, shown: formatCount(totals.totalStreams), label: text({ en: "songs played", de: "Songs gespielt" }) },
     { from: 100, value: totals.commandsTotal, shown: formatCount(totals.commandsTotal), label: text({ en: "commands answered", de: "Befehle beantwortet" }) },
     { from: 1, value: totals.responseTimeMs, shown: `${Math.round(totals.responseTimeMs || 0)} ms`, label: text({ en: "until the bot answers", de: "bis der Bot antwortet" }) },
@@ -30,7 +29,7 @@ export async function LiveNumbers({ metrics, className }: { metrics: HomeMetrics
         ))}
       </dl>
       <p className="mt-6 text-[15px] text-foreground/60">
-        {text({ en: "Measured by the bot itself, right now. ", de: "Vom Bot selbst gemessen, gerade eben. " })}
+        {text({ en: "Measured by the bot itself, every hour. ", de: "Vom Bot selbst gemessen, jede Stunde neu. " })}
         <SmartLink link={LINKS.stats} className="font-medium text-primary underline underline-offset-4">
           {text({ en: "More numbers", de: "Mehr Zahlen" })}
         </SmartLink>

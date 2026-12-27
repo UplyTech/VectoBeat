@@ -135,6 +135,7 @@ export const notifySuccessPodEmail = async (
       footer: say({ en: "Sent from the Control Panel.", de: "Aus dem Control Panel gesendet." }),
     })
     await mailer({
+      about: "needed",
       to: SUCCESS_POD_EMAIL,
       subject: title,
       preview: request.summary.slice(0, 120),
