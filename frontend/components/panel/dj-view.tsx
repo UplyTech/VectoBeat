@@ -16,11 +16,11 @@ type Dj = {
   log: Array<{ action: string; user: string | null; ts: number; details?: string }>
 }
 const ACTIONS: Record<string, { en: string; de: string }> = {
-  skip: { en: "skipped a song", de: "hat einen Song übersprungen" },
+  skip: { en: "skipped a song", de: "hat ein Lied übersprungen" },
   stop: { en: "stopped the music", de: "hat die Musik gestoppt" },
   clear: { en: "emptied the queue", de: "hat die Warteschlange geleert" },
-  remove: { en: "removed a song", de: "hat einen Song entfernt" },
-  move: { en: "moved a song", de: "hat einen Song verschoben" },
+  remove: { en: "removed a song", de: "hat ein Lied entfernt" },
+  move: { en: "moved a song", de: "hat ein Lied verschoben" },
   shuffle: { en: "shuffled the queue", de: "hat die Warteschlange gemischt" },
   "playlist-load": { en: "loaded a playlist", de: "hat eine Playlist geladen" },
 }
@@ -51,7 +51,7 @@ export function RightsView({ guildId, tier, state }: { guildId: string; tier: Me
     <>
       <ViewHeader
         title={text({ en: "Rights and DJs", de: "Rechte und DJs" })}
-        intro={readOnly ? text({ en: "Which roles are DJs, and what they did.", de: "Welche Rollen DJs sind und was sie getan haben." }) : text({ en: "Who may add, skip and sort songs, in Discord and on the page for members.", de: "Wer Songs hinzufügen, überspringen und sortieren darf, in Discord und auf der Seite für Mitglieder." })}
+        intro={readOnly ? text({ en: "Which roles are DJs, and what they did.", de: "Welche Rollen DJs sind und was sie getan haben." }) : text({ en: "Who may add, skip and sort songs, in Discord and on the page for members.", de: "Wer Lieder hinzufügen, überspringen und sortieren darf, in Discord und auf der Seite für Mitglieder." })}
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
       {state && (

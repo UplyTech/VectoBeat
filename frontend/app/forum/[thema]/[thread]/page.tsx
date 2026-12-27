@@ -11,7 +11,8 @@ import { WriteGate } from "@/components/community/write-gate"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { orEmpty } from "@/lib/community/core"
-import { readThread, type Post } from "@/lib/community/forum"
+import type { Post } from "@/lib/community/forum"
+import { threadFor } from "@/lib/community/forum-pages"
 import { gateOf } from "@/lib/community/gate"
 import { getViewer } from "@/lib/community/viewer"
 import { topicWords } from "@/lib/forum-topics"
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils"
 export default async function ForumThreadPage({ params }: { params: Promise<{ thema: string; thread: string }> }) {
   const { thema, thread: id } = await params
   const [text, viewer] = await Promise.all([getText(), getViewer()])
-  const thread = await orEmpty((async () => readThread(decodeURIComponent(id), viewer))(), null)
+  const thread = await orEmpty(threadFor(decodeURIComponent(id), viewer), null)
   if (!thread || thread.slug !== decodeURIComponent(thema)) notFound()
 
   const topic = topicWords({ slug: thread.slug, title: thread.topic }).title

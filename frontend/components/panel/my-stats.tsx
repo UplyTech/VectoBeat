@@ -37,7 +37,7 @@ export function MyStats({ onChange }: { onChange?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, [])
 
-  const label = text({ en: "Count my songs under my name", de: "Meine Songs unter meinem Namen zählen" })
+  const label = text({ en: "Count my songs under my name", de: "Meine Lieder unter meinem Namen zählen" })
   return (
     <div>
       <div className="flex items-center justify-between gap-5">
@@ -53,17 +53,17 @@ export function MyStats({ onChange }: { onChange?: () => void }) {
         {own?.on && own.since
           ? text({
               en: `Since ${new Date(own.since).toLocaleDateString(locale, { dateStyle: "long" })} you have added ${own.songs} songs on all your servers. Your name is in their statistics.`,
-              de: `Seit dem ${new Date(own.since).toLocaleDateString(locale, { dateStyle: "long" })} hast du auf allen deinen Servern ${own.songs} Songs hinzugefügt. Dein Name steht dort in der Statistik.`,
+              de: `Seit dem ${new Date(own.since).toLocaleDateString(locale, { dateStyle: "long" })} hast du auf allen deinen Servern ${own.songs} Lieder hinzugefügt. Dein Name steht dort in der Statistik.`,
             })
-          : text({ en: "Off means: your songs only count in the sum, without your name. This applies to all servers. In Discord it is /privacy stats.", de: "Aus heißt: Deine Songs zählen nur in der Summe, ohne deinen Namen. Das gilt für alle Server. In Discord geht es mit /privacy stats." })}
+          : text({ en: "Off means: your songs only count in the sum, without your name. This applies to all servers. In Discord it is /privacy stats.", de: "Aus heißt: Deine Lieder zählen nur in der Summe, ohne deinen Namen. Das gilt für alle Server. In Discord geht es mit /privacy stats." })}
       </p>
       <button
         type="button"
         disabled={busy}
-        onClick={() => void ask("delete", text({ en: "Deleted. Your counts are gone, and no song history names you any more.", de: "Gelöscht. Deine Zahlen sind weg, und kein Song-Verlauf nennt dich mehr." }))}
+        onClick={() => void ask("delete", text({ en: "Deleted. Your counts are gone, and no song history names you any more.", de: "Gelöscht. Deine Zahlen sind weg, und kein Lied-Verlauf nennt dich mehr." }))}
         className="btn btn-sm btn-line mt-3 hover:border-red-400 hover:text-red-400 disabled:opacity-50"
       >
-        {text({ en: "Delete me from counts and song histories", de: "Mich aus Zahlen und Song-Verläufen löschen" })}
+        {text({ en: "Delete me from counts and song histories", de: "Mich aus Zahlen und Lied-Verläufen löschen" })}
       </button>
       <p role="status" className={note ? `mt-2.5 ${note.failed ? "text-amber-300" : "text-emerald-400"}` : "sr-only"}>{note?.message}</p>
     </div>

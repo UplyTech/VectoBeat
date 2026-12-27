@@ -5,6 +5,9 @@ import dotenv from "dotenv"
 import { requireTeam } from "@/lib/route-guards"
 import { auditTeam } from "@/lib/team/audit"
 
+/** Set by the computer, not by us. */
+const NOT_OURS = new Set(["PATH", "HOME", "PWD", "OLDPWD", "SHLVL", "HOSTNAME", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TZ", "INIT_CWD", "NODE_VERSION", "YARN_VERSION"])
+
 const getEnvPath = (target: "frontend" | "bot") =>
   target === "bot" ? path.resolve(process.cwd(), "../bot/.env") : path.resolve(process.cwd(), ".env")
 
@@ -47,12 +50,13 @@ export async function GET(request: NextRequest) {
 
   // Whether a value is there, never the value itself: passwords do not belong in a browser.
   const entries = Object.entries(merged)
+    .filter(([key]) => /^[A-Z][A-Z0-9_]{1,80}$/.test(key) && !NOT_OURS.has(key))
     .map(([key, value]) => ({ key, set: Boolean(value) }))
     .sort((a, b) => (a.key < b.key ? -1 : 1))
   return NextResponse.json({ entries, source: { file: getEnvPath(target), target } })
 }
 
-export async function PUT(request: NextRequest) {
+export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json()
     const discordId = typeof body?.discordId === "string" ? body.discordId : null

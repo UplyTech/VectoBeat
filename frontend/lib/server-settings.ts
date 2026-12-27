@@ -52,6 +52,10 @@ export type ServerFeatureSettings = {
   botTone: "casual" | "matter-of-fact" | "skull"
   eveningSummary: "summary" | "goodbye" | "silent"
   achievementNotice: "private" | "channel" | "silent"
+  /** What the bot writes without being asked, next to the player. */
+  chatNotes: "important" | "all" | "none"
+  askToPlay: boolean
+  quietByPeople: boolean
   playlistSync: boolean
   analyticsMode: "basic" | "advanced" | "predictive"
   aiRecommendations: boolean
@@ -69,6 +73,8 @@ export type ServerFeatureSettings = {
   prefixEnabled: boolean
   customPrefix: string
   brandingAccentColor: string
+  /** Ground of the player in the Control Panel and of the party view. */
+  playerLight: "cover" | "accent"
   apiTokens: ServerApiToken[]
   customDomain: string
   customDomainStatus: "unconfigured" | "pending_dns" | "pending_tls" | "verified" | "failed"
@@ -110,6 +116,9 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   botTone: "casual",
   eveningSummary: "summary",
   achievementNotice: "private",
+  chatNotes: "important",
+  askToPlay: false,
+  quietByPeople: false,
   playlistSync: false,
   analyticsMode: "basic",
   aiRecommendations: false,
@@ -127,6 +136,7 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   prefixEnabled: true,
   customPrefix: "!",
   brandingAccentColor: "#FF4D6D",
+  playerLight: "cover",
   apiTokens: [],
   customDomain: "",
   customDomainStatus: "unconfigured",
@@ -276,6 +286,15 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
     ],
   },
   {
+    id: "itself",
+    title: "By itself",
+    description: "Off until you switch it on.",
+    options: [
+      { key: "askToPlay", label: "Ask whether to play", description: "When three people are in a voice channel, the bot asks in the music channel and suggests a mood for the time of day. Once an evening at most.", type: "boolean" },
+      { key: "quietByPeople", label: "Quieter with more people", description: "From 4 people on, down to half the volume. The bot counts heads and hears nobody.", type: "boolean" },
+    ],
+  },
+  {
     id: "messages",
     title: "What the bot writes",
     description: "Its messages in the text channel.",
@@ -289,6 +308,17 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
           { value: "one", label: "One that updates itself" },
           { value: "per_song", label: "One per song" },
           { value: "on_request", label: "Only on request" },
+        ],
+      },
+      {
+        key: "chatNotes",
+        label: "Other notes",
+        description: "For example “That was the last song”. Answers to commands always come.",
+        type: "select",
+        choices: [
+          { value: "important", label: "Only when something goes wrong" },
+          { value: "all", label: "All of them" },
+          { value: "none", label: "None" },
         ],
       },
       {
@@ -388,6 +418,16 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         description: "The stripe next to songs. Warnings keep their own colour.",
         type: "color",
         minTier: "starter",
+      },
+      {
+        key: "playerLight",
+        label: "Light in the player",
+        description: "The ground behind the record, here and in the party view.",
+        type: "select",
+        choices: [
+          { value: "cover", label: "Colours of the cover" },
+          { value: "accent", label: "Always the colour of this server" },
+        ],
       },
       {
         key: "whiteLabelBranding",

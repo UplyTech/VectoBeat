@@ -35,7 +35,7 @@ const Metallic = ({ id, metal }: { id: string; metal: Metal }) => (
   </linearGradient>
 )
 
-const DIM = "rgba(255,255,255,.28)"
+const DIM = "rgba(255,255,255,.34)"
 
 function RecordShape({ id, metal, motif, secret }: Parts) {
   const colours = metal && METALS[metal]
@@ -125,13 +125,18 @@ function PinShape({ id, metal, motif, secret }: Parts) {
 }
 
 const TICKET = "M8 4h146a6 6 0 0 1 6 6v66a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z"
+/** Rounded, so that server and browser write the same numbers. */
+const RAYS = Array.from({ length: 14 }, (_, index) => {
+  const point = (turn: number) => `${(58 + 140 * Math.cos((turn / 14) * 2 * Math.PI)).toFixed(1)} ${(43 + 140 * Math.sin((turn / 14) * 2 * Math.PI)).toFixed(1)}`
+  return `M58 43 ${point(index)} ${point(index + 0.5)}z`
+})
 function TicketShape({ id, metal, motif, secret }: Parts) {
   if (!metal) {
     return (
       <>
         <rect x="3" y="5" width="156" height="76" rx="6" fill="none" stroke={DIM} strokeWidth="1.5" strokeDasharray="3 5" />
         <path d="M112 5v76" stroke={DIM} strokeWidth="1.5" strokeDasharray="3 5" />
-        {secret ? <Question x={58} y={43} size={44} colour={DIM} /> : <Place x={58} y={43} size={42} colour={DIM}>{drawMotif(motif, "#0b0a0d")}</Place>}
+        {secret ? <Question x={58} y={43} size={44} colour={DIM} /> : <Place x={58} y={43} size={42} colour={DIM}>{drawMotif(motif, "#ff8a1e")}</Place>}
       </>
     )
   }
@@ -147,7 +152,7 @@ function TicketShape({ id, metal, motif, secret }: Parts) {
       <g mask={`url(#${id}h)`}>
         <g clipPath={`url(#${id}c)`}>
           <rect width="162" height="86" fill={`url(#${id}t)`} />
-          {Array.from({ length: 14 }, (_, index) => <path key={index} d={`M58 43 ${58 + 140 * Math.cos((index / 14) * 2 * Math.PI)} ${43 + 140 * Math.sin((index / 14) * 2 * Math.PI)} ${58 + 140 * Math.cos(((index + 0.5) / 14) * 2 * Math.PI)} ${43 + 140 * Math.sin(((index + 0.5) / 14) * 2 * Math.PI)}z`} fill="#fff" opacity=".1" />)}
+          {RAYS.map((ray) => <path key={ray} d={ray} fill="#fff" opacity=".1" />)}
           <rect x="112" width="50" height="86" fill="#1a0b02" opacity=".22" />
         </g>
         <rect x="8" y="10" width="98" height="66" rx="3" fill="none" stroke={`url(#${id}m)`} strokeWidth="2.5" />

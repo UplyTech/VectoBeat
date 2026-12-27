@@ -74,7 +74,7 @@ export function PluginMarketplace({ guildId }: { guildId: string }) {
   if (!plugins) {
     return (
       <div role="alert">
-        <Empty title={text({ en: "The list cannot be reached", de: "Die Liste ist nicht erreichbar" })} action={<button type="button" onClick={() => void load()} className="btn btn-line">{text({ en: "Try again", de: "Noch einmal versuchen" })}</button>}>
+        <Empty mood="oops" title={text({ en: "The list cannot be reached", de: "Die Liste ist nicht erreichbar" })} action={<button type="button" onClick={() => void load()} className="btn btn-line">{text({ en: "Try again", de: "Noch einmal versuchen" })}</button>}>
           {text({ en: "Your installed plugins keep working.", de: "Deine installierten Plugins laufen weiter." })}
         </Empty>
       </div>

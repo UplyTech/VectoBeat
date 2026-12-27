@@ -6,12 +6,12 @@ import { adoptLoginFromUrl } from "@/lib/login-handoff"
 import { useState, useEffect, useCallback, type ComponentType } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import Image from "next/image"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { MyStats } from "@/components/panel/my-stats"
 import { CopyLink } from "@/components/panel/copy-link"
 import { SettingRow, SettingsLoading, TextSetting } from "@/components/panel/feature-settings"
 import { Block, Empty, Switch, ViewHeader } from "@/components/panel/ui"
+import { Waiting } from "@/components/trouble/waiting"
 import { UndoProvider, useUndo } from "@/components/panel/undo"
 import { SmartLink } from "@/components/site/smart-link"
 import { PageHeader } from "@/components/site/page-header"
@@ -1260,14 +1260,7 @@ const profileShareUrl = profileShareSlug
   )
 
   if (loading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center" role="status">
-        <Image src="/3d/record-04.webp" alt="" width={120} height={120} className="backdrop-turn" style={{ animationDuration: "3s" }} priority />
-        <span className="sr-only">
-          <T>Loading your account...</T>
-        </span>
-      </div>
-    )
+    return <Waiting label={text({ en: "Loading your account", de: "Dein Konto wird geladen" })} className="min-h-dvh" />
   }
 
   if (!isAuthorized) {
@@ -1341,6 +1334,7 @@ const profileShareUrl = profileShareSlug
               </section>
               <Block title={text({ en: "Your public page", de: "Deine öffentliche Seite" })} note={privacy.profilePublic ? text({ en: "Everyone who has the link can see it.", de: "Alle, die den Link haben, können sie sehen." }) : text({ en: "It is switched off. Only you know what stands here.", de: "Sie ist ausgeschaltet. Nur du weißt, was hier steht." })}>
                 {publicRow("profile-public")}
+                <Link href="/profile/edit" className="btn btn-line mt-4">{text({ en: "Cover, colour and record shelf", de: "Titelbild, Farbe und Plattenregal" })}</Link>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault()

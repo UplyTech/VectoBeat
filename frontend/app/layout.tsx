@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import { Anybody, Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
+import { ProfileQuestion } from "@/components/community/profile-question"
 import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { Backdrop } from "@/components/site/backdrop"
 import { Sleeve } from "@/components/site/sleeve"
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = text({ en: "VectoBeat | Music bot for your Discord server", de: "VectoBeat | Musikbot für deinen Discord-Server" })
   const description = text({
     en: "Music for your Discord voice channel. Invite the bot, type /play, and everyone hears the same song.",
-    de: "Musik für deinen Discord-Sprachkanal. Bot einladen, /play tippen, und alle hören denselben Song.",
+    de: "Musik für deinen Discord-Sprachkanal. Bot einladen, /play tippen, und alle hören dasselbe Lied.",
   })
   return {
     metadataBase: new URL("https://vectobeat.uplytech.de"),
@@ -65,6 +66,7 @@ export default async function RootLayout({
           <SkipLink />
           {/* Ahead of the page, so that the keyboard meets the question first. */}
           <CookieBanner />
+          <ProfileQuestion />
           <div id="page" className="relative z-[1]">{children}</div>
           <Sleeve />
         </MoneyProvider>

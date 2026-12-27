@@ -19,6 +19,7 @@ from redis import RedisError
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.panel_errors import PanelError
 from src.services.playlist_service import PlaylistStorageError
+from src.services.volume_service import quieter
 from src.utils.i18n import guild_language, t
 
 SCHEDULE_LIMIT = 25
@@ -292,19 +293,9 @@ class ScheduleService:
         player = self.panel._find(guild)
         if player is None or not getattr(player, "is_connected", False):
             return
-        before = player.fetch("night_volume")
         quiet = bool(night["on"]) and is_night(clock, night["from"], night["to"])
-        if quiet and before is None:
-            player.store("night_volume", (int(player.volume), int(night["volume"])))
-            if player.volume > night["volume"]:
-                await player.set_volume(night["volume"])
-                await self.panel._publish(player, "volume")
-        elif not quiet and before is not None:
-            player.store("night_volume", None)
-            loud, low = before
-            if player.volume == low and loud > low:
-                await player.set_volume(loud)
-                await self.panel._publish(player, "volume")
+        if await quieter(player, "night", int(night["volume"]) if quiet else None):
+            await self.panel._publish(player, "volume")
 
     async def run_all(self, now: datetime) -> int:
         """Look after every server. A problem with one of them does not stop the others."""

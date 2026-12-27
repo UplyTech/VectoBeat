@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import Image from "next/image"
 import { Pause, Play, RotateCcw } from "lucide-react"
 import { SkullToy } from "./skull-toy"
+import { useSeason } from "@/lib/hooks/useSeason"
 import { calm } from "@/lib/motion"
+import { labelOf } from "@/lib/season-words"
 import { BANDS, deck } from "@/lib/sound/deck"
 import { degreesAt, inLoop, secondsOf, turnBetween } from "@/lib/sound/spin"
 import { loopSeconds, TUNES, type Tune, type TuneId } from "@/lib/sound/tunes"
@@ -29,7 +31,7 @@ export function RecordDeck() {
         </p>
       </div>
       <div className="mt-10 grid grid-cols-6 items-end gap-x-2 gap-y-8 sm:gap-x-4 lg:grid-cols-[minmax(0,15fr)_minmax(0,7.6fr)_minmax(0,6fr)]">
-        <Turntable className="col-span-6 lg:col-span-1" />
+        <Turntable className="col-span-6 lg:col-span-1 lg:translate-y-3" />
         <Desk className="col-span-4 lg:col-span-1" />
         <SkullToy className="col-span-2 max-lg:-ml-4 max-lg:self-center lg:col-span-1" />
       </div>
@@ -100,6 +102,7 @@ function Turntable({ className }: { className?: string }) {
   const last = useRef<number | null>(null)
   const [second, setSecond] = useState(0)
   const loop = tune ? loopSeconds(tune) : 1
+  const season = useSeason()
 
   useEffect(() => {
     if (!tune) return
@@ -190,7 +193,7 @@ function Turntable({ className }: { className?: string }) {
             <circle cx="270" cy="270" r="122" fill="#1b0b30" />
             <image href="/logo-small.webp" x="186" y="176" width="168" height="168" />
             <path id="rim" d="M270 164 a106 106 0 1 1 -0.01 0" fill="none" />
-            <text fill="#fff" fillOpacity="0.85" fontSize="19" fontWeight="600"><textPath href="#rim" startOffset="50%" textAnchor="middle">{tune ? tune.title : "VectoBeat"}</textPath></text>
+            <text fill="#fff" fillOpacity="0.85" fontSize="19" fontWeight="600"><textPath href="#rim" startOffset="50%" textAnchor="middle">{season ? text(labelOf(season)) : tune ? tune.title : "VectoBeat"}</textPath></text>
             <circle cx="270" cy="270" r="7" fill="#f5e6d8" />
           </svg>
         </div>
@@ -256,7 +259,7 @@ function Fader({ at, name, value, min, max, shown, main, onChange }: { at: numbe
       {/* The cap is 160 high and travels 440, measured in the picture. */}
       <Image src={main ? "/3d/mixer-cap-main.webp" : "/3d/mixer-cap.webp"} alt="" width={200} height={160} className="pointer-events-none absolute left-1/2 top-0 h-auto w-[139%] max-w-none" style={{ translate: "-50% -50%", transform: `translateY(${(1 - share) * 275}%)` }} />
       <input type="range" aria-label={name} aria-valuetext={shown} min={min} max={max} step={0.01} value={value} onChange={(event) => onChange(Number(event.target.value))} className="fader absolute left-0 top-1/2 h-[calc(100%+16px)] w-full -translate-y-1/2 opacity-0" />
-      <span aria-hidden className="absolute left-1/2 top-full mt-[14%] -translate-x-1/2 whitespace-nowrap text-[max(13px,4.6cqw)] font-semibold text-white">{name}</span>
+      <span aria-hidden className="absolute left-1/2 top-full mt-[14%] -translate-x-1/2 whitespace-nowrap text-[max(12px,4.4cqw)] font-semibold text-white">{name}</span>
     </div>
   )
 }

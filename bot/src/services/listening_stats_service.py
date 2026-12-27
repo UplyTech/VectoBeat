@@ -122,13 +122,16 @@ class ListeningStats:
             await pipe.execute()
         return since
 
-    async def started(self, guild_id: int, song: Dict[str, Any], now: Optional[datetime] = None) -> None:
-        """Count a song that has just begun."""
+    async def started(self, guild_id: int, song: Dict[str, Any], now: Optional[datetime] = None, *, again: bool = False) -> None:
+        """Count a song that has just begun. With ``again`` it is the rest of a song, and only its time counts."""
         now = now or datetime.now(timezone.utc)
         await self.ended(guild_id)
         zone = await self.zone(guild_id)
         await self._begin(guild_id, zone)
         when = evening_of(now, zone)
+        if again:
+            self._running[guild_id] = (time.monotonic(), int(song.get("duration") or 0), when[0])
+            return
         person = self.panel._user_id(song.get("requester"))
         song = {**song, "requester": person if person and person != self.bot.user.id else None}
         consent = bool(song["requester"]) and await self._redis.hexists(CONSENT, str(person))
@@ -350,7 +353,7 @@ class ListeningStats:
 
     async def server_joined(self, guild_id: int) -> None:
         """Keep the sums again. Days and people have their own end."""
-        for name in ("since", "songs"):
+        for name in ("since", "songs", "first-song"):
             await self._redis.persist(self._key(guild_id, name))
         async for key in self._redis.scan_iter(self._key(guild_id, "m:*"), count=500):
             await self._redis.persist(key)

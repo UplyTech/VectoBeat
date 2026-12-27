@@ -10,7 +10,7 @@ const setup = (options: { access?: string; signedIn?: boolean; guilds?: string[]
   const calls: unknown[][] = []
   const handler = createMemberHandler({
     verifyUser: (async () => ({ valid: options.signedIn !== false, user: { guilds: (options.guilds ?? ["42"]).map((id) => ({ id })) } })) as any,
-    readSettings: (async () => ({ memberAccess: options.access ?? "take_part" })) as any,
+    readSettings: (async () => ({ memberAccess: options.access ?? "take_part", playerLight: "accent", brandingAccentColor: "#112233", webhookSecret: "secret" })) as any,
     limit: async () => !options.tooMany,
     call: async (...args) => {
       calls.push(args)
@@ -36,9 +36,16 @@ test("only signed-in people who are on the server get in", async () => {
 test("look only means look only", async () => {
   const { ask, calls } = setup({ access: "look" })
   assert.equal((await ask("state")).status, 200)
+  assert.equal((await ask("lyrics")).status, 200)
   assert.deepEqual((await ask("request", { query: "x" })).body, { error: "members_look_only" })
   assert.deepEqual((await ask("vote")).body, { error: "members_look_only" })
-  assert.equal(calls.length, 1)
+  assert.equal(calls.length, 2)
+})
+
+test("the state brings the colours of the server along, and no other setting", async () => {
+  const { ask } = setup()
+  assert.deepEqual((await ask("state")).body, { result: "ok", look: { light: "accent", accent: "#112233" } })
+  assert.deepEqual((await ask("lyrics")).body, { result: "ok" })
 })
 
 test("the bot gets the real person and nothing but the needed fields", async () => {

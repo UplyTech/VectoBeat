@@ -17,7 +17,7 @@ const python = fs.readFileSync(path.join(process.cwd(), "../bot/src/services/bot
 test("choices, numbers and switches match the bot", () => {
   const choices = python.slice(python.indexOf("CHOICES"), python.indexOf("NUMBERS"))
   const names = [...choices.matchAll(/"(\w+)": \(([^)]*)\)/g)]
-  assert.equal(names.length, 4)
+  assert.equal(names.length, 5)
   for (const [, key, values] of names) {
     const wanted = [...values.matchAll(/"([^"]+)"/g)].map((match) => match[1])
     assert.deepEqual(option(key)?.choices?.map((choice) => choice.value), wanted, key)

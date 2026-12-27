@@ -181,7 +181,7 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
           <>
             <p className="text-[15px] text-foreground/75">{text({ en: "You do not manage a Discord server yet. Add the bot to your server first, then come back.", de: "Du verwaltest noch keinen Discord-Server. Hol den Bot zuerst auf deinen Server und komm dann zurück." })}</p>
             <a href={DISCORD_BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
-              <T>Add to Discord</T>
+              <T>Get it on my server</T>
             </a>
           </>
         ) : (

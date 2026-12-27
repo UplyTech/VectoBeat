@@ -22,8 +22,8 @@ const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", me
 const MORE_SETTINGS = [
   { field: "start-volume", view: "sound", label: { en: "Volume at the start", de: "Lautstärke zu Beginn" } },
   { field: "home-channel", view: "sound", label: { en: "Usual voice channel", de: "Üblicher Sprachkanal" } },
-  { field: "right-addMode", view: "dj", label: { en: "Add songs", de: "Songs hinzufügen" } },
-  { field: "right-skipMode", view: "dj", label: { en: "Skip songs", de: "Songs überspringen" } },
+  { field: "right-addMode", view: "dj", label: { en: "Add songs", de: "Lieder hinzufügen" } },
+  { field: "right-skipMode", view: "dj", label: { en: "Skip songs", de: "Lieder überspringen" } },
   { field: "right-sortMode", view: "dj", label: { en: "Sort the queue", de: "Warteschlange sortieren" } },
 ]
 const PER_KIND = 5
@@ -55,7 +55,7 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
     onClose()
     action()
   }
-  const added = { done: ({ added: count, title }: { added: number; title?: string }) => (count === 1 && title ? text({ en: `“${title}” added`, de: `„${title}“ hinzugefügt` }) : text({ en: `${count} songs added`, de: `${count} Songs hinzugefügt` })) }
+  const added = { done: ({ added: count, title }: { added: number; title?: string }) => (count === 1 && title ? text({ en: `“${title}” added`, de: `„${title}“ hinzugefügt` }) : text({ en: `${count} songs added`, de: `${count} Lieder hinzugefügt` })) }
   const openSetting = (view: string, field: string) => {
     onSelect(view)
     // The page has to be there first.
@@ -93,14 +93,14 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
         .filter(({ label, description, view }) => pages.some((page) => page.id === view) && fits(tr(label), tr(description)))
         .slice(0, PER_KIND)
         .map(({ field, label, view }) => ({ id: field, name: tr(label), note: tr(pages.find((page) => page.id === view)?.label ?? ""), picture: <SlidersHorizontal size={20} />, run: leave(() => openSetting(view, field)) }))
-      const songs = answer?.kind === "playlist" ? [{ id: "link", name: answer.name || "Playlist", note: text({ en: `Playlist, ${answer.count} songs`, de: `Playlist, ${answer.count} Songs` }), picture: <ListMusic size={20} />, run: leave(() => void act("play", { query: query.trim() }, added)) }] : (answer?.songs ?? []).slice(0, PER_KIND).map((song, i) => ({ id: `song-${i}`, name: song.title, note: song.author, picture: <Cover title={song.title} url={song.artworkUrl} className="size-9" />, run: leave(() => void act("play", { query: queryFor(song) }, added)) }))
-      const lists = playlists.filter((list) => fits(list.name)).slice(0, PER_KIND).map((list) => ({ id: `list-${list.name}`, name: list.name, note: text({ en: `${list.count} songs, starts at once`, de: `${list.count} Songs, startet sofort` }), picture: <ListMusic size={20} />, run: leave(() => void act("playlist-load", { name: list.name }, added)) }))
+      const songs = answer?.kind === "playlist" ? [{ id: "link", name: answer.name || "Playlist", note: text({ en: `Playlist, ${answer.count} songs`, de: `Playlist, ${answer.count} Lieder` }), picture: <ListMusic size={20} />, run: leave(() => void act("play", { query: query.trim() }, added)) }] : (answer?.songs ?? []).slice(0, PER_KIND).map((song, i) => ({ id: `song-${i}`, name: song.title, note: song.author, picture: <Cover title={song.title} url={song.artworkUrl} className="size-9" />, run: leave(() => void act("play", { query: queryFor(song) }, added)) }))
+      const lists = playlists.filter((list) => fits(list.name)).slice(0, PER_KIND).map((list) => ({ id: `list-${list.name}`, name: list.name, note: text({ en: `${list.count} songs, starts at once`, de: `${list.count} Lieder, startet sofort` }), picture: <ListMusic size={20} />, run: leave(() => void act("playlist-load", { name: list.name }, added)) }))
       const others = servers.filter((server) => server.hasBot && server.id !== guildId && fits(server.name)).slice(0, PER_KIND).map((server) => ({ id: `server-${server.id}`, name: server.name, picture: <ServerIcon server={server} className="size-9 rounded-lg text-sm" />, run: leave(() => onServer(server.id)) }))
       sections.push(
         { title: text({ en: "Settings", de: "Einstellungen" }), hits: settings },
         { title: text({ en: "Playlists", de: "Playlists" }), hits: lists },
         { title: text({ en: "Servers", de: "Server" }), hits: others },
-        { title: text({ en: "Songs", de: "Songs" }), hits: songs },
+        { title: text({ en: "Songs", de: "Lieder" }), hits: songs },
       )
     }
   }
@@ -141,8 +141,8 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
             aria-controls={`${id}-list`}
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-            aria-label={text({ en: "Search pages, settings, songs, playlists and servers", de: "Seiten, Einstellungen, Songs, Playlists und Server suchen" })}
-            placeholder={text({ en: "Song, setting, page or /play", de: "Song, Einstellung, Seite oder /play" })}
+            aria-label={text({ en: "Search pages, settings, songs, playlists and servers", de: "Seiten, Einstellungen, Lieder, Playlists und Server suchen" })}
+            placeholder={text({ en: "Song, setting, page or /play", de: "Lied, Einstellung, Seite oder /play" })}
             autoComplete="off"
             className="h-16 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-foreground/50"
           />
@@ -168,7 +168,7 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
           ))}
         </div>
         <p role="status" className={cn("px-5 pb-4 text-foreground/65", hits.length > 0 && !searching && "sr-only")}>
-          {searching ? text({ en: "Looking for songs …", de: "Songs werden gesucht …" }) : hits.length ? text({ en: `${hits.length} results`, de: `${hits.length} Treffer` }) : text({ en: "Nothing found.", de: "Nichts gefunden." })}
+          {searching ? text({ en: "Looking for songs …", de: "Lieder werden gesucht …" }) : hits.length ? text({ en: `${hits.length} results`, de: `${hits.length} Treffer` }) : text({ en: "Nothing found.", de: "Nichts gefunden." })}
         </p>
       </div>
     </div>

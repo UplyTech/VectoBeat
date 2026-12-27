@@ -2205,6 +2205,7 @@ export const updateUserPrivacy = async (
         analyticsOptIn: merged.analyticsOptIn,
       },
     })
+    changed("profiles", "forum", "community")
     merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
   } catch (error) {
     logDbError("[VectoBeat] Failed to update privacy settings:", error)
@@ -2335,7 +2336,11 @@ export const getAccountProfileSettings = async (discordId: string) => {
   }
 }
 
+/** Addresses below /profile that belong to pages of our own. */
+const TAKEN_HANDLES = ["edit"]
+
 const handleExists = async (handle: string, discordId?: string) => {
+  if (TAKEN_HANDLES.includes(handle)) return true
   const db = getPool()
   if (!db) return false
   const existing = await db.userProfileSetting.findUnique({
@@ -2412,7 +2417,7 @@ export const updateAccountProfileSettings = async (
       where: { discordId },
       data: { displayName: updates.displayName },
     })
-    changed("profiles")
+    changed("profiles", "forum", "community")
   }
 
   return getAccountProfileSettings(discordId)
@@ -5650,6 +5655,7 @@ export const createContactMessage = async ({
   subject,
   message,
   status,
+  source,
 }: {
   name: string
   email: string
@@ -5659,6 +5665,8 @@ export const createContactMessage = async ({
   subject?: string | null
   message: string
   status?: string | null
+  /** The way in, see TICKET_SOURCES in lib/team/tickets.ts. */
+  source?: "desk" | "form"
 }) => {
   try {
     const db = getPool()
@@ -5668,8 +5676,7 @@ export const createContactMessage = async ({
       const text = value || ""
       return text.length > limit ? text.slice(0, limit) : text
     }
-    // Reduce lengths to fit varchar columns in the current schema.
-    const MAX_MESSAGE_LENGTH = 2000
+    const MAX_MESSAGE_LENGTH = 10_000
     const MAX_SUBJECT_LENGTH = 190
 
     const result = await db.contactMessage.create({
@@ -5682,6 +5689,7 @@ export const createContactMessage = async ({
         subject: clampText(subject || "", MAX_SUBJECT_LENGTH) || null,
         message: clampText(message, MAX_MESSAGE_LENGTH),
         status: status?.trim() || "open",
+        source: source ?? null,
       },
     })
 
@@ -5946,7 +5954,7 @@ export const appendContactMessageThread = async ({
       const text = value || ""
       return text.length > limit ? text.slice(0, limit) : text
     }
-    const MAX_BODY_LENGTH = 2000
+    const MAX_BODY_LENGTH = 10_000
 
     const created = await db.contactMessageThread.create({
       data: {
@@ -6182,6 +6190,7 @@ export const deleteForumThread = async (threadId: string) => {
 
     await db.forumPost.deleteMany({ where: { threadId } })
     await db.forumThread.delete({ where: { id: threadId } })
+    changed("forum")
     return true
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete forum thread:", error)
@@ -6194,6 +6203,7 @@ export const deleteForumPost = async (postId: string) => {
     const db = getPool()
     if (!db) return false
     await db.forumPost.delete({ where: { id: postId } })
+    changed("forum")
     return true
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete forum post:", error)

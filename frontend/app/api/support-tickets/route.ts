@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
       topic: category,
       priority,
       status: isPartner ? "waiting" : undefined,
+      source: "desk",
     })
     if (ticket) {
       // Store the initial customer message in the thread to distinguish tickets from general contact entries.

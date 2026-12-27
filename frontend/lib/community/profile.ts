@@ -1,4 +1,5 @@
 import { callGuildAction } from "../bot-status"
+import { changed } from "../site-cache"
 import { checkPerson, unlocksOf } from "./achievement-store"
 import { RECORDS, recordsFor, type RecordId } from "./achievements"
 import { clean, community, orEmpty, type Db } from "./core"
@@ -30,6 +31,7 @@ export const ownRecords = async (discordId: string, guildIds: string[], db: Db =
 export const saveDesign = async (discordId: string, input: unknown, guildIds: string[], db: Db = community()): Promise<Design> => {
   const design = tidyDesign(input, await ownRecords(discordId, guildIds, db))
   await db.profileDesign.upsert({ where: { discordId }, update: design, create: { discordId, ...design } })
+  changed("profiles")
   void orEmpty(checkPerson(discordId, db), null)
   return design
 }

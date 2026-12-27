@@ -36,7 +36,7 @@ export const MEMBERSHIP_TIERS = {
       { name: "Direct contact with the developer", included: false },
     ] satisfies TierFeature[],
     highlighted: false,
-    cta: "Add to Discord",
+    cta: "Get it on my server",
   },
   starter: {
     name: "Starter",

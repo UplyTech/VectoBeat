@@ -132,7 +132,7 @@ def test_broken_translation_falls_back_and_is_logged_once(catalogues, caplog, br
 
 
 def test_plural():
-    assert [tn("{count} song", "{count} songs", number, "de") for number in (0, 1, 2)] == ["0 Songs", "1 Song", "2 Songs"]
+    assert [tn("{count} song", "{count} songs", number, "de") for number in (0, 1, 2)] == ["0 Lieder", "1 Lied", "2 Lieder"]
 
 
 def test_locale_finds_its_language(catalogues):

@@ -75,7 +75,7 @@ export function PlaylistImport({ guildId, start, onClose, onDone }: { guildId: s
           <p className="mt-3 max-w-[75ch] text-foreground/65">
             {sources
               ? [
-                  sources.works.length > 0 && text({ en: `Works with ${names(sources.works)}, with all songs of the list.`, de: `Klappt mit ${names(sources.works)}, und zwar mit allen Songs der Liste.` }),
+                  sources.works.length > 0 && text({ en: `Works with ${names(sources.works)}, with all songs of the list.`, de: `Klappt mit ${names(sources.works)}, und zwar mit allen Liedern der Liste.` }),
                   sources.plan.length > 0 && text({ en: `${names(sources.plan)} comes with a bigger plan.`, de: `${names(sources.plan)} gehört zu einem größeren Plan.` }),
                   sources.missing.length > 0 && text({ en: `The bot cannot read ${names(sources.missing)} at the moment.`, de: `${names(sources.missing)} kann der Bot zurzeit nicht lesen.` }),
                   !sources.sure && text({ en: "The music server is not answering right now, so a link may still fail.", de: "Der Musikserver antwortet gerade nicht, ein Link kann also trotzdem scheitern." }),
@@ -109,12 +109,12 @@ export function PlaylistImport({ guildId, start, onClose, onDone }: { guildId: s
             </label>
             <p className="mt-3 text-foreground/70">
               {look.server
-                ? text({ en: `${look.count} songs from ${look.server}, ${clock(look.duration)} of music.`, de: `${look.count} Songs von ${look.server}, ${clock(look.duration)} Musik.` })
-                : text({ en: `${look.count} songs, ${clock(look.duration)} of music.`, de: `${look.count} Songs, ${clock(look.duration)} Musik.` })}
+                ? text({ en: `${look.count} songs from ${look.server}, ${clock(look.duration)} of music.`, de: `${look.count} Lieder von ${look.server}, ${clock(look.duration)} Musik.` })
+                : text({ en: `${look.count} songs, ${clock(look.duration)} of music.`, de: `${look.count} Lieder, ${clock(look.duration)} Musik.` })}
               {look.leftOut > 0 && ` ${text({ en: `${look.leftOut} are left out because your plan does not include their source.`, de: `${look.leftOut} fehlen, weil ihre Quelle nicht zu deinem Plan gehört.` })}`}
             </p>
             <button type="submit" disabled={busy || !name.trim()} className="btn btn-flow mt-4 disabled:opacity-50">
-              {busy ? text({ en: "Being taken over …", de: "Wird übernommen …" }) : text({ en: `Take over ${look.count} songs`, de: `${look.count} Songs übernehmen` })}
+              {busy ? text({ en: "Being taken over …", de: "Wird übernommen …" }) : text({ en: `Take over ${look.count} songs`, de: `${look.count} Lieder übernehmen` })}
             </button>
           </div>
           <ol className="space-y-2">

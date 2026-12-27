@@ -10,8 +10,10 @@ import lavalink
 from discord.ext import commands
 from lavalink.events import QueueEndEvent, TrackStartEvent
 
+from src.services.volume_service import by_people
 from src.utils.i18n import ENGLISH
 from src.views.evening_view import SaveEvening
+from src.views.offer_view import OfferButton
 from src.views.player_view import PlayerControls
 
 # Autoplay looks for the next song at the same time.
@@ -25,7 +27,7 @@ class PlayerEvents(commands.Cog):
     async def cog_load(self) -> None:
         # One view answers for the buttons of every player message, whenever it was sent.
         self.bot.add_view(PlayerControls(self.bot, ENGLISH))
-        self.bot.add_dynamic_items(SaveEvening)
+        self.bot.add_dynamic_items(SaveEvening, OfferButton)
         client = getattr(self.bot, "lavalink", None)
         if client:
             client.add_event_hooks(self)
@@ -49,6 +51,8 @@ class PlayerEvents(commands.Cog):
         if member.id == self.bot.user.id and after.channel is None:
             await self.bot.session.gone(guild.id)
             return
+        if after.channel is not None and not member.bot:
+            await self.bot.initiative.somebody_joined(guild, after.channel)
         player = self.bot.lavalink.player_manager.get(guild.id)
         if player is None:
             return
@@ -58,6 +62,8 @@ class PlayerEvents(commands.Cog):
             # Discord says here whether it is a bot, so nobody has to be asked.
             player.store("bot_accounts", {**(player.fetch("bot_accounts") or {}), member.id: member.bot})
         await self.bot.session.empty.check(guild.id)
+        if player.is_connected and await by_people(self.bot, guild, player):
+            self.bot.session.changed(guild.id)
 
     @commands.Cog.listener()
     async def on_app_command_completion(self, inter: discord.Interaction, _command: Any) -> None:

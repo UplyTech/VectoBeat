@@ -105,8 +105,8 @@ export default async function PricingPage() {
   }
 
   const picks: Array<{ tier: MembershipTier; who: string; why: string }> = [
-    { tier: "free", who: text({ en: "You and your friends", de: "Du und deine Freunde" }), why: text({ en: "One evening, one queue, up to 100 songs. That is all most groups ever need.", de: "Ein Abend, eine Warteschlange, bis zu 100 Songs. Mehr brauchen die meisten Runden nie." }) },
-    { tier: "starter", who: text({ en: "A study group or a clan", de: "Eine Lerngruppe oder ein Clan" }), why: text({ en: "Saved playlists, a queue for up to 50,000 songs, and your own colour.", de: "Gespeicherte Playlists, eine Warteschlange für bis zu 50.000 Songs und eine eigene Farbe." }) },
+    { tier: "free", who: text({ en: "You and your friends", de: "Du und deine Freunde" }), why: text({ en: "One evening, one queue, up to 100 songs. That is all most groups ever need.", de: "Ein Abend, eine Warteschlange, bis zu 100 Lieder. Mehr brauchen die meisten Runden nie." }) },
+    { tier: "starter", who: text({ en: "A study group or a clan", de: "Eine Lerngruppe oder ein Clan" }), why: text({ en: "Saved playlists, a queue for up to 50,000 songs, and your own colour.", de: "Gespeicherte Playlists, eine Warteschlange für bis zu 50.000 Lieder und eine eigene Farbe." }) },
     { tier: "pro", who: text({ en: "Streams, events, big communities", de: "Streams, Events, große Communitys" }), why: text({ en: "Actions that run by themselves, exports and the API.", de: "Aktionen, die von selbst laufen, Exporte und die API." }) },
     { tier: "enterprise", who: text({ en: "Several servers, one team", de: "Mehrere Server, ein Team" }), why: text({ en: "Your name and logo, help with moving over, and direct contact with the developer.", de: "Dein Name und Logo, Hilfe beim Umzug und direkter Kontakt zum Entwickler." }) },
   ]

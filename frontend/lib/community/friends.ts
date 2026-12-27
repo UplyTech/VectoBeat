@@ -1,7 +1,7 @@
 import { checkPerson } from "./achievement-store"
 import { clean, community, CommunityError, isDuplicate, orEmpty, type Db } from "./core"
 
-export type Friend = { handle: string; name: string; state: "friend" | "asked" | "asks" }
+export type Friend = { handle: string; name: string; state: "friend" | "asked" | "asks"; /** The profile can be opened. */ open: boolean }
 
 const pair = (one: string, other: string) => (one < other ? { personA: one, personB: other } : { personA: other, personB: one })
 
@@ -20,12 +20,12 @@ export const listFriends = async (discordId: string, db: Db = community()): Prom
   const rows: Array<{ personA: string; personB: string; askedBy: string; acceptedAt: Date | null }> = await db.friendship.findMany({ where: { OR: [{ personA: discordId }, { personB: discordId }] }, orderBy: { createdAt: "desc" } })
   const other = (row: (typeof rows)[number]) => (row.personA === discordId ? row.personB : row.personA)
   const ids = rows.map(other)
-  const [settings, profiles] = await Promise.all([db.userProfileSetting.findMany({ where: { discordId: { in: ids } } }), db.userProfile.findMany({ where: { discordId: { in: ids } }, select: { discordId: true, displayName: true, username: true } })])
+  const [settings, profiles, open] = await Promise.all([db.userProfileSetting.findMany({ where: { discordId: { in: ids } } }), db.userProfile.findMany({ where: { discordId: { in: ids } }, select: { discordId: true, displayName: true, username: true } }), db.userPrivacy.findMany({ where: { discordId: { in: ids }, profilePublic: true } })])
   return rows.flatMap((row) => {
     const setting = settings.find((entry: { discordId: string }) => entry.discordId === other(row))
     const profile = profiles.find((entry: { discordId: string }) => entry.discordId === other(row))
     if (!setting) return []
-    return [{ handle: setting.handle, name: setting.profileName || profile?.displayName || profile?.username || setting.handle, state: row.acceptedAt ? "friend" as const : row.askedBy === discordId ? "asked" as const : "asks" as const }]
+    return [{ handle: setting.handle, name: setting.profileName || profile?.displayName || profile?.username || setting.handle, state: row.acceptedAt ? "friend" as const : row.askedBy === discordId ? "asked" as const : "asks" as const, open: open.some((entry: { discordId: string }) => entry.discordId === other(row)) }]
   })
 }
 

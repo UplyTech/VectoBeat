@@ -48,8 +48,16 @@ async def refused(service, action, code, **data):
 @pytest.mark.asyncio
 async def test_nothing_is_open_until_the_owner_says_so():
     service, *_ = panel(1, access="none")
-    for action in ("member-state", "member-request", "member-vote"):
+    for action in ("member-state", "member-lyrics", "member-request", "member-vote"):
         await refused(service, action, "members_off", query="hit")
+
+
+@pytest.mark.asyncio
+async def test_whoever_may_look_may_read_the_lyrics():
+    service, bot, _player = panel(1, access="look", current=track("A"))
+    bot.lyrics_service.fetch = AsyncMock(return_value={"source": "LRCLIB", "provider_url": "https://lrclib.net", "lines": [{"timestamp": 900, "text": "La"}]})
+    lyrics = await service.handle(1, "member-lyrics", {"actorId": "1"})
+    assert lyrics["lines"] == [{"at": 900, "text": "La"}]
 
 
 @pytest.mark.asyncio

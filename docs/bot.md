@@ -47,6 +47,7 @@ All of them have a default in `bot/src/services/bot_options.py` and work without
 | `voteSkipPercent` | 10–100 | 50 | More than this share of the listeners has to vote |
 | `eveningSummary` | `summary`, `goodbye`, `silent` | `summary` | What comes after at least five songs |
 | `achievementNotice` | `private`, `channel`, `silent` | `private` | Where new achievements are told: private message, music channel, nowhere |
+| `chatNotes` | `important`, `all`, `none` | `important` | What the bot writes without being asked, next to the player: only when something goes wrong, everything, nothing |
 | `takeTurns` | switch | off | One song per person in turn |
 | `blockExplicit` | switch | off | Leaves out songs marked as explicit |
 | `blockedSongs` | text, separated by commas or lines | empty | Titles and artists that are not played |
@@ -62,6 +63,11 @@ All of them have a default in `bot/src/services/bot_options.py` and work without
 
 ## Music channel
 `/musicchannel create` (needs `Manage Channels`) or `/musicchannel set`. A message there is the name of a song, a link or a sound file. The bot plays it, deletes the message and its own answers, and keeps the player at the bottom. Without `Manage Messages` it leaves the messages and says so once. It needs the Message Content Intent; messages of other channels are dropped before their text is looked at.
+
+## When something breaks
+`bot/src/services/trouble_service.py`: if a song breaks off or does not start, the bot looks for the same recording (title, artist, length) in other sources and goes on at the same place. After three attempts the next song plays. If five songs in a row fail, the rest of the queue is kept and `/resume` goes on with it. One short message says what happened and goes away after 30 seconds (`chatNotes`).
+
+`bot/src/services/comeback_service.py`: song, place, queue and volume go to Redis every ten seconds and once more when the bot shuts down (`SIGTERM`). After a restart it joins again and goes on, as long as somebody is still in the voice channel or `stayConnected` is on. Older than 15 minutes counts as over. If a Lavalink node fails, players move to another one; with a single node they go on once it is back.
 
 ## Leaving and the end of an evening
 Without listeners the bot pauses at once, leaves after `leaveAfterMinutes` and goes on if somebody returns before. The same time counts when people are there but nothing plays. With `stayConnected` it stays and plays on.
@@ -86,6 +92,7 @@ After `/stop` or before leaving, a summary follows if at least five songs ran: n
 | Where | What | Until |
 | --- | --- | --- |
 | Redis `favorites:<user id>` | Favourite songs with the time they were added | `/favorites remove`, `/favorites clear`, `/privacy stats delete` or deleting the account on the website |
+| Redis `player:now:<server id>`, `player:queue:<server id>` | What is playing, to go on after a restart | 15 minutes, or the end of the music |
 | Redis `player:message:<server id>` | Channel and message ID of the player | The message is removed |
 | `data/guild_profiles.json` | `music_channel_id`, `music_channel_told` | `/musicchannel off` |
 

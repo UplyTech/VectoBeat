@@ -23,7 +23,7 @@ export const eventWords = (event: LogEvent, text: (_words: Words) => string, tr:
     case "used": return about("used", "benutzt")
     case "set_expiry": return data.expiresAt ? about("got a new end date", "hat ein neues Ablaufdatum") : about("no longer expires", "läuft nicht mehr ab")
     case "panel_login": return text({ en: "Signed in to the Control Panel", de: "Im Control Panel angemeldet" })
-    case "queue_trim": return count === 1 ? text({ en: "Took 1 double song out of the queue", de: "1 doppelten Song aus der Warteschlange genommen" }) : text({ en: `Took ${count} double songs out of the queue`, de: `${count} doppelte Songs aus der Warteschlange genommen` })
+    case "queue_trim": return count === 1 ? text({ en: "Took 1 double song out of the queue", de: "1 doppeltes Lied aus der Warteschlange genommen" }) : text({ en: `Took ${count} double songs out of the queue`, de: `${count} doppelte Lieder aus der Warteschlange genommen` })
     case "auto_restart": return text({ en: "Continued the music by itself", de: "Musik von selbst fortgesetzt" })
     case "command_throttled": return text({ en: "Too many commands at once, the bot paused briefly", de: "Zu viele Befehle auf einmal, der Bot hat kurz gewartet" })
     case "settings_changed": {

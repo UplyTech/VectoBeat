@@ -10,10 +10,10 @@ import { WriteGate } from "@/components/community/write-gate"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { orEmpty } from "@/lib/community/core"
-import { listThreads, PAGE_SIZE } from "@/lib/community/forum"
+import { PAGE_SIZE } from "@/lib/community/forum"
 import { gateOf } from "@/lib/community/gate"
 import { getViewer } from "@/lib/community/viewer"
-import { listForumCategories } from "@/lib/db"
+import { forumTopics, forumThreads } from "@/lib/community/forum-pages"
 import { topicWords } from "@/lib/forum-topics"
 import type { Words } from "@/lib/i18n/translate"
 import { jsonLd } from "@/lib/json-ld"
@@ -25,7 +25,7 @@ type Props = { params: Promise<{ thema: string }>; searchParams: Promise<{ page?
 export default async function ForumTopicPage({ params, searchParams }: Props) {
   const slug = decodeURIComponent((await params).thema)
   const page = Math.max(1, Math.trunc(Number((await searchParams).page)) || 1)
-  const [text, viewer, topics, threads] = await Promise.all([getText(), getViewer(), listForumCategories(), orEmpty((async () => listThreads({ slug, page }))(), [])])
+  const [text, viewer, topics, threads] = await Promise.all([getText(), getViewer(), forumTopics(), orEmpty(forumThreads({ slug, page }), [])])
   const topic = topics.find((entry) => entry.slug === slug)
   if (!topic) notFound()
   const show = (value: string | Words) => (typeof value === "string" ? value : text(value))

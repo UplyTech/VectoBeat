@@ -2,6 +2,7 @@ import type { MailTopic } from "@/lib/mail-consent"
 import { sendNotificationEmail } from "@/lib/mailer"
 import { escapeMarkdown as md, renderDetailsEmail, renderMarkdownEmail } from "@/lib/email-templates"
 import { recipientLanguage } from "@/lib/email-language"
+import { supportAddress, ticketMessageId } from "@/lib/team/mail-thread"
 import { pick, type Words } from "@/lib/i18n/translate"
 import { listConfirmedNewsletterSubscribers, newsletterOneClickUrl, newsletterUnsubscribeUrl } from "@/lib/newsletter"
 import type { UiLanguage } from "@/lib/ui-language-detect"
@@ -25,15 +26,15 @@ export const sendWelcomeEmail = async ({ to, name, language }: { to: string; nam
     about: "releaseNotes",
     to,
     subject: say({ en: "Welcome to VectoBeat", de: "Willkommen bei VectoBeat" }),
-    preview: say({ en: "Three steps to your first song.", de: "In drei Schritten zum ersten Song." }),
+    preview: say({ en: "Three steps to your first song.", de: "In drei Schritten zum ersten Lied." }),
     html: renderMarkdownEmail({
       language,
-      title: say({ en: "Three steps to your first song", de: "In drei Schritten zum ersten Song" }),
+      title: say({ en: "Three steps to your first song", de: "In drei Schritten zum ersten Lied" }),
       markdown: `${say({ en: `Hi ${md(name)}, good to have you.`, de: `Hallo ${md(name)}, schön, dass du da bist.` })}
 
 1. ${say({ en: "Invite the bot to your Discord server.", de: "Lade den Bot auf deinen Discord-Server ein." })}
 2. ${say({ en: "Join a voice channel.", de: "Geh in einen Sprachkanal." })}
-3. ${say({ en: "Type `/play` and the title of a song.", de: "Tippe `/play` und den Titel eines Songs." })}
+3. ${say({ en: "Type `/play` and the title of a song.", de: "Tippe `/play` und den Titel eines Lieds." })}
 
 ${say({ en: "Something does not work? Reply to this mail and we will help you.", de: "Etwas klappt nicht? Antworte auf diese Mail, dann helfen wir dir." })}
 `,
@@ -226,10 +227,14 @@ ${say({ en: "You can answer in the ticket or close it there.", de: "Im Ticket ka
 ${say({ en: "Is something still open? Then write to us in the ticket.", de: "Ist noch etwas offen? Dann schreib uns im Ticket." })}`
   }
 
+  const answerTo = supportAddress()
   return sendNotificationEmail({
     about: "needed",
     to,
     subject: mailSubject,
+    // An answer to this mail finds back to the ticket.
+    thread: { messageId: ticketMessageId(ticketId) },
+    ...(answerTo ? { replyTo: answerTo } : {}),
     preview,
     html: renderMarkdownEmail({
       language,
@@ -242,6 +247,50 @@ ${say({ en: "Is something still open? Then write to us in the ticket.", de: "Ist
       }),
     }),
   })
+}
+
+/** The whole answer of the team as a mail, in one thread with the mails before it. Written by people, so it is shown as plain text. */
+export const sendTicketReplyEmail = async ({
+  to,
+  name,
+  subject,
+  text,
+  hasDesk,
+  thread,
+  language,
+}: {
+  to: string
+  name: string
+  subject?: string | null
+  text: string
+  /** The customer can also read and answer in the support desk. */
+  hasDesk: boolean
+  thread: { messageId: string; inReplyTo?: string | null; references?: string[] }
+  language: UiLanguage
+}) => {
+  const say = speaker(language)
+  const topic = subject?.replace(/^((re|aw|antwort|fwd?|wg):\s*)+/i, "").trim() || say({ en: "Your message to VectoBeat", de: "Deine Nachricht an VectoBeat" })
+  const answerTo = supportAddress()
+  const how = answerTo
+    ? say({ en: "Do you want to add something? Just answer this mail.", de: "Möchtest du etwas ergänzen? Antworte einfach auf diese Mail." })
+    : say({ en: "Do you want to add something? Write to us in the support desk.", de: "Möchtest du etwas ergänzen? Schreib uns im Support-Bereich." })
+  const result = await sendNotificationEmail({
+    about: "needed",
+    to,
+    subject: `Re: ${topic}`,
+    preview: text.slice(0, 140),
+    text: `${text}\n\n${how}`,
+    thread,
+    ...(answerTo ? { replyTo: answerTo } : {}),
+    html: renderMarkdownEmail({
+      language,
+      title: topic,
+      markdown: `${text.split(/\n{2,}/).map((part) => part.split("\n").map(md).join("  \n")).join("\n\n")}\n\n---\n\n${how}`,
+      ...(hasDesk || !answerTo ? { button: { label: say({ en: "Open the ticket", de: "Ticket öffnen" }), url: `${normalizedAppUrl}/support-desk` } } : {}),
+      footer: say({ en: `You get this mail because you wrote to us, ${name}.`, de: `Du bekommst diese Mail, weil du uns geschrieben hast, ${name}.` }),
+    }),
+  })
+  return { subject: `Re: ${topic}`, ...result }
 }
 
 const NOTIFICATION_LABELS: Record<string, Words> = {

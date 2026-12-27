@@ -431,17 +431,27 @@ class CommunityService:
         roles = [role.name for role in sorted(member.roles, key=lambda role: -role.position) if role.hoist and not role.is_default() and not role.managed]
         return {"member": True, "roles": roles}
 
-    async def people_songs(self, data: Dict[str, Any]) -> Dict[str, int]:
+    async def people_songs(self, data: Dict[str, Any], now: Optional[datetime] = None) -> Dict[str, int]:
         """Songs of some people in this month over all servers. Who has not agreed to be counted is left out."""
         stats = self.bot.panel.stats
-        month = datetime.now(timezone.utc).strftime("%Y-%m")
+        now = now or datetime.now(timezone.utc)
+        # The month begins with the evening of its first day, in the time zone of the server.
+        months: Dict[str, str] = {}
         songs: Dict[str, int] = {}
         ids = data.get("ids")
         for user_id in (str(entry) for entry in (ids if isinstance(ids, list) else [])[:2000]):
             if not user_id.isdigit() or not await stats._redis.hexists(CONSENT, user_id):
                 continue
-            keys = [key for key in await stats._redis.smembers(stats._index(int(user_id))) if key.endswith(f":people:m:{month}")]
-            songs[user_id] = sum([int(await stats._redis.hget(key, user_id) or 0) for key in keys])
+            total = 0
+            for key in await stats._redis.smembers(stats._index(int(user_id))):
+                guild_id, _, month = key.removeprefix("panel:stats:").partition(":people:m:")
+                if not month:
+                    continue
+                if guild_id not in months:
+                    months[guild_id] = evening_of(now, await stats.zone(int(guild_id)))[0].isoformat()[:7]
+                if month == months[guild_id]:
+                    total += int(await stats._redis.hget(key, user_id) or 0)
+            songs[user_id] = total
         return songs
 
     async def my_favorites(self, data: Dict[str, Any]) -> List[Dict[str, str]]:

@@ -50,7 +50,7 @@ export function Finish({ guildId, serverName, mood, saved }: { guildId: string; 
         </div>
         {playlist && (
           <p className="mt-5 max-w-[56ch] text-foreground/75">
-            {playlist.status === "saved" && text({ en: `The playlist “${playlist.name}” is ready with ${playlist.count} songs. You start it in the Control Panel under Playlists.`, de: `Die Playlist „${playlist.name}“ ist fertig, mit ${playlist.count} Songs. Du startest sie im Control Panel unter Playlists.` })}
+            {playlist.status === "saved" && text({ en: `The playlist “${playlist.name}” is ready with ${playlist.count} songs. You start it in the Control Panel under Playlists.`, de: `Die Playlist „${playlist.name}“ ist fertig, mit ${playlist.count} Liedern. Du startest sie im Control Panel unter Playlists.` })}
             {playlist.status === "kept" && text({ en: `You already have a playlist called “${playlist.name}”. We left it as it is.`, de: `Eine Playlist „${playlist.name}“ habt ihr schon. Wir haben sie so gelassen.` })}
             {playlist.status === "failed" && text({ en: "We could not make the playlist, because the search found nothing just now. Everything else is saved.", de: "Die Playlist hat nicht geklappt, die Suche hat gerade nichts gefunden. Alles andere ist gespeichert." })}
           </p>

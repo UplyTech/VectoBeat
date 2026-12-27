@@ -33,7 +33,7 @@ function SaveEvening({ day, onSave }: { day: string; onSave: (_name: string) => 
           }}
         >
           <input autoFocus value={name} onChange={(event) => setName(event.target.value)} required maxLength={50} aria-label={text({ en: "Name of the playlist", de: "Name der Playlist" })} className="field" />
-          <p className="px-1 text-[15px] text-foreground/65">{text({ en: "Each song comes once, in the order it played.", de: "Jeder Song kommt einmal, in der Reihenfolge des Abends." })}</p>
+          <p className="px-1 text-[15px] text-foreground/65">{text({ en: "Each song comes once, in the order it played.", de: "Jedes Lied kommt einmal, in der Reihenfolge des Abends." })}</p>
           <button type="submit" disabled={busy || !name.trim()} className="btn btn-flow disabled:opacity-50">{busy ? text({ en: "Being saved …", de: "Wird gespeichert …" }) : text({ en: "Save", de: "Speichern" })}</button>
         </form>
       )}
@@ -67,16 +67,16 @@ export function HistoryView({ guildId, playlists = false }: { guildId: string; /
     const answer = await run<{ name: string; title: string; count: number; missing: number }>("playlist-from-evening", { name, from: tracks[tracks.length - 1].playedAt, to: tracks[0].playedAt })
     if (!answer) return false
     const missing = answer.missing ? ` ${text({ en: `${answer.missing} were not found again.`, de: `${answer.missing} waren nicht mehr zu finden.` })}` : ""
-    say(text({ en: `“${answer.title}” has ${answer.count} songs.`, de: `„${answer.title}“ hat ${answer.count} Songs.` }) + missing, () => run("playlist-delete", { name: answer.name }))
+    say(text({ en: `“${answer.title}” has ${answer.count} songs.`, de: `„${answer.title}“ hat ${answer.count} Lieder.` }) + missing, () => run("playlist-delete", { name: answer.name }))
     return true
   }
 
   return (
     <>
-      <ViewHeader title={text({ en: "History", de: "Verlauf" })} intro={text({ en: "The last 500 songs on this server. “What was that called?” is answered.", de: "Die letzten 500 Songs auf diesem Server. „Wie hieß der noch gleich?“ ist damit geklärt." })} />
+      <ViewHeader title={text({ en: "History", de: "Verlauf" })} intro={text({ en: "The last 500 songs on this server. “What was that called?” is answered.", de: "Die letzten 500 Lieder auf diesem Server. „Wie hieß das noch gleich?“ ist damit geklärt." })} />
       <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={text({ en: "Search title, artist or person", de: "Titel, Künstler oder Person suchen" })} aria-label={text({ en: "Search the history", de: "Verlauf durchsuchen" })} className="field mb-6 max-w-md" />
       {error && <p role="alert" className="mb-4 text-amber-300">{error}</p>}
-      {!loading && !error && evenings.length === 0 && <Empty title={filter ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing played yet", de: "Noch nichts gespielt" })} />}
+      {!loading && !error && evenings.length === 0 && <Empty title={filter ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing played yet", de: "Noch nichts gespielt" })} mood={filter ? "search" : "sleep"}>{filter ? text({ en: "Not in the last 500 songs. Try fewer letters.", de: "In den letzten 500 Liedern steckt es nicht. Versuch es mit weniger Buchstaben." }) : text({ en: "Once the first song has played, it stands here.", de: "Sobald das erste Lied gelaufen ist, steht es hier." })}</Empty>}
       {evenings.map(([day, tracks]) => (
         <section key={day} className="mb-9">
           <div className="mb-2 flex min-h-11 items-center justify-between gap-4">

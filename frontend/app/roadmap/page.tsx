@@ -42,7 +42,7 @@ export default async function RoadmapPage() {
     ],
     de: [
       { title: "Jahresrückblick", body: "Jeden Dezember eine Bildgeschichte darüber, was dein Server gehört hat." },
-      { title: "Songwünsche per Link", body: "Gäste fügen einen Song hinzu, ohne Zugang zum Panel zu brauchen." },
+      { title: "Liedwünsche per Link", body: "Gäste fügen ein Lied hinzu, ohne Zugang zum Panel zu brauchen." },
       { title: "Einladungsprogramm", body: "Pro-Tage für alle, die einen neuen Server bringen." },
     ],
   })
@@ -64,7 +64,7 @@ export default async function RoadmapPage() {
       { title: "Player im Browser", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
       { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
       { title: "Deutsch und Englisch", body: "Website, Panel, Mails und jede Nachricht des Bots." },
-      { title: "Gleiche Lautstärke", body: "Laute und leise Songs werden angeglichen." },
+      { title: "Gleiche Lautstärke", body: "Laute und leise Lieder werden angeglichen." },
       { title: "Sicherheitsprotokolle und Exporte", body: "Nachweise für dein Team, mit einer Aufbewahrung, die du festlegst." },
       { title: "Plugin-Liste", body: "Erweiterungen für Automatik, Statistik und Moderation." },
       { title: "Eigener Name und eigenes Logo", body: "White-Label für Enterprise-Server." },

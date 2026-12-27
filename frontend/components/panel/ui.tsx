@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Lock } from "lucide-react"
+import { Skull, type SkullMood } from "@/components/site/skull"
 import { T } from "@/components/site/t"
 import { PAYMENTS_SOON_COPY } from "@/lib/legal/checkout"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
@@ -80,9 +81,11 @@ export function PlanLock({ plan, children }: { plan: MembershipTier; children: R
   )
 }
 
-export function Empty({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+/** Nothing there yet. Where there is something to say about it, the skull sleeps next to it; after a search it looks for it. */
+export function Empty({ title, children, action, mood = "sleep" }: { title: ReactNode; children?: ReactNode; action?: ReactNode; mood?: SkullMood }) {
   return (
-    <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center">
+    <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
+      {(children || action) && <Skull mood={mood} className="mx-auto mb-3 w-28" />}
       <p className="text-xl font-semibold">{title}</p>
       {children && <p className="mx-auto mt-2 max-w-[52ch] text-foreground/65">{children}</p>}
       {action && <div className="mt-5 flex justify-center">{action}</div>}

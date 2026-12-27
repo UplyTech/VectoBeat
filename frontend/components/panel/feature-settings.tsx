@@ -247,7 +247,7 @@ function NumberSetting({ id, value, min, max, disabled, onCommit }: { id: string
   return (
     <div>
       <input id={id} type="number" inputMode="numeric" min={min} max={max} value={draft} disabled={disabled} aria-describedby={`${id}-hint`} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} onBlur={commit} className="field disabled:opacity-50" />
-      <p className="mt-1.5 text-sm text-foreground/60">{text({ en: `${min} to ${most} songs`, de: `${min} bis ${most} Songs` })}</p>
+      <p className="mt-1.5 text-sm text-foreground/60">{text({ en: `${min} to ${most} songs`, de: `${min} bis ${most} Lieder` })}</p>
     </div>
   )
 }
@@ -261,7 +261,7 @@ function LimitSetting({ id, kind, value, tier, onCommit }: { id: string; kind: k
   const steps = [...new Set([...LIMITS[kind], ...(value > 0 ? [value] : [])])].filter((step) => cap === null || step < cap || step === value).sort((a, b) => a - b)
   const none = cap === null ? text({ en: "No limit", de: "Keine Grenze" }) : text({ en: `${cap} minutes, the most in this plan`, de: `${cap} Minuten, mehr geht in diesem Plan nicht` })
   const name = (step: number) =>
-    kind === "maxSongMinutes" ? text({ en: `${step} minutes`, de: `${step} Minuten` }) : step === 1 ? text({ en: "1 song", de: "1 Song" }) : text({ en: `${step} songs`, de: `${step} Songs` })
+    kind === "maxSongMinutes" ? text({ en: `${step} minutes`, de: `${step} Minuten` }) : step === 1 ? text({ en: "1 song", de: "1 Lied" }) : text({ en: `${step} songs`, de: `${step} Lieder` })
   return (
     <select id={id} value={value} aria-describedby={`${id}-hint`} onChange={(event) => onCommit(Number(event.target.value))} className="field">
       <option value={0}>{none}</option>

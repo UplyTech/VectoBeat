@@ -1,4 +1,5 @@
 import { recordForumEvent } from "../db"
+import { changed } from "../site-cache"
 import { clean, community, CommunityError, isDuplicate, type Db } from "./core"
 import { hide, release } from "./forum"
 import { errand } from "./outbox"
@@ -26,7 +27,10 @@ export const report = async (reporterId: string, input: Record<string, unknown>,
   } catch (error) {
     if (!isDuplicate(error)) throw error
   }
-  if ((await db.communityReport.count({ where: { kind, targetId, status: "open" } })) >= HOLD_AFTER) await db[TABLES[kind]].update({ where: { id: targetId }, data: { visibility: "held" } })
+  if ((await db.communityReport.count({ where: { kind, targetId, status: "open" } })) >= HOLD_AFTER) {
+    await db[TABLES[kind]].update({ where: { id: targetId }, data: { visibility: "held" } })
+    changed("forum", "ideas", "community")
+  }
 }
 
 export type Case = { kind: ReportKind; id: string; title: string; text: string; author: string | null; held: boolean; at: string; path: string | null; reports: Array<{ reason: string; note: string | null }> }
@@ -70,6 +74,7 @@ export const settle = async (actor: { id: string; name: string; role: string }, 
     else if (row.visibility === "held") await release(kind, id, db)
   } else {
     await db[TABLES[kind]].update({ where: { id }, data: { visibility: remove ? "hidden" : "public" } })
+    changed("ideas", "community")
     if (kind === "idea" && !remove && !row.discordMessageId) await errand({ kind: "idea", ideaId: id }, db)
   }
   await db.communityReport.updateMany({ where: { kind, targetId: id, status: "open" }, data: { status: remove ? "removed" : "kept", handledBy: actor.id, handledAt: new Date() } })

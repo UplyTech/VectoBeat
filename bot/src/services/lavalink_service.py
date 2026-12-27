@@ -6,18 +6,28 @@ import asyncio
 import logging
 import time
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from aiohttp import ClientConnectorError, ClientResponseError, ContentTypeError
 import discord
 import lavalink
 from lavalink.errors import AuthenticationError
+from lavalink.events import TrackEndEvent, TrackStuckEvent
+from lavalink.server import EndReason
 
 from src.configs.schema import LavalinkConfig
 
 
 STARTING_SECONDS = 5.0
+
+
+class MusicClient(lavalink.Client["VectoPlayer"]):
+    """Lavalink client that can hand a song that broke off to somebody who finds a replacement."""
+
+    def __init__(self, user_id: int) -> None:
+        super().__init__(user_id, player=VectoPlayer)
+        self.rescue: Callable[[Any, Any], bool] | None = None
 
 
 class VectoPlayer(lavalink.DefaultPlayer):
@@ -38,6 +48,19 @@ class VectoPlayer(lavalink.DefaultPlayer):
     async def play_track(self, *arguments: Any, **options: Any) -> Any:
         self._asked_at = time.monotonic()
         return await super().play_track(*arguments, **options)
+
+    async def handle_event(self, event: lavalink.Event) -> None:
+        """Play the next song at the end of one. A song that broke off is replaced if possible."""
+        ended = isinstance(event, TrackEndEvent)
+        if isinstance(event, TrackStuckEvent) or (ended and event.reason is EndReason.LOAD_FAILED):
+            rescue = getattr(self.client, "rescue", None)
+            if event.track is not None and rescue and rescue(self, event.track):
+                return
+        elif ended and event.track is not None and event.reason is EndReason.FINISHED:
+            for note in ("continues", "tried", "first", "place"):
+                event.track.extra.pop(note, None)
+            self.store("failures", 0)
+        await super().handle_event(event)
 
     async def skip(self) -> None:
         """Play the next song. With a song on repeat, ``play`` alone would start the same one again."""
@@ -150,9 +173,7 @@ class LavalinkManager:
 
     async def connect(self) -> None:
         if not hasattr(self.bot, "lavalink"):
-            setattr(self.bot, "lavalink", lavalink.Client(
-                self.bot.user.id, player=VectoPlayer  # type: ignore[arg-type]
-            ))
+            setattr(self.bot, "lavalink", MusicClient(self.bot.user.id))  # type: ignore[union-attr]
 
         client: lavalink.Client[VectoPlayer] = getattr(self.bot, "lavalink")
         tasks = [self._register_node(client, config) for config in self.nodes]

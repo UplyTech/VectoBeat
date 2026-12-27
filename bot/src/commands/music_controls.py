@@ -1235,8 +1235,18 @@ class MusicControls(commands.Cog):
                           extras=about(place=7, words="continue fortsetzen weiterspielen"))
     async def resume(self, inter: discord.Interaction) -> None:
         """Resume the player if it is paused."""
-        factory, player = await self._prepare_dj_command(inter, check_playing=True)
+        waiting = self.bot.lavalink.player_manager.get(inter.guild.id) if inter.guild else None
+        # The queue may have been kept while no song could be played, see trouble_service.py.
+        stuck = bool(waiting and waiting.queue and not waiting.is_playing and not waiting.fetch("quiz"))
+        factory, player = await self._prepare_dj_command(inter, check_playing=not stuck)
         if not factory or not player:
+            return
+        if stuck:
+            title = player.queue[0].title
+            await player.play()
+            embed = factory.primary(self._say(inter, "Playing again", factory.lang), f"**{title}**")
+            await inter.response.send_message(embed=embed, ephemeral=True)
+            await self._log_dj_action(inter, "resume", details=title)
             return
         if not player.paused:
             await short_answer(inter, "The music is not paused.")

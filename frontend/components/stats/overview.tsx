@@ -132,7 +132,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
           <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-foreground/80">
             {text({
               en: "The bot reports only totals here: no server names, no people, no songs. On the website we count a page only if you agreed in the cookie notice. Our own server does the counting, no other company is involved.",
-              de: "Der Bot meldet hier nur Summen: keine Servernamen, keine Personen, keine Songs. Auf der Website zählen wir eine Seite nur, wenn du im Cookie-Hinweis zugestimmt hast. Das macht unser eigener Server, keine andere Firma ist beteiligt.",
+              de: "Der Bot meldet hier nur Summen: keine Servernamen, keine Personen, keine Lieder. Auf der Website zählen wir eine Seite nur, wenn du im Cookie-Hinweis zugestimmt hast. Das macht unser eigener Server, keine andere Firma ist beteiligt.",
             })}
           </p>
           <SmartLink link={LINKS.privacy} className="btn btn-line mt-7" />

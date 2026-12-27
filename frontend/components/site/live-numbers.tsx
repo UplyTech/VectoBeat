@@ -11,7 +11,7 @@ export async function LiveNumbers({ metrics, className }: { metrics: HomeMetrics
   if (!totals) return null
   const numbers = [
     { from: 10, value: totals.serverCount, shown: formatCount(totals.serverCount), label: text({ en: "servers with VectoBeat", de: "Server mit VectoBeat" }) },
-    { from: 100, value: totals.totalStreams, shown: formatCount(totals.totalStreams), label: text({ en: "songs played", de: "Songs gespielt" }) },
+    { from: 100, value: totals.totalStreams, shown: formatCount(totals.totalStreams), label: text({ en: "songs played", de: "Lieder gespielt" }) },
     { from: 100, value: totals.commandsTotal, shown: formatCount(totals.commandsTotal), label: text({ en: "commands answered", de: "Befehle beantwortet" }) },
     { from: 1, value: totals.responseTimeMs, shown: `${Math.round(totals.responseTimeMs || 0)} ms`, label: text({ en: "until the bot answers", de: "bis der Bot antwortet" }) },
     { from: 1, value: totals.uptimeLabel ? 1 : 0, shown: (totals.uptimeLabel ?? "").replace(/\.00%$/, "%").replace(/%$/, text.language === "de" ? " %" : "%").replace(".", text.language === "de" ? "," : "."), label: text({ en: "of the time online", de: "der Zeit online" }) },

@@ -8,9 +8,9 @@ import { useText } from "@/lib/ui-language"
 
 type Key = "addMode" | "skipMode" | "sortMode"
 const ROWS: Array<{ key: Key; label: { en: string; de: string }; hint: { en: string; de: string } }> = [
-  { key: "addMode", label: { en: "Add songs", de: "Songs hinzufügen" }, hint: { en: "With /play or on the page for members", de: "Mit /play oder auf der Seite für Mitglieder" } },
-  { key: "skipMode", label: { en: "Skip songs", de: "Songs überspringen" }, hint: { en: "With /skip or the button below the message", de: "Mit /skip oder dem Knopf unter der Nachricht" } },
-  { key: "sortMode", label: { en: "Sort the queue", de: "Warteschlange sortieren" }, hint: { en: "Move, shuffle, remove songs and empty it", de: "Verschieben, mischen, Songs entfernen und leeren" } },
+  { key: "addMode", label: { en: "Add songs", de: "Lieder hinzufügen" }, hint: { en: "With /play or on the page for members", de: "Mit /play oder auf der Seite für Mitglieder" } },
+  { key: "skipMode", label: { en: "Skip songs", de: "Lieder überspringen" }, hint: { en: "With /skip or the button below the message", de: "Mit /skip oder dem Knopf unter der Nachricht" } },
+  { key: "sortMode", label: { en: "Sort the queue", de: "Warteschlange sortieren" }, hint: { en: "Move, shuffle, remove songs and empty it", de: "Verschieben, mischen, Lieder entfernen und leeren" } },
 ]
 const MODES: Array<{ value: Exclude<RightsMode, "auto">; label: { en: string; de: string } }> = [
   { value: "everyone", label: { en: "Everyone", de: "Alle" } },

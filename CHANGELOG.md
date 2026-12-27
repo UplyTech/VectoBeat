@@ -11,6 +11,13 @@ All notable changes to this project are documented here. The format follows
 - Player message with a large cover, moving progress, the next three songs and who asked for the song. Buttons for pause, skip, stop, volume, queue, lyrics and favorites, also after a restart. One message that updates itself, one per song, or only on request (`playerMessage`).
 - Music channel: `/musicchannel create`, `set` and `off`. Writing the name of a song there is enough.
 - `/help`, the command page of the website and the one in the Control Panel read their list from the running bot. New, renamed or removed commands are right everywhere by themselves. `/help` shows what you can use on this server, its commands can be tapped, and it suggests commands by meaning while you type.
+- Forum: best answers on top and in the help search, a report button, a word list that holds texts back for a check, four short rules before the first post, and helpers with a few rights. Members of our Discord server write. New questions appear there as threads, and answers from the threads come back (`COMMUNITY_*`).
+- `/ideas`: suggest something, one vote per person, also with a button on Discord, a visible state with a reason, and a message when it is done.
+- Achievements as records, patches, pins and tickets, for people and servers, with points, special records and roles. The bot tells people about them (`achievementNotice`).
+- Profiles with cover, colour, record shelf and sections in the own order. They are hidden until the person shows them; the website asks once.
+- Rankings per server, among friends and, with consent, over all servers.
+- Reviews by signed-in people, playlist of the week, quiz evenings, listening parties on many servers at once, and the server of the month.
+- Mails about answers and finished ideas, only for people who switch them on.
 - `/mood`, `/radio`, `/playfile`, `/karaoke` and `/quiz`.
 - `/favorites` and a heart below each song: up to 500 songs per person, on every server. `/privacy stats delete` removes them too.
 - Three tones for the bot: casual, matter-of-fact or with a skull (`botTone`).
@@ -30,6 +37,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Writing in the forum no longer needs the Pro plan. Reviews are kept in a table of their own; ones sent as a contact message before stay in the contacts.
 - The bot pauses in an empty voice channel and leaves after five minutes (`leaveAfterMinutes`), also when no music plays. From the Starter plan it can stay around the clock (`stayConnected`). Before, it always stayed.
 - Small errors such as "Nothing is playing right now" are one sentence for everybody and go away after 10 seconds. Before, only the user saw them.
 - `/help` starts with five buttons, a list of topics, a search in plain words and a link to the guide.

@@ -4,8 +4,9 @@ import { useEffect, useState } from "react"
 import Image from "next/image"
 import { Coffee, Focus, Gamepad2, PartyPopper, type LucideIcon } from "lucide-react"
 import { BotAway } from "./bot-away"
+import { Ground } from "./ground"
 import { Cover } from "./cover"
-import { useCoverColour } from "./cover-colour"
+import { usePlayerColour } from "./cover-colour"
 import { groupEvenings, type Evening } from "./evenings"
 import { soundSeenKey } from "./panel-room"
 import { usePlayer } from "./player-context"
@@ -68,13 +69,13 @@ function Now({ onOpen }: { onOpen: () => void }) {
   const text = useText()
   const { state } = usePlayer()
   const song = state?.nowPlaying ?? null
-  const colour = useCoverColour(song)
+  const colour = usePlayerColour(song)
   const channel = state?.channels.find((entry) => entry.id === state.channelId)
   const people = state?.listeners ?? []
   if (!song) return null
   return (
     <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative overflow-hidden rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-7">
-      <span aria-hidden className="absolute -left-24 -top-40 size-[420px] rounded-full opacity-35 blur-[80px] transition-colors duration-[2500ms]" style={{ backgroundColor: colour }} />
+      <Ground colour={colour} />
       <div className="relative flex items-center gap-4 sm:gap-7">
         <Cover title={song.title} url={song.artworkUrl} className="size-20 rounded-xl sm:size-32" />
         <div className="min-w-0 flex-1">
@@ -117,7 +118,7 @@ function Moods({ first }: { first: boolean }) {
   const start = async (mood: MoodId) => {
     setStarting(mood)
     const waits = Boolean(state?.nowPlaying)
-    await act<{ added: number }>("mood", { mood }, { done: ({ added }) => (waits ? text({ en: `${added} songs added to the queue`, de: `${added} Songs in der Warteschlange` }) : text({ en: `Music is playing. ${added} songs are ready.`, de: `Die Musik läuft. ${added} Songs stehen bereit.` })) })
+    await act<{ added: number }>("mood", { mood }, { done: ({ added }) => (waits ? text({ en: `${added} songs added to the queue`, de: `${added} Lieder in der Warteschlange` }) : text({ en: `Music is playing. ${added} songs are ready.`, de: `Die Musik läuft. ${added} Lieder stehen bereit.` })) })
     setStarting(null)
   }
   return (
@@ -159,7 +160,7 @@ function ToDo({ server, history, ready, onOpen }: { server: PanelServer; history
   if (!ready || !history || !dj) return null
 
   const steps = [
-    { open: !state?.nowPlaying && !history.length, title: text({ en: "Play the first song", de: "Ersten Song spielen" }), body: text({ en: "Tap a mood above, or type /play in Discord.", de: "Tipp oben auf eine Stimmung oder schreib /play in Discord." }), view: "player" },
+    { open: !state?.nowPlaying && !history.length, title: text({ en: "Play the first song", de: "Erstes Lied spielen" }), body: text({ en: "Tap a mood above, or type /play in Discord.", de: "Tipp oben auf eine Stimmung oder schreib /play in Discord." }), view: "player" },
     { open: !dj.selected.length && !server.team, title: text({ en: "Choose a DJ role", de: "DJ-Rolle festlegen" }), body: text({ en: "Then not everyone can skip.", de: "Dann kann nicht jeder überspringen." }), view: "dj" },
     { open: !state?.volumeChosen && !soundSeen && !server.team, title: text({ en: "Set the volume", de: "Lautstärke einstellen" }), body: text({ en: "The level the bot always starts with.", de: "So laut startet der Bot jedes Mal." }), view: "sound" },
   ].filter((step) => step.open)
@@ -169,7 +170,7 @@ function ToDo({ server, history, ready, onOpen }: { server: PanelServer; history
     <section>
       <h2 className="font-sans text-lg font-semibold tracking-normal">{text({ en: "Still to do", de: "Noch zu tun" })}</h2>
       <ul className="mt-3 border-t border-border">
-        {[...(waiting ? [{ title: text({ en: "This is the last song", de: "Das ist der letzte Song" }), body: text({ en: "After it the queue is empty.", de: "Danach ist die Warteschlange leer." }), view: "player" }] : []), ...steps].map((step) => (
+        {[...(waiting ? [{ title: text({ en: "This is the last song", de: "Das ist das letzte Lied" }), body: text({ en: "After it the queue is empty.", de: "Danach ist die Warteschlange leer." }), view: "player" }] : []), ...steps].map((step) => (
           <li key={step.title} className="border-b border-border">
             <button type="button" onClick={() => onOpen(step.view)} className="group block w-full py-3.5 text-left">
               <span className="block font-semibold group-hover:text-primary">{step.title}</span>
@@ -211,7 +212,7 @@ function LastEvenings({ evenings, loading, onOpen }: { evenings: Evening[]; load
                 <span className="absolute inset-y-0 min-w-2 rounded-full bg-primary" style={{ left: `${share(evening.from)}%`, width: `${share(evening.to) - share(evening.from)}%` }} />
               </span>
               <p className="mt-2 text-[15px] text-foreground/65">
-                {evening.songs === 1 ? text({ en: "1 song", de: "1 Song" }) : text({ en: `${evening.songs} songs`, de: `${evening.songs} Songs` })}
+                {evening.songs === 1 ? text({ en: "1 song", de: "1 Lied" }) : text({ en: `${evening.songs} songs`, de: `${evening.songs} Lieder` })}
                 {evening.people[0] && text({ en: `, most of them from ${evening.people[0]}`, de: `, die meisten von ${evening.people[0]}` })}
                 {text({ en: `. It began with “${evening.first.title}”.`, de: `. Los ging es mit „${evening.first.title}“.` })}
               </p>

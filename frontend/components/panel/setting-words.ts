@@ -17,7 +17,7 @@ export const settingValue = (key: keyof ServerFeatureSettings | string, value: u
   if (key === "maxSongMinutes") return text({ en: `${value} minutes`, de: `${value} Minuten` })
   if (key === "voteSkipPercent") return value === 100 ? text({ en: "everyone", de: "alle" }) : text({ en: `more than ${value} %`, de: `mehr als ${value} %` })
   if (key === "leaveAfterMinutes") return value === 1 ? text({ en: "1 minute", de: "1 Minute" }) : text({ en: `${value} minutes`, de: `${value} Minuten` })
-  if (key === "songsPerPerson" || key === "queueLimit") return text({ en: `${value} songs`, de: `${value} Songs` })
+  if (key === "songsPerPerson" || key === "queueLimit") return text({ en: `${value} songs`, de: `${value} Lieder` })
   if (Array.isArray(value)) return value.map((entry) => tr(option?.options?.find((other) => other.value === entry)?.label ?? String(entry))).join(", ") || text({ en: "nothing", de: "nichts" })
   if (key === "automationWindow" && value) return `${value} UTC`
   return value === "" || value === null || value === undefined ? text({ en: "empty", de: "leer" }) : String(value)

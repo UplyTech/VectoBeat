@@ -50,7 +50,7 @@ export function LyricsPane({ className }: { className?: string }) {
   const hold = () => {
     touched.current = Date.now()
   }
-  if (!song) return <p className={cn("text-foreground/65", className)}>{text({ en: "As soon as a song plays, its lyrics are here.", de: "Sobald ein Song läuft, steht hier sein Text." })}</p>
+  if (!song) return <p className={cn("text-foreground/65", className)}>{text({ en: "As soon as a song plays, its lyrics are here.", de: "Sobald ein Lied läuft, steht hier sein Text." })}</p>
   if (!current) {
     return (
       <div role="status" className={cn("space-y-4", className)}>
@@ -61,7 +61,7 @@ export function LyricsPane({ className }: { className?: string }) {
       </div>
     )
   }
-  if (!lines.length) return <p className={cn("text-foreground/65", className)}>{current.code ? words(current.code) : text({ en: "Nobody has written down the lyrics of this song yet.", de: "Den Text zu diesem Song hat noch niemand aufgeschrieben." })}</p>
+  if (!lines.length) return <p className={cn("text-foreground/65", className)}>{current.code ? words(current.code) : text({ en: "Nobody has written down the lyrics of this song yet.", de: "Den Text zu diesem Lied hat noch niemand aufgeschrieben." })}</p>
   return (
     <div className={className}>
       <div ref={box} onWheel={hold} onTouchMove={hold} onPointerDown={hold} onKeyDown={hold} tabIndex={0} role="region" aria-label={text({ en: `Lyrics of ${song.title}`, de: `Text von ${song.title}` })} className="relative h-[min(52dvh,460px)] overflow-y-auto rounded-lg [mask-image:linear-gradient(transparent,#000_12%,#000_86%,transparent)] [scrollbar-width:none]">

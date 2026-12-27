@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client"
+import { changed, remembered } from "../site-cache"
 import { checkPerson } from "./achievement-store"
 import { clean, community, CommunityError, isDuplicate, orEmpty, type Db } from "./core"
 import { mailIdeaDone } from "./mails"
@@ -11,23 +12,21 @@ import { visibilityFor } from "./word-filter"
 
 type Row = Prisma.IdeaGetPayload<object>
 
-export const listIdeas = async (viewerId: string | null, db: Db = community()): Promise<Idea[]> => {
-  const mine = viewerId ? [{ visibility: "held", authorId: viewerId }] : []
-  const rows: Row[] = await db.idea.findMany({ where: { OR: [{ visibility: "public" }, ...mine] }, orderBy: [{ votes: "desc" }, { createdAt: "desc" }], take: 300 })
-  const voted = new Set(viewerId ? (await db.ideaVote.findMany({ where: { voterId: viewerId } })).map((vote: { ideaId: string }) => vote.ideaId) : [])
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    body: row.body,
-    status: row.status as IdeaState,
-    reason: row.reason,
-    author: row.authorName,
-    votes: row.votes,
-    voted: voted.has(row.id),
-    mine: Boolean(viewerId && row.authorId === viewerId),
-    waiting: row.visibility === "held",
-    at: row.createdAt.toISOString(),
-  }))
+type PublicIdea = Omit<Idea, "voted" | "mine" | "waiting"> & { authorId: string | null }
+
+const show = (row: Row): PublicIdea => ({ id: row.id, title: row.title, body: row.body, status: row.status as IdeaState, reason: row.reason, author: row.authorName, authorId: row.authorId, votes: row.votes, at: row.createdAt.toISOString() })
+
+/** What everybody sees. It stays on the server, because it names the author by ID. */
+export const loadIdeas = async (db: Db = community()): Promise<PublicIdea[]> => (await db.idea.findMany({ where: { visibility: "public" }, orderBy: [{ votes: "desc" }, { createdAt: "desc" }], take: 300 })).map(show)
+const publicIdeas = remembered("ideas", "all", () => loadIdeas())
+
+/** The public ideas, and for signed-in people their own votes and ideas that still wait for a check. */
+export const listIdeas = async (viewerId: string | null, load: () => Promise<PublicIdea[]> = publicIdeas, open: () => Db = community): Promise<Idea[]> => {
+  const ideas = await load()
+  const [held, votes] = viewerId ? await Promise.all([open().idea.findMany({ where: { visibility: "held", authorId: viewerId }, take: 20 }), open().ideaVote.findMany({ where: { voterId: viewerId } })]) : [[], []]
+  const voted = new Set(votes.map((vote: { ideaId: string }) => vote.ideaId))
+  const own = ({ authorId, ...idea }: PublicIdea, waiting: boolean): Idea => ({ ...idea, voted: voted.has(idea.id), mine: Boolean(viewerId) && authorId === viewerId, waiting })
+  return [...held.map((row: Row) => own(show(row), true)), ...ideas.map((idea) => own(idea, false))]
 }
 
 export const suggest = async (author: { id: string; name: unknown }, input: Record<string, unknown>, db: Db = community(), allow: typeof mayWrite = mayWrite) => {
@@ -62,6 +61,7 @@ export const vote = async (voterId: string, ideaId: unknown, on?: boolean, db: D
   } else if (!wanted) await db.ideaVote.deleteMany({ where: { ideaId: id, voterId } })
   const votes: number = await db.ideaVote.count({ where: { ideaId: id } })
   await db.idea.update({ where: { id }, data: { votes } })
+  changed("ideas")
   if (!quiet && idea.discordMessageId && votes !== idea.votes) await errand({ kind: "idea-votes", ideaId: id }, db)
   if (!quiet) void orEmpty(checkPerson(voterId, db), null)
   return { votes, voted: wanted }
@@ -76,6 +76,7 @@ export const decide = async (ideaId: unknown, status: unknown, reason: unknown, 
   if (!idea) throw new CommunityError("idea_missing", 404)
   const finished = status === "done" && !idea.doneAt
   await db.idea.update({ where: { id: idea.id }, data: { status, reason: words || null, ...(finished ? { doneAt: new Date() } : {}) } })
+  changed("ideas")
   if (idea.discordMessageId) await errand({ kind: "idea-votes", ideaId: idea.id }, db)
   if (!finished || !idea.authorId) return
   await book(idea.authorId, POINTS.idea, "idea", idea.id, db)
@@ -92,9 +93,11 @@ export const deleteIdea = async (actorId: string, ideaId: unknown, db: Db = comm
   // Others want it too: the idea stays, the name goes.
   if (others) {
     await db.idea.update({ where: { id }, data: { authorId: null, authorName: null } })
+    changed("ideas")
     return { gone: false }
   }
   await db.ideaVote.deleteMany({ where: { ideaId: id } })
   await db.idea.deleteMany({ where: { id } })
+  changed("ideas")
   return { gone: true }
 }

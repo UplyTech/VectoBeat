@@ -7,6 +7,8 @@ import { useText } from "@/lib/ui-language"
 import { LIBRARY_WORDS } from "./library-words"
 
 export type Track = { title: string; author: string; duration: number; uri?: string | null; artworkUrl?: string | null; source?: string | null; requester?: string | null; requesterName?: string | null; playedAt?: string }
+/** Tells two songs apart, also when their pictures arrive later. */
+export const keyOf = (song: Track | null | undefined) => (song ? `${song.title}|${song.author}|${song.duration}` : "")
 export type Listener = { id: string; name: string | null; avatar: string | null }
 export type RecordLabel = "cover" | "logo" | "server"
 export type Sound = "off" | "bass" | "voice" | "night"
@@ -26,13 +28,15 @@ export type PlayerState = {
   label?: RecordLabel
   sound?: Sound
   volumeChosen?: boolean
+  /** For one day after the very first song of a server. */
+  firstSong?: { title: string; at: number } | null
 }
 
 const WORDS: Record<string, { en: string; de: string }> = {
   ...LIBRARY_WORDS,
   bot_unreachable: { en: "The bot is not answering. Try again in a moment.", de: "Der Bot antwortet nicht. Versuch es gleich noch einmal." },
   bot_not_on_server: { en: "The bot is not on this server.", de: "Der Bot ist nicht auf diesem Server." },
-  not_connected: { en: "The bot is not in a voice channel. Start a song first.", de: "Der Bot ist in keinem Sprachkanal. Starte zuerst einen Song." },
+  not_connected: { en: "The bot is not in a voice channel. Start a song first.", de: "Der Bot ist in keinem Sprachkanal. Starte zuerst ein Lied." },
   nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },
   no_voice_channel: { en: "Nobody is in a voice channel.", de: "Niemand ist in einem Sprachkanal." },
   channel_missing: { en: "This voice channel no longer exists.", de: "Diesen Sprachkanal gibt es nicht mehr." },

@@ -76,7 +76,7 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
     const answer = await run<{ name: string; title: string; count: number }>("playlist-save", { name, empty })
     if (!answer) return false
     await show(answer.name)
-    say(empty ? text({ en: `“${answer.title}” is there. Add the first songs.`, de: `„${answer.title}“ ist da. Füge die ersten Songs hinzu.` }) : text({ en: `“${answer.title}” saved with ${songs(answer.count)}`, de: `„${answer.title}“ mit ${songs(answer.count)} gespeichert` }))
+    say(empty ? text({ en: `“${answer.title}” is there. Add the first songs.`, de: `„${answer.title}“ ist da. Füge die ersten Lieder hinzu.` }) : text({ en: `“${answer.title}” saved with ${songs(answer.count)}`, de: `„${answer.title}“ mit ${songs(answer.count)} gespeichert` }))
     return true
   }
   const remove = async (playlist: Playlist) => {

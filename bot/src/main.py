@@ -8,6 +8,7 @@ dynamic extension loading so the bot can be launched with a single call to
 
 import logging
 import os
+import signal
 from typing import Any, Awaitable, Callable, List, Optional, Union
 
 import asyncio
@@ -29,7 +30,7 @@ from src.services.chaos_service import ChaosService
 from src.services.command_analytics_service import CommandAnalyticsService
 from src.services.command_throttle_service import CommandThrottleService
 from src.services.analytics_export_service import AnalyticsExportService
-from src.services.lavalink_service import LavalinkManager
+from src.services.lavalink_service import LavalinkManager, MusicClient
 from src.services.lyrics_service import LyricsService
 from src.services.metrics_service import MetricsService
 from src.services.member_panel_service import MemberPanelService
@@ -54,11 +55,14 @@ from src.services.federation_service import FederationService
 from src.services.predictive_health_service import PredictiveHealthService
 from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
+from src.services.comeback_service import Comeback
 from src.services.community_service import CommunityService
 from src.services.favorites_service import Favorites
+from src.services.initiative_service import Initiative
 from src.services.karaoke_service import Karaoke
 from src.services.radio_service import RadioService
 from src.services.session_service import SessionService
+from src.services.trouble_service import Troubles
 from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
 from src.utils.i18n import CommandTranslator
@@ -83,7 +87,7 @@ class VectoBeat(commands.AutoShardedBot):
     """
 
     def __init__(self, override_shard_count: Optional[int] = None):
-        self.lavalink: lavalink.Client
+        self.lavalink: MusicClient
         super().__init__(
             command_prefix=commands.when_mentioned,
             intents=INTENTS,
@@ -139,6 +143,9 @@ class VectoBeat(commands.AutoShardedBot):
         self.radio = RadioService()
         self.karaoke = Karaoke(self)
         self.session = SessionService(self)
+        self.troubles = Troubles(self)
+        self.comeback = Comeback(self)
+        self.initiative = Initiative(self)
         self._entrypoint_payloads: List[dict] = []
         self._panel_parity_task: Optional[asyncio.Task] = None
         # Persist uptime on shutdown
@@ -160,6 +167,8 @@ class VectoBeat(commands.AutoShardedBot):
             except asyncio.CancelledError:
                 pass
             self._panel_parity_task = None
+        if hasattr(self, "comeback"):  # before anything else, the songs are still playing now
+            await self.comeback.close()
         for task in self._cleanup_tasks:
             try:
                 if callable(task):
@@ -172,6 +181,8 @@ class VectoBeat(commands.AutoShardedBot):
 
         if hasattr(self, "community"):
             await self.community.close()
+        if hasattr(self, "troubles"):
+            self.troubles.close()
         if hasattr(self, "session"):
             await self.session.close()
         if hasattr(self, "radio"):
@@ -273,6 +284,7 @@ class VectoBeat(commands.AutoShardedBot):
         await self.tree.set_translator(CommandTranslator())
 
         await self.lavalink_manager.connect()
+        self.lavalink.rescue = self.troubles.rescue
         self.playlist_service.logger = self.logger
         try:
             await self.playlist_service.ping()
@@ -308,6 +320,7 @@ class VectoBeat(commands.AutoShardedBot):
         await self.panel.start()
         await self.bot_list.start()
         await self.community.start()
+        await self.comeback.start()
         await self.dj_permissions.start()
         # search_cache is synchronous; no start required
         await self.latency_monitor.start()
@@ -553,7 +566,16 @@ async def _fetch_exact_guild_count_and_run(token: str) -> None:
 
     # Run the bot with the precise 5-guild shard count.
     bot_instance = VectoBeat(override_shard_count=shard_count)
+    # Docker stops the bot with this signal. Without an answer to it nothing would be saved.
+    stopping: List[asyncio.Task[None]] = []
+    try:
+        asyncio.get_running_loop().add_signal_handler(
+            signal.SIGTERM, lambda: stopping or stopping.append(asyncio.create_task(bot_instance.close())))
+    except NotImplementedError:  # Windows
+        pass
     await bot_instance.start(token)
+    if stopping:
+        await stopping[0]
 
 if __name__ == "__main__":
     asyncio.run(_fetch_exact_guild_count_and_run(DISCORD_TOKEN))

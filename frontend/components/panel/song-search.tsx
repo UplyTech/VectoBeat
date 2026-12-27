@@ -49,7 +49,7 @@ export function SongSearch({ inputRef, disabled }: { inputRef?: RefObject<HTMLIn
     void act<{ added: number; title: string }>("play", { query: option.query }, {
       done: ({ added, title }) =>
         added > 1
-          ? text({ en: `${added} songs added`, de: `${added} Songs hinzugefügt` })
+          ? text({ en: `${added} songs added`, de: `${added} Lieder hinzugefügt` })
           : waits
             ? text({ en: `“${title}” is in the queue`, de: `„${title}“ ist in der Warteschlange` })
             : text({ en: `“${title}” is playing`, de: `„${title}“ läuft` }),
@@ -98,7 +98,7 @@ export function SongSearch({ inputRef, disabled }: { inputRef?: RefObject<HTMLIn
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-        aria-label={text({ en: "Search for a song or paste a link", de: "Song suchen oder Link einfügen" })}
+        aria-label={text({ en: "Search for a song or paste a link", de: "Lied suchen oder Link einfügen" })}
         placeholder={text({ en: "Title, artist or link", de: "Titel, Künstler oder Link" })}
         autoComplete="off"
         enterKeyHint="search"
@@ -113,7 +113,7 @@ export function SongSearch({ inputRef, disabled }: { inputRef?: RefObject<HTMLIn
         {shown && !searching && (answer ? text({ en: `${options.length} results`, de: `${options.length} Treffer` }) : "")}
       </p>
       <div className={cn("absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-[#1d1824] shadow-[0_18px_50px_rgba(0,0,0,0.65)]", !shown && "hidden")}>
-        <ul id={`${id}-list`} role="listbox" aria-label={text({ en: "Songs", de: "Songs" })} className={cn("p-1.5 transition-opacity", options.length === 0 && "hidden", searching && "opacity-60")}>
+        <ul id={`${id}-list`} role="listbox" aria-label={text({ en: "Songs", de: "Lieder" })} className={cn("p-1.5 transition-opacity", options.length === 0 && "hidden", searching && "opacity-60")}>
           {options.map((option, i) => (
             <li
               key={option.key}

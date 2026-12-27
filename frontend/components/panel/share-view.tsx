@@ -1,11 +1,14 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { ChevronLeft, ChevronRight, Download, Share2 } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ChevronLeft, ChevronRight, Clapperboard, Download, Play, Share2, X } from "lucide-react"
 import { FORMATS, drawSlide, type Format, type Slide } from "./recap-art"
+import { canFilm, recordFilm } from "./recap-film"
+import { RecapStory } from "./recap-story"
 import { Segments } from "./sheet"
 import { Empty, Switch, ViewHeader } from "./ui"
 import { useBot, useBotAction } from "./use-bot"
+import { saveFile } from "./use-panel-request"
 import { spell, weekdays } from "./when"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
@@ -42,7 +45,7 @@ function useSlides(recap: Recap | null | undefined, running: boolean) {
     const year = recap.key.length === 4
     const name = year ? recap.key : dayOf(`${recap.key}-01`).toLocaleDateString(locale, { month: "long", timeZone: "UTC" })
     const date = (value: Date, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) => value.toLocaleDateString(locale, options)
-    const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count.toLocaleString(locale)} songs`, de: count === 1 ? "1 Song" : `${count.toLocaleString(locale)} Songs` })
+    const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count.toLocaleString(locale)} songs`, de: count === 1 ? "1 Lied" : `${count.toLocaleString(locale)} Lieder` })
     const { loudest, longest, first } = recap
     const slides: Array<Slide | null> = [
       {
@@ -53,7 +56,7 @@ function useSlides(recap: Recap | null | undefined, running: boolean) {
         under: text({ en: `${songs(recap.songs)} on ${recap.evenings} ${recap.evenings === 1 ? "evening" : "evenings"}`, de: `${songs(recap.songs)} an ${recap.evenings} ${recap.evenings === 1 ? "Abend" : "Abenden"}` }),
       },
       first && { id: "first", ground: "violet", lead: text({ en: "It began with", de: "Los ging es mit" }), big: first.title, under: text({ en: `by ${first.author}, on ${date(new Date(first.playedAt))}`, de: `von ${first.author}, am ${date(new Date(first.playedAt))}` }) },
-      { id: "top", ground: "night", lead: text({ en: "On repeat", de: "Rauf und runter" }), big: text({ en: "Our top songs", de: "Unsere Top-Songs" }), list: recap.top.map((song) => ({ name: song.title, note: text({ en: `${song.plays} times`, de: `${song.plays}-mal` }) })) },
+      { id: "top", ground: "night", lead: text({ en: "On repeat", de: "Rauf und runter" }), big: text({ en: "Our top songs", de: "Unsere Top-Lieder" }), list: recap.top.map((song) => ({ name: song.title, note: text({ en: `${song.plays} times`, de: `${song.plays}-mal` }) })) },
       {
         id: "hour",
         ground: "violet",
@@ -111,7 +114,7 @@ function MonthlyPost({ guildId, options, channels, onChange }: { guildId: string
       </div>
       <p className="mt-1.5 text-foreground/70">
         {channels.length
-          ? text({ en: "The bot writes one short message at noon with the number of songs and a link to these pictures. In December it is about the whole year.", de: "Der Bot schreibt mittags eine kurze Nachricht mit der Zahl der Songs und einem Link zu diesen Bildern. Im Dezember geht es ums ganze Jahr." })
+          ? text({ en: "The bot writes one short message at noon with the number of songs and a link to these pictures. In December it is about the whole year.", de: "Der Bot schreibt mittags eine kurze Nachricht mit der Zahl der Lieder und einem Link zu diesen Bildern. Im Dezember geht es ums ganze Jahr." })
           : text({ en: "The bot may not write in any text channel. Give it “Send Messages” first.", de: "Der Bot darf in keinem Textkanal schreiben. Gib ihm zuerst „Nachrichten senden“." })}
       </p>
       {options.on && (
@@ -187,6 +190,43 @@ export function ShareView({ guildId, server }: { guildId: string; server: string
     if (navigator.canShare?.({ files: pictures })) await navigator.share({ files: pictures }).catch(() => undefined)
     else await download(chosen)
   }
+  const [story, setStory] = useState<string[] | null>(null)
+  const openStory = async () => {
+    const drawn = await Promise.all(slides.map((entry) => drawSlide(entry, "story", server)))
+    setStory(drawn.map((canvas) => canvas?.toDataURL("image/jpeg", 0.9) ?? ""))
+  }
+  // A link with &story=1 opens the story at once.
+  const wanted = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("story"))
+  useEffect(() => {
+    if (!wanted.current || !slides.length) return
+    wanted.current = false
+    void openStory()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, as soon as there are pictures
+  }, [slides])
+
+  const [filming, setFilming] = useState<number | null>(null)
+  const [filmable, setFilmable] = useState(false)
+  const camera = useRef<AbortController | null>(null)
+  useEffect(() => {
+    setFilmable(canFilm())
+    return () => camera.current?.abort()
+  }, [])
+  const makeFilm = async () => {
+    const stop = new AbortController()
+    camera.current = stop
+    setFilming(0)
+    try {
+      const drawn = (await Promise.all(slides.map((entry) => drawSlide(entry, "story", server)))).filter((canvas) => canvas !== null)
+      const { film, ending } = await recordFilm(drawn, (share) => setFilming(Math.round(share * 100)), stop.signal)
+      saveFile(film, `vectobeat-${recap?.key}.${ending}`)
+    } catch (failure) {
+      if (!stop.signal.aborted) {
+        console.error("[VectoBeat] The film was not made:", failure)
+        complain(text({ en: "The film tore. Try again, or take the pictures instead.", de: "Der Film ist gerissen. Versuch es noch einmal, oder nimm die Bilder." }))
+      }
+    }
+    setFilming(null)
+  }
   const [width, height] = FORMATS[format]
   const arrow = "flex size-12 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary hover:text-primary disabled:opacity-35"
 
@@ -197,7 +237,7 @@ export function ShareView({ guildId, server }: { guildId: string; server: string
         intro={text({ en: "Your month in pictures, and the whole year in December. Drawn from your own history, without names.", de: "Euer Monat in Bildern, und im Dezember das ganze Jahr. Gezeichnet aus eurem eigenen Verlauf, ohne Namen." })}
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
-      {answer && !recap && <Empty title={text({ en: "Not enough songs yet", de: "Noch zu wenige Songs" })}>{text({ en: "Play a few, then your first pictures appear here by themselves.", de: "Spielt ein paar, dann erscheinen eure ersten Bilder hier von selbst." })}</Empty>}
+      {answer && !recap && <Empty title={text({ en: "Not enough songs yet", de: "Noch zu wenige Lieder" })}>{text({ en: "Play a few, then your first pictures appear here by themselves.", de: "Spielt ein paar, dann erscheinen eure ersten Bilder hier von selbst." })}</Empty>}
       {!answer && loading && <div className="h-[480px] rounded-xl border border-border bg-card" role="status" aria-label={text({ en: "Loading", de: "Wird geladen" })} />}
       {answer && recap && slide && (
         <div className="grid items-start gap-x-14 gap-y-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -231,6 +271,23 @@ export function ShareView({ guildId, server }: { guildId: string; server: string
                 {answer.available.map((entry) => <option key={entry.key} value={entry.key}>{title(entry)}</option>)}
               </select>
             </label>
+            <div>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" onClick={() => void openStory()} className="btn btn-lg btn-flow"><Play aria-hidden size={18} fill="currentColor" /> {text({ en: "Play the recap", de: "Rückblick abspielen" })}</button>
+                {filmable &&
+                  (filming === null ? (
+                    <button type="button" onClick={() => void makeFilm()} className="btn btn-lg btn-line"><Clapperboard aria-hidden size={19} /> {text({ en: "Download as a film", de: "Als Film herunterladen" })}</button>
+                  ) : (
+                    <button type="button" onClick={() => camera.current?.abort()} className="btn btn-lg btn-line"><X aria-hidden size={19} /> {text({ en: "Cancel", de: "Abbrechen" })}</button>
+                  ))}
+              </div>
+              {filming !== null && (
+                <div role="progressbar" aria-label={text({ en: "The film is being recorded", de: "Der Film wird aufgenommen" })} aria-valuenow={filming} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 max-w-md overflow-hidden rounded-full bg-foreground/15">
+                  <span className="block h-full origin-left bg-primary" style={{ transform: `scaleX(${filming / 100})` }} />
+                </div>
+              )}
+              {filming !== null && <p className="mt-2 max-w-[48ch] text-foreground/70">{text({ en: "Your browser is recording it, with our own music. Keep this page open that long.", de: "Dein Browser nimmt ihn gerade auf, mit unserer eigenen Musik. Lass die Seite so lange offen." })}</p>}
+            </div>
             <Segments
               label={text({ en: "Format", de: "Format" })}
               className="justify-self-start"
@@ -241,24 +298,25 @@ export function ShareView({ guildId, server }: { guildId: string; server: string
             <div className="flex flex-wrap gap-2.5">
               {canShare ? (
                 <>
-                  <button type="button" onClick={() => void share([slide])} className="btn btn-flow"><Share2 size={18} /> {text({ en: "Share this picture", de: "Dieses Bild teilen" })}</button>
+                  <button type="button" onClick={() => void share([slide])} className="btn btn-line"><Share2 size={18} /> {text({ en: "Share this picture", de: "Dieses Bild teilen" })}</button>
                   <button type="button" onClick={() => void share(slides)} className="btn btn-line">{text({ en: `Share all ${slides.length}`, de: `Alle ${slides.length} teilen` })}</button>
                 </>
               ) : (
-                <button type="button" onClick={() => void download([slide])} className="btn btn-flow"><Download size={18} /> {text({ en: "Download this picture", de: "Dieses Bild herunterladen" })}</button>
+                <button type="button" onClick={() => void download([slide])} className="btn btn-line"><Download size={18} /> {text({ en: "Download this picture", de: "Dieses Bild herunterladen" })}</button>
               )}
               <button type="button" onClick={() => void download(slides)} className="btn btn-line"><Download size={18} /> {text({ en: `Download all ${slides.length}`, de: `Alle ${slides.length} herunterladen` })}</button>
             </div>
             <p className="max-w-[48ch] text-foreground/70">
               {text({
                 en: `Counted since ${new Date(answer.since).toLocaleDateString(locale, { dateStyle: "long" })}. Only song titles, artists, times and numbers are on the pictures.`,
-                de: `Gezählt wird seit dem ${new Date(answer.since).toLocaleDateString(locale, { dateStyle: "long" })}. Auf den Bildern stehen nur Songtitel, Künstler, Zeiten und Zahlen.`,
+                de: `Gezählt wird seit dem ${new Date(answer.since).toLocaleDateString(locale, { dateStyle: "long" })}. Auf den Bildern stehen nur Liedtitel, Künstler, Zeiten und Zahlen.`,
               })}
             </p>
             <MonthlyPost guildId={guildId} options={answer.options} channels={answer.textChannels} onChange={reload} />
           </div>
         </div>
       )}
+      {story && <RecapStory pictures={story} words={slides.map(wordsOf)} title={slides[0]?.big ?? ""} onClose={() => setStory(null)} />}
     </>
   )
 }

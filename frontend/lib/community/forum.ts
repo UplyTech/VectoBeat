@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client"
 import { recordForumEvent } from "../db"
 import { isTeamRole } from "../team/roles"
+import { changed } from "../site-cache"
 import { checkPerson } from "./achievement-store"
 import { clean, community, CommunityError, orEmpty, type Db } from "./core"
 import { mailReply } from "./mails"
@@ -122,6 +123,7 @@ const isQuestion = (post: Pick<PostRow, "createdAt">, thread: Pick<ThreadRow, "c
 export const recount = async (threadId: string, db: Db) => {
   const [thread, posts] = await Promise.all([db.forumThread.findUnique({ where: { id: threadId } }), db.forumPost.findMany({ where: { threadId, visibility: "public" }, orderBy: { createdAt: "asc" }, select: { createdAt: true } })])
   if (thread) await db.forumThread.update({ where: { id: threadId }, data: { replies: posts.length + (posts[0] && isQuestion(posts[0], thread) ? 0 : 1) } })
+  changed("forum")
 }
 
 const nameOf = (value: unknown) => clean(value, 80) || null
@@ -139,6 +141,7 @@ export const createThread = async (author: { id: string; name: unknown }, input:
   const thread = await db.forumThread.create({
     data: { categoryId: category.id, title, authorId: author.id, authorName: name, visibility, replies: 1, lastReplyAt: new Date(), posts: { create: { authorId: author.id, authorName: name, body, visibility } } },
   })
+  changed("forum")
   if (visibility === "public") await errand({ kind: "thread", threadId: thread.id }, db)
   void recordForumEvent({ action: "thread_created", entityType: "thread", entityId: thread.id, actorId: author.id, actorName: name, categorySlug: category.slug, threadId: thread.id })
   void orEmpty(checkPerson(author.id, db), null)
@@ -170,6 +173,7 @@ export const createPost = async (author: { id: string; name: unknown }, input: R
 const published = async (thread: ThreadRow, post: PostRow, db: Db) => {
   await recount(thread.id, db)
   await db.forumThread.update({ where: { id: thread.id }, data: { lastReplyAt: new Date() } })
+  changed("forum")
   if (thread.discordThreadId && post.source !== "discord") await errand({ kind: "reply", postId: post.id }, db)
   void orEmpty(announceReply(thread, post, db), undefined)
   if (post.authorId) void orEmpty(checkPerson(post.authorId, db), null)
@@ -194,6 +198,7 @@ export const markSolution = async (actorId: string, input: { threadId?: unknown;
     }
   }
   if (["open", "resolved"].includes(thread.status)) await db.forumThread.update({ where: { id: thread.id }, data: { status: post ? "resolved" : "open" } })
+  changed("forum")
 }
 
 /** Deletes an own post. If others have answered a question, the thread stays without it and without a name. */
@@ -217,6 +222,7 @@ export const deletePost = async (actorId: string, postId: unknown, db: Db = comm
   }
   await db.forumPost.deleteMany({ where: { threadId: post.threadId } })
   await db.forumThread.deleteMany({ where: { id: post.threadId } })
+  changed("forum")
   if (thread?.discordThreadId) await errand({ kind: "delete", threadId: thread.discordThreadId, messageId: "" }, db)
   return { threadGone: true }
 }
@@ -225,6 +231,7 @@ export const setThreadStatus = async (threadId: unknown, status: unknown, db: Db
   if (!["open", "pinned", "archived", "locked", "resolved"].includes(String(status))) throw new CommunityError("invalid_status")
   const { count } = await db.forumThread.updateMany({ where: { id: clean(threadId, 64) }, data: { status } })
   if (!count) throw new CommunityError("thread_missing", 404)
+  changed("forum")
 }
 
 // ---------------------------------------------------------------- Discord
@@ -279,6 +286,7 @@ export const release = async (kind: "thread" | "post", id: string, db: Db = comm
 export const hide = async (kind: "thread" | "post", id: string, db: Db = community()): Promise<void> => {
   if (kind === "thread") {
     const thread = await db.forumThread.update({ where: { id }, data: { visibility: "hidden" } })
+    changed("forum")
     if (thread.discordThreadId) await errand({ kind: "delete", threadId: thread.discordThreadId, messageId: "" }, db)
     return
   }

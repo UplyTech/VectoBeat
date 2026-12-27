@@ -9,7 +9,7 @@ type Words = { en: string; de: string }
 type Row = { question: Words; ours: Words; good: boolean }
 
 const ROWS: Row[] = [
-  { question: { en: "Can I use it without paying?", de: "Kann ich ihn nutzen, ohne zu zahlen?" }, ours: { en: "Yes, up to 100 songs in the queue", de: "Ja, bis zu 100 Songs in der Warteschlange" }, good: true },
+  { question: { en: "Can I use it without paying?", de: "Kann ich ihn nutzen, ohne zu zahlen?" }, ours: { en: "Yes, up to 100 songs in the queue", de: "Ja, bis zu 100 Lieder in der Warteschlange" }, good: true },
   { question: { en: "Is the volume control free?", de: "Ist der Lautstärkeregler kostenlos?" }, ours: { en: "Yes, /volume from 0 to 200", de: "Ja, /volume von 0 bis 200" }, good: true },
   { question: { en: "Is there a control panel in the browser?", de: "Gibt es ein Control Panel im Browser?" }, ours: { en: "Yes, in every plan", de: "Ja, in jedem Plan" }, good: true },
   { question: { en: "Can I decide who skips?", de: "Kann ich bestimmen, wer überspringt?" }, ours: { en: "Yes, with DJ roles", de: "Ja, mit DJ-Rollen" }, good: true },

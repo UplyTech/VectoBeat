@@ -21,6 +21,7 @@ import discord
 import lavalink
 from redis import RedisError
 
+from src.services.first_song_service import celebrated
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.listening_stats_service import ListeningStats
 from src.services.panel_errors import PanelError as PanelError
@@ -30,7 +31,7 @@ from src.services.profile_service import start_volume
 from src.services.recap_service import RecapService
 from src.services.schedule_service import ScheduleService
 from src.services.song_rules import arrange
-from src.utils.tracks import visible_song
+from src.utils.tracks import continues, visible_song
 
 HISTORY_LENGTH = 500
 # Shown in the DJ log, next to the same actions from Discord.
@@ -355,6 +356,7 @@ class PanelService:
             "channels": channels,
             "listeners": listeners,
             "label": await self._stored_label(guild),
+            "firstSong": await celebrated(self._redis, guild.id),
             "sound": (player.fetch("panel_sound") or "off") if connected else "off",
             "volumeChosen": bool(self.bot.profile_manager.get(guild.id).volume_chosen),
             "paused": bool(player.paused) if connected else False,
@@ -610,7 +612,9 @@ class PanelService:
         entry.update({"playedAt": now.isoformat(), "encoded": getattr(event.track, "track", None), "identifier": getattr(event.track, "identifier", None)})
         key = f"panel:history:{guild_id}"
         try:
-            await self.stats.started(guild_id, entry, now)
+            await self.stats.started(guild_id, entry, now, again=continues(event.track))
+            if continues(event.track):
+                return
             await self._redis.lpush(key, json.dumps(entry))
             await self._redis.ltrim(key, 0, HISTORY_LENGTH - 1)
         except RedisError as exc:

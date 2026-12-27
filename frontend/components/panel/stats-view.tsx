@@ -95,7 +95,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
       />
       {error && <p role="alert" className="mb-5 text-amber-300">{error}</p>}
       {stats && stats.songs === 0 ? (
-        <Empty title={text({ en: "It was quiet in this time", de: "In dieser Zeit war es still" })}>{text({ en: "Choose a longer period, or play the next song.", de: "Wähle einen längeren Zeitraum oder spiel den nächsten Song." })}</Empty>
+        <Empty title={text({ en: "It was quiet in this time", de: "In dieser Zeit war es still" })}>{text({ en: "Choose a longer period, or play the next song.", de: "Wähle einen längeren Zeitraum oder spiel das nächste Lied." })}</Empty>
       ) : (
         stats && best && (
           <div className={cn("transition-opacity", loading && "opacity-60")}>
@@ -103,7 +103,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
               {text({ en: `${span[period]} ${songs(stats.songs)} played, together ${spell(stats.ms, locale)} of music.`, de: `${span[period]} liefen ${songs(stats.songs)}, zusammen ${spell(stats.ms, locale)} Musik.` })}
             </p>
             <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-              <Answer title={!first || first.plays < 2 || shared ? text({ en: "No song is ahead of the others yet", de: "Noch liegt kein Song vorn" }) : text({ en: `You play “${first.title}” the most`, de: `Am häufigsten läuft „${first.title}“` })}>
+              <Answer title={!first || first.plays < 2 || shared ? text({ en: "No song is ahead of the others yet", de: "Noch liegt kein Lied vorn" }) : text({ en: `You play “${first.title}” the most`, de: `Am häufigsten läuft „${first.title}“` })}>
                 <BarList
                   rows={stats.top.map((song) => ({
                     key: `${song.title}-${song.author}`,
@@ -122,7 +122,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
               <Answer
                 className="lg:col-span-2"
                 title={text({ en: `${long[best.weekday]}s from ${best.from}:00 are the busiest`, de: `${long[best.weekday]}s ab ${best.from} Uhr ist am meisten los` })}
-                note={text({ en: `${Math.round(best.share * 100)} percent of all songs play between ${best.from}:00 and ${best.to}:00 then. What runs after midnight belongs to the evening before.`, de: `Dann laufen bis ${best.to} Uhr ${Math.round(best.share * 100)} Prozent aller Songs. Was nach Mitternacht läuft, zählt zum Abend davor.` })}
+                note={text({ en: `${Math.round(best.share * 100)} percent of all songs play between ${best.from}:00 and ${best.to}:00 then. What runs after midnight belongs to the evening before.`, de: `Dann laufen bis ${best.to} Uhr ${Math.round(best.share * 100)} Prozent aller Lieder. Was nach Mitternacht läuft, zählt zum Abend davor.` })}
               >
                 <Heat hours={stats.hours} days={weekdays(locale, "short")} longDays={long} />
               </Answer>
@@ -135,7 +135,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
                 }
               >
                 <Columns
-                  unit={text({ en: "songs", de: "Songs" })}
+                  unit={text({ en: "songs", de: "Lieder" })}
                   data={stats.series.map((entry) => {
                     const monthly = entry.at.length === 7
                     return {
@@ -148,7 +148,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
                 />
               </Answer>
               <Answer
-                title={people.length > 1 ? text({ en: `Of those who take part, ${people[0].name} adds the most songs`, de: `Von allen, die mitmachen, fügt ${people[0].name} die meisten Songs hinzu` }) : text({ en: "You decide whether your name is here", de: "Du entscheidest, ob dein Name hier steht" })}
+                title={people.length > 1 ? text({ en: `Of those who take part, ${people[0].name} adds the most songs`, de: `Von allen, die mitmachen, fügt ${people[0].name} die meisten Lieder hinzu` }) : text({ en: "You decide whether your name is here", de: "Du entscheidest, ob dein Name hier steht" })}
               >
                 <BarList
                   rows={[

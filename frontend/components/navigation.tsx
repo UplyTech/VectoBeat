@@ -5,6 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, X } from "lucide-react"
+import { isTeamRole } from "@/lib/team/roles"
 import { RoleBadge } from "./role-badge"
 import { LanguageSwitch } from "./site/language-switch"
 import { SmartLink } from "./site/smart-link"
@@ -67,11 +68,11 @@ export default function Navigation() {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null)
   }
   const name = user?.displayName || user?.username
-  const staff = user?.role === "admin" || user?.role === "operator"
+  const staff = isTeamRole(user?.role)
   const accountLinks = [
     { href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard },
     { href: "/account", label: text(LINKS.account.label), Icon: Settings },
-    ...(staff ? [{ href: "/control-panel/admin", label: "Admin", Icon: ShieldCheck }] : []),
+    ...(staff ? [{ href: "/control-panel/admin", label: "Team", Icon: ShieldCheck }] : []),
   ]
 
   return (

@@ -13,7 +13,7 @@ export async function generateMetadata() {
   const text = await getText()
   return buildPageMetadata({
     title: text({ en: "Guide | VectoBeat, the Discord music bot", de: "Anleitung | VectoBeat, der Musikbot für Discord" }),
-    description: text({ en: "Step by step: invite the bot, play the first song, set up DJ roles, save playlists and find out why there is no sound.", de: "Schritt für Schritt: Bot einladen, ersten Song spielen, DJ-Rollen einrichten, Playlists speichern und herausfinden, warum nichts zu hören ist." }),
+    description: text({ en: "Step by step: invite the bot, play the first song, set up DJ roles, save playlists and find out why there is no sound.", de: "Schritt für Schritt: Bot einladen, erstes Lied spielen, DJ-Rollen einrichten, Playlists speichern und herausfinden, warum nichts zu hören ist." }),
     path: "/guide",
     keywords: ["discord music bot setup", "discord bot no sound", "how to add a music bot to discord"],
     language: text.language,
@@ -33,7 +33,7 @@ export default async function GuidePage() {
           intro={text({ en: "Short steps for every task. If this is your first time, start at the top.", de: "Kurze Schritte für jede Aufgabe. Bist du neu, fang oben an." })}
           actions={
             <Link href={`/guide/${GUIDE[0].slug}`} className="btn btn-lg btn-flow">
-              {text({ en: "Play the first song", de: "Ersten Song spielen" })}
+              {text({ en: "Play the first song", de: "Erstes Lied spielen" })}
             </Link>
           }
         />

@@ -12,7 +12,9 @@ from typing import Any, Awaitable, Set
 from src.services.channel_status_service import ChannelStatus
 from src.services.empty_channel_service import EmptyChannels
 from src.services.evening_service import Evenings
+from src.services.first_song_service import FirstSong
 from src.services.player_message_service import PlayerMessages
+from src.services.volume_service import by_people
 
 logger = logging.getLogger("VectoBeat.Session")
 
@@ -23,6 +25,7 @@ class SessionService:
         self.messages = PlayerMessages(bot)
         self.status = ChannelStatus(bot)
         self.evenings = Evenings(bot)
+        self.first_song = FirstSong(bot)
         self.empty = EmptyChannels(bot)
         self._running: Set[asyncio.Task[None]] = set()
 
@@ -38,6 +41,11 @@ class SessionService:
         self._running.add(task)
         task.add_done_callback(self._running.discard)
 
+    async def _forget(self, guild_id: int) -> None:
+        """After the end of the music there is nothing to come back to."""
+        if comeback := getattr(self.bot, "comeback", None):
+            await self._guarded(comeback.forget(guild_id))
+
     # ------------------------------------------------------------------ what happened
     def changed(self, guild_id: int) -> None:
         """The player message may be out of date: paused, louder, another queue."""
@@ -48,7 +56,10 @@ class SessionService:
         if player.fetch("quiz"):  # nobody may see the answer
             return
         self.evenings.count(player, track)
+        if guild := self.bot.get_guild(player.guild_id):
+            await self._guarded(by_people(self.bot, guild, player))
         await self._guarded(self.messages.song_started(player))
+        await self._guarded(self.first_song.started(player, track))
         await self._guarded(self.status.show(player, str(track.title)))
         await self._guarded(self.empty.check(player.guild_id))
 
@@ -63,6 +74,7 @@ class SessionService:
 
     async def over(self, player: Any, *, leaving: bool = False) -> None:
         """Somebody has stopped the music, or the bot is about to leave."""
+        await self._forget(player.guild_id)
         await self._guarded(self.messages.idle(player.guild_id))
         await self._guarded(self.status.clear(player))
         await self._guarded(self.evenings.finish(player))
@@ -78,6 +90,7 @@ class SessionService:
     async def gone(self, guild_id: int) -> None:
         """The bot is no longer in the voice channel, whoever sent it away."""
         self.empty.cancel(guild_id)
+        await self._forget(guild_id)
         await self._guarded(self.messages.idle(guild_id))
 
     async def close(self) -> None:

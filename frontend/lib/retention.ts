@@ -40,6 +40,8 @@ export const RETENTION = {
   moderationMonths: 12,
   /** Music learning log of the bot (music_learning_logs). */
   musicLearningDays: 90,
+  /** Mails to support that somebody marked as spam. */
+  spamMailDays: 30,
   /** Newsletter sign-ups whose confirmation link was never clicked. */
   unconfirmedNewsletterDays: 30,
   /** Entries for "Tell me when it starts": deleted after the mail, at the latest after this time. */
@@ -106,6 +108,8 @@ export type RetentionResult = {
   forumEvents: number
   communityReports: number
   dataExportRequests: number
+  supportMails: number
+  teamAudit: number
   errors: string[]
 }
 
@@ -136,6 +140,8 @@ export const purgeExpiredPersonalData = async (
     forumEvents: 0,
     communityReports: 0,
     dataExportRequests: 0,
+    supportMails: 0,
+    teamAudit: 0,
     errors: [],
   }
   if (!client) return result
@@ -197,6 +203,9 @@ export const purgeExpiredPersonalData = async (
     // The foreign key cascades in MySQL; deleting the replies first keeps the
     // job correct on databases without the constraint.
     await db.contactMessageThread.deleteMany({ where: { ticketId: { in: expired } } })
+    await db.ticketNote.deleteMany({ where: { ticketId: { in: expired } } })
+    await db.supportMail.deleteMany({ where: { ticketId: { in: expired } } })
+    await db.teamIssueLink.deleteMany({ where: { kind: "ticket", ref: { in: expired } } })
     return count(await db.contactMessage.deleteMany({ where: { id: { in: expired } } }))
   })
 
@@ -310,6 +319,22 @@ export const purgeExpiredPersonalData = async (
   // Settled reports are moderation data. Open ones stay until somebody has looked at them.
   await step("communityReports", async () =>
     count(await db.communityReport.deleteMany({ where: { status: { in: ["removed", "kept"] }, createdAt: { lt: monthsBefore(now, RETENTION.moderationMonths) } } })),
+  )
+
+  // Mails that belong to a ticket go together with it, see above.
+  await step("supportMails", async () =>
+    count(
+      await db.supportMail.deleteMany({
+        where: {
+          ticketId: null,
+          OR: [{ receivedAt: { lt: monthsBefore(now, RETENTION.supportMonths) } }, { status: "spam", receivedAt: { lt: daysBefore(now, RETENTION.spamMailDays) } }],
+        },
+      }),
+    ),
+  )
+
+  await step("teamAudit", async () =>
+    count(await db.teamAudit.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
   )
 
   await step("dataExportRequests", async () =>

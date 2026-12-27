@@ -145,14 +145,22 @@ export const privacy: LegalDocumentSet = {
       },
       {
         id: "forum",
-        title: "9. Forum, Blog-Kommentare und öffentliches Profil",
+        title: "9. Forum, Community und öffentliches Profil",
         blocks: [
-          p("Beiträge im Forum und Kommentare im Blog sind mit Ihrem Anzeigenamen öffentlich sichtbar. Ihr Profil ist nur öffentlich, wenn Sie das in den Einstellungen einschalten."),
+          p("Beiträge im Forum, Ideen, vorgeschlagene Playlists und Kommentare im Blog sind mit Ihrem Anzeigenamen öffentlich sichtbar. Ihr Profil ist versteckt, bis Sie es zeigen. Danach fragen wir nach der ersten Anmeldung einmal; ohne Antwort bleibt es versteckt (Art. 25 Abs. 2 DSGVO). Zeigen und verstecken können Sie es jederzeit im Profil."),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             "Moderation: Meldungen, Verwarnungen, Sperren und Einsprüche speichern wir mit Grund, Zeitpunkt und beteiligten Moderatoren (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 16 bis 18 DSA und Art. 6 Abs. 1 lit. f DSGVO).",
             "Speicherdauer: Beiträge, bis Sie sie oder Ihr Konto löschen; Moderationsdaten 12 Monate nach der Maßnahme; ein Einspruch wird mit seiner Maßnahme gelöscht.",
             "Forum-Protokoll: Aktionen im Forum (Beitrag erstellt, geändert, gelöscht oder moderiert) speichern wir mit Discord-ID, Namen und Rolle der handelnden Person, um Missbrauch nachvollziehen zu können (Art. 6 Abs. 1 lit. f DSGVO). Speicherdauer: 12 Monate.",
+            "Zugang zum Schreiben: Vor dem Schreiben fragt unser Bot bei Discord, ob Sie auf unserem Discord-Server sind. Wir speichern die Antwort, die Namen Ihrer dort hervorgehobenen Rollen und wann Sie den Forenregeln zugestimmt haben. Die Rollennamen stehen neben Ihren Beiträgen.",
+            "Prüfung von Texten: Enthält ein Text ein Wort von unserer Liste oder melden ihn mehrere Personen, ist er erst sichtbar, wenn ein Mensch ihn angesehen hat. Wird ein Text entfernt, erfahren Sie den Grund über eine private Nachricht des Bots. Wer etwas gemeldet hat, sagen wir nicht weiter.",
+            "Verbindung mit Discord: Fragen aus dem Forum veröffentlicht unser Bot auch auf unserem Discord-Server. Antworten in den Threads dort übernimmt er ins Forum, ohne Ihren Namen und ohne Ihre Discord-ID (Art. 6 Abs. 1 lit. f DSGVO, unser Interesse ist, dass Lösungen für alle auffindbar sind). Ihren Namen zeigen wir nur mit Ihrer Einwilligung über den Knopf im Thread (Art. 6 Abs. 1 lit. a DSGVO). Mit „Nicht ins Forum“ widersprechen Sie der Übernahme. Löschen Sie eine Nachricht auf Discord, löschen wir sie auch im Forum. Nachrichten in anderen Kanälen übernimmt der Bot nicht.",
+            "Abstimmungen und Bewertungen: Für Ideen und Playlists speichern wir Ihre Stimme mit Ihrer Discord-ID, damit jede Person nur einmal abstimmt; öffentlich ist nur die Summe. Bewertungen speichern wir mit dem Namen, den Sie angeben, und ob VectoBeat beim Absenden auf einem Ihrer Server war. Wir zeigen sie nur mit Ihrer Einwilligung; löschen können Sie sie auf der Seite „Bewertungen“.",
+            "Erfolge, Punkte und Freunde: Zu Ihrer Discord-ID speichern wir erreichte Erfolge, das Punktekonto mit jeder Buchung, eingetauschte Pro-Tage und bestätigte Freundschaften. Musik-Erfolge entstehen nur, wenn Sie Ihre persönliche Musik-Statistik eingeschaltet haben; schalten Sie sie aus, löschen wir diese Erfolge und ihre Punkte. Erfolge eines Servers berechnen wir aus Summen ohne Personenbezug.",
+            "Ranglisten: Auf Ihrem Server und bei Freunden, die beide zugestimmt haben, erscheinen Sie nur mit eingeschalteter Musik-Statistik. In die Rangliste über alle Server kommen Sie nur, wenn Sie zusätzlich dafür einwilligen (Art. 6 Abs. 1 lit. a DSGVO); den Schalter finden Sie im Profil.",
+            "Profil: Titelbild, Farbe, Reihenfolge und Lieblingslieder speichern wir, bis Sie sie ändern oder Ihr Konto löschen. Plattenhüllen zeichnen wir selbst, dafür wird keine andere Seite aufgerufen.",
+            "Server des Monats und Hörparty: Wer einen Server anmeldet, dessen Discord-ID speichern wir zusammen mit der Server-ID, dem Servernamen und den Angaben dazu, bis die Anmeldung zurückgenommen wird. Gezeigt wird der Server nur nach Auswahl und nur mit dieser Zustimmung.",
           ),
         ],
       },
@@ -167,6 +175,9 @@ export const privacy: LegalDocumentSet = {
             "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Nach der Anmeldung schicken wir Ihnen eine E-Mail mit einem Bestätigungslink. Erst wenn Sie ihn nutzen, erhalten Sie den Newsletter (Double-Opt-in). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen, den Zeitpunkt der Anmeldung, wann die Bestätigungs-E-Mail verschickt wurde und wann Sie bestätigt haben, um die Einwilligung nachweisen zu können (Art. 7 Abs. 1 DSGVO). Jede Newsletter-E-Mail enthält einen Abmeldelink; die Abmeldung löscht Ihre Adresse aus der Liste. Abmelden können Sie sich auch per E-Mail an " +
               privacyMail +
               ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen.",
+          ),
+          p(
+            "Auf Wunsch schreiben wir Ihnen eine E-Mail, wenn jemand auf Ihre Frage im Forum antwortet oder eine Ihrer Ideen fertig ist. Beides ist aus, bis Sie es einschalten (Art. 6 Abs. 1 lit. a DSGVO). Wir speichern, seit wann es eingeschaltet ist. Ausschalten können Sie es im Profil oder über den Link in jeder dieser E-Mails.",
           ),
           p(
             "Solange bezahlte Pläne noch nicht gekauft werden können, können Sie sich mit dem Knopf „Sag mir Bescheid, wenn es losgeht“ eintragen. Sie erhalten dann eine einzige E-Mail, sobald der Verkauf beginnt. Auch das geschieht nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sind Sie angemeldet, verwenden wir die von Discord bestätigte E-Mail-Adresse Ihres Kontos und speichern Ihre Discord-ID dazu; sonst gilt der Eintrag erst, wenn Sie den Link in unserer Bestätigungs-E-Mail nutzen. Wir speichern außerdem Ihre Sprache und die Zeitpunkte von Eintrag und Bestätigung. Abmelden können Sie sich über denselben Knopf, solange Sie angemeldet sind, per Link in der E-Mail oder per E-Mail an " +
@@ -201,9 +212,10 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_cookie_consent", "lokaler Speicher", "Ihre Entscheidung im Banner", "30 Tage"],
               ["preferred_language", "Cookie und lokaler Speicher", "von Ihnen gewählte Sprache", "1 Jahr bzw. bis Sie sie ändern"],
               ["country", "Cookie", "von Ihnen gewähltes Land für Währung, Datum und Zahlen", "1 Jahr"],
-              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…", "lokaler Speicher", "Ihre Anordnung im Control Panel und bereits gesehene Hinweise", "bis Sie den Speicher löschen"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…", "lokaler Speicher", "Ihre Anordnung im Control Panel und bereits gesehene Hinweise", "bis Sie den Speicher löschen"],
               ["vectobeat_less_motion", "lokaler Speicher", "Ihre Wahl von weniger Bewegung", "bis Sie die Wahl zurücknehmen"],
               ["vectobeat_welcome_…", "lokaler Speicher", "Antworten bei der Einrichtung, falls Sie unterbrechen", "bis die Einrichtung fertig ist"],
+              ["profile_question", "lokaler Speicher und Sitzungsspeicher", "dass Sie die Frage nach Ihrem Profil beantwortet oder geschlossen haben", "bis Sie den Speicher löschen bzw. den Tab schließen"],
               ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Sitzungsspeicher", "letzter Stand des Players, angenommene Einladung und geteilte Playlist", "bis Sie den Tab schließen"],
             ],
           ),
@@ -260,7 +272,7 @@ export const privacy: LegalDocumentSet = {
             "Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerruf erteilter Einwilligungen mit Wirkung für die Zukunft (Art. 7 Abs. 3).",
           ),
           p(
-            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF und in maschinenlesbarer Form als JSON herunterladen (Art. 20 DSGVO). Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Ihr Konto können Sie dort auch selbst löschen. Dabei löschen wir Profil, Einstellungen, Sitzungen, Anmeldeereignisse, verknüpfte Konten, Blog-Kommentare, Forenbeiträge und Newsletter-Anmeldungen unter Ihrer Kontakt- oder Discord-E-Mail-Adresse. Eine Anmeldung mit einer anderen Adresse beenden Sie über den Abmeldelink in jeder Ausgabe. Forenthemen, die Sie eröffnet haben und auf die andere geantwortet haben, bleiben ohne Ihren Namen stehen. Aufbewahrt bleiben nur Vertragsdaten und Rechnungen (Abschnitt 7, gesetzliche Aufbewahrungspflichten und Verjährung), Support-Anfragen (Abschnitt 8) und Moderationsdaten (Abschnitt 9) bis zum Ende ihrer Fristen. Läuft noch ein bezahlter Plan, kündigen Sie ihn bitte zuerst. Alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
+            `Im Konto unter „Datenschutz“ können Sie Ihre Daten als PDF und in maschinenlesbarer Form als JSON herunterladen (Art. 20 DSGVO). Jeden Export protokollieren wir mit Discord-ID und Zeitpunkt und löschen diesen Eintrag nach 30 Tagen. Ihr Konto können Sie dort auch selbst löschen. Dabei löschen wir Profil, Einstellungen, Sitzungen, Anmeldeereignisse, verknüpfte Konten, Blog-Kommentare, Forenbeiträge und Newsletter-Anmeldungen unter Ihrer Kontakt- oder Discord-E-Mail-Adresse. Eine Anmeldung mit einer anderen Adresse beenden Sie über den Abmeldelink in jeder Ausgabe. Ebenso löschen wir Erfolge, Punkte, Stimmen, Freundschaften, Ihre Bewertung und die Gestaltung Ihres Profils. Forenthemen, die Sie eröffnet haben und auf die andere geantwortet haben, und Ideen, für die andere gestimmt haben, bleiben ohne Ihren Namen stehen. Aufbewahrt bleiben nur Vertragsdaten und Rechnungen (Abschnitt 7, gesetzliche Aufbewahrungspflichten und Verjährung), Support-Anfragen (Abschnitt 8) und Moderationsdaten (Abschnitt 9) bis zum Ende ihrer Fristen. Läuft noch ein bezahlter Plan, kündigen Sie ihn bitte zuerst. Alle anderen Anliegen richten Sie an ${privacyMail}. Damit wir keine Daten an Unbefugte geben, bitten wir um Ihre Discord-ID und antworten über Discord oder die hinterlegte E-Mail-Adresse. Wir antworten innerhalb eines Monats.`,
           ),
           p(
             "**Widerspruchsrecht (Art. 21 DSGVO): Verarbeiten wir Daten auf Grundlage berechtigter Interessen (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir weisen zwingende schutzwürdige Gründe nach oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen. Der Verarbeitung für Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.**",
@@ -434,14 +446,22 @@ export const privacy: LegalDocumentSet = {
       },
       {
         id: "forum",
-        title: "9. Forum, blog comments and public profile",
+        title: "9. Forum, community and public profile",
         blocks: [
-          p("Forum posts and blog comments are public together with your display name. Your profile is only public if you switch this on in the settings."),
+          p("Forum posts, ideas, suggested playlists and blog comments are public together with your display name. Your profile is hidden until you show it. We ask you once after your first sign-in; without an answer it stays hidden (Art. 25(2) GDPR). You can show or hide it at any time in your profile."),
           ul(
             "Legal basis: Art. 6(1)(b) GDPR.",
             "Moderation: we store reports, warnings, bans and appeals with reason, time and the moderators involved (Art. 6(1)(c) GDPR in conjunction with Art. 16 to 18 DSA, and Art. 6(1)(f) GDPR).",
             "Retention: posts until you delete them or your account; moderation data 12 months after the measure; an appeal is deleted together with its measure.",
             "Forum log: we store actions in the forum (post created, edited, deleted or moderated) with the Discord ID, name and role of the person acting, so that abuse can be traced (Art. 6(1)(f) GDPR). Retention: 12 months.",
+            "Permission to write: before you write, our bot asks Discord whether you are on our Discord server. We store the answer, the names of your roles that are highlighted there, and when you agreed to the forum rules. The role names stand next to your posts.",
+            "Checking texts: if a text contains a word from our list, or several people report it, it is only visible once a person has looked at it. If a text is removed, the bot tells you the reason in a private message. We do not pass on who reported something.",
+            "Connection to Discord: our bot also publishes questions from the forum on our Discord server. It takes answers from the threads there into the forum, without your name and without your Discord ID (Art. 6(1)(f) GDPR; our interest is that everybody can find solutions). We show your name only with your consent, given with the button in the thread (Art. 6(1)(a) GDPR). With \"Not in the forum\" you object to this. If you delete a message on Discord, we delete it in the forum too. The bot takes no messages from other channels.",
+            "Votes and reviews: for ideas and playlists we store your vote with your Discord ID, so that everybody votes only once; only the sum is public. We store reviews with the name you enter and whether VectoBeat was on one of your servers when you sent it. We show them only with your consent; you can delete yours on the page \"Reviews\".",
+            "Achievements, points and friends: with your Discord ID we store achievements, the points account with every booking, exchanged Pro days and confirmed friendships. Music achievements only come about if you have switched on your personal music statistics; if you switch them off, we delete these achievements and their points. We calculate the achievements of a server from sums that do not refer to individual people.",
+            "Rankings: on your server and among friends who have both agreed you only appear with your music statistics switched on. You only get into the ranking over all servers if you also consent to that (Art. 6(1)(a) GDPR); the switch is in your profile.",
+            "Profile: we store cover, colour, order and favourite songs until you change them or delete your account. We draw the record sleeves ourselves, no other site is contacted for them.",
+            "Server of the month and listening party: we store the Discord ID of whoever signs up a server together with the server ID, its name and the details given, until the sign-up is taken back. A server is only shown after it was chosen and only with this consent.",
           ),
         ],
       },
@@ -456,6 +476,9 @@ export const privacy: LegalDocumentSet = {
             "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). After you sign up we send you an email with a confirmation link. You only receive the newsletter once you use it (double opt-in). We store your email address, optionally your name, the time of sign-up, when the confirmation email was sent and when you confirmed, so we can prove your consent (Art. 7(1) GDPR). Every newsletter email contains an unsubscribe link; unsubscribing deletes your address from the list. You can also unsubscribe by email to " +
               privacyMail +
               ". Unconfirmed sign-ups are deleted after 30 days.",
+          ),
+          p(
+            "If you want, we send you an email when somebody answers your question in the forum or when one of your ideas is done. Both are off until you switch them on (Art. 6(1)(a) GDPR). We store since when they are on. You can switch them off in your profile or with the link in each of these emails.",
           ),
           p(
             "As long as paid plans cannot be bought yet, you can use the button \"Tell me when it starts\". You then get one single email once sales begin. This, too, happens only with your consent (Art. 6(1)(a) GDPR). If you are signed in, we use the email address of your account that Discord has verified and store your Discord ID with it; otherwise the entry only counts once you use the link in our confirmation email. We also store your language and the times of entry and confirmation. You can withdraw with the same button while signed in, with the link in the email, or by email to " +
@@ -490,9 +513,10 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_cookie_consent", "Local storage", "Your choice in the banner", "30 days"],
               ["preferred_language", "Cookie and local storage", "Language you chose", "1 year or until you change it"],
               ["country", "Cookie", "Country you chose for currency, dates and numbers", "1 year"],
-              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…", "Local storage", "Your arrangement of the Control Panel and hints you have already seen", "until you clear the storage"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…", "Local storage", "Your arrangement of the Control Panel and hints you have already seen", "until you clear the storage"],
               ["vectobeat_less_motion", "Local storage", "Your choice of less motion", "until you undo the choice"],
               ["vectobeat_welcome_…", "Local storage", "Answers from the setup in case you stop half-way", "until the setup is finished"],
+              ["profile_question", "Local and session storage", "That you have answered or closed the question about your profile", "until you clear the storage or close the tab"],
               ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Session storage", "Last state of the player, an accepted invitation and a shared playlist", "until you close the tab"],
             ],
           ),
@@ -549,7 +573,7 @@ export const privacy: LegalDocumentSet = {
             "You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to withdraw consent with effect for the future (Art. 7(3)).",
           ),
           p(
-            `In your account under "Privacy" you can download your data as a PDF and in machine-readable form as JSON (Art. 20 GDPR). We log every export with your Discord ID and the time and delete that entry after 30 days. You can also delete your account there yourself. This deletes your profile, settings, sessions, sign-in events, linked accounts, blog comments, forum posts and newsletter sign-ups under your contact or Discord email address. A sign-up with another address ends through the unsubscribe link in every issue. Forum threads you started that others replied to stay without your name. Only contract data and invoices (section 7, statutory retention and limitation periods), support requests (section 8) and moderation data (section 9) are kept until their periods end. If a paid plan is still running, please cancel it first. Send all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
+            `In your account under "Privacy" you can download your data as a PDF and in machine-readable form as JSON (Art. 20 GDPR). We log every export with your Discord ID and the time and delete that entry after 30 days. You can also delete your account there yourself. This deletes your profile, settings, sessions, sign-in events, linked accounts, blog comments, forum posts and newsletter sign-ups under your contact or Discord email address. A sign-up with another address ends through the unsubscribe link in every issue. We also delete achievements, points, votes, friendships, your review and the design of your profile. Forum threads you started that others replied to, and ideas that others voted for, stay without your name. Only contract data and invoices (section 7, statutory retention and limitation periods), support requests (section 8) and moderation data (section 9) are kept until their periods end. If a paid plan is still running, please cancel it first. Send all other requests to ${privacyMail}. To avoid giving data to the wrong person, we ask for your Discord ID and reply via Discord or the stored email address. We answer within one month.`,
           ),
           p(
             "**Right to object (Art. 21 GDPR): where we process data on the basis of legitimate interests (Art. 6(1)(f) GDPR), you may object at any time on grounds relating to your particular situation. We will then stop processing the data unless we demonstrate compelling legitimate grounds or the processing serves the establishment, exercise or defence of legal claims. You may object to processing for direct marketing at any time without giving reasons.**",

@@ -1,3 +1,4 @@
+import { changed, remembered } from "../site-cache"
 import { checkPerson, serverCounts, unlock } from "./achievement-store"
 import { clean, community, CommunityError, isDuplicate, orEmpty, type Db } from "./core"
 import { mayWrite } from "./members"
@@ -35,13 +36,15 @@ export const playlistUrl = (value: unknown): string | null => {
 // ---------------------------------------------------------------- playlist of the week
 export type Playlist = { id: string; title: string; url: string; author: string | null; votes: number; voted: boolean; mine: boolean }
 
-export const weeklyPlaylists = async (viewerId: string | null, now = new Date(), db: Db = community()): Promise<Playlist[]> => {
+type PublicPlaylist = Omit<Playlist, "voted" | "mine"> & { authorId: string | null }
+export const loadPlaylists = async (week: string, db: Db = community()): Promise<PublicPlaylist[]> =>
+  (await db.weeklyPlaylist.findMany({ where: { week, visibility: "public" }, orderBy: [{ votes: "desc" }, { createdAt: "asc" }], take: 50 })).map((row: Record<string, never>) => ({ id: row.id, title: row.title, url: row.url, author: row.authorName, authorId: row.authorId, votes: row.votes }))
+const publicPlaylists = remembered("community", "playlists", (week: string) => loadPlaylists(week))
+
+export const weeklyPlaylists = async (viewerId: string | null, now = new Date(), load: (_week: string) => Promise<PublicPlaylist[]> = publicPlaylists, open: () => Db = community): Promise<Playlist[]> => {
   const week = weekOf(now)
-  const [rows, vote] = await Promise.all([
-    db.weeklyPlaylist.findMany({ where: { week, visibility: "public" }, orderBy: [{ votes: "desc" }, { createdAt: "asc" }], take: 50 }),
-    viewerId ? db.weeklyVote.findFirst({ where: { week, voterId: viewerId } }) : null,
-  ])
-  return rows.map((row: Record<string, string | number | null>) => ({ id: row.id, title: row.title, url: row.url, author: row.authorName, votes: row.votes, voted: vote?.playlistId === row.id, mine: Boolean(viewerId) && row.authorId === viewerId }))
+  const [rows, vote] = await Promise.all([load(week), viewerId ? open().weeklyVote.findFirst({ where: { week, voterId: viewerId } }) : null])
+  return rows.map(({ authorId, ...playlist }) => ({ ...playlist, voted: vote?.playlistId === playlist.id, mine: Boolean(viewerId) && authorId === viewerId }))
 }
 
 /** The playlist with the most votes. In a tie the one that was there first wins, without a vote nobody does. */
@@ -60,6 +63,7 @@ export const suggestPlaylist = async (author: { id: string; name: unknown }, inp
   if (await db.weeklyPlaylist.findFirst({ where: { week, authorId: author.id } })) throw new CommunityError("one_playlist_per_week", 409)
   const visibility = await visibilityFor([title], db)
   await db.weeklyPlaylist.create({ data: { week, title, url, authorId: author.id, authorName: clean(author.name, 80) || null, visibility } })
+  changed("community")
   return { waiting: visibility === "held" }
 }
 
@@ -80,7 +84,13 @@ export const votePlaylist = async (voterId: string, playlistId: unknown, now = n
     }
   }
   for (const id of new Set([wanted.id, before].filter(Boolean))) await db.weeklyPlaylist.updateMany({ where: { id }, data: { votes: await db.weeklyVote.count({ where: { playlistId: id } }) } })
+  changed("community")
 }
+
+export const lastWinner = remembered("community", "winner", async (week: string) => {
+  const winner = await winnerOf(week)
+  return winner && { title: winner.title, url: winner.url, author: winner.authorName, votes: winner.votes }
+})
 
 /** Points and the concert ticket for the winner of last week. Runs often, books once. */
 export const closeWeek = async (now = new Date(), db: Db = community()) => {
@@ -94,14 +104,20 @@ export type EventLine = { id: string; kind: "quiz" | "party"; title: string; bod
 /** So long an evening stays on the page after it has begun. */
 const LASTS_MS = 3 * 3600_000
 
-export const upcoming = async (guildIds: string[] = [], now = new Date(), db: Db = community()): Promise<EventLine[]> => {
-  const rows = await db.communityEvent.findMany({ where: { cancelled: false, startsAt: { gt: new Date(now.getTime() - LASTS_MS) } }, orderBy: { startsAt: "asc" }, take: 10 })
-  const joined = await db.partyServer.findMany({ where: { eventId: { in: rows.map((row: { id: string }) => row.id) } } })
-  return rows.map((row: { id: string; kind: "quiz" | "party"; title: string; body: string; startsAt: Date; url: string | null }) => {
-    const here = joined.filter((entry: { eventId: string }) => entry.eventId === row.id)
-    return { id: row.id, kind: row.kind, title: row.title, body: row.body, startsAt: row.startsAt.toISOString(), url: row.url, servers: here.length, joined: here.map((entry: { guildId: string }) => entry.guildId).filter((id: string) => guildIds.includes(id)) }
+type PublicEvent = Omit<EventLine, "joined"> & { guilds: string[] }
+export const loadEvents = async (now = new Date(), db: Db = community()): Promise<PublicEvent[]> => {
+  const rows: Array<{ id: string; kind: "quiz" | "party"; title: string; body: string; startsAt: Date; url: string | null }> = await db.communityEvent.findMany({ where: { cancelled: false, startsAt: { gt: new Date(now.getTime() - LASTS_MS) } }, orderBy: { startsAt: "asc" }, take: 10 })
+  const joined: Array<{ eventId: string; guildId: string }> = await db.partyServer.findMany({ where: { eventId: { in: rows.map((row) => row.id) } } })
+  return rows.map(({ id, kind, title, body, startsAt, url }) => {
+    const guilds = joined.filter((entry) => entry.eventId === id).map((entry) => entry.guildId)
+    return { id, kind, title, body, startsAt: startsAt.toISOString(), url, servers: guilds.length, guilds }
   })
 }
+const publicEvents = remembered("community", "events", () => loadEvents())
+
+/** Evenings to come. Which servers take part is only said for the servers of the viewer. */
+export const upcoming = async (guildIds: string[] = [], now = new Date(), load: () => Promise<PublicEvent[]> = publicEvents): Promise<EventLine[]> =>
+  (await load()).filter((event) => new Date(event.startsAt).getTime() > now.getTime() - LASTS_MS).map(({ guilds, ...event }) => ({ ...event, joined: guilds.filter((id) => guildIds.includes(id)) }))
 
 export const announce = async (input: Record<string, unknown>, now = new Date(), db: Db = community()) => {
   const kind = input.kind === "party" ? "party" : "quiz"
@@ -112,21 +128,28 @@ export const announce = async (input: Record<string, unknown>, now = new Date(),
   if (!(startsAt.getTime() > now.getTime())) throw new CommunityError("time_is_over")
   if (kind === "party" && !url) throw new CommunityError("playlist_link_unknown")
   const event = await db.communityEvent.create({ data: { kind, title, body: clean(input.body, 1000), startsAt, url } })
+  changed("community")
   await errand({ kind: "event", eventId: event.id }, db)
   return { id: event.id as string }
 }
 
-export const cancelEvent = async (id: unknown, db: Db = community()) => void (await db.communityEvent.updateMany({ where: { id: clean(id, 64) }, data: { cancelled: true } }))
+export const cancelEvent = async (id: unknown, db: Db = community()) => {
+  await db.communityEvent.updateMany({ where: { id: clean(id, 64) }, data: { cancelled: true } })
+  changed("community")
+}
 
 export const joinParty = async (person: string, guild: { id: string; name: string }, eventId: unknown, on: boolean, now = new Date(), db: Db = community()) => {
   const event = await db.communityEvent.findFirst({ where: { id: clean(eventId, 64), kind: "party", cancelled: false } })
   if (!event || event.startsAt <= now) throw new CommunityError("event_missing", 404)
-  if (!on) return void (await db.partyServer.deleteMany({ where: { eventId: event.id, guildId: guild.id, playedAt: null } }))
-  try {
-    await db.partyServer.create({ data: { eventId: event.id, guildId: guild.id, guildName: clean(guild.name, 120), joinedBy: person } })
-  } catch (error) {
-    if (!isDuplicate(error)) throw error
+  if (!on) await db.partyServer.deleteMany({ where: { eventId: event.id, guildId: guild.id, playedAt: null } })
+  else {
+    try {
+      await db.partyServer.create({ data: { eventId: event.id, guildId: guild.id, guildName: clean(guild.name, 120), joinedBy: person } })
+    } catch (error) {
+      if (!isDuplicate(error)) throw error
+    }
   }
+  changed("community")
 }
 
 const AHEAD_MS = 15 * 60_000
@@ -151,7 +174,7 @@ export type MonthServer = { guildId: string; name: string; about: string; invite
 type Candidate = { guildId: string; guildName: string; about: string; invite: string | null; month: string | null; agreedBy: string | null }
 const show = (row: Candidate): MonthServer => ({ guildId: row.guildId, name: row.guildName, about: row.about, invite: row.invite, month: row.month })
 
-export const serversOfMonth = async (db: Db = community()): Promise<MonthServer[]> => (await db.monthCandidate.findMany({ where: { month: { not: null } }, orderBy: { month: "desc" }, take: 12 })).map(show)
+export const serversOfMonth = remembered("community", "servers", async (): Promise<MonthServer[]> => (await community().monthCandidate.findMany({ where: { month: { not: null } }, orderBy: { month: "desc" }, take: 12 })).map(show))
 export const candidates = async (db: Db = community()): Promise<MonthServer[]> => (await db.monthCandidate.findMany({ where: { month: null }, orderBy: { agreedAt: "asc" }, take: 200 })).map(show)
 export const candidatesOf = async (guildIds: string[], db: Db = community()): Promise<MonthServer[]> => (await db.monthCandidate.findMany({ where: { guildId: { in: guildIds } } })).map(show)
 
@@ -164,10 +187,14 @@ export const agree = async (person: string, guild: { id: string; name: string },
   if (await visibilityFor([about, guild.name], db) === "held") throw new CommunityError("words_not_allowed")
   const data = { guildName: clean(guild.name, 120), about, invite: link || null, agreedBy: person }
   await db.monthCandidate.upsert({ where: { guildId: guild.id }, update: data, create: { guildId: guild.id, ...data } })
+  changed("community")
 }
 
 /** Takes the consent back. The server disappears from the page at once. */
-export const disagree = async (guildId: string, db: Db = community()) => void (await db.monthCandidate.deleteMany({ where: { guildId } }))
+export const disagree = async (guildId: string, db: Db = community()) => {
+  await db.monthCandidate.deleteMany({ where: { guildId } })
+  changed("community")
+}
 
 export const chooseServer = async (guildId: unknown, now = new Date(), db: Db = community()) => {
   const month = monthOf(now)
@@ -175,5 +202,6 @@ export const chooseServer = async (guildId: unknown, now = new Date(), db: Db = 
   if (!(await db.monthCandidate.findUnique({ where: { guildId: id } }))) throw new CommunityError("server_missing", 404)
   await db.monthCandidate.updateMany({ where: { month }, data: { month: null } })
   await db.monthCandidate.update({ where: { guildId: id }, data: { month } })
+  changed("community")
   await unlock("server", id, await serverCounts(id, db), db)
 }

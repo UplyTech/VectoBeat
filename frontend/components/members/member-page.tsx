@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { Check, SkipForward, ThumbsUp } from "lucide-react"
+import { Check, SkipForward, ThumbsUp, Tv } from "lucide-react"
 import { Notice, PlainPage } from "./plain-page"
 import { useSession } from "./use-session"
+import { Waiting } from "@/components/trouble/waiting"
 import { Cover } from "@/components/panel/cover"
 import { usePanelRequest } from "@/components/panel/use-panel-request"
 import { clock, type Track } from "@/components/panel/use-music"
@@ -32,17 +33,17 @@ type MemberState = {
 const POLL = 5000
 const WORDS: Record<string, { en: string; de: string }> = {
   members_look_only: { en: "On this server you can only look.", de: "Auf diesem Server kannst du nur zuschauen." },
-  add_dj_only: { en: "Only DJs add songs here.", de: "Songs fügen hier nur DJs hinzu." },
-  skip_dj_only: { en: "Only DJs skip songs here.", de: "Songs überspringen hier nur DJs." },
+  add_dj_only: { en: "Only DJs add songs here.", de: "Lieder fügen hier nur DJs hinzu." },
+  skip_dj_only: { en: "Only DJs skip songs here.", de: "Lieder überspringen hier nur DJs." },
   join_voice: { en: "Join a voice channel in Discord first.", de: "Geh zuerst in Discord in einen Sprachkanal." },
   join_channel: { en: "Join the voice channel of the bot to vote.", de: "Zum Abstimmen musst du im Sprachkanal des Bots sein." },
   nothing_found: { en: "Nothing found. Try another title or a link.", de: "Nichts gefunden. Versuch einen anderen Titel oder einen Link." },
   nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },
   not_connected: { en: "The bot is not in a voice channel.", de: "Der Bot ist in keinem Sprachkanal." },
-  song_too_long: { en: "This song is too long for this server.", de: "Dieser Song ist zu lang für diesen Server." },
-  person_limit: { en: "You already have as many songs in the queue as one person may have.", de: "Du hast schon so viele Songs in der Warteschlange, wie eine Person haben darf." },
+  song_too_long: { en: "This song is too long for this server.", de: "Dieses Lied ist zu lang für diesen Server." },
+  person_limit: { en: "You already have as many songs in the queue as one person may have.", de: "Du hast schon so viele Lieder in der Warteschlange, wie eine Person haben darf." },
   queue_full: { en: "The queue is full.", de: "Die Warteschlange ist voll." },
-  source_not_in_plan: { en: "This server cannot play songs from this source.", de: "Songs aus dieser Quelle kann dieser Server nicht spielen." },
+  source_not_in_plan: { en: "This server cannot play songs from this source.", de: "Lieder aus dieser Quelle kann dieser Server nicht spielen." },
   missing_permission: { en: "The bot may not join or speak in your channel.", de: "Der Bot darf deinen Kanal nicht betreten oder dort nicht sprechen." },
   vote_over: { en: "This vote is already over.", de: "Diese Abstimmung ist schon vorbei." },
   too_many_requests: { en: "That was a lot at once. Try again in a minute.", de: "Das war viel auf einmal. Versuch es in einer Minute noch einmal." },
@@ -119,7 +120,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
   if (session === "loading" || (signedIn && !state && !closed)) {
     return (
       <PlainPage>
-        <p role="status" className="text-foreground/70">{text({ en: "One moment …", de: "Einen Moment …" })}</p>
+        <Waiting label={text({ en: "One moment …", de: "Einen Moment …" })} className="min-h-[50dvh]" />
       </PlainPage>
     )
   }
@@ -156,7 +157,12 @@ export function MemberPage({ guildId }: { guildId: string }) {
   const song = state.nowPlaying
   return (
     <PlainPage>
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{state.server || text({ en: "What is playing", de: "Was gerade läuft" })}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="text-3xl font-extrabold sm:text-4xl">{state.server || text({ en: "What is playing", de: "Was gerade läuft" })}</h1>
+        <Link href={`/s/${guildId}/party`} className="flex min-h-11 items-center gap-2 font-medium text-foreground/80 hover:text-primary">
+          <Tv aria-hidden size={18} /> {text({ en: "Party view", de: "Partyansicht" })}
+        </Link>
+      </div>
       {closed && <p role="alert" className="mt-3 text-amber-300">{text({ en: "The bot is not answering right now. This is the last we know.", de: "Der Bot antwortet gerade nicht. Das hier ist der letzte Stand." })}</p>}
 
       <section className="mt-7" aria-label={text({ en: "Now", de: "Jetzt" })}>
@@ -179,7 +185,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
             {state.mayVote && state.skip && (
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <button type="button" onClick={() => vote()} disabled={busy || state.skip.voted || !state.listening} className="btn btn-line disabled:opacity-55">
-                  {state.skip.voted ? <Check size={18} /> : <SkipForward size={18} />} {state.skip.voted ? text({ en: "You voted for skipping", de: "Du hast fürs Überspringen gestimmt" }) : text({ en: "Skip this song", de: "Diesen Song überspringen" })}
+                  {state.skip.voted ? <Check size={18} /> : <SkipForward size={18} />} {state.skip.voted ? text({ en: "You voted for skipping", de: "Du hast fürs Überspringen gestimmt" }) : text({ en: "Skip this song", de: "Dieses Lied überspringen" })}
                 </button>
                 <span className="text-foreground/65">{state.listening ? more(Math.max(1, state.skip.missing)) : text(WORDS.join_channel)}</span>
               </div>
@@ -193,7 +199,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
       {state.mayRequest && (
         <form onSubmit={request} className="mt-10">
           <label htmlFor="wish" className="text-xl font-bold">
-            {text({ en: "Request a song", de: "Einen Song wünschen" })}
+            {text({ en: "Request a song", de: "Ein Lied wünschen" })}
           </label>
           <p id="wish-hint" className="mt-1 text-foreground/65">
             {!state.inVoice ? text(WORDS.join_voice) : state.requestByVote && state.playing ? text({ en: "The listeners vote on whether it is played.", de: "Die Zuhörer stimmen ab, ob er gespielt wird." }) : text({ en: "Title and artist, or a link.", de: "Titel und Künstler, oder ein Link." })}
@@ -235,7 +241,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
       <section className="mt-10">
         <h2 className="font-sans text-xl font-bold tracking-normal">{text({ en: "Up next", de: "Als Nächstes" })}</h2>
         {state.queue.length === 0 ? (
-          <p className="mt-2 text-foreground/65">{text({ en: "No songs yet.", de: "Noch keine Songs." })}</p>
+          <p className="mt-2 text-foreground/65">{text({ en: "No songs yet.", de: "Noch keine Lieder." })}</p>
         ) : (
           <ol className="mt-3 border-t border-border">
             {state.queue.map((track, i) => (

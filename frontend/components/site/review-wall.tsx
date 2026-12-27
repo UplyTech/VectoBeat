@@ -27,7 +27,7 @@ export async function ReviewWall({ className, limit = 3, atLeast = 0 }: { classN
         </div>
       ) : (
         <>
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What server owners write", de: "Was Serverbesitzer schreiben" })}</h2>
+          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What people write", de: "Was Leute schreiben" })}</h2>
           <ul className="mt-8 columns-1 gap-5 md:columns-2 lg:columns-3">
             {reviews.map((review) => (
               <li key={review.id} className="mb-5 break-inside-avoid rounded-xl border border-border bg-card p-6">

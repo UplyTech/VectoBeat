@@ -46,18 +46,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const discordId = request.nextUrl.searchParams.get("discordId")
   const threadId = request.nextUrl.searchParams.get("threadId")
   const postId = request.nextUrl.searchParams.get("postId")
 
-  if (!discordId) {
-    return NextResponse.json({ error: "discordId_required" }, { status: 400 })
-  }
   if (!threadId && !postId) {
     return NextResponse.json({ error: "threadId or postId required" }, { status: 400 })
   }
 
-  const guard = await requireTeam(request, "forum", "change", discordId)
+  const guard = await requireTeam(request, "forum", "change")
   if (!guard.ok) return guard.response
   await auditTeam(guard, "forum", "delete_post", threadId || postId)
 

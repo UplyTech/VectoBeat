@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useSeason } from "@/lib/hooks/useSeason"
+import { greetingOf } from "@/lib/season-words"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { calm } from "@/lib/motion"
@@ -20,6 +22,9 @@ const WORDS = [
   { en: "Fine. Once more, then music.", de: "Na gut. Einmal noch, dann Musik." },
 ]
 
+/** On festive days it wears a hat until somebody touches it. */
+const HATS = { halloween: "halloween", winter: "winter", newyear: "party", birthday: "party" } as const
+
 /** The skull to turn with the finger and to poke. The other 23 sides load when somebody reaches for it. */
 export function SkullToy({ className }: { className?: string }) {
   const text = useText()
@@ -32,6 +37,9 @@ export function SkullToy({ className }: { className?: string }) {
   const mood = useRef(0)
   const loaded = useRef(false)
   const [pokes, setPokes] = useState(0)
+  const season = useSeason()
+  const [touched, setTouched] = useState(false)
+  const dressed = season && !touched
 
   useEffect(
     () => () => {
@@ -72,6 +80,7 @@ export function SkullToy({ className }: { className?: string }) {
     raf.current = window.requestAnimationFrame(tick)
   }
   const poke = () => {
+    setTouched(true)
     window.cancelAnimationFrame(raf.current)
     window.clearTimeout(mood.current)
     angle.current = 0
@@ -103,6 +112,7 @@ export function SkullToy({ className }: { className?: string }) {
     const next = held.from + (event.clientX - held.x) / PER_VIEW
     held.far = Math.max(held.far, Math.abs(event.clientX - held.x))
     if (held.far < TAP) return
+    if (!touched) setTouched(true)
     speed.current = speed.current * 0.6 + (next - angle.current) * 0.4
     angle.current = next
     show()
@@ -118,6 +128,7 @@ export function SkullToy({ className }: { className?: string }) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
     event.preventDefault()
     load()
+    setTouched(true)
     window.cancelAnimationFrame(raf.current)
     angle.current = Math.round(angle.current) + (event.key === "ArrowRight" ? 1 : -1)
     show()
@@ -125,8 +136,8 @@ export function SkullToy({ className }: { className?: string }) {
 
   return (
     <div className={cn("relative select-none", className)}>
-      <p role="status" className={cn("absolute inset-x-0 -top-4 z-10 mx-auto w-fit max-w-[95%] rounded-2xl bg-white px-4 py-2 text-center font-semibold text-black transition-opacity duration-200", pokes ? "opacity-100" : "opacity-0")}>
-        {pokes > 0 && text(WORDS[(pokes - 1) % WORDS.length])}
+      <p role="status" className={cn("absolute inset-x-0 -top-4 z-10 mx-auto w-fit max-w-[95%] rounded-2xl bg-white px-4 py-2 text-center font-semibold text-black transition-opacity duration-200", pokes || dressed ? "opacity-100" : "opacity-0", dressed && "-top-16")}>
+        {dressed ? text(greetingOf(season)) : pokes > 0 && text(WORDS[(pokes - 1) % WORDS.length])}
       </p>
       <button
         type="button"
@@ -140,9 +151,12 @@ export function SkullToy({ className }: { className?: string }) {
         aria-label={text({ en: "Skull. Turn it with the arrow keys, poke it with Enter.", de: "Totenkopf. Mit den Pfeiltasten drehen, mit Enter anstupsen." })}
         className="block w-full touch-pan-y cursor-grab rounded-3xl active:cursor-grabbing"
       >
-        <span ref={body} className="block origin-bottom">
+        <span ref={body} className="relative block origin-bottom">
           {/* eslint-disable-next-line @next/next/no-img-element -- frames are swapped by hand */}
-          <img ref={image} src={view(0)} alt="" width={560} height={560} loading="lazy" draggable={false} className="pointer-events-none aspect-square w-full object-contain" />
+          <img ref={image} src={view(0)} alt="" width={560} height={560} loading="lazy" draggable={false} className={cn("pointer-events-none aspect-square w-full object-contain", dressed && "opacity-0")} />
+          {/* The camera stands further back in this picture, so that the hat fits in. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- lies exactly on the other picture */}
+          {dressed && <img src={src(HATS[season.id])} alt="" width={736} height={736} draggable={false} className="pointer-events-none absolute left-1/2 top-1/2 w-[131.6%] max-w-none -translate-x-1/2 -translate-y-[60.5%]" />}
         </span>
       </button>
     </div>

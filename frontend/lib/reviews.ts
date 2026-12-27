@@ -1,3 +1,4 @@
+import { changed, remembered } from "./site-cache"
 import { clean, community, CommunityError, orEmpty, type Db } from "./community/core"
 
 export type Review = { id: string; name: string; server: string | null; rating: number; message: string; usesBot: boolean; createdAt: string }
@@ -5,9 +6,10 @@ type Row = { id: string; name: string; server: string | null; rating: number; me
 
 const show = (row: Row): Review => ({ id: row.id, name: row.name, server: row.server, rating: row.rating, message: row.message, usesBot: row.usesBot, createdAt: row.createdAt.toISOString() })
 
+const published = remembered("reviews", "published", async (): Promise<Review[]> => (await community().review.findMany({ where: { status: "published" }, orderBy: { publishedAt: "desc" }, take: 60 })).map(show))
+
 /** Reviews of signed-in people that somebody of the team has read, newest first. Bad ones stand here just the same. */
-export const listPublishedReviews = (limit = 60, open: () => Db = community): Promise<Review[]> =>
-  orEmpty((async () => (await open().review.findMany({ where: { status: "published" }, orderBy: { publishedAt: "desc" }, take: limit })).map(show))(), [])
+export const listPublishedReviews = async (limit = 60): Promise<Review[]> => (await orEmpty(published(), [])).slice(0, limit)
 
 export const ownReview = async (discordId: string, db: Db = community()) => {
   const row: Row | null = await db.review.findUnique({ where: { discordId } })
@@ -27,9 +29,13 @@ export const parseReview = (body: unknown): ReviewInput | null => {
 export const saveReview = async (discordId: string, input: ReviewInput, usesBot: boolean, db: Db = community()) => {
   const data = { ...input, server: input.server || null, usesBot, status: "waiting", refusal: null, publishedAt: null }
   await db.review.upsert({ where: { discordId }, update: data, create: { discordId, ...data } })
+  changed("reviews")
 }
 
-export const deleteReview = async (discordId: string, db: Db = community()) => void (await db.review.deleteMany({ where: { discordId } }))
+export const deleteReview = async (discordId: string, db: Db = community()) => {
+  await db.review.deleteMany({ where: { discordId } })
+  changed("reviews")
+}
 
 export const waitingReviews = async (db: Db = community()): Promise<Review[]> => (await db.review.findMany({ where: { status: "waiting" }, orderBy: { createdAt: "asc" }, take: 100 })).map(show)
 
@@ -39,6 +45,7 @@ export const settleReview = async (id: unknown, publish: boolean, reason: unknow
   if (!publish && refusal.length < 5) throw new CommunityError("reason_needed")
   const { count } = await db.review.updateMany({ where: { id: clean(id, 64) }, data: publish ? { status: "published", publishedAt: new Date(), refusal: null } : { status: "refused", refusal } })
   if (!count) throw new CommunityError("review_missing", 404)
+  changed("reviews")
 }
 
 const address = (value: string | undefined) => {

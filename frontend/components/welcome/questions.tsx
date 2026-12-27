@@ -173,7 +173,7 @@ export function Questions({ guildId, info, draft, problem, saving, onFinish }: P
     {
       title: text({ en: "What do you want to start with?", de: "Womit wollt ihr anfangen?" }),
       note: includes.playlists
-        ? text({ en: `The bot looks for songs that fit and saves them as the playlist “${STARTER_PLAYLIST}”.`, de: `Der Bot sucht passende Songs und speichert sie als Playlist „${STARTER_PLAYLIST}“.` })
+        ? text({ en: `The bot looks for songs that fit and saves them as the playlist “${STARTER_PLAYLIST}”.`, de: `Der Bot sucht passende Lieder und speichert sie als Playlist „${STARTER_PLAYLIST}“.` })
         : text({ en: "At the end you get a /play command that fits. Your plan has no saved playlists, they come with Starter.", de: "Am Ende bekommst du einen passenden /play-Befehl. Gespeicherte Playlists hat dein Plan nicht, die kommen mit Starter." }),
       body: (
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -184,13 +184,13 @@ export function Questions({ guildId, info, draft, problem, saving, onFinish }: P
       ),
     },
     {
-      title: text({ en: "And after the last song?", de: "Und nach dem letzten Song?" }),
+      title: text({ en: "And after the last song?", de: "Und nach dem letzten Lied?" }),
       note: includes.autoplay
         ? text({ en: "This is about the moment when the queue is empty.", de: "Es geht um den Moment, in dem die Warteschlange leer ist." })
         : text({ en: "Going on by itself is part of the Pro plan. On your plan the music stops when the queue is empty.", de: "Von allein weiterspielen gehört zum Pro-Plan. In deinem Plan ist Schluss, wenn die Warteschlange leer ist." }),
       body: (
         <div className="grid gap-2.5">
-          <Choice name="autoplay" disabled={!includes.autoplay} checked={includes.autoplay && shown.autoplay === true} onChange={() => pick({ autoplay: true })} title={text({ en: "Keep playing similar music", de: "Ähnliche Musik weiterspielen" })} note={includes.autoplay ? text({ en: "The bot picks songs that fit your last ones", de: "Der Bot sucht Songs aus, die zu euren letzten passen" }) : text({ en: "Needs Pro", de: "Braucht Pro" })} />
+          <Choice name="autoplay" disabled={!includes.autoplay} checked={includes.autoplay && shown.autoplay === true} onChange={() => pick({ autoplay: true })} title={text({ en: "Keep playing similar music", de: "Ähnliche Musik weiterspielen" })} note={includes.autoplay ? text({ en: "The bot picks songs that fit your last ones", de: "Der Bot sucht Lieder aus, die zu euren letzten passen" }) : text({ en: "Needs Pro", de: "Braucht Pro" })} />
           <Choice name="autoplay" checked={shown.autoplay === false} onChange={() => pick({ autoplay: false })} title={text({ en: "Then it is quiet", de: "Dann ist Ruhe" })} note={text({ en: "Until somebody types /play again", de: "Bis wieder jemand /play tippt" })} />
           {!includes.autoplay && (
             <Link href="/pricing#pro" target="_blank" className="mt-1 inline-flex min-h-11 items-center self-start font-medium text-primary underline-offset-4 hover:underline">

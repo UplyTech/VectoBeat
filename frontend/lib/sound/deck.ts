@@ -173,7 +173,8 @@ class Deck {
       const b = Math.max(a + 1, Math.floor(Math.exp(from + ((to - from) * (i + 1)) / count)))
       let most = 0
       for (let k = a; k < b; k += 1) most = Math.max(most, this.bins![k])
-      return most / 255
+      // Low notes are always the strongest. The display evens that out, or its left side would stand still.
+      return (most / 255) ** (2.6 - (1.4 * i) / count)
     })
   }
 }

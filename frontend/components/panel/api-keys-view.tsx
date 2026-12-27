@@ -18,7 +18,7 @@ const LIMIT = 10
 const FAILED: Problem = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }
 const RIGHTS: Array<{ value: string; name: { en: string; de: string }; hint: { en: string; de: string } }> = [
   { value: "queue.read", name: { en: "Read the queue", de: "Warteschlange lesen" }, hint: { en: "See what is playing and what comes next", de: "Sehen, was läuft und was als Nächstes kommt" } },
-  { value: "queue.write", name: { en: "Change the queue", de: "Warteschlange ändern" }, hint: { en: "Add, remove and move songs", de: "Songs hinzufügen, entfernen und verschieben" } },
+  { value: "queue.write", name: { en: "Change the queue", de: "Warteschlange ändern" }, hint: { en: "Add, remove and move songs", de: "Lieder hinzufügen, entfernen und verschieben" } },
   { value: "automation.manage", name: { en: "Automation", de: "Automatisierung" }, hint: { en: "Start automatic actions and read their log", de: "Automatische Aktionen starten und ihr Protokoll lesen" } },
   { value: "integrations.manage", name: { en: "Events", de: "Ereignisse" }, hint: { en: "Send a test event to your address", de: "Ein Test-Ereignis an deine Adresse schicken" } },
 ]
@@ -108,11 +108,11 @@ export function ApiKeysView({ guildId, locked, expiryDays, onExpiryDays }: { gui
           </section>
         )}
       </div>
-      {locked && <PlanLock plan="pro">{text({ en: "Read the queue, add songs and receive events in your own code.", de: "Lies die Warteschlange, füg Songs hinzu und empfang Ereignisse in deinem eigenen Code." })}</PlanLock>}
+      {locked && <PlanLock plan="pro">{text({ en: "Read the queue, add songs and receive events in your own code.", de: "Lies die Warteschlange, füg Lieder hinzu und empfang Ereignisse in deinem eigenen Code." })}</PlanLock>}
       {(!locked || Boolean(keys?.length)) && (
       <Block className={locked ? "mt-5" : undefined} title={text({ en: "Your keys", de: "Deine Schlüssel" })}>
         {!keys && !problem && <p role="status" className="text-foreground/60">{text({ en: "Loading keys …", de: "Schlüssel werden geladen …" })}</p>}
-        {keys?.length === 0 && !creating && <Empty title={text({ en: "No keys yet", de: "Noch keine Schlüssel" })}>{text({ en: "With a key, your own program can read the queue or add songs.", de: "Mit einem Schlüssel kann dein eigenes Programm die Warteschlange lesen oder Songs hinzufügen." })}</Empty>}
+        {keys?.length === 0 && !creating && <Empty title={text({ en: "No keys yet", de: "Noch keine Schlüssel" })}>{text({ en: "With a key, your own program can read the queue or add songs.", de: "Mit einem Schlüssel kann dein eigenes Programm die Warteschlange lesen oder Lieder hinzufügen." })}</Empty>}
         <ul>
           {keys?.map((key) => (
             <KeyRow key={key.id} entry={key} busy={busy} onChange={change} onRemove={remove} />

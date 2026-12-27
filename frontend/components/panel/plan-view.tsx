@@ -20,7 +20,7 @@ type Subscription = { tier: string; status: string; currentPeriodEnd: string; pr
 
 /** The one thing that changes most with the next plan. */
 const NEXT: Partial<Record<MembershipTier, { plan: MembershipTier; adds: { en: string; de: string } }>> = {
-  free: { plan: "starter", adds: { en: "saved playlists and room for 50,000 songs instead of 100", de: "gespeicherte Playlists und Platz für 50.000 Songs statt 100" } },
+  free: { plan: "starter", adds: { en: "saved playlists and room for 50,000 songs instead of 100", de: "gespeicherte Playlists und Platz für 50.000 Lieder statt 100" } },
   starter: { plan: "pro", adds: { en: "music on a schedule, and the bot continues by itself when the queue is empty", de: "Musik nach Zeitplan, und der Bot macht von selbst weiter, wenn die Warteschlange leer ist" } },
   pro: { plan: "enterprise", adds: { en: "your own name in the messages and a setup made to fit", de: "deinen eigenen Namen in den Nachrichten und eine Einrichtung nach Maß" } },
 }

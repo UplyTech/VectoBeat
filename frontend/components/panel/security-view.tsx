@@ -103,7 +103,7 @@ export function SecurityView({ guildId }: { guildId: string }) {
         </p>
       )}
       {!events && !failed && <p role="status" className="text-foreground/60">{text({ en: "Loading the log …", de: "Protokoll wird geladen …" })}</p>}
-      {events && lines.length === 0 && <Empty title={search || kind !== "all" ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing happened yet", de: "Noch nichts passiert" })} />}
+      {events && lines.length === 0 && <Empty title={search || kind !== "all" ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing happened yet", de: "Noch nichts passiert" })} mood={search || kind !== "all" ? "search" : "sleep"}>{search || kind !== "all" ? text({ en: "Nothing matches. Choose all entries or search for something else.", de: "Dazu passt nichts. Nimm alle Einträge oder such nach etwas anderem." }) : text({ en: "Boring is good here. Changes appear by themselves.", de: "Langweilig ist hier gut. Änderungen erscheinen von selbst." })}</Empty>}
       {days.map(([day, list]) => (
         <section key={day} className="mb-8">
           <h2 className="mb-2 font-sans text-lg font-semibold tracking-normal text-foreground/70">{day}</h2>
@@ -167,7 +167,7 @@ export function SecurityView({ guildId }: { guildId: string }) {
             [text({ en: "Called", de: "Aufgerufen" }), data.address],
             [text({ en: "Expires", de: "Läuft ab" }), data.expiresAt && new Date(data.expiresAt).toLocaleString(locale)],
             [text({ en: "Command", de: "Befehl" }), data.command && `/${data.command}`],
-            [text({ en: "Songs left", de: "Songs übrig" }), data.remaining],
+            [text({ en: "Songs left", de: "Lieder übrig" }), data.remaining],
           ]
     return facts.filter(([, value]) => value !== undefined && value !== null && value !== "").map(([name, value]) => [name, String(value)])
   }

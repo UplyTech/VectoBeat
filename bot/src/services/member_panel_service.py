@@ -34,6 +34,7 @@ class MemberPanelService(PanelService):
         super().__init__(bot)
         self._actions.update({
             "member-state": self._member_state,
+            "member-lyrics": self._member_lyrics,
             "member-request": self._member_request,
             "member-vote": self._member_vote,
         })
@@ -108,6 +109,11 @@ class MemberPanelService(PanelService):
             needed = votes_needed(len(listeners), await option(self.bot, guild.id, "voteSkipPercent"))
             state["skip"] = {"missing": max(0, needed - len(votes & listeners)), "voted": user_id in votes}
         return state
+
+    async def _member_lyrics(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The lyrics for the party view. Whoever may look may also sing along."""
+        await self._open(guild, data, take_part=False)
+        return await self._lyrics(guild, data)
 
     async def _member_request(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:
         member = await self._open(guild, data, take_part=True)

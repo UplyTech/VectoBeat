@@ -6,7 +6,6 @@ import { io, type Socket } from "socket.io-client"
 import { useRouter } from "next/navigation"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import Image from "next/image"
 import { Shot } from "@/components/site/shot"
 import {
   BarChart3,
@@ -60,9 +59,12 @@ import { SoundView } from "@/components/panel/sound-view"
 import { StartView } from "@/components/panel/start-view"
 import { StatsView } from "@/components/panel/stats-view"
 import { TeamView } from "@/components/panel/team-view"
+import { AREA_GROUPS, areaPath } from "@/components/team/areas"
+import { isTeamRole, may, type TeamArea } from "@/lib/team/roles"
 import { PlanLock, ViewHeader } from "@/components/panel/ui"
 import { SavedNote, useServerSettings } from "@/components/panel/use-server-settings"
 import { PageHeader } from "@/components/site/page-header"
+import { Waiting } from "@/components/trouble/waiting"
 import { T } from "@/components/site/t"
 import { useText, useTr } from "@/lib/ui-language"
 
@@ -437,7 +439,10 @@ export default function ControlPanelPage() {
           },
           { label: "Plan", items: [{ id: "plan", label: "Plan and billing", Icon: CreditCard }, { id: "care", label: "Personal help", Icon: LifeBuoy }] },
         ]),
+    // The areas of the VectoBeat team, only for its roles. Each page checks the role again on the server.
+    ...(isTeamRole(user?.role) ? [{ label: text({ en: "VectoBeat team", de: "VectoBeat-Team" }), items: AREA_GROUPS[0].areas.filter((area) => may(user?.role, area.id)).map(({ id, label, Icon }) => ({ id: `team:${id}`, label: text(label), Icon })) }] : []),
   ]
+  const open = (id: string, server: string) => (id.startsWith("team:") ? router.push(areaPath(id.slice(5) as TeamArea)) : go(server, id))
   const known = groups.some((group) => group.items.some((item) => item.id === view))
   const shown = known ? view : "start"
 
@@ -445,14 +450,7 @@ export default function ControlPanelPage() {
   const menu = pluginsOffered ? groups : groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== "plugins") }))
 
   if (loading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center" role="status">
-        <Image src="/3d/record-04.webp" alt="" width={120} height={120} className="backdrop-turn" style={{ animationDuration: "3s" }} priority />
-        <span className="sr-only">
-          <T>Loading your account...</T>
-        </span>
-      </div>
-    )
+    return <Waiting label={text({ en: "Loading your account", de: "Dein Konto wird geladen" })} className="min-h-dvh" />
   }
 
   if (!isAuthorized) {
@@ -494,23 +492,23 @@ export default function ControlPanelPage() {
       userId={user?.id ?? ""}
       socket={settingsSocket}
       accent={has("starter") ? settings.settings.brandingAccentColor : null}
+      light={settings.settings.playerLight}
       playlists={has("starter")}
       active={shown}
-      onSelect={(id) => go(server.id, id)}
+      onSelect={(id) => open(id, server.id)}
       onServer={(id) => go(id, "start")}
     >
       <PanelShell
         contentId={MAIN_CONTENT_ID}
         groups={menu}
         active={shown}
-        onSelect={(id) => go(server.id, id)}
+        onSelect={(id) => open(id, server.id)}
         top={(collapsed) => <ServerSwitch server={server} collapsed={collapsed} onOpen={() => go(null, "start")} />}
         user={{ name: user?.discordUsername, avatarUrl: user?.avatar }}
         onLogout={handleLogout}
         links={[
           { href: "/account", label: text({ en: "Account", de: "Konto" }), Icon: Settings },
           { href: "/support-desk", label: text({ en: "Support", de: "Support" }), Icon: LifeBuoy },
-          ...(user?.role === "admin" || user?.role === "operator" ? [{ href: "/control-panel/admin", label: "Admin", Icon: ShieldCheck }] : []),
         ]}
       >
         {managed && <SavedNote state={managed} />}

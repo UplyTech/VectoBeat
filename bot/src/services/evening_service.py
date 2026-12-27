@@ -17,6 +17,7 @@ from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t, tn
 from src.utils.time import ms_to_clock
 from src.utils.tone import say
+from src.utils.tracks import continues
 from src.views.evening_view import EveningView
 
 logger = logging.getLogger("VectoBeat.Evening")
@@ -39,7 +40,8 @@ class Evenings:
     def count(self, player: Any, track: Any) -> None:
         evening = player.fetch("evening") or {"from": int(time.time()), "songs": Counter(), "ms": 0}
         self._close_song(evening)
-        evening["songs"][track.title] += 1
+        if not continues(track):
+            evening["songs"][track.title] += 1
         evening["running"] = (time.monotonic(), int(track.duration or 0))
         player.store("evening", evening)
 

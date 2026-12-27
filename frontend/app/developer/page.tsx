@@ -66,7 +66,7 @@ export default async function DeveloperPage() {
           title={text({ en: "Control the music from your code.", de: "Steuere die Musik aus deinem Code." })}
           intro={text({
             en: "Read the queue, add songs and get a message when something happens on your server. The API is part of Pro and Enterprise.",
-            de: "Lies die Warteschlange, füge Songs hinzu und bekomm eine Nachricht, wenn auf deinem Server etwas passiert. Die API gehört zu Pro und Enterprise.",
+            de: "Lies die Warteschlange, füge Lieder hinzu und bekomm eine Nachricht, wenn auf deinem Server etwas passiert. Die API gehört zu Pro und Enterprise.",
           })}
           actions={
             <Link href="/control-panel?view=api" className="btn btn-lg btn-flow">
@@ -139,7 +139,7 @@ export default async function DeveloperPage() {
             </Section>
 
             <Section {...examples}>
-              <p className={paragraph}>{text({ en: "Both examples add a song and then read the queue. You do not need a package from us.", de: "Beide Beispiele fügen einen Song hinzu und lesen dann die Warteschlange. Ein Paket von uns brauchst du nicht." })}</p>
+              <p className={paragraph}>{text({ en: "Both examples add a song and then read the queue. You do not need a package from us.", de: "Beide Beispiele fügen ein Lied hinzu und lesen dann die Warteschlange. Ein Paket von uns brauchst du nicht." })}</p>
               <CodeBlock className="mt-6" title={text({ en: "JavaScript, Node.js 18 or newer", de: "JavaScript, ab Node.js 18" })} code={JS_EXAMPLE} />
               <CodeBlock className="mt-6" title={text({ en: "Python with requests", de: "Python mit requests" })} code={PYTHON_EXAMPLE} />
             </Section>
@@ -180,7 +180,7 @@ export default async function DeveloperPage() {
               <p className={paragraph}>
                 {text({
                   en: "ts is the time of sending in milliseconds. shardId can be null. What is in data depends on the event and on “Level of detail” in the Control Panel. The example shows “Per song and person”. With “Totals” the fields are flat, for example track_title instead of track.title. With “With trends and forecasts” there is an extra field called predictive.",
-                  de: "ts ist die Sendezeit in Millisekunden. shardId kann null sein. Was in data steht, hängt vom Ereignis und von der „Genauigkeit“ im Control Panel ab. Das Beispiel zeigt „Pro Song und Person“. Bei „Gesamtzahlen“ sind die Felder flach, zum Beispiel track_title statt track.title. Bei „Mit Trends und Prognosen“ kommt ein Feld namens predictive dazu.",
+                  de: "ts ist die Sendezeit in Millisekunden. shardId kann null sein. Was in data steht, hängt vom Ereignis und von der „Genauigkeit“ im Control Panel ab. Das Beispiel zeigt „Pro Lied und Person“. Bei „Gesamtzahlen“ sind die Felder flach, zum Beispiel track_title statt track.title. Bei „Mit Trends und Prognosen“ kommt ein Feld namens predictive dazu.",
                 })}
               </p>
 

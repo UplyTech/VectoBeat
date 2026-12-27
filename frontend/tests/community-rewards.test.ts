@@ -4,11 +4,11 @@ import assert from "node:assert/strict"
 import { createFakePrisma, type Row } from "./fake-prisma"
 import { forgetMusic, progress, unlock } from "../lib/community/achievement-store"
 import { ACHIEVEMENTS, levelOf, metalOf, recordsFor, RECORDS } from "../lib/community/achievements"
-import { friendBoard, worldBoard } from "../lib/community/boards"
+import { friendBoard, loadWorldBoard } from "../lib/community/boards"
 import { CommunityError } from "../lib/community/core"
 import { closeWeek, playlistUrl, votePlaylist, weekOf } from "../lib/community/events"
 import { befriend } from "../lib/community/friends"
-import { decide, suggest, vote } from "../lib/community/ideas"
+import { decide, listIdeas, loadIdeas, suggest, vote } from "../lib/community/ideas"
 import { buildCommunityMail, mailReply, stopMails } from "../lib/community/mails"
 import { redeem, redeeming } from "../lib/community/pro-days"
 import { chooseProfile, tidyDesign } from "../lib/community/profile"
@@ -64,6 +64,9 @@ test("one vote per person, a reason for a no, and a message when it is done", as
   assert.deepEqual(all.communityOutbox.map((row) => row.kind), ["idea", "idea-done"])
   assert.deepEqual(all.pointBooking.filter((row) => row.reason === "idea").map((row) => row.discordId), [A])
   await assert.rejects(vote(B, id, true, db), code("idea_closed"))
+  // What is kept for everybody holds neither votes nor IDs of the viewer.
+  const seen = await listIdeas(A, () => loadIdeas(db), () => db)
+  assert.deepEqual([seen[0].mine, seen[0].voted, "authorId" in seen[0]], [true, true, false])
 })
 
 test("weeks begin on Monday in Germany and belong to the year of their Thursday", () => {
@@ -118,7 +121,7 @@ test("rankings ask the bot only for people who agreed", async () => {
     return { status: 200, body: { result: { [A]: 3, [B]: 9 } } }
   }
   const { db } = world({ communityMember: [{ discordId: B, worldRanking: true }, { discordId: A, worldRanking: false }], userProfile: [{ discordId: A, displayName: "Mila" }, { discordId: B, displayName: "Kaya" }], friendship: [{ personA: A, personB: B, askedBy: A, acceptedAt: null }] })
-  assert.deepEqual((await worldBoard(A, db, call)).map((row) => row.name), ["Kaya"])
+  assert.deepEqual((await loadWorldBoard(db, call)).map((row) => row.name), ["Kaya"])
   await friendBoard(A, db, call)
   assert.deepEqual(asked, [[B], [A]])
 })

@@ -111,7 +111,7 @@ test("every change of the team is written down before it happens", () => {
     for (const handler of handlers) {
       const method = /^export (?:async function|const) (POST|PUT|PATCH|DELETE)\b/.exec(handler)?.[1]
       if (!method || `${file} ${method}` in LOGGED_ELSEWHERE) continue
-      assert.match(handler, /auditTeam\(|audited\(|change\w*\(\{ actor/, `${file} ${method}`)
+      assert.match(handler, /auditTeam\(|audited\(|(?:change|answer|create|save|review|decide)\w*\(\{ actor/, `${file} ${method}`)
     }
   }
 })

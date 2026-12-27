@@ -34,6 +34,11 @@ def visible_song(player: Any) -> Any:
     return None if fetch and fetch("quiz") else getattr(player, "current", None)
 
 
+def continues(track: Any) -> bool:
+    """Return whether this start is the rest of a song that has already been counted."""
+    return bool((getattr(track, "extra", None) or {}).get("continues"))
+
+
 def source_name(track: Union["AudioTrack", "DeferredAudioTrack"]) -> str:
     """Return the lower-case source identifier for a Lavalink track."""
 

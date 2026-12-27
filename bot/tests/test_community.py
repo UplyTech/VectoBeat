@@ -136,6 +136,16 @@ async def test_sums_of_a_server_and_people_who_agreed():
 
 
 @pytest.mark.asyncio
+async def test_the_month_changes_with_the_evening_and_not_at_midnight():
+    service, bot, home, _channels, _user, _sent = community()
+    night = utc(2026, 7, 31, 23, 30)  # half past one in Berlin, already August
+    await bot.panel.stats.choose({"actorId": KAYA, "on": True})
+    await bot.panel.stats.started(home.id, played(requester=KAYA), night)
+    assert await service.people_songs({"ids": [KAYA]}, night) == {KAYA: 1}
+    assert await service.people_songs({"ids": [KAYA]}, utc(2026, 8, 1, 12)) == {KAYA: 0}
+
+
+@pytest.mark.asyncio
 async def test_new_years_eve_and_the_night_are_noticed():
     service, bot, home, _channels, _user, _sent = community()
     year = datetime.now(timezone.utc).year - 1

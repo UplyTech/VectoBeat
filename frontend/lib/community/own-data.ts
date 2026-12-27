@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { changed } from "../site-cache"
 import type { Db } from "./core"
 import { recount } from "./forum"
 
@@ -63,5 +64,6 @@ export const forgetCommunity = async (discordId: string, tx: Db, nameless: strin
   await tx.partyServer.updateMany({ where: { joinedBy: discordId }, data: { joinedBy: null } })
   // A report still has to be looked at. It only loses who sent it.
   for (const { id } of await tx.communityReport.findMany({ where: { reporterId: discordId } })) await tx.communityReport.updateMany({ where: { id }, data: { reporterId: crypto.randomBytes(16).toString("hex") } })
+  changed("forum", "ideas", "reviews", "community")
   return deleted
 }

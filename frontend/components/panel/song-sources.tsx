@@ -24,7 +24,7 @@ export function SongSources({ guildId }: { guildId: string }) {
   if (!total) return null
   const name = (id: string) => (id === "other" ? text({ en: "Others", de: "Andere" }) : (NAMES[id] ?? id[0].toUpperCase() + id.slice(1)))
   return (
-    <Block className="mt-5" title={text({ en: "Where the songs come from", de: "Woher die Songs kommen" })}>
+    <Block className="mt-5" title={text({ en: "Where the songs come from", de: "Woher die Lieder kommen" })}>
       <div aria-hidden className="flex h-4 gap-0.5 overflow-hidden rounded-full">
         {shares.map(([id, count], i) => (
           <span key={id} style={{ width: `${(count / total) * 100}%`, background: COLOURS[i] }} />

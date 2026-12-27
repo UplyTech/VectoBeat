@@ -7,13 +7,13 @@ export type GuideArticle = { slug: string; title: Words; intro: Words; minutes: 
 export const GUIDE: GuideArticle[] = [
   {
     slug: "first-song",
-    title: { en: "From the invite to the first song", de: "Von der Einladung zum ersten Song" },
+    title: { en: "From the invite to the first song", de: "Von der Einladung zum ersten Lied" },
     intro: { en: "You need a Discord server on which you may add bots. Nothing else.", de: "Du brauchst einen Discord-Server, auf dem du Bots hinzufügen darfst. Mehr nicht." },
     minutes: 2,
     steps: [
-      { title: { en: "Invite the bot", de: "Bot einladen" }, body: { en: "Press “Add to Discord” at the top of this page. Discord opens and asks for the server. Pick yours and press “Authorise”.", de: "Drück oben auf dieser Seite auf „Zu Discord hinzufügen“. Discord öffnet sich und fragt nach dem Server. Wähle deinen und drück auf „Autorisieren“." }, picture: "invite" },
+      { title: { en: "Invite the bot", de: "Bot einladen" }, body: { en: "Press “Get it on my server” at the top of this page. Discord opens and asks for the server. Pick yours and press “Authorise”.", de: "Drück oben auf dieser Seite auf „Auf meinen Server holen“. Discord öffnet sich und fragt nach dem Server. Wähle deinen und drück auf „Autorisieren“." }, picture: "invite" },
       { title: { en: "Join a voice channel", de: "Sprachkanal betreten" }, body: { en: "Tap any voice channel on your server. The bot joins the channel you are in.", de: "Tippe auf irgendeinen Sprachkanal deines Servers. Der Bot kommt in den Kanal, in dem du bist." }, picture: "voice" },
-      { title: { en: "Start a song", de: "Song starten" }, body: { en: "Type this into a text channel, followed by a title or a link. Press Enter.", de: "Schreib das in einen Textkanal, dahinter einen Titel oder Link. Dann Enter." }, command: { en: "/play your favourite song", de: "/play dein lieblingslied" }, picture: "play" },
+      { title: { en: "Start a song", de: "Lied starten" }, body: { en: "Type this into a text channel, followed by a title or a link. Press Enter.", de: "Schreib das in einen Textkanal, dahinter einen Titel oder Link. Dann Enter." }, command: { en: "/play your favourite song", de: "/play dein lieblingslied" }, picture: "play" },
       { title: { en: "Add more", de: "Mehr hinzufügen" }, body: { en: "Every further /play goes to the end of the queue. This shows what is coming up:", de: "Jedes weitere /play kommt ans Ende der Warteschlange. So siehst du, was als Nächstes läuft:" }, command: "/queue", picture: "queue" },
     ],
     after: { en: "That was it. The rest of the guide is for when you want to change something.", de: "Das war's. Der Rest der Anleitung ist für später, wenn du etwas ändern willst." },
@@ -49,9 +49,9 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "Good evenings are worth repeating. Playlists come with Starter and higher.", de: "Gute Abende darf man wiederholen. Playlists gibt es ab Starter." },
     minutes: 2,
     steps: [
-      { title: { en: "Fill the queue", de: "Warteschlange füllen" }, body: { en: "Add songs one by one, or paste the link of a whole playlist.", de: "Füg Songs einzeln hinzu oder den Link einer ganzen Playlist." }, command: "/play" },
+      { title: { en: "Fill the queue", de: "Warteschlange füllen" }, body: { en: "Add songs one by one, or paste the link of a whole playlist.", de: "Füg Lieder einzeln hinzu oder den Link einer ganzen Playlist." }, command: "/play" },
       { title: { en: "Save it", de: "Speichern" }, body: { en: "Choose a short name, you will type it again.", de: "Nimm einen kurzen Namen, du tippst ihn noch öfter." }, command: "/playlist save friday", picture: "saved" },
-      { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "All songs are back in the queue.", de: "Alle Songs sind wieder in der Warteschlange." }, command: "/playlist load friday" },
+      { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "All songs are back in the queue.", de: "Alle Lieder sind wieder in der Warteschlange." }, command: "/playlist load friday" },
       { title: { en: "Tidy up", de: "Aufräumen" }, body: { en: "This shows all playlists of your server.", de: "So siehst du alle Playlists deines Servers." }, command: "/playlist list" },
     ],
   },
@@ -61,8 +61,8 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "For study rooms, waiting rooms and servers where someone is always around.", de: "Für Lernräume, Wartezimmer und Server, auf denen immer jemand da ist." },
     minutes: 2,
     steps: [
-      { title: { en: "Repeat the queue", de: "Warteschlange wiederholen" }, body: { en: "When the last song ends, the first one starts again.", de: "Nach dem letzten Song beginnt wieder der erste." }, command: "/loop Queue" },
-      { title: { en: "Or let the bot carry on", de: "Oder den Bot weitermachen lassen" }, body: { en: "Autoplay adds songs by itself once the queue is empty.", de: "Autoplay legt selbst Songs nach, sobald die Warteschlange leer ist." }, command: "/profile set-autoplay" },
+      { title: { en: "Repeat the queue", de: "Warteschlange wiederholen" }, body: { en: "When the last song ends, the first one starts again.", de: "Nach dem letzten Lied beginnt wieder das erste." }, command: "/loop Queue" },
+      { title: { en: "Or let the bot carry on", de: "Oder den Bot weitermachen lassen" }, body: { en: "Autoplay adds songs by itself once the queue is empty.", de: "Autoplay legt selbst Lieder nach, sobald die Warteschlange leer ist." }, command: "/profile set-autoplay" },
       { title: { en: "Set a pleasant volume", de: "Angenehme Lautstärke einstellen" }, body: { en: "It applies from the next start.", de: "Sie gilt ab dem nächsten Start." }, command: "/profile set-volume 40" },
     ],
   },

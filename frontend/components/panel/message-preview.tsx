@@ -12,7 +12,7 @@ type Words = { en: string; de: string }
 export const QUEUED: Record<ServerFeatureSettings["botTone"], Words> = {
   casual: { en: "Added to the queue", de: "In der Warteschlange" },
   "matter-of-fact": { en: "Queued", de: "Eingereiht" },
-  skull: { en: "💀 One more for the crypt", de: "💀 Noch einer für die Gruft" },
+  skull: { en: "💀 One more for the crypt", de: "💀 Noch eins für die Gruft" },
 }
 const SONGS = [
   { title: "Paper Satellites", author: "Mono Fields", now: "2:41", end: "4:02", bar: 66 },
@@ -26,8 +26,8 @@ export function MessagePreview({ settings, tier }: { settings: ServerFeatureSett
   const prefix = starter ? settings.customPrefix : defaultServerFeatureSettings.customPrefix
   const tint = starter ? settings.brandingAccentColor : defaultServerFeatureSettings.brandingAccentColor
   const how = {
-    one: text({ en: "One message shows the current song and updates itself.", de: "Eine Nachricht zeigt den laufenden Song und aktualisiert sich selbst." }),
-    per_song: text({ en: "Every song gets a message of its own. The older ones stay without buttons.", de: "Jeder Song bekommt eine eigene Nachricht. Die älteren bleiben ohne Knöpfe stehen." }),
+    one: text({ en: "One message shows the current song and updates itself.", de: "Eine Nachricht zeigt das laufende Lied und aktualisiert sich selbst." }),
+    per_song: text({ en: "Every song gets a message of its own. The older ones stay without buttons.", de: "Jedes Lied bekommt eine eigene Nachricht. Die älteren bleiben ohne Knöpfe stehen." }),
     on_request: text({ en: "The bot shows the player only after /nowplaying.", de: "Den Player zeigt der Bot nur nach /nowplaying." }),
   }[settings.playerMessage]
   return (
@@ -101,7 +101,7 @@ function Player({ song, tint, next, over }: { song: (typeof SONGS)[number]; tint
           <p className="mt-3 text-sm font-semibold text-white">{text({ en: "Up next", de: "Als Nächstes" })}</p>
           <p className="text-sm">{next ?? text({ en: "The queue is empty.", de: "Die Warteschlange ist leer." })}</p>
           <div aria-hidden className="mt-3 flex flex-wrap gap-1.5">
-            {["⏯️", "⏭️", "⏹️", "🔉", "🔊", `📜 ${text({ en: "Queue", de: "Warteschlange" })}`, `🎤 ${text({ en: "Lyrics", de: "Songtext" })}`, "❤️"].map((label) => (
+            {["⏯️", "⏭️", "⏹️", "🔉", "🔊", `📜 ${text({ en: "Queue", de: "Warteschlange" })}`, `🎤 ${text({ en: "Lyrics", de: "Liedtext" })}`, "❤️"].map((label) => (
               <span key={label} className="rounded-md bg-white/10 px-2.5 py-1.5 text-sm">
                 {label}
               </span>

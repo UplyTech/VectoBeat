@@ -40,7 +40,7 @@ export function GuidePicture({ name, command }: { name: GuidePictureName; comman
     queue: { title: text({ en: "Queue", de: "Warteschlange" }) },
     rights: { title: text({ en: "Living room: everything I need is there", de: "Wohnzimmer: Alles da, was ich brauche" }) },
     dj: { title: text({ en: "The role Crew can now skip, stop and sort", de: "Die Rolle Crew darf jetzt überspringen, stoppen und sortieren" }) },
-    saved: { title: text({ en: "Saved “friday” with 4 songs", de: "„friday“ mit 4 Songs gespeichert" }) },
+    saved: { title: text({ en: "Saved “friday” with 4 songs", de: "„friday“ mit 4 Liedern gespeichert" }) },
   }[name]
   return (
     <BotMessage command={command} title={answers.title} buttons={"buttons" in answers ? answers.buttons : undefined}>

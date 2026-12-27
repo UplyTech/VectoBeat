@@ -21,7 +21,7 @@ export const ENDPOINTS: Endpoint[] = [
     scope: "queue.read",
     body: {
       en: "The song that is playing and up to 200 songs after it. duration and elapsed are in milliseconds. queueLength counts all songs that are waiting. requester is the Discord ID of the person who added the song.",
-      de: "Der Song, der gerade läuft, und bis zu 200 Songs danach. duration und elapsed sind in Millisekunden. queueLength zählt alle wartenden Songs. requester ist die Discord-ID der Person, die den Song hinzugefügt hat.",
+      de: "Das Lied, das gerade läuft, und bis zu 200 Lieder danach. duration und elapsed sind in Millisekunden. queueLength zählt alle wartenden Lieder. requester ist die Discord-ID der Person, die das Lied hinzugefügt hat.",
     },
     curl: curl("/queue"),
     status: "200",
@@ -58,7 +58,7 @@ export const ENDPOINTS: Endpoint[] = [
     scope: "queue.write",
     body: {
       en: "Adds a song to the end of the queue. query is a song name or a link, up to 500 characters. A link to a playlist adds all its songs, as far as they fit. If the bot is not in a voice channel yet, it joins the one with the most people. The song is listed under the person who created the token.",
-      de: "Hängt einen Song an die Warteschlange. query ist ein Songname oder ein Link, höchstens 500 Zeichen. Ein Link zu einer Playlist fügt alle Songs hinzu, soweit sie passen. Ist der Bot noch in keinem Sprachkanal, geht er in den mit den meisten Leuten. Der Song steht unter dem Namen der Person, die den Schlüssel erstellt hat.",
+      de: "Hängt ein Lied an die Warteschlange. query ist ein Liedname oder ein Link, höchstens 500 Zeichen. Ein Link zu einer Playlist fügt alle Lieder hinzu, soweit sie passen. Ist der Bot noch in keinem Sprachkanal, geht er in den mit den meisten Leuten. Das Lied steht unter dem Namen der Person, die den Schlüssel erstellt hat.",
     },
     curl: curl("/queue/tracks", "POST", '{"query": "Mono Fields Rooftop Static"}'),
     status: "201",
@@ -74,7 +74,7 @@ export const ENDPOINTS: Endpoint[] = [
     scope: "queue.write",
     body: {
       en: "Removes a song. Position 1 is the next song. The queue can move while you send the call. Add the title and the song is only removed if it still stands at this position.",
-      de: "Entfernt einen Song. Position 1 ist der nächste Song. Die Warteschlange kann sich bewegen, während du die Anfrage schickst. Gib den Titel mit an, dann wird der Song nur entfernt, wenn er noch an dieser Stelle steht.",
+      de: "Entfernt ein Lied. Position 1 ist das nächste Lied. Die Warteschlange kann sich bewegen, während du die Anfrage schickst. Gib den Titel mit an, dann wird das Lied nur entfernt, wenn es noch an dieser Stelle steht.",
     },
     curl: curl("/queue/tracks/1?title=Low%20Tide%20FM", "DELETE"),
     status: "200",
@@ -104,7 +104,7 @@ export const ENDPOINTS: Endpoint[] = [
     scope: "queue.read",
     body: {
       en: "The last 200 songs that were played, the newest first.",
-      de: "Die letzten 200 gespielten Songs, der neueste zuerst.",
+      de: "Die letzten 200 gespielten Lieder, das neueste zuerst.",
     },
     curl: curl("/history"),
     status: "200",
@@ -194,7 +194,7 @@ export const ERRORS: Array<{ status: string; codes: string[]; body: Words }> = [
   { status: "400", codes: ["invalid_json", "invalid_query", "invalid_position", "invalid_volume"], body: { en: "Something in your call is wrong. The message says what.", de: "Etwas an deiner Anfrage stimmt nicht. Die Meldung sagt, was." } },
   { status: "401", codes: ["invalid_token", "token_disabled", "token_expired"], body: { en: "The token is missing, wrong, switched off or has expired.", de: "Der Schlüssel fehlt, ist falsch, abgeschaltet oder abgelaufen." } },
   { status: "403", codes: ["plan_required", "missing_scope"], body: { en: "The server has no Pro plan, or the token lacks the scope for this call.", de: "Der Server hat kein Pro, oder dem Schlüssel fehlt die Berechtigung für diese Anfrage." } },
-  { status: "404", codes: ["nothing_found", "unknown_action", "bot_not_on_server"], body: { en: "No song matches, the action does not exist, or the bot is not on the server.", de: "Kein Song passt, die Aktion gibt es nicht, oder der Bot ist nicht auf dem Server." } },
+  { status: "404", codes: ["nothing_found", "unknown_action", "bot_not_on_server"], body: { en: "No song matches, the action does not exist, or the bot is not on the server.", de: "Kein Lied passt, die Aktion gibt es nicht, oder der Bot ist nicht auf dem Server." } },
   { status: "409", codes: ["not_connected", "nothing_playing", "no_voice_channel", "missing_permission", "queue_changed", "queue_full", "source_not_in_plan", "webhooks_disabled", "missing_endpoint"], body: { en: "The call is fine, but it does not fit right now. For example, nothing is playing.", de: "Die Anfrage ist richtig, passt aber gerade nicht. Zum Beispiel läuft keine Musik." } },
   { status: "413", codes: ["body_too_large"], body: { en: "The body has more than 10,000 characters.", de: "Der Inhalt hat mehr als 10.000 Zeichen." } },
   { status: "429", codes: ["rate_limited"], body: { en: "Too many calls. The Retry-After header says how many seconds to wait.", de: "Zu viele Anfragen. Der Header Retry-After sagt, wie viele Sekunden du warten sollst." } },
@@ -224,10 +224,10 @@ export const WEBHOOK_EXAMPLE = `{
 
 /** Sent by the bot (queue_telemetry_service.py, alert_service.py), the Stripe webhook and POST /api/v1/webhooks/test. */
 export const WEBHOOK_EVENTS: Array<{ name: string; when: Words; data: string }> = [
-  { name: "track_start", when: { en: "A song starts.", de: "Ein Song beginnt." }, data: "track, requester, queue_length, queue_duration_ms" },
-  { name: "dj_override", when: { en: "Someone skips a song with /skip.", de: "Jemand überspringt einen Song mit /skip." }, data: "track, actor_id, queue_length, queue_duration_ms" },
-  { name: "queue_idle", when: { en: "The last song of the queue has ended.", de: "Der letzte Song der Warteschlange ist zu Ende." }, data: "last_track, autoplay_active, queue_length, queue_duration_ms" },
-  { name: "incident_created", when: { en: "A song could not be loaded. Only sent if “Answered first” is on.", de: "Ein Song ließ sich nicht laden. Kommt nur, wenn „Zuerst beantwortet“ an ist." }, data: "safety: { guildId, timestamp, message, track, priority }" },
+  { name: "track_start", when: { en: "A song starts.", de: "Ein Lied beginnt." }, data: "track, requester, queue_length, queue_duration_ms" },
+  { name: "dj_override", when: { en: "Someone skips a song with /skip.", de: "Jemand überspringt ein Lied mit /skip." }, data: "track, actor_id, queue_length, queue_duration_ms" },
+  { name: "queue_idle", when: { en: "The last song of the queue has ended.", de: "Das letzte Lied der Warteschlange ist zu Ende." }, data: "last_track, autoplay_active, queue_length, queue_duration_ms" },
+  { name: "incident_created", when: { en: "A song could not be loaded. Only sent if “Answered first” is on.", de: "Ein Lied ließ sich nicht laden. Kommt nur, wenn „Zuerst beantwortet“ an ist." }, data: "safety: { guildId, timestamp, message, track, priority }" },
   { name: "billing_usage", when: { en: "The plan of the server changes or is renewed.", de: "Der Plan des Servers ändert sich oder wird verlängert." }, data: "status, tier, monthlyPrice, currency, periodStart, periodEnd, stripeSubscriptionId, stripeCustomerId" },
   { name: "test", when: { en: "You send a test with POST /webhooks/test.", de: "Du schickst einen Test mit POST /webhooks/test." }, data: "message" },
 ]

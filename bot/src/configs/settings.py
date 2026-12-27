@@ -107,13 +107,17 @@ except (FileNotFoundError, json.JSONDecodeError):
     VERSION = "2.3.4"
 
 # .env overrides for Bot Intents
+def _flag(value: str) -> bool:
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
 intents_members = os.getenv("BOT_INTENTS_MEMBERS")
 if intents_members:
-    CONFIG.bot.intents.members = (intents_members.lower() == "true")
+    CONFIG.bot.intents.members = _flag(intents_members)
 
 intents_message_content = os.getenv("BOT_MESSAGE_CONTENT")
 if intents_message_content:
-    CONFIG.bot.intents.message_content = (intents_message_content.strip().lower() == "true")
+    CONFIG.bot.intents.message_content = _flag(intents_message_content)
 
 # .env overrides for Lavalink (if provided)
 host = os.getenv("LAVALINK_HOST")

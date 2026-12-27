@@ -1,14 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { listForumCategories } from "@/lib/db"
 import { answer, slowDown } from "@/lib/community/core"
-import { createThread, listThreads, setThreadStatus } from "@/lib/community/forum"
+import { createThread, setThreadStatus } from "@/lib/community/forum"
+import { forumThreads, forumTopics } from "@/lib/community/forum-pages"
 import { requireTeam, requireUser } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
   const given = request.nextUrl.searchParams
   return answer(async () => ({
-    categories: await listForumCategories(),
-    threads: await listThreads({ slug: given.get("category") ?? undefined, page: Number(given.get("page")) || 1 }),
+    categories: await forumTopics(),
+    threads: await forumThreads({ slug: given.get("category") ?? undefined, page: Number(given.get("page")) || 1 }),
   }))
 }
 

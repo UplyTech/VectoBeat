@@ -1,11 +1,14 @@
 "use client"
 
-import { useRef, useState, type CSSProperties } from "react"
+import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Image from "next/image"
-import { ArrowDown, ArrowUp, ChevronDown, Disc3, EllipsisVertical, GripVertical, ListStart, Repeat, Repeat1, Shuffle, SlidersHorizontal, Square, Trash2, Volume2, X } from "lucide-react"
+import Link from "next/link"
+import { ArrowDown, ArrowUp, ChevronDown, Disc3, EllipsisVertical, GripVertical, ListStart, Repeat, Repeat1, Shuffle, SlidersHorizontal, Square, Trash2, Tv, Volume2, X } from "lucide-react"
 import { BotAway } from "./bot-away"
 import { Cover } from "./cover"
-import { useCoverColour } from "./cover-colour"
+import { usePlayerColour } from "./cover-colour"
+import { Ground } from "./ground"
+import { PlayingBars, SpinningRecord } from "./spinning-record"
 import { LyricsPane } from "./lyrics"
 import { usePlayer, usePosition } from "./player-context"
 import { Choices, Popover, type Choice } from "./popover"
@@ -54,12 +57,12 @@ export function PlayerView({ server }: { server: PanelServer }) {
 function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
   const text = useText()
   const { state, act } = usePlayer()
-  const colour = useCoverColour(state?.nowPlaying)
+  const colour = usePlayerColour(state?.nowPlaying)
   const song = state?.nowPlaying ?? null
   const playing = Boolean(song) && !state?.paused
   const label = state?.label ?? "cover"
   const mode = state?.loop ?? "off"
-  const loopLabel = { off: text({ en: "Repeat: off", de: "Wiederholen: aus" }), queue: text({ en: "Repeat: queue", de: "Wiederholen: Warteschlange" }), track: text({ en: "Repeat: this song", de: "Wiederholen: dieser Song" }) }[mode]
+  const loopLabel = { off: text({ en: "Repeat: off", de: "Wiederholen: aus" }), queue: text({ en: "Repeat: queue", de: "Wiederholen: Warteschlange" }), track: text({ en: "Repeat: this song", de: "Wiederholen: dieses Lied" }) }[mode]
   const nextLoop = () => {
     const next = LOOPS[(LOOPS.indexOf(mode) + 1) % LOOPS.length]
     void act("loop", { mode: next }, { guess: { loop: next } })
@@ -69,22 +72,15 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
   return (
     <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-8">
       {/* The ground takes the colour of the cover, slowly from song to song. */}
-      <span aria-hidden className="absolute inset-0 overflow-hidden rounded-2xl">
-        <span className="absolute -left-[12%] -top-[45%] aspect-square w-[70%] rounded-full opacity-35 blur-[90px] transition-colors duration-[2500ms]" style={{ backgroundColor: colour }} />
-      </span>
+      <Ground colour={colour} className="rounded-2xl" />
       <p role="status" className="sr-only">
         {song && (playing ? text({ en: `Playing now: ${song.title}`, de: `Läuft gerade: ${song.title}` }) : text({ en: `Paused: ${song.title}`, de: `Pausiert: ${song.title}` }))}
       </p>
-      <div className="relative grid items-center gap-x-10 gap-y-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="relative mx-auto aspect-square w-40 sm:w-60 lg:w-full">
-          <Image src="/3d/record-04.webp" alt="" fill sizes="280px" className={cn("object-contain", playing && "backdrop-turn")} style={{ animationDuration: "4s" }} priority />
-          <span className={cn("absolute left-1/2 top-1/2 size-[36%] -translate-x-1/2 -translate-y-1/2")}>
-            <span className={cn("block size-full overflow-hidden rounded-full bg-[#150f1f]", playing && "backdrop-turn")} style={{ animationDuration: "4s" }}>
-              <LabelPicture label={label} song={song} server={server} />
-            </span>
-          </span>
+      <div className="relative grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div className="relative mx-auto w-60 sm:w-80 lg:w-full">
+          <Deckwork song={song} playing={playing} picture={(shown) => <LabelPicture label={label} song={shown} server={server} />} />
           {!server.team && (
-            <span className="absolute bottom-[4%] right-[4%]">
+            <span className="absolute bottom-0 right-0">
               <Popover label={text({ en: "Picture on the record", de: "Bild auf der Platte" })} up align="right" buttonClass="flex size-11 items-center justify-center rounded-full border border-foreground/20 bg-[#1d1824] hover:border-primary hover:text-primary disabled:opacity-40" button={<Disc3 size={20} />}>
                 {(close) => (
                   <Choices<RecordLabel>
@@ -95,7 +91,7 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
                     }}
                     options={(["cover", "logo", "server"] as const).map((value) => ({
                       value,
-                      name: { cover: text({ en: "Song cover", de: "Cover des Songs" }), logo: text({ en: "VectoBeat logo", de: "Logo von VectoBeat" }), server: text({ en: "Server picture", de: "Bild des Servers" }) }[value],
+                      name: { cover: text({ en: "Song cover", de: "Cover des Lieds" }), logo: text({ en: "VectoBeat logo", de: "Logo von VectoBeat" }), server: text({ en: "Server picture", de: "Bild des Servers" }) }[value],
                       picture: <span className="size-9 shrink-0 overflow-hidden rounded-full"><LabelPicture label={value} song={song} server={server} /></span>,
                     }))}
                   />
@@ -108,6 +104,9 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <ChannelMenu />
             <ListenerMenu />
+            <Link href={`/control-panel/party?guild=${server.id}`} className="flex min-h-11 items-center gap-2 font-medium text-foreground/80 hover:text-primary sm:ml-auto">
+              <Tv aria-hidden size={18} /> {text({ en: "Party view", de: "Partyansicht" })}
+            </Link>
           </div>
           {loading ? (
             <span role="status" className="block space-y-3">
@@ -117,7 +116,10 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
             </span>
           ) : (
             <>
-              <p className="font-display text-balance text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:line-clamp-2 sm:text-5xl">{song?.title ?? text({ en: "Nothing playing", de: "Gerade ist Ruhe" })}</p>
+              <p className="font-display text-balance text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:line-clamp-2 sm:text-5xl">
+                {song?.title ?? text({ en: "Nothing playing", de: "Gerade ist Ruhe" })}
+                {song && <PlayingBars playing={playing} className="ml-[0.35em]" />}
+              </p>
               <p className="mt-2 flex flex-wrap gap-x-5 text-lg text-foreground/75">
                 {song ? (
                   <>
@@ -125,7 +127,7 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
                     {wisher && <span className="text-foreground/60">{text({ en: `requested by ${wisher}`, de: `gewünscht von ${wisher}` })}</span>}
                   </>
                 ) : (
-                  text({ en: "Search for a song below, then it starts.", de: "Such unten einen Song, dann geht es los." })
+                  text({ en: "Search for a song below, then it starts.", de: "Such unten ein Lied, dann geht es los." })
                 )}
               </p>
             </>
@@ -152,6 +154,12 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
   )
 }
 
+/** Own part of the page, because the arm moves with the song. */
+function Deckwork(props: { song: Track | null; playing: boolean; picture: (_song: Track | null) => ReactNode }) {
+  const position = usePosition()
+  return <SpinningRecord {...props} progress={props.song?.duration ? position / props.song.duration : 0} />
+}
+
 function LabelPicture({ label, song, server }: { label: RecordLabel; song: Track | null; server: PanelServer }) {
   if (label === "server") return <ServerIcon server={server} className="size-full rounded-full text-2xl" />
   if (label === "logo" || !song) return <Image src="/logo.png" alt="" width={120} height={120} className="size-full rounded-full object-cover" />
@@ -176,7 +184,7 @@ function SeekBar() {
         step={1000}
         value={shown}
         disabled={!song}
-        aria-label={text({ en: "Position in the song", de: "Stelle im Song" })}
+        aria-label={text({ en: "Position in the song", de: "Stelle im Lied" })}
         aria-valuetext={clock(shown)}
         onChange={(event) => setSeek(Number(event.target.value))}
         onPointerUp={send}
@@ -312,7 +320,7 @@ function Queue({ search, loading }: { search: React.RefObject<HTMLInputElement |
     <Block
       className="mt-5"
       title={text({ en: "Up next", de: "Als Nächstes" })}
-      note={queue.length ? text({ en: `${count === 1 ? "1 song" : `${count} songs`}, ${clock(total)}`, de: `${count === 1 ? "1 Song" : `${count} Songs`}, ${clock(total)}` }) : undefined}
+      note={queue.length ? text({ en: `${count === 1 ? "1 song" : `${count} songs`}, ${clock(total)}`, de: `${count === 1 ? "1 Lied" : `${count} Lieder`}, ${clock(total)}` }) : undefined}
       actions={
         queue.length > 0 && (
           <button type="button" onClick={() => void act("clear", undefined, { guess: { queue: [], queueLength: 0 }, done: text({ en: "Queue emptied", de: "Warteschlange geleert" }) })} className="btn btn-sm btn-line">
@@ -331,7 +339,7 @@ function Queue({ search, loading }: { search: React.RefObject<HTMLInputElement |
           ))}
         </div>
       ) : queue.length === 0 ? (
-        <Empty title={text({ en: "No songs yet", de: "Noch keine Songs" })}>{text({ en: "New songs land here, whether they come from Discord or from this page.", de: "Neue Songs landen hier, egal ob sie aus Discord oder von dieser Seite kommen." })}</Empty>
+        <Empty title={text({ en: "No songs yet", de: "Noch keine Lieder" })}>{text({ en: "New songs land here, whether they come from Discord or from this page.", de: "Neue Lieder landen hier, egal ob sie aus Discord oder von dieser Seite kommen." })}</Empty>
       ) : (
         <ol ref={list} className="@container -mx-2">
           {queue.map((track, i) => {

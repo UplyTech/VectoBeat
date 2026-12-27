@@ -96,7 +96,7 @@ export function Heat({ hours, days, longDays }: { hours: Hours; days: string[]; 
           <span key={hour} className="overflow-visible whitespace-nowrap pt-1 text-sm tabular-nums text-foreground/65">{hour % 6 === 0 ? `${hour}:00` : ""}</span>
         ))}
       </div>
-      <Numbers head={[text({ en: "Time", de: "Zeit" }), text({ en: "Songs", de: "Songs" })]} rows={hours.flatMap((row, day) => HOUR_ORDER.filter((hour) => row[hour]).map((hour): [string, number] => [slot(day, hour), row[hour]]))} />
+      <Numbers head={[text({ en: "Time", de: "Zeit" }), text({ en: "Songs", de: "Lieder" })]} rows={hours.flatMap((row, day) => HOUR_ORDER.filter((hour) => row[hour]).map((hour): [string, number] => [slot(day, hour), row[hour]]))} />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import type { Socket } from "socket.io-client"
 import { X } from "lucide-react"
 import { readableAccent } from "./accent"
+import { FirstSong } from "./first-song"
 import { Palette } from "./palette"
 import { PlayerProvider, usePlayer } from "./player-context"
 import { Choices } from "./popover"
@@ -13,7 +14,7 @@ import type { PanelGroup } from "./shell"
 import { useTransport } from "./transport"
 import { UndoProvider } from "./undo"
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
-import { defaultServerFeatureSettings } from "@/lib/server-settings"
+import { defaultServerFeatureSettings, type ServerFeatureSettings } from "@/lib/server-settings"
 import { useText } from "@/lib/ui-language"
 
 type Props = {
@@ -24,6 +25,8 @@ type Props = {
   socket: Socket | null
   /** From Starter on a server may choose its own colour. */
   accent: string | null
+  /** Where the light in the player comes from. */
+  light: ServerFeatureSettings["playerLight"]
   playlists: boolean
   active: string
   onSelect: (_view: string) => void
@@ -56,7 +59,7 @@ export const soundSeenKey = (guildId: string) => `panel_sound_seen_${guildId}`
 const typesText = (element: Element | null) => Boolean(element?.closest('input, textarea, select, [contenteditable="true"]'))
 const pressable = (element: Element | null) => Boolean(element?.closest('button, a, summary, [role="switch"], [tabindex="0"]'))
 
-function Inside({ server, servers, groups, userId, playlists, active, onSelect, onServer, children }: Props) {
+function Inside({ server, servers, groups, userId, playlists, accent, light, active, onSelect, onServer, children }: Props) {
   const [dialog, setDialog] = useState<"search" | "keys" | null>(null)
   const { song, toggle, skip } = useTransport()
   const { away, asking } = usePlayer()
@@ -99,13 +102,14 @@ function Inside({ server, servers, groups, userId, playlists, active, onSelect, 
     return () => window.removeEventListener("keydown", onKey)
   })
 
-  const room = useMemo(() => ({ userId, openSearch: () => setDialog("search"), openKeys: () => setDialog("keys") }), [userId])
+  const room = useMemo(() => ({ userId, openSearch: () => setDialog("search"), openKeys: () => setDialog("keys"), light: light === "accent" ? (accent ?? defaultServerFeatureSettings.brandingAccentColor) : null }), [userId, light, accent])
   return (
     <RoomContext.Provider value={room}>
       {children}
       {dialog === "search" && <Palette groups={groups} servers={servers} playlists={playlists} onSelect={onSelect} onServer={onServer} onClose={close} />}
       {dialog === "keys" && <Keys onClose={close} />}
       {asking && <ChannelQuestion />}
+      <FirstSong />
     </RoomContext.Provider>
   )
 }
@@ -145,7 +149,7 @@ function Keys({ onClose }: { onClose: () => void }) {
   const command = typeof navigator !== "undefined" && /Mac|iP/.test(navigator.platform) ? "⌘" : text({ en: "Ctrl", de: "Strg" })
   const rows: Array<[string[], string]> = [
     [[text({ en: "Space", de: "Leertaste" })], text({ en: "Pause and play", de: "Pause und weiter" })],
-    [[text({ en: "Shift", de: "Umschalt" }), text({ en: "Right arrow", de: "Pfeil rechts" })], text({ en: "Next song", de: "Nächster Song" })],
+    [[text({ en: "Shift", de: "Umschalt" }), text({ en: "Right arrow", de: "Pfeil rechts" })], text({ en: "Next song", de: "Nächstes Lied" })],
     [[command, "K"], text({ en: "Search everything", de: "Alles durchsuchen" })],
     [["/"], text({ en: "Type a command, such as /play", de: "Befehl eintippen, zum Beispiel /play" })],
     [["?"], text({ en: "This list", de: "Diese Liste" })],

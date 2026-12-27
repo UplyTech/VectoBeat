@@ -19,7 +19,7 @@ export async function generateMetadata() {
   const text = await getText()
   return buildPageMetadata({
     title: text({ en: "Features | VectoBeat, the Discord music bot", de: "Funktionen | VectoBeat, der Musikbot für Discord" }),
-    description: text({ en: "Queues, playlists, DJ roles, lyrics, music that keeps playing, a control panel in the browser, automation and an API. Everything VectoBeat does on your server.", de: "Warteschlangen, Playlists, DJ-Rollen, Songtexte, Musik, die weiterläuft, Control Panel im Browser und API: Das kann VectoBeat auf deinem Server." }),
+    description: text({ en: "Queues, playlists, DJ roles, lyrics, music that keeps playing, a control panel in the browser, automation and an API. Everything VectoBeat does on your server.", de: "Warteschlangen, Playlists, DJ-Rollen, Liedtexte, Musik, die weiterläuft, Control Panel im Browser und API: Das kann VectoBeat auf deinem Server." }),
     path: "/features",
     keywords: ["discord music bot features", "discord dj role", "discord playlist bot", "discord bot control panel", "discord music api"],
     language: text.language,
@@ -34,7 +34,7 @@ export default async function FeaturesPage() {
       id: "sound",
       object: "headphones",
       title: text({ en: "The sound you want", de: "Klang, wie du ihn magst" }),
-      intro: text({ en: "Where the songs come from, how they sound and what happens in between.", de: "Woher die Songs kommen, wie sie klingen und was dazwischen passiert." }),
+      intro: text({ en: "Where the songs come from, how they sound and what happens in between.", de: "Woher die Lieder kommen, wie sie klingen und was dazwischen passiert." }),
       items: text({
         en: [
           ["Full sound", "From Pro on, songs keep all their treble. In Free and Starter the sound is a little softer."],
@@ -43,7 +43,7 @@ export default async function FeaturesPage() {
           ["Around the clock", "From Starter on, the bot can stay in an empty voice channel. From Pro on it continues with songs that fit when the queue is empty."],
         ],
         de: [
-          ["Voller Klang", "Ab Pro behalten Songs alle Höhen. In Free und Starter klingen sie etwas weicher."],
+          ["Voller Klang", "Ab Pro behalten Lieder alle Höhen. In Free und Starter klingen sie etwas weicher."],
           ["Sanfte Übergänge", "Ab Pro wird ein Song am Ende leiser und der nächste lauter."],
           ["Mehrere Quellen", "YouTube, Spotify, SoundCloud und Deezer. Findet eine Suche nichts, fragt der Bot die nächste Quelle."],
           ["Rund um die Uhr", "Ab Starter kann der Bot auch im leeren Sprachkanal bleiben. Ab Pro macht er mit passenden Songs weiter, wenn die Warteschlange leer ist."],
@@ -54,7 +54,7 @@ export default async function FeaturesPage() {
       id: "control",
       object: "lock",
       title: text({ en: "Rules you set once", de: "Regeln, die du einmal festlegst" }),
-      intro: text({ en: "You decide who may skip, how long songs are and when music plays.", de: "Du bestimmst, wer überspringt, wie lang Songs sind und wann Musik läuft." }),
+      intro: text({ en: "You decide who may skip, how long songs are and when music plays.", de: "Du bestimmst, wer überspringt, wie lang Lieder sind und wann Musik läuft." }),
       items: text({
         en: [
           ["DJ roles", "Give a role to the people who may stop, skip and sort. Every action is in the log."],
@@ -104,7 +104,7 @@ export default async function FeaturesPage() {
           ["Plugins", "Add extensions from the plugin list in the Control Panel."],
         ],
         de: [
-          ["REST-API", "Warteschlangen lesen, Songs hinzufügen und entfernen. Mit einem Schlüssel, den du jederzeit zurückziehst."],
+          ["REST-API", "Warteschlangen lesen, Lieder hinzufügen und entfernen. Mit einem Schlüssel, den du jederzeit zurückziehst."],
           ["Ereignisse", "Dein Programm bekommt eine signierte Nachricht, wenn ein Song startet, übersprungen wird oder die Warteschlange leer ist."],
           ["Plugins", "Erweiterungen aus der Plugin-Liste im Control Panel hinzufügen."],
         ],
@@ -120,7 +120,7 @@ export default async function FeaturesPage() {
           ground="orange"
           object="cassette"
           title={text({ en: "More than play and stop.", de: "Mehr als Play und Stopp." })}
-          intro={text({ en: "From the first song to the server with ten thousand members. Here is everything VectoBeat takes off your hands.", de: "Vom ersten Song bis zum Server mit zehntausend Mitgliedern. Das alles nimmt VectoBeat dir ab." })}
+          intro={text({ en: "From the first song to the server with ten thousand members. Here is everything VectoBeat takes off your hands.", de: "Vom ersten Lied bis zum Server mit zehntausend Mitgliedern. Das alles nimmt VectoBeat dir ab." })}
           actions={
             <>
               <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />

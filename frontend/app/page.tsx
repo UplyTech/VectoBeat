@@ -65,7 +65,7 @@ export default async function Home() {
     {
       object: "badge",
       title: text({ en: "Invite the bot", de: "Bot einladen" }),
-      body: text({ en: "Press “Add to Discord”, pick your server, confirm the rights. No account, no card.", de: "Auf „Zu Discord hinzufügen“ drücken, Server wählen, Rechte bestätigen. Ohne Konto, ohne Karte." }),
+      body: text({ en: "Press “Get it on my server”, pick your server, confirm the rights. No account, no card.", de: "Auf „Auf meinen Server holen“ drücken, Server wählen, Rechte bestätigen. Ohne Konto, ohne Karte." }),
     },
     {
       object: "headphones",
@@ -81,13 +81,13 @@ export default async function Home() {
 
   const everyday = text({
     en: ["Shuffle", "Lyrics", "Loop", "Saved playlists", "DJ roles", "Plays on without you", "Volume", "Jump to a minute", "Queue up to 100 songs for free", "Autoplay"],
-    de: ["Zufallswiedergabe", "Songtexte", "Schleife", "Eigene Playlists", "DJ-Rollen", "Läuft ohne dich weiter", "Lautstärke", "Zu einer Minute springen", "Bis zu 100 Songs gratis in der Warteschlange", "Autoplay"],
+    de: ["Zufallswiedergabe", "Liedtexte", "Schleife", "Eigene Playlists", "DJ-Rollen", "Läuft ohne dich weiter", "Lautstärke", "Zu einer Minute springen", "Bis zu 100 Lieder gratis in der Warteschlange", "Autoplay"],
   })
 
   const places = [
     { ...LINKS.gaming, object: "gamepad" as const, line: text({ en: "One queue for the lobby, the match and the hour after it.", de: "Eine Warteschlange für die Lobby, das Match und die Stunde danach." }) },
     { ...LINKS.study, object: "lamp" as const, line: text({ en: "Soft music that keeps going while nobody touches it.", de: "Leise Musik, die weiterläuft, ohne dass jemand sie anfasst." }) },
-    { ...LINKS.creators, object: "cassette" as const, line: text({ en: "Your viewers add songs, your moderators keep control.", de: "Deine Zuschauer wünschen sich Songs, deine Mods behalten die Kontrolle." }) },
+    { ...LINKS.creators, object: "cassette" as const, line: text({ en: "Your viewers add songs, your moderators keep control.", de: "Deine Zuschauer wünschen sich Lieder, deine Mods behalten die Kontrolle." }) },
   ]
 
   return (
@@ -105,7 +105,7 @@ export default async function Home() {
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-foreground/75 sm:text-xl">
               {text({
                 en: "VectoBeat plays music in your Discord voice channel. Free, set up in three steps, and everyone hears the same song at the same time.",
-                de: "VectoBeat spielt Musik in deinem Discord-Sprachkanal. Kostenlos, in drei Schritten startklar, und alle hören denselben Song zur selben Zeit.",
+                de: "VectoBeat spielt Musik in deinem Discord-Sprachkanal. Kostenlos, in drei Schritten startklar, und alle hören dasselbe Lied zur selben Zeit.",
               })}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -182,7 +182,7 @@ export default async function Home() {
             <p className="mt-5 max-w-[50ch] text-lg text-foreground/70">
               {text({
                 en: "Friends put their songs into one queue. Give your crew the DJ role and only they can skip, stop or change the order.",
-                de: "Freunde legen ihre Songs in eine gemeinsame Warteschlange. Gib deiner Crew die DJ-Rolle, und nur sie kann überspringen, stoppen oder umsortieren.",
+                de: "Freunde legen ihre Lieder in eine gemeinsame Warteschlange. Gib deiner Crew die DJ-Rolle, und nur sie kann überspringen, stoppen oder umsortieren.",
               })}
             </p>
             <SmartLink link={LINKS.commands} className="btn btn-line mt-7">
@@ -228,7 +228,7 @@ export default async function Home() {
           <Plans compact paymentsEnabled={paymentsEnabled()} />
         </section>
 
-        <ReviewWall className="wrap pt-28" atLeast={3} />
+        <ReviewWall className="wrap pt-28" atLeast={1} />
 
         <section className="wrap grid items-center gap-10 pt-28 md:grid-cols-[minmax(0,1fr)_380px]">
           <div>

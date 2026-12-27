@@ -10,10 +10,9 @@ import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { PageHeader } from "@/components/site/page-header"
 import { orEmpty } from "@/lib/community/core"
-import { listThreads } from "@/lib/community/forum"
 import { gateOf } from "@/lib/community/gate"
 import { getViewer } from "@/lib/community/viewer"
-import { listForumCategories } from "@/lib/db"
+import { forumTopics, forumThreads } from "@/lib/community/forum-pages"
 import { topicWords } from "@/lib/forum-topics"
 import type { Words } from "@/lib/i18n/translate"
 import { jsonLd } from "@/lib/json-ld"
@@ -22,7 +21,7 @@ import { DISCORD_SERVER_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
 export default async function ForumPage() {
-  const [text, viewer, topics, threads] = await Promise.all([getText(), getViewer(), listForumCategories(), orEmpty((async () => listThreads({ limit: 12 }))(), [])])
+  const [text, viewer, topics, threads] = await Promise.all([getText(), getViewer(), forumTopics(), orEmpty(forumThreads({ limit: 12 }), [])])
   const show = (value: string | Words) => (typeof value === "string" ? value : text(value))
   return (
     <div className="min-h-screen">

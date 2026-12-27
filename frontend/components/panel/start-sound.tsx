@@ -92,7 +92,7 @@ export function PlayOn({ guildId, allowed, locked, onSaved }: { guildId: string;
   const on = allowed && Boolean(setup?.autoplay)
   const set = (next: boolean, undoable = true): Promise<void> => save({ autoplay: next }, { autoplay: next }, undoable ? () => set(!next, false) : undefined).then(() => onSaved(next || allowed))
   return (
-    <SettingRow id="play-on" label={text({ en: "Keep playing", de: "Weiterspielen" })} description={failed ? text({ en: "The bot is not answering right now.", de: "Der Bot antwortet gerade nicht." }) : text({ en: "When the queue is empty, the bot continues with songs that fit.", de: "Ist die Warteschlange leer, macht der Bot mit passenden Songs weiter." })} lockedBy={locked ? "pro" : undefined}>
+    <SettingRow id="play-on" label={text({ en: "Keep playing", de: "Weiterspielen" })} description={failed ? text({ en: "The bot is not answering right now.", de: "Der Bot antwortet gerade nicht." }) : text({ en: "When the queue is empty, the bot continues with songs that fit.", de: "Ist die Warteschlange leer, macht der Bot mit passenden Liedern weiter." })} lockedBy={locked ? "pro" : undefined}>
       <Switch id="play-on" describedBy="play-on-hint" checked={on} disabled={locked || !setup} onChange={(next) => void set(next)} label={text({ en: "Keep playing", de: "Weiterspielen" })} />
     </SettingRow>
   )

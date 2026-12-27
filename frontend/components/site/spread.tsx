@@ -43,9 +43,9 @@ export function Spread({ origin }: { origin: string }) {
         <div className="mt-4"><CopyButton value={message} main /></div>
       </div>
       <div>
-        <h3 className="text-2xl font-semibold">{text({ en: "A link with your song", de: "Ein Link mit deinem Song" })}</h3>
-        <p className="mt-2 text-foreground/70">{text({ en: "Whoever opens it finds the song in the box. One press and it plays.", de: "Wer ihn öffnet, findet den Song schon im Feld. Einmal drücken, und er läuft." })}</p>
-        <div role="group" aria-label={text({ en: "Song", de: "Song" })} className="mt-4 flex flex-wrap gap-2">
+        <h3 className="text-2xl font-semibold">{text({ en: "A link with your song", de: "Ein Link mit deinem Lied" })}</h3>
+        <p className="mt-2 text-foreground/70">{text({ en: "Whoever opens it finds the song in the box. One press and it plays.", de: "Wer ihn öffnet, findet das Lied schon im Feld. Einmal drücken, und es läuft." })}</p>
+        <div role="group" aria-label={text({ en: "Song", de: "Lied" })} className="mt-4 flex flex-wrap gap-2">
           {TUNES.map((entry) => (
             <button key={entry.id} type="button" aria-pressed={entry === song} onClick={() => setSong(entry)} className="btn btn-line aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary">
               {entry.title}

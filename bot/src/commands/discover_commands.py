@@ -5,25 +5,21 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
-from typing import Any, Dict, List, Sequence, Tuple
+from datetime import datetime, timezone
+from typing import Any, List, Optional, Sequence
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 from src.services.bot_options import option
+from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.own_files import MAX_FILES, is_sound, load
 from src.utils.command_info import PLAY, about
 from src.utils.i18n import language_for, mark, t
+from src.utils.moods import MOODS, mood_for
 from src.utils.replies import short_answer
 
-# The same moods as on the website, frontend/lib/welcome.ts.
-MOODS: Dict[str, Tuple[str, ...]] = {
-    "party": ("feel good dance pop", "disco funk party", "house party music", "dance hits"),
-    "focus": ("lofi study beat", "calm piano instrumental", "ambient instrumental", "soft electronic instrumental"),
-    "chill": ("chill indie", "neo soul chill", "acoustic chill", "downtempo electronic"),
-    "gaming": ("electro gaming music", "drum and bass", "synthwave instrumental", "epic orchestral music"),
-}
 MOOD_CHOICES = [
     app_commands.Choice(name="Party: loud and fast, everyone sings", value="party"),
     app_commands.Choice(name="Focus: quiet beats without lyrics", value="focus"),
@@ -70,12 +66,15 @@ class DiscoverCommands(commands.Cog):
 
     @app_commands.command(name="mood", description="Play a mix that fits your mood.",
                           extras=about(topic=PLAY, place=2, words="mood party focus chill gaming stimmung laune konzentration", example="party"))
-    @app_commands.describe(mood="How do you feel?")
+    @app_commands.describe(mood="How do you feel? Left out, I pick what suits the time.")
     @app_commands.choices(mood=MOOD_CHOICES)
-    async def mood(self, inter: discord.Interaction, mood: str) -> None:
+    async def mood(self, inter: discord.Interaction, mood: Optional[str] = None) -> None:
         player = await self._begin(inter)
-        if not player:
+        if not player or inter.guild is None:
             return
+        if mood is None:
+            options = await GuildOptions(self.bot.playlist_service._redis).get(inter.guild.id)
+            mood = mood_for(datetime.now(timezone.utc).astimezone(zone_of(options["timezone"])))
         songs = await mood_songs(self.bot, inter.guild, mood)
         if not songs:
             await short_answer(inter, "I found nothing for this search.")

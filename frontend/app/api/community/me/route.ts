@@ -5,6 +5,7 @@ import { acceptRules, checkMembership, getMember, saveMember, setMails } from "@
 import { chooseProfile } from "@/lib/community/profile"
 import { RULES_VERSION } from "@/lib/community/rules"
 import { requireUser } from "@/lib/route-guards"
+import { changed } from "@/lib/site-cache"
 
 const show = (member: Awaited<ReturnType<typeof getMember>>) => ({
   profileAsked: Boolean(member.profileChoiceAt),
@@ -45,12 +46,17 @@ export async function POST(request: NextRequest) {
       case "mail-ideas":
         return show(await setMails(id, { ideas: on }))
       case "world-ranking":
-        return show(await saveMember(id, { worldRanking: on }))
+        await saveMember(id, { worldRanking: on })
+        changed("community")
+        return show(await getMember(id))
       case "achievement-messages":
         return show(await saveMember(id, { achievementMessages: on }))
       case "discord-replies": {
         if (!["name", "anonymous", "none"].includes(body?.value)) throw new CommunityError("invalid_choice")
-        if (body.value !== "name") await community().forumPost.updateMany({ where: { authorId: id, source: "discord" }, data: { authorId: null, authorName: null } })
+        if (body.value !== "name") {
+          await community().forumPost.updateMany({ where: { authorId: id, source: "discord" }, data: { authorId: null, authorName: null } })
+          changed("forum")
+        }
         return show(await saveMember(id, { discordReplies: body.value }))
       }
       default:

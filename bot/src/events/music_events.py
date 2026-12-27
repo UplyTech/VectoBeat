@@ -10,17 +10,17 @@ import discord
 import lavalink
 from discord.ext import commands
 from lavalink.events import QueueEndEvent, TrackEndEvent, TrackStartEvent, TrackStuckEvent, TrackExceptionEvent
+from lavalink.server import EndReason
 
 from src.configs.settings import CONFIG
 from src.services.autoplay_service import AutoplayError
-from src.services.bot_options import option
+from src.services.bot_options import may_note, option
 from src.services.lavalink_service import VectoPlayer
 from src.services.server_settings_service import GuildSettingsState
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
-from src.utils.replies import ERROR_SECONDS
 from src.utils.tone import say
-from src.utils.tracks import source_name
+from src.utils.tracks import continues, source_name
 
 if TYPE_CHECKING:
     from src.services.queue_telemetry_service import QueueTelemetryService
@@ -337,7 +337,7 @@ class MusicEvents(commands.Cog):
                 lyrics_payload = None
         player.store("lyrics_payload", lyrics_payload)
 
-        if autoplay_service:
+        if autoplay_service and not continues(track):
             try:
                 await autoplay_service.record_play(player.guild_id, track)
             except AutoplayError as exc:
@@ -359,7 +359,7 @@ class MusicEvents(commands.Cog):
         answered = player.fetch("skip_announcement")
         player.store("skip_announcement", None)
         # The player message comes from session_service.py. This is the short form some servers have chosen.
-        if announcement_style == "minimal" and not answered and not self._is_music_channel(channel):
+        if announcement_style == "minimal" and not answered and not continues(track) and not self._is_music_channel(channel):
             if await option(self.bot, player.guild_id, "playerMessage") != "on_request":
                 message = f"🎶 **{t('Now playing', lang)}:** {track.title} — `{track.author}`"
                 try:
@@ -401,17 +401,14 @@ class MusicEvents(commands.Cog):
     async def on_track_stuck(self, event: TrackStuckEvent) -> None:
         if not getattr(event, "player", None):
             return
+        # What happens now is up to the player, see lavalink_service.py and trouble_service.py.
         logger.warning("Track stuck: %s", event.track.title)
-        player: VectoPlayer = event.player  # type: ignore[assignment]
-        await player.skip()
 
     @lavalink.listener(TrackExceptionEvent)
     async def on_track_exception(self, event: TrackExceptionEvent) -> None:
         if not getattr(event, "player", None):
             return
         logger.error("Track exception: %s", event.message)
-        player: VectoPlayer = event.player  # type: ignore[assignment]
-        await player.skip()
 
     @lavalink.listener(QueueEndEvent)
     async def on_queue_end(self, event: QueueEndEvent) -> None:
@@ -439,17 +436,18 @@ class MusicEvents(commands.Cog):
             else:
                 ai_allowed = True
             if not ai_allowed:
-                lang, factory = self._language_and_factory(channel)
-                try:
-                    await channel.send(
-                        embed=factory.warning(
-                            t("Autoplay is part of the Pro plan", lang),
-                            t("You can change the plan of this server in the Control Panel.", lang),
-                        ),
-                        silent=True,
-                    )
-                except Exception as exc:
-                    logger.error("Failed to send autoplay tier warning: %s", exc)
+                if await may_note(self.bot, player.guild_id):
+                    lang, factory = self._language_and_factory(channel)
+                    try:
+                        await channel.send(
+                            embed=factory.warning(
+                                t("Autoplay is part of the Pro plan", lang),
+                                t("You can change the plan of this server in the Control Panel.", lang),
+                            ),
+                            silent=True,
+                        )
+                    except Exception as exc:
+                        logger.error("Failed to send autoplay tier warning: %s", exc)
                 await self._moderator_alert(
                     player.guild_id,
                     "Autoplay blocked because the current plan does not include AI recommendations.",
@@ -539,7 +537,7 @@ class MusicEvents(commands.Cog):
                                 player.guild_id,
                             )
                         # The player message names the song and says "Autoplay", so one message is enough.
-                        if not await self._one_message(player):
+                        if not await self._one_message(player) and await may_note(self.bot, player.guild_id):
                             try:
                                 await channel.send(
                                     embed=factory.primary(
@@ -561,7 +559,7 @@ class MusicEvents(commands.Cog):
                         )
                         return
 
-        if not self._is_music_channel(channel):
+        if not self._is_music_channel(channel) and await may_note(self.bot, player.guild_id):
             lang, factory = self._language_and_factory(channel)
             title = say(self.bot, player.guild_id, "That was the last song", lang)
             fades: Dict[str, Any] = {"delete_after": LAST_SONG_SECONDS} if await self._one_message(player) else {}
@@ -591,23 +589,14 @@ class MusicEvents(commands.Cog):
 
     @lavalink.listener()
     async def on_track_end(self, event: TrackEndEvent) -> None:
-        """Report load failures so users understand why playback stopped."""
+        """Note load failures. The people in the channel hear about them from trouble_service.py."""
         if not isinstance(event, TrackEndEvent) or not getattr(event, "player", None):
             return
         player: VectoPlayer = event.player  # type: ignore[assignment]
         self._cancel_fade_task(player.guild_id)
 
-        if event.reason == "LOAD_FAILED":
-            channel = self._channel(player)
-            if not channel:
-                return
-            lang, _factory = self._language_and_factory(channel)
-            try:
-                sentence = say(self.bot, player.guild_id, "I couldn't play this song. It may no longer be available.", lang)
-                await channel.send(sentence, silent=True, delete_after=ERROR_SECONDS)
-            except Exception as exc:
-                logger.error("Failed to send load failure message: %s", exc)
-            track = getattr(player, "current", None)
+        if event.reason is EndReason.LOAD_FAILED:
+            track = event.track
             track_payload = None
             if track:
                 track_payload = {

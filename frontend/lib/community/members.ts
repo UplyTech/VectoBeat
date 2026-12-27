@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import { callGuildAction } from "../bot-status"
 import { getStoredUserProfile, getUserRole } from "../db"
+import { changed } from "../site-cache"
 import { may } from "../team/roles"
 import { CommunityError, community, type Db } from "./core"
 import { errand } from "./outbox"
@@ -51,6 +52,8 @@ export const checkMembership = async (discordId: string, db: Db = community(), d
   const result = body.result as { member?: unknown; roles?: unknown } | undefined
   if (status === 200 && result) {
     const roles = Array.isArray(result.roles) ? result.roles.filter((role): role is string => typeof role === "string").slice(0, 20) : []
+    // Roles stand next to the name in the forum.
+    if (roles.join() !== member.roles.join()) changed("forum")
     return saveMember(discordId, { onServer: result.member === true, roles, checkedAt: now }, db)
   }
   if (member.checkedAt) return member
@@ -83,6 +86,7 @@ export const acceptRules = (discordId: string, db: Db = community()) => saveMemb
 
 export const setHelper = async (discordId: string, on: boolean, db: Db = community()) => {
   await saveMember(discordId, { helper: on }, db)
+  changed("forum")
   await errand({ kind: "role", userId: discordId, role: "helper", on }, db)
 }
 

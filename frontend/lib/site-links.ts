@@ -16,7 +16,7 @@ const link = (href: string, en: string, de: string, hint?: [string, string], ext
 
 /** Every public page once. Header, mobile menu and footer all read from here. */
 export const LINKS = {
-  invite: link(DISCORD_BOT_INVITE_URL, "Add to Discord", "Zu Discord hinzufügen", undefined, { external: true }),
+  invite: link(DISCORD_BOT_INVITE_URL, "Get it on my server", "Auf meinen Server holen", undefined, { external: true }),
   features: link("/features", "Features", "Funktionen", ["Everything the bot and the panel do", "Alles, was Bot und Panel können"]),
   commands: link("/commands", "Commands", "Befehle", ["All slash commands with examples", "Alle Slash-Befehle mit Beispielen"]),
   panel: link("/control-panel", "Control Panel", "Control Panel", ["Run your server from the browser", "Deinen Server im Browser steuern"]),
@@ -34,7 +34,7 @@ export const LINKS = {
   blog: link("/blog", "Blog", "Blog", ["Guides and release notes", "Anleitungen und Neuigkeiten"]),
   discord: link(DISCORD_SERVER_URL, "Discord server", "Discord-Server", ["Talk to us and other admins", "Mit uns und anderen Admins reden"], { external: true }),
   refer: link("/refer", "Invite and earn", "Einladen und verdienen", ["Pro days for every server you bring", "Pro-Tage für jeden Server, den du bringst"]),
-  reviews: link("/reviews", "Reviews", "Bewertungen", ["What server owners write", "Was Serverbesitzer schreiben"]),
+  reviews: link("/reviews", "Reviews", "Bewertungen", ["What people write", "Was Leute schreiben"]),
   roadmap: link("/roadmap", "Roadmap", "Roadmap", ["What we are building next", "Woran wir gerade bauen"]),
   guide: link("/guide", "Guide", "Anleitung", ["From the invite to the first song", "Von der Einladung zum ersten Song"]),
   permissions: link("/permissions", "What the bot may do", "Was der Bot darf", ["Nine rights, each with a reason", "Neun Rechte, jedes mit Grund"]),

@@ -1,9 +1,13 @@
 import { callGuildAction } from "../bot-status"
+import { remembered } from "../site-cache"
 import { community, CommunityError, type Db } from "./core"
 import { friendIds } from "./friends"
 
 export type BoardRow = { name: string; handle: string | null; songs: number; me: boolean }
 type Call = typeof callGuildAction
+/** Stays on the server, because it names people by ID. */
+type Ranked = Omit<BoardRow, "me"> & { id: string }
+const seenBy = (me: string | null, rows: Ranked[]): BoardRow[] => rows.map(({ id, ...row }) => ({ ...row, me: id === me }))
 
 const nameOf = (id: string, settings: Array<{ discordId: string; handle: string; profileName: string | null }>, profiles: Array<{ discordId: string; displayName: string | null; username: string | null }>) => {
   const profile = profiles.find((entry) => entry.discordId === id)
@@ -11,7 +15,7 @@ const nameOf = (id: string, settings: Array<{ discordId: string; handle: string;
 }
 
 /** Songs of these people in this month. The bot leaves out everybody who has not switched the counting on. */
-const rank = async (ids: string[], me: string | null, db: Db, call: Call): Promise<BoardRow[]> => {
+const rank = async (ids: string[], db: Db, call: Call): Promise<Ranked[]> => {
   if (!ids.length) return []
   const { status, body } = await call("0", "people-songs", { ids })
   if (status !== 200) throw new CommunityError("bot_unreachable", 503)
@@ -22,18 +26,21 @@ const rank = async (ids: string[], me: string | null, db: Db, call: Call): Promi
   return listed.flatMap((id) => {
     const name = nameOf(id, settings, profiles)
     const handle = open.some((entry: { discordId: string }) => entry.discordId === id) ? settings.find((entry: { discordId: string }) => entry.discordId === id)?.handle : null
-    return name ? [{ name, handle: handle ?? null, songs: songs[id], me: id === me }] : []
+    return name ? [{ id, name, handle: handle ?? null, songs: songs[id] }] : []
   })
 }
 
 /** Over all servers, only people who have agreed to exactly this. */
-export const worldBoard = async (me: string | null, db: Db = community(), call: Call = callGuildAction) => {
+export const loadWorldBoard = async (db: Db = community(), call: Call = callGuildAction) => {
   const people = await db.communityMember.findMany({ where: { worldRanking: true }, select: { discordId: true }, take: 2000 })
-  return rank(people.map((row: { discordId: string }) => row.discordId), me, db, call)
+  return rank(people.map((row: { discordId: string }) => row.discordId), db, call)
 }
+/** Read again every hour, and at once when somebody joins or leaves the ranking. */
+const keptBoard = remembered("community", "world-board", () => loadWorldBoard())
+export const worldBoard = async (me: string | null) => seenBy(me, await keptBoard())
 
-/** Friends have both agreed to see each other. */
-export const friendBoard = async (me: string, db: Db = community(), call: Call = callGuildAction) => rank([me, ...(await friendIds(me, db))], me, db, call)
+/** Friends have both agreed to see each other. Personal, so it is read fresh. */
+export const friendBoard = async (me: string, db: Db = community(), call: Call = callGuildAction) => seenBy(me, await rank([me, ...(await friendIds(me, db))], db, call))
 
 /** One server, for the people on it. Shows whoever has switched the counting on, like the statistics of the server. */
 export const serverBoard = async (guildId: string, me: string, call: Call = callGuildAction): Promise<BoardRow[]> => {

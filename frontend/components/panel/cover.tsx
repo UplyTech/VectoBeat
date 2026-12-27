@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 const TINTS = ["#ff8a1e", "#8f5bff", "#5ec8b8", "#ff5f7a", "#f3c13a", "#5aa2ff"]
 const hash = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
 export const tintOf = (title: string) => TINTS[hash(title) % TINTS.length]
+/** Both colours of the drawn label. */
+export const tintsOf = (title: string) => [TINTS[hash(title) % TINTS.length], TINTS[(hash(title) >> 4) % TINTS.length]]
 
 /** Artwork of a song, or a small record label drawn from its title. */
 export function Cover({ title, url, className }: { title: string; url?: string | null; className?: string }) {

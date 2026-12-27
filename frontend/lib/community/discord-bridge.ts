@@ -1,4 +1,5 @@
 import { progress, forgetMusic } from "./achievement-store"
+import { changed } from "../site-cache"
 import { clean, community, CommunityError, isDiscordId, orEmpty, type Db } from "./core"
 import { closeWeek, dueParties, partyPlayed } from "./events"
 import { deletedOnDiscord, fromDiscord } from "./forum"
@@ -67,7 +68,9 @@ const choose = async (input: Record<string, unknown>, db: Db) => {
   if (replies !== "name" && replies !== "anonymous" && replies !== "none") throw new CommunityError("invalid_choice")
   await saveMember(userId, { discordReplies: replies }, db)
   // Taking the consent back also counts for answers that are already there.
-  if (replies !== "name") await db.forumPost.updateMany({ where: { authorId: userId, source: "discord" }, data: { authorId: null, authorName: null } })
+  if (replies === "name") return
+  await db.forumPost.updateMany({ where: { authorId: userId, source: "discord" }, data: { authorId: null, authorName: null } })
+  changed("forum")
 }
 
 /** One address for the bot. The key is checked by the route. */
@@ -91,6 +94,7 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
     case "progress":
       return progress(input, db)
     case "forget-music":
+      changed("community")
       return isDiscordId(input.userId) ? forgetMusic(input.userId, db) : undefined
     case "party-played":
       return partyPlayed(text("eventId"), text("guildId"), db)

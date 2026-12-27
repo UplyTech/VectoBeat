@@ -1,4 +1,5 @@
 import { callGuildAction } from "../bot-status"
+import { changed } from "../site-cache"
 import { fillStep, findAchievement, metalOf, reached, taskOf, type PersonCounts, type ServerCounts } from "./achievements"
 import { clean, community, isDiscordId, orEmpty, type Db } from "./core"
 import { errand } from "./outbox"
@@ -29,6 +30,7 @@ export const unlock = async (subject: "person" | "server", subjectId: string, co
     const role = entry?.reward?.role
     if (role && level >= role[1] && (known.get(id) ?? 0) < role[1]) await errand({ kind: "role", userId: subjectId, role: role[0], on: true }, db)
   }
+  if (subject === "person" && fresh.length) changed("profiles")
   return fresh
 }
 
@@ -81,6 +83,7 @@ const MUSIC = ["songs", "favorites", "servers"]
 export const forgetMusic = async (discordId: string, db: Db = community()) => {
   await db.achievementUnlock.deleteMany({ where: { subject: "person", subjectId: discordId, achievement: { in: MUSIC } } })
   for (const id of MUSIC) await db.pointBooking.deleteMany({ where: { discordId, reason: "achievement", ref: { startsWith: `${id}:` } } })
+  changed("profiles")
 }
 
 const SERVER_NUMBERS = ["songs", "hours", "evenings", "artists", "nightSongs", "repeats", "newYear"] as const

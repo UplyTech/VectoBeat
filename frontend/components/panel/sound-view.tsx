@@ -11,7 +11,7 @@ export function SoundView({ guildId, tier, state }: { guildId: string; tier: Mem
   const text = useText()
   return (
     <>
-      <ViewHeader title={text({ en: "Sound and queue", de: "Klang und Warteschlange" })} intro={text({ en: "Changes are saved at once and apply from the next song.", de: "Änderungen werden gleich gespeichert und gelten ab dem nächsten Song." })} />
+      <ViewHeader title={text({ en: "Sound and queue", de: "Klang und Warteschlange" })} intro={text({ en: "Changes are saved at once and apply from the next song.", de: "Änderungen werden gleich gespeichert und gelten ab dem nächsten Lied." })} />
       <div className="space-y-5">
         <StartSound guildId={guildId} />
         <FeatureSettings groups={["streaming", "queue", "filter", "presence"]} loading={state.loading} settings={state.settings} tier={tier} onChange={state.change} hide={state.settings.stayConnected ? ["leaveAfterMinutes"] : []} />

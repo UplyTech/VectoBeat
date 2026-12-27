@@ -28,7 +28,7 @@ export function useChangeText() {
       const who = change.name ?? text({ en: "Somebody", de: "Jemand" })
       const when = ago(change.at, locale)
       if (short) return text({ en: `Changed by ${who} ${when}`, de: `${who} hat ${when} etwas geändert` })
-      const songs = change.count === 1 && change.title ? text({ en: `“${change.title}”`, de: `„${change.title}“` }) : text({ en: `${change.count} songs`, de: `${change.count} Songs` })
+      const songs = change.count === 1 && change.title ? text({ en: `“${change.title}”`, de: `„${change.title}“` }) : text({ en: `${change.count} songs`, de: `${change.count} Lieder` })
       const done: Record<Change["what"], { en: string; de: string }> = {
         created: { en: `${who} created it ${when}.`, de: `${who} hat sie ${when} angelegt.` },
         added: { en: `${who} added ${songs} ${when}.`, de: `${who} hat ${when} ${songs} hinzugefügt.` },
@@ -37,7 +37,7 @@ export function useChangeText() {
         renamed: { en: `${who} renamed it ${when}. It was called “${change.title}”.`, de: `${who} hat sie ${when} umbenannt. Vorher hieß sie „${change.title}“.` },
         imported: { en: `${who} took it over ${when}.`, de: `${who} hat sie ${when} übernommen.` },
         evening: { en: `${who} made it from an evening ${when}.`, de: `${who} hat sie ${when} aus einem Abend gemacht.` },
-        restored: { en: `${who} brought ${change.count} songs back ${when}.`, de: `${who} hat ${when} ${change.count} Songs zurückgeholt.` },
+        restored: { en: `${who} brought ${change.count} songs back ${when}.`, de: `${who} hat ${when} ${change.count} Lieder zurückgeholt.` },
       }
       return text(done[change.what] ?? done.created)
     },
@@ -62,7 +62,7 @@ function AddSongs({ guildId, onAdd }: { guildId: string; onAdd: (_query: string)
     <div>
       <div className="relative">
         <Search aria-hidden size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/55" />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" aria-label={text({ en: "Add songs: search or paste a link", de: "Songs hinzufügen: suchen oder Link einfügen" })} placeholder={text({ en: "Add songs: title, artist or link", de: "Songs hinzufügen: Titel, Künstler oder Link" })} className="field pl-11 pr-12" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" aria-label={text({ en: "Add songs: search or paste a link", de: "Lieder hinzufügen: suchen oder Link einfügen" })} placeholder={text({ en: "Add songs: title, artist or link", de: "Lieder hinzufügen: Titel, Künstler oder Link" })} className="field pl-11 pr-12" />
         {query && (
           <button type="button" onClick={() => setQuery("")} aria-label={text({ en: "Clear the search", de: "Suche leeren" })} className="absolute right-0 top-0 flex size-11 items-center justify-center text-foreground/60 hover:text-foreground">
             <X size={17} />
@@ -74,7 +74,7 @@ function AddSongs({ guildId, onAdd }: { guildId: string; onAdd: (_query: string)
           {answer?.kind === "playlist" ? (
             <button type="button" disabled={adding !== null} onClick={() => void add(query.trim())} className={row}>
               <Plus aria-hidden size={18} className="shrink-0 text-primary" />
-              <span className="min-w-0 truncate font-semibold">{text({ en: `Add all ${answer.count} songs of “${answer.name}”`, de: `Alle ${answer.count} Songs aus „${answer.name}“ hinzufügen` })}</span>
+              <span className="min-w-0 truncate font-semibold">{text({ en: `Add all ${answer.count} songs of “${answer.name}”`, de: `Alle ${answer.count} Lieder aus „${answer.name}“ hinzufügen` })}</span>
             </button>
           ) : answer?.songs.length ? (
             answer.songs.map((song, i) => (
@@ -176,7 +176,7 @@ export function PlaylistEditor({ guildId, known, onChange, onRename, onDelete }:
     return answer !== null
   }
   const add = (query: string) =>
-    edit<{ added: number; title: string; undo: string }>({ op: "add", query }, ({ added, title }) => (added === 1 ? text({ en: `“${title}” added`, de: `„${title}“ hinzugefügt` }) : text({ en: `${added} songs added`, de: `${added} Songs hinzugefügt` })))
+    edit<{ added: number; title: string; undo: string }>({ op: "add", query }, ({ added, title }) => (added === 1 ? text({ en: `“${title}” added`, de: `„${title}“ hinzugefügt` }) : text({ en: `${added} songs added`, de: `${added} Lieder hinzugefügt` })))
   const remove = (song: Song) => edit({ op: "remove", ids: [song.id] }, () => text({ en: `“${song.title}” removed`, de: `„${song.title}“ entfernt` }), songs.filter((other) => other !== song))
   const move = (from: number, to: number) => {
     if (to < 0 || to >= songs.length || from === to) return
@@ -202,7 +202,7 @@ export function PlaylistEditor({ guildId, known, onChange, onRename, onDelete }:
   }
   const play = async () => {
     const answer = await run<{ added: number }>("playlist-load", { name: known.name })
-    if (answer) say(text({ en: `${answer.added} songs are in the queue`, de: `${answer.added} Songs sind in der Warteschlange` }))
+    if (answer) say(text({ en: `${answer.added} songs are in the queue`, de: `${answer.added} Lieder sind in der Warteschlange` }))
   }
 
   return (
@@ -222,13 +222,13 @@ export function PlaylistEditor({ guildId, known, onChange, onRename, onDelete }:
         </span>
       </div>
       <p className="mt-1 text-foreground/65">
-        {text({ en: `${playlist.count} songs, ${clock(playlist.duration)}.`, de: `${playlist.count} Songs, ${clock(playlist.duration)}.` })} {playlist.change && changeText(playlist.change)}
+        {text({ en: `${playlist.count} songs, ${clock(playlist.duration)}.`, de: `${playlist.count} Lieder, ${clock(playlist.duration)}.` })} {playlist.change && changeText(playlist.change)}
       </p>
       {playlist.linked && <p className="mt-1 text-foreground/65">{text({ en: "This list follows a link and is fetched again whenever somebody loads it with /playlist. As soon as you change something here, it no longer does.", de: "Diese Liste folgt einem Link und wird bei jedem /playlist load neu geholt. Sobald du hier etwas änderst, tut sie das nicht mehr." })}</p>}
       <div className="mt-5">
         <AddSongs guildId={guildId} onAdd={add} />
       </div>
-      {songs.length === 0 && <p className="py-10 text-center text-foreground/65">{text({ en: "Still empty. Search for the first song above.", de: "Noch leer. Such oben nach dem ersten Song." })}</p>}
+      {songs.length === 0 && <p className="py-10 text-center text-foreground/65">{text({ en: "Still empty. Search for the first song above.", de: "Noch leer. Such oben nach dem ersten Lied." })}</p>}
       <ol ref={list} onPointerDown={start} className="mt-3">
         {songs.slice(0, shown).map((song, i) => (
           <li key={song.id ?? i} data-row={i} className={cn("group flex items-center gap-2.5 border-b border-border/60 py-1.5 sm:gap-3.5", mark(i))}>

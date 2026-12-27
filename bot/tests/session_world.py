@@ -8,6 +8,7 @@ import discord
 
 from src.services.dj_permission_service import DJPermissionManager
 from src.services.favorites_service import Favorites
+from src.services.initiative_service import Initiative
 from src.services.profile_service import GuildProfileManager
 from src.services.session_service import SessionService
 from tests.fake_redis import FakeRedis
@@ -122,6 +123,8 @@ class World:
         )
         self.text.guild = self.music.guild = self.guild
         self.redis = FakeRedis()
+        # This server has heard its first song long ago. tests/test_first_song.py takes that back.
+        self.redis.keys["panel:stats:1:first-song"] = '{"title": "", "at": 0}'
         bot = self.bot
         bot.user, bot.logger = SimpleNamespace(id=BOT), logging.getLogger("test")
         bot.playlist_service = SimpleNamespace(_redis=self.redis)
@@ -132,6 +135,7 @@ class World:
         bot.panel = SimpleNamespace(_look_up=AsyncMock(return_value={7: {"name": "Kaya", "avatar": "https://img.test/kaya.png", "bot": False}}))
         bot.favorites = Favorites(bot)
         bot.session = self.session = SessionService(bot)
+        bot.initiative = Initiative(bot)
 
     async def _people(self, *, user_ids, **_options):
         return [SimpleNamespace(id=user, bot=user >= 90) for user in user_ids]

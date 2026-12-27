@@ -89,7 +89,7 @@ export function ScheduleExtras({ guildId, board, zone, onChange }: { guildId: st
             <label className="mt-4 grid gap-1.5 font-medium">
               {text({ en: "And plays", de: "Und spielt" })}
               <select value={events.playlist?.toLowerCase() ?? ""} onChange={(event) => saveEvents({ ...events, playlist: event.target.value || null })} className="field">
-                <option value="">{text({ en: "nothing until somebody adds a song", de: "nichts, bis jemand einen Song hinzufügt" })}</option>
+                <option value="">{text({ en: "nothing until somebody adds a song", de: "nichts, bis jemand ein Lied hinzufügt" })}</option>
                 {board.playlists.map((name) => (
                   <option key={name} value={name}>{name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)}</option>
                 ))}

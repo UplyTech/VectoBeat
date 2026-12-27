@@ -19,10 +19,11 @@ CHOICES: Dict[str, Tuple[str, ...]] = {
     "botTone": ("casual", "matter-of-fact", "skull"),
     "eveningSummary": ("summary", "goodbye", "silent"),
     "achievementNotice": ("private", "channel", "silent"),
+    "chatNotes": ("important", "all", "none"),
 }
 # Default, lowest and highest value.
 NUMBERS: Dict[str, Tuple[int, int, int]] = {"leaveAfterMinutes": (5, 1, 60), "voteSkipPercent": (50, 10, 100)}
-SWITCHES = ("stayConnected", "channelStatus", "takeTurns", "blockExplicit", "streamerMode")
+SWITCHES = ("stayConnected", "channelStatus", "takeTurns", "blockExplicit", "streamerMode", "askToPlay", "quietByPeople")
 TEXTS = ("blockedSongs",)
 
 BOT_DEFAULTS: Dict[str, Any] = {
@@ -66,6 +67,15 @@ async def option(bot: Any, guild_id: int, name: str) -> Any:
     """Return a setting of the server, or its default if there is no answer in time."""
     state = await _state(bot, guild_id)
     return clean(name, state.settings.get(name, BOT_DEFAULTS[name]) if state else BOT_DEFAULTS[name])
+
+
+async def may_note(bot: Any, guild_id: int, kind: str = "extra") -> bool:
+    """Return whether the bot may write something nobody asked for.
+
+    ``trouble`` is said unless the server wants no notes at all, ``extra`` only if it wants all of them.
+    """
+    choice = await option(bot, guild_id, "chatNotes")
+    return choice == "all" or (choice == "important" and kind == "trouble")
 
 
 async def stays_connected(bot: Any, guild_id: int) -> bool:

@@ -4,7 +4,9 @@ import { callGuildAction } from "./bot-status"
 import { getServerSettings } from "./db"
 
 /** What the page for members (/s/<server>) may ask the bot for, with the fields that are passed on. */
-const MEMBER_ACTIONS: Record<string, string[]> = { state: [], request: ["query"], vote: ["id"] }
+const MEMBER_ACTIONS: Record<string, string[]> = { state: [], lyrics: [], request: ["query"], vote: ["id"] }
+/** Enough for people who may only look. */
+const LOOKING = new Set(["state", "lyrics"])
 
 type Deps = {
   verifyUser?: typeof verifyRequestForUser
@@ -35,14 +37,18 @@ export const createMemberHandler = (deps: Deps = {}) => {
     if (!(await limit(`member:${discordId}`))) return { status: 429, body: { error: "too_many_requests" } }
     if (!auth.user?.guilds?.some((guild) => String(guild.id) === guildId)) return { status: 403, body: { error: "not_a_member" } }
 
-    const { memberAccess } = await readSettings(guildId)
+    const settings = await readSettings(guildId)
+    const { memberAccess } = settings
     if (memberAccess !== "look" && memberAccess !== "take_part") return { status: 403, body: { error: "members_off" } }
-    if (action !== "state" && memberAccess !== "take_part") return { status: 403, body: { error: "members_look_only" } }
+    if (!LOOKING.has(action) && memberAccess !== "take_part") return { status: 403, body: { error: "members_look_only" } }
 
     const given = (data && typeof data === "object" ? data : {}) as Record<string, unknown>
     const fields = Object.fromEntries(MEMBER_ACTIONS[action].filter((key) => typeof given[key] === "string").map((key) => [key, given[key]]))
     const answer = await call(guildId, `member-${action}`, { ...fields, actorId: discordId })
-    return { status: answer.status, body: answer.body }
+    if (action !== "state" || answer.status !== 200) return { status: answer.status, body: answer.body }
+    // The party view takes its colours from the server, like the player in the Control Panel.
+    const look = { light: settings.playerLight, accent: settings.brandingAccentColor }
+    return { status: 200, body: { ...answer.body, look } }
   }
 }
 

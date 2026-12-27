@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
+import { SeasonAir } from "./season-air"
 import { calm } from "@/lib/motion"
 
 const GROOVES = [150, 178, 206, 240, 268, 300, 334, 372, 404, 440, 478, 512, 552, 588]
@@ -69,6 +70,7 @@ export function Backdrop() {
           ))}
         </svg>
       </div>
+      <SeasonAir />
       {bars && (
         <div className="absolute inset-x-0 bottom-0 flex h-28 items-end justify-between gap-1 px-2 opacity-[0.12] sm:gap-2">
           {BARS.map((height, i) => (
