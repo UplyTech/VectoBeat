@@ -1098,13 +1098,31 @@ model PointBooking {
   @@map("point_bookings")
 }
 
+/// People who test new things before everybody else.
+model Tester {
+  discordId String    @id @map("discord_id") @db.VarChar(32)
+  name      String    @db.VarChar(80)
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String    @map("guild_name") @db.VarChar(120)
+  wish      String    @default("") @db.VarChar(500)
+  /// The person wants to be named on the page.
+  showName  Boolean   @default(false) @map("show_name")
+  /// waiting, in or out
+  state     String    @default("waiting") @db.VarChar(12)
+  createdAt DateTime  @default(now()) @map("created_at")
+  decidedAt DateTime? @map("decided_at")
+
+  @@index([state, createdAt], name: "testers_state_idx")
+  @@map("testers")
+}
+
 /// Pro days that were not bought. Kept apart from subscriptions, which stay with Stripe.
 model ProDay {
   id        String   @id @default(uuid())
   guildId   String   @map("guild_id") @db.VarChar(32)
   guildName String?  @map("guild_name") @db.VarChar(120)
   discordId String?  @map("discord_id") @db.VarChar(32)
-  /// points
+  /// points, tester or launch
   source    String   @db.VarChar(16)
   days      Int
   startsAt  DateTime @map("starts_at")
@@ -1350,4 +1368,69 @@ model TranslationSuggestion {
   @@unique([language, sourceHash, authorId], name: "translation_suggestions_once")
   @@index([status, language], name: "translation_suggestions_status_idx")
   @@map("translation_suggestions")
+}
+
+/// Last.fm or ListenBrainz of one person. The key of the service is encrypted (lib/encryption.ts).
+model UserConnection {
+  id         String    @id @default(uuid())
+  discordId  String    @map("discord_id") @db.VarChar(32)
+  service    String    @db.VarChar(24)
+  /// Name of the account over there, to recognise it.
+  username   String    @db.VarChar(120)
+  payload    String    @db.Text
+  iv         String    @db.VarChar(32)
+  tag        String    @db.VarChar(32)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  /// Set when the service no longer accepts the key. Nothing is sent until the person connects again.
+  brokenAt   DateTime? @map("broken_at")
+
+  @@unique([discordId, service])
+  @@map("user_connections")
+}
+
+/// Twitch and the overlay of one server.
+model ServerConnection {
+  id         String    @id @default(uuid())
+  guildId    String    @map("guild_id") @db.VarChar(32)
+  service    String    @db.VarChar(24)
+  username   String?   @db.VarChar(120)
+  /// Who has connected it. Whoever deletes the account takes it along.
+  createdBy  String    @map("created_by") @db.VarChar(32)
+  payload    String    @db.Text
+  iv         String    @db.VarChar(32)
+  tag        String    @db.VarChar(32)
+  /// Only for the overlay: hash of the secret part of its address.
+  lookupHash String?   @unique @map("lookup_hash") @db.VarChar(64)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  brokenAt   DateTime? @map("broken_at")
+
+  @@unique([guildId, service])
+  @@index([createdBy])
+  @@map("server_connections")
+}
+
+/// One browser that wants to be told something. Address and keys are encrypted.
+model PushDevice {
+  id           String    @id @default(uuid())
+  discordId    String    @map("discord_id") @db.VarChar(32)
+  endpointHash String    @unique @map("endpoint_hash") @db.VarChar(64)
+  payload      String    @db.Text
+  iv           String    @db.VarChar(32)
+  tag          String    @db.VarChar(32)
+  /// For example "Firefox, Android", so that people recognise it.
+  label        String    @default("") @db.VarChar(80)
+  language     String    @default("en") @db.VarChar(12)
+  wantsNext    Boolean   @default(false) @map("wants_next")
+  wantsBot     Boolean   @default(false) @map("wants_bot")
+  wantsSupport Boolean   @default(false) @map("wants_support")
+  wantsEvening Boolean   @default(false) @map("wants_evening")
+  /// Servers for evenings, separated by commas.
+  guildIds     String    @default("") @map("guild_ids") @db.VarChar(2000)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+
+  @@index([discordId])
+  @@map("push_devices")
 }

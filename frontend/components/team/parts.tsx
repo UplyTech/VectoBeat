@@ -21,10 +21,17 @@ const PROBLEMS: Record<string, Words> = {
   log_unavailable: { en: "Nothing was changed, because the change could not be written into the log.", de: "Es wurde nichts geändert, weil sich die Änderung nicht ins Protokoll schreiben ließ." },
   mailbox_away: { en: "The mailbox does not answer, or it refuses the sign-in. Address, user and password are under Keys and settings.", de: "Das Postfach antwortet nicht oder lehnt die Anmeldung ab. Adresse, Benutzer und Passwort stehen unter Schlüssel und Werte." },
   not_in_team: { en: "This person cannot answer tickets.", de: "Diese Person kann keine Tickets beantworten." },
+  test_over: { en: "The test phase is over.", de: "Die Testphase ist vorbei." },
+  person_missing: { en: "This person has taken their sign-up back.", de: "Diese Person hat ihre Anmeldung zurückgenommen." },
   empty: { en: "There is nothing written yet.", de: "Da steht noch nichts." },
   not_set_up: { en: "This area is not set up yet.", de: "Dieser Bereich ist noch nicht eingerichtet." },
   service_away: { en: "The service does not answer at the moment. Please try again in a minute.", de: "Der Dienst antwortet gerade nicht. Versuch es bitte in einer Minute noch einmal." },
   service_refused: { en: "The service refuses the access key. It may have run out or miss a permission.", de: "Der Dienst lehnt den Zugangsschlüssel ab. Vielleicht ist er abgelaufen oder ihm fehlt ein Recht." },
+  placeholders: { en: "What stands in curly brackets has to stay exactly as it is.", de: "Was in geschweiften Klammern steht, muss genau so bleiben." },
+  too_long: { en: "That is too long for its place.", de: "Das ist zu lang für seinen Platz." },
+  text_gone: { en: "This sentence does not exist any more. You can only decline the suggestion.", de: "Diesen Satz gibt es nicht mehr. Du kannst den Vorschlag nur ablehnen." },
+  unknown_person: { en: "This person cannot be chosen.", de: "Diese Person lässt sich nicht auswählen." },
+  not_accepted: { en: "The service does not accept that. Please check what you wrote.", de: "Der Dienst nimmt das so nicht an. Bitte prüf deine Eingabe." },
   changed_meanwhile: { en: "Something has changed in the meantime. Please look at it again.", de: "In der Zwischenzeit hat sich etwas geändert. Bitte sieh es dir noch einmal an." },
 }
 const FALLBACK: Words = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }

@@ -15,13 +15,17 @@ import { PluginsTool } from "@/components/team/tools/plugins"
 import { PrivacyTool } from "@/components/team/tools/privacy"
 import { ServersTool } from "@/components/team/tools/servers"
 import { SystemTool } from "@/components/team/tools/system"
+import { TranslationsTool } from "@/components/team/tools/translations"
+import { TestersTool } from "@/components/team/tools/testers"
 import { may, type TeamArea, type TeamRole } from "@/lib/team/roles"
 import { teamSession } from "@/lib/team/session"
 import appPackage from "../../../../package.json"
 
 type Tool = (_role: TeamRole, _name: string) => ReactNode
 const TOOLS: Partial<Record<TeamArea, Tool>> = {
+  translations: (role) => <TranslationsTool mayChange={may(role, "translations", "change")} />,
   forum: () => <ForumTool />,
+  testers: () => <TestersTool />,
   appeals: () => <AppealsTool />,
   blog: (_role, name) => <BlogTool me={name} />,
   newsletter: () => <NewsletterTool />,

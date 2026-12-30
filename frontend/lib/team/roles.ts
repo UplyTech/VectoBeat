@@ -32,6 +32,7 @@ const RIGHTS = {
   github: { see: [...TECH, "support"], change: TECH },
   errors: both(TECH),
   people: both(HELP),
+  testers: both(HELP),
   translations: { see: [...TECH, "translator"], change: [...LEADS, "translator"] },
   appeals: both(ORDER),
   forum: both(ORDER),

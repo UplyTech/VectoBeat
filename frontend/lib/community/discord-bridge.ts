@@ -1,5 +1,6 @@
 import { progress, forgetMusic } from "./achievement-store"
 import { changed } from "../site-cache"
+import { overlaysForBot } from "../translations"
 import { clean, community, CommunityError, isDiscordId, orEmpty, type Db } from "./core"
 import { closeWeek, dueParties, partyPlayed } from "./events"
 import { deletedOnDiscord, fromDiscord } from "./forum"
@@ -96,6 +97,8 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
     case "forget-music":
       changed("community")
       return isDiscordId(input.userId) ? forgetMusic(input.userId, db) : undefined
+    case "translations":
+      return overlaysForBot({ db })
     case "party-played":
       return partyPlayed(text("eventId"), text("guildId"), db)
     default:

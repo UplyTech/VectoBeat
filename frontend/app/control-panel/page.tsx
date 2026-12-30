@@ -56,6 +56,7 @@ import { ShareView } from "@/components/panel/share-view"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { SongSources } from "@/components/panel/song-sources"
 import { SoundView } from "@/components/panel/sound-view"
+import { Tour } from "@/components/panel/tour"
 import { StartView } from "@/components/panel/start-view"
 import { StatsView } from "@/components/panel/stats-view"
 import { TeamView } from "@/components/panel/team-view"
@@ -517,6 +518,7 @@ export default function ControlPanelPage() {
             {managed.problem === "load" ? text({ en: "The settings could not be loaded. Please reload the page.", de: "Die Einstellungen ließen sich nicht laden. Bitte lade die Seite neu." }) : text({ en: "That was not saved. Please try again.", de: "Das wurde nicht gespeichert. Bitte versuch es noch einmal." })}
           </p>
         )}
+        <Tour view={shown} onOpen={(id) => go(server.id, id)} />
         {shown === "start" && <StartView key={server.id} server={server} onOpen={(id) => go(server.id, id)} />}
         {shown === "player" && <PlayerView key={server.id} server={server} />}
         {shown === "playlists" && <PlaylistsView key={server.id} guildId={server.id} unlocked={has("starter")} />}

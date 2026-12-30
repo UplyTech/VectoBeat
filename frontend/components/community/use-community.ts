@@ -38,6 +38,16 @@ const PROBLEMS: Record<string, Words> = {
   that_is_you: { en: "That is you.", de: "Das bist du selbst." },
   not_enough_points: { en: "You do not have enough points for that yet.", de: "Dafür hast du noch nicht genug Punkte." },
   not_yet: { en: "Points cannot be exchanged yet.", de: "Punkte kann man noch nicht einlösen." },
+  test_over: { en: "This test is over.", de: "Dieser Test ist vorbei." },
+  test_server_fixed: { en: "You already test on another server. Stop there first.", de: "Du testest schon auf einem anderen Server. Beende dort zuerst den Test." },
+  launch_taken: { en: "Your server already had this month.", de: "Dein Server hatte diesen Monat schon." },
+  launch_full: { en: "All hundred places are taken.", de: "Alle hundert Plätze sind vergeben." },
+  empty: { en: "There is nothing written yet.", de: "Da steht noch nichts." },
+  placeholders: { en: "Everything in curly brackets has to stay exactly as it is. VectoBeat fills it in.", de: "Alles in geschweiften Klammern muss genau so bleiben. Das füllt VectoBeat aus." },
+  too_long: { en: "That is too long for its place. Please make it shorter.", de: "Das ist zu lang für seinen Platz. Bitte schreib es kürzer." },
+  text_gone: { en: "This sentence is not on the website any more. Take the next one.", de: "Diesen Satz gibt es auf der Website nicht mehr. Nimm den nächsten." },
+  already_accepted: { en: "Your version of this sentence is already in use.", de: "Deine Fassung von diesem Satz ist schon im Einsatz." },
+  enough_waiting: { en: "500 of your suggestions are still waiting for us. Please give us a little time to read them.", de: "Von dir warten noch 500 Vorschläge auf uns. Gib uns bitte etwas Zeit zum Lesen." },
   invalid_review: { en: "Something is missing: stars, a name and at least 20 letters.", de: "Es fehlt noch etwas: Sterne, ein Name und mindestens 20 Buchstaben." },
 }
 const FAILED: Words = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }

@@ -4,6 +4,7 @@ import { answer, community, CommunityError } from "@/lib/community/core"
 import { acceptRules, checkMembership, getMember, saveMember, setMails } from "@/lib/community/members"
 import { chooseProfile } from "@/lib/community/profile"
 import { RULES_VERSION } from "@/lib/community/rules"
+import { leaveTest } from "@/lib/community/testers"
 import { requireUser } from "@/lib/route-guards"
 import { changed } from "@/lib/site-cache"
 
@@ -40,6 +41,9 @@ export async function POST(request: NextRequest) {
         return show(await acceptRules(id))
       case "profile":
         await chooseProfile(id, on, updateUserPrivacy)
+        return show(await getMember(id))
+      case "leave-test":
+        await leaveTest(id)
         return show(await getMember(id))
       case "mail-replies":
         return show(await setMails(id, { replies: on }))

@@ -23,6 +23,8 @@ export const ACTION_WORDS: Record<string, Words> = {
   resolve_error: { en: "marked an error as solved", de: "hat einen Fehler als gelöst markiert" },
   reopen_error: { en: "reopened an error", de: "hat einen Fehler wieder geöffnet" },
   assign_error: { en: "gave an error to somebody", de: "hat einen Fehler zugewiesen" },
+  tester_in: { en: "took in a tester", de: "hat einen Tester aufgenommen" },
+  tester_out: { en: "ended a test or declined a tester", de: "hat einen Test beendet oder abgelehnt" },
   give_role: { en: "changed the role of an account", de: "hat die Rolle eines Kontos geändert" },
   login_events_view: { en: "looked at the sign-ins of an account", de: "hat die Anmeldungen eines Kontos angesehen" },
   two_factor_unlock: { en: "lifted the 2FA lock of an account", de: "hat die 2FA-Sperre eines Kontos aufgehoben" },

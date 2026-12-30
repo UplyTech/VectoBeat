@@ -9,6 +9,7 @@ import { Cover } from "./cover"
 import { usePlayerColour } from "./cover-colour"
 import { groupEvenings, type Evening } from "./evenings"
 import { soundSeenKey } from "./panel-room"
+import { LaunchGift } from "./launch-gift"
 import { usePlayer } from "./player-context"
 import type { PanelServer } from "./server-switch"
 import { SongSearch } from "./song-search"
@@ -38,6 +39,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
     <>
       <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
       <BotAway />
+      {!server.team && <LaunchGift guildId={server.id} />}
       <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
         {loading ? <NowLoading /> : song ? <Now onOpen={() => onOpen("player")} /> : null}
         <Moods first={!loading && !song} />

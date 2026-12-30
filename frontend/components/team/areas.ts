@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Bug, Building2, CircleCheckBig, Gavel, GitPullRequest, KeyRound, Languages, LifeBuoy, Mail, MessagesSquare, Network, Newspaper, Power, Puzzle, ScrollText, Send, Server, ShieldCheck, Sparkles, Users, type LucideIcon,
+  BadgeCheck, Bug, Building2, CircleCheckBig, FlaskConical, Gavel, GitPullRequest, KeyRound, Languages, LifeBuoy, Mail, MessagesSquare, Network, Newspaper, Power, Puzzle, ScrollText, Send, Server, ShieldCheck, Sparkles, Users, type LucideIcon,
 } from "lucide-react"
 import type { Words } from "@/lib/i18n/translate"
 import type { TeamArea } from "@/lib/team/roles"
@@ -24,6 +24,7 @@ export const AREA_GROUPS: Array<{ label: Words; areas: AreaInfo[] }> = [
     label: { en: "Community", de: "Community" },
     areas: [
       { id: "forum", label: { en: "Forum", de: "Forum" }, intro: { en: "Questions, answers and what happened there last.", de: "Fragen, Antworten und was dort zuletzt passiert ist." }, Icon: MessagesSquare },
+      { id: "testers", label: { en: "Testers", de: "Tester" }, intro: { en: "Who tries new things first. Whoever is in has Pro on their server.", de: "Wer Neues zuerst probiert. Wer dabei ist, hat auf seinem Server Pro." }, Icon: FlaskConical },
       { id: "appeals", label: { en: "Bans", de: "Sperren" }, intro: { en: "Who is banned, and who objects to it.", de: "Wer gesperrt ist und wer sich dagegen wehrt." }, Icon: Gavel },
       { id: "blog", label: { en: "Blog", de: "Blog" }, intro: { en: "Write and change articles.", de: "Artikel schreiben und ändern." }, Icon: Newspaper },
       { id: "newsletter", label: { en: "Newsletter", de: "Newsletter" }, intro: { en: "Write to everybody who has signed up.", de: "Allen schreiben, die sich eingetragen haben." }, Icon: Send },

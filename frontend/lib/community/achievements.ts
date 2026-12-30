@@ -18,8 +18,8 @@ export type Motif =
   | "bubble" | "tick" | "bulb" | "hand" | "friends" | "shelf" | "crown" | "party" | "skull" | "phoenix" | "firework"
 
 /** Numbers that are known about a person or a server. */
-export type PersonCounts = Record<"songs" | "favorites" | "servers" | "answers" | "solutions" | "threads" | "ideasDone" | "ideaVotes" | "friends" | "shelf" | "playlistWins" | "nightAnswers" | "lateAnswers" | "secondTry", number>
-export type ServerCounts = Record<"songs" | "hours" | "evenings" | "artists" | "nightSongs" | "repeats" | "newYear" | "parties" | "serverOfMonth", number>
+export type PersonCounts = Record<"songs" | "favorites" | "servers" | "answers" | "solutions" | "threads" | "ideasDone" | "ideaVotes" | "friends" | "shelf" | "playlistWins" | "nightAnswers" | "lateAnswers" | "secondTry" | "tests", number>
+export type ServerCounts = Record<"songs" | "hours" | "evenings" | "artists" | "nightSongs" | "repeats" | "newYear" | "parties" | "serverOfMonth" | "launch", number>
 
 type Common = { id: string; category: Category; motif: Motif; title: Words; /** What to do for it. `{}` is the number. */ how: Words; /** The same for a step of 1. */ one?: Words; steps: readonly number[]; secret?: true; reward?: Reward }
 export type Achievement = Common & ({ of: "person"; count: keyof PersonCounts } | { of: "server"; count: keyof ServerCounts })
@@ -34,6 +34,7 @@ export const RECORDS = {
   platinum: { title: { en: "Platinum", de: "Platin" }, disc: "#cfd9e6", groove: "#f3f7fc", label: ["#6d3bd1", "#2a1156"] },
   night: { title: { en: "Night shift", de: "Nachtschicht" }, disc: "#1b1244", groove: "#4a33a8", label: ["#f4efff", "#a98cff"] },
   heart: { title: { en: "Red vinyl", de: "Rotes Vinyl" }, disc: "#a3162b", groove: "#d83a52", label: ["#fff0e2", "#ffb07a"] },
+  first: { title: { en: "First pressing", de: "Erstpressung" }, disc: "#efe3d0", groove: "#cdbb9f", label: ["#ff8a1e", "#2a1156"] },
   splatter: { title: { en: "Orange splash", de: "Orange gespritzt" }, disc: "#e8740c", groove: "#ffb05e", label: ["#2a1156", "#6d3bd1"] },
 } as const satisfies Record<string, { title: Words; disc: string; groove: string; label: readonly [string, string] }>
 export type RecordId = keyof typeof RECORDS
@@ -67,10 +68,12 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: "night-answer", of: "person", category: "community", motif: "skull", count: "nightAnswers", steps: [1], secret: true, title: { en: "Cannot sleep", de: "Kann nicht schlafen" }, how: { en: "Help somebody between three and five in the morning", de: "Zwischen drei und fünf Uhr morgens jemandem helfen" } },
   { id: "late-answer", of: "person", category: "community", motif: "phoenix", count: "lateAnswers", steps: [1], secret: true, title: { en: "Better late", de: "Lieber spät" }, how: { en: "Solve a question that had been waiting for a month", de: "Eine Frage lösen, die einen Monat gewartet hat" } },
   { id: "second-try", of: "person", category: "community", motif: "bulb", count: "secondTry", steps: [1], secret: true, title: { en: "Now more than ever", de: "Jetzt erst recht" }, how: { en: "One idea declined, the next one built", de: "Eine Idee abgelehnt, die nächste gebaut" } },
+  { id: "tester", of: "person", category: "community", motif: "bulb", count: "tests", steps: [1], title: { en: "Tried it first", de: "Zuerst probiert" }, how: { en: "Test new things with us before everybody else", de: "Neues vor allen anderen mit uns testen" }, reward: { role: ["tester", 1] } },
   // Special evenings
   { id: "playlist-week", of: "person", category: "evening", motif: "crown", count: "playlistWins", steps: [1], title: { en: "Playlist of the week", de: "Playlist der Woche" }, how: { en: "Win the vote with your playlist", de: "Mit deiner Playlist die Abstimmung gewinnen" } },
   { id: "party", of: "server", category: "evening", motif: "party", count: "parties", steps: [1], title: { en: "Listening party", de: "Hörparty" }, how: { en: "Take part in a listening party", de: "Bei einer Hörparty mitmachen" } },
   { id: "server-month", of: "server", category: "evening", motif: "crown", count: "serverOfMonth", steps: [1], title: { en: "Server of the month", de: "Server des Monats" }, how: { en: "Be chosen as server of the month", de: "Server des Monats werden" } },
+  { id: "launch", of: "server", category: "evening", motif: "firework", count: "launch", steps: [1], title: { en: "There from the start", de: "Von Anfang an dabei" }, how: { en: "Be one of the first hundred servers", de: "Einer der ersten hundert Server sein" }, reward: { record: ["first", 1] } },
   { id: "new-year", of: "server", category: "evening", motif: "firework", count: "newYear", steps: [1], secret: true, title: { en: "Into the new year", de: "Ins neue Jahr" }, how: { en: "Hear music on New Year's Eve", de: "An Silvester Musik hören" } },
 ]
 

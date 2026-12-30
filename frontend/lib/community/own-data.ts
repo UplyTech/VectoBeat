@@ -7,7 +7,7 @@ import { recount } from "./forum"
 export const exportCommunity = async (discordId: string, db: Db) => {
   const own = { where: { discordId } }
   const written = { where: { authorId: discordId } }
-  const [decisions, design, threads, posts, ideas, votes, achievements, points, proDays, friends, review, playlists, weeklyVotes, parties, month, reports] = await Promise.all([
+  const [decisions, design, threads, posts, ideas, votes, achievements, points, proDays, friends, review, playlists, weeklyVotes, parties, month, reports, translations, tester] = await Promise.all([
     db.communityMember.findUnique({ ...own, omit: { mailToken: true } }),
     db.profileDesign.findUnique(own),
     db.forumThread.findMany({ ...written, select: { id: true, title: true, status: true, visibility: true, createdAt: true } }),
@@ -24,8 +24,10 @@ export const exportCommunity = async (discordId: string, db: Db) => {
     db.partyServer.findMany({ where: { joinedBy: discordId } }),
     db.monthCandidate.findMany({ where: { agreedBy: discordId } }),
     db.communityReport.findMany({ where: { reporterId: discordId }, select: { kind: true, targetId: true, reason: true, note: true, status: true, createdAt: true } }),
+    db.translationSuggestion.findMany({ ...written, select: { language: true, source: true, text: true, status: true, authorName: true, createdAt: true } }),
+    db.tester.findUnique(own),
   ])
-  return { decisions, design, threads, posts, ideas, votes, achievements, points, proDays, friends, review, playlists, weeklyVotes, parties, serverOfTheMonth: month, reports }
+  return { decisions, design, threads, posts, ideas, votes, achievements, points, proDays, friends, review, playlists, weeklyVotes, parties, serverOfTheMonth: month, reports, translations, tester }
 }
 
 /** Part of the account deletion. Texts that others answered or voted for stay without name and ID. */
@@ -60,6 +62,7 @@ export const forgetCommunity = async (discordId: string, tx: Db, nameless: strin
   deleted.achievementUnlock = await count(tx.achievementUnlock.deleteMany({ where: { subject: "person", subjectId: discordId } }))
   deleted.friendship = await count(tx.friendship.deleteMany({ where: { OR: [{ personA: discordId }, { personB: discordId }] } }))
   deleted.monthCandidate = await count(tx.monthCandidate.deleteMany({ where: { agreedBy: discordId } }))
+  deleted.tester = await count(tx.tester.deleteMany(own))
   await tx.proDay.updateMany({ ...own, data: { discordId: null } })
   await tx.partyServer.updateMany({ where: { joinedBy: discordId }, data: { joinedBy: null } })
   // A report still has to be looked at. It only loses who sent it.
