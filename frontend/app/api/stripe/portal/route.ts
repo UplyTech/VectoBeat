@@ -1,4 +1,3 @@
-import Stripe from "stripe"
 import { stripe } from "@/lib/stripe"
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserContact } from "@/lib/db"

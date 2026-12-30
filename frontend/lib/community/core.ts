@@ -9,7 +9,7 @@ export class CommunityError extends Error {
   }
 }
 
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests hand in a stand-in */
+ 
 export type Db = Record<string, any>
 
 /** The database, or an error that says that it is away. */
@@ -42,7 +42,7 @@ export const orEmpty = async <T>(work: Promise<T>, empty: T): Promise<T> => {
 
 /** A text from a form: trimmed, without control characters, cut to its length. */
 export const clean = (value: unknown, limit: number) =>
-  // eslint-disable-next-line no-control-regex
+   
   typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, limit) : ""
 
 export const isDiscordId = (value: unknown): value is string => typeof value === "string" && /^\d{5,20}$/.test(value)

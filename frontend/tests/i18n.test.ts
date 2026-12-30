@@ -12,7 +12,7 @@ import { pick, translate } from "@/lib/i18n/translate"
 import { buildPageMetadata } from "@/lib/seo"
 import { detectUiLanguage } from "@/lib/ui-language-detect"
 
-/* eslint-disable-next-line @typescript-eslint/no-require-imports */
+ 
 const tool = require("../scripts/i18n.mjs") as {
   collect: (source: string, fileName?: string) => Map<string, { catalog: boolean; inline: Set<string> | null }>
   addLanguage: (code: string, root: string) => { total: number; missing: number }

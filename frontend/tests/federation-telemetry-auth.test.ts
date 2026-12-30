@@ -53,7 +53,7 @@ test("bearerTokenFrom reads only a Bearer header", () => {
 for (const [module, method] of FEDERATION) {
   test(`${module}: without a configured key nothing gets in`, async () => {
     await withEnv({}, async () => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+       
       const handler = require(module)[method]
       assert.equal((await handler(request(method, { authorization: "Bearer undefined" }))).status, 401)
       assert.equal((await handler(request(method, {}))).status, 401)
@@ -65,7 +65,7 @@ for (const [module, method] of FEDERATION) {
   if (method === "GET") continue
   test(`${module}: only the control panel key gets in`, async () => {
     await withEnv({ CONTROL_PANEL_API_KEY: "cp-federation-test" }, async () => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+       
       const handler = require(module)[method]
       assert.equal((await handler(request(method, { authorization: "Bearer wrong" }))).status, 401)
       // Past the check: the empty body is refused (400), or 503 without a database.
@@ -76,7 +76,7 @@ for (const [module, method] of FEDERATION) {
 }
 
 test("telemetry ingest fails closed and compares in constant time", async () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { POST } = require("@/app/api/telemetry/ingest/route")
   await withEnv({}, async () => {
     assert.equal((await POST(request("POST", { authorization: "Bearer " }))).status, 401)

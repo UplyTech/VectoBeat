@@ -13,7 +13,7 @@ export const createOverlayReader = ({ guildOf = guildOfOverlay, call = callGuild
 
   const read = async (guildId: string): Promise<OverlaySong | null> => {
     const { status, body } = await call(guildId, "state", {})
-    /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- the bot answers in the shape of PlayerState */
+     
     const state = status === 200 ? (body.result as any) : null
     const song = state?.nowPlaying
     if (!song) return null

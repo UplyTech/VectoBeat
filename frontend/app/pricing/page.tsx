@@ -7,7 +7,7 @@ import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { Faq } from "@/components/site/faq"
-import { Band } from "@/components/site/blocks"
+import { Band, Head, Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { T } from "@/components/site/t"
 import { FAQ_GROUPS } from "@/lib/faq"
@@ -129,6 +129,11 @@ export default async function PricingPage() {
           <p className="mt-5 text-base text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
         </section>
 
+
+        <section className="wrap pt-24">
+          <Head title={text({ en: "Who is which plan for?", de: "Welcher Plan passt zu wem?" })} className="mb-10" />
+          <Slips items={picks.map((pick) => [pick.who, <span key={pick.tier}><strong>{MEMBERSHIP_TIERS[pick.tier].name}.</strong> {pick.why}</span>])} />
+        </section>
 
         <Band tone="violet" id="compare" className="mt-24">
           <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Side by side", de: "Im Vergleich" })}</h2>

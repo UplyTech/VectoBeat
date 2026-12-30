@@ -25,7 +25,7 @@ import { apiClient } from "@/lib/api-client"
 import { openConsentSettings } from "@/lib/consent"
 import { COMPANY_WEBSITE, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
 import { FOOTER_GROUPS, LINKS } from "@/lib/site-links"
-import { useText, useUiLanguage } from "@/lib/ui-language"
+import { useText } from "@/lib/ui-language"
 
 const COPY = {
   de: {
@@ -89,7 +89,6 @@ const SOCIALS = [
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
-  const language = useUiLanguage()
   const text = useText()
   const t = text(COPY)
   const [isLoggedIn, setIsLoggedIn] = useState(false)

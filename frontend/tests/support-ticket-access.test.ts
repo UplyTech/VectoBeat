@@ -98,7 +98,7 @@ const post = (discordId: string, key: string | undefined, status: string) => {
   )
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = () => require("@/app/api/support-tickets/[id]/route")
 
 test("ticket GET without a valid session is refused even with a discordId", async () => {

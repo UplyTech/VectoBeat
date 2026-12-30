@@ -31,7 +31,6 @@ const MOOD_LOOK: Record<MoodId, { Icon: LucideIcon; colour: string }> = {
 
 /** First page of a server: what is on, one tap to music, what is still to do, the last evenings. */
 export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_view: string) => void }) {
-  const text = useText()
   const { state, loading, away } = usePlayer()
   const song = state?.nowPlaying
   const { value: history, loading: historyLoading } = useMusicList<Track[]>(server.id, "history")

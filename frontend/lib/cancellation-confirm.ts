@@ -167,7 +167,7 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
   const claimed = await db.contractCancellation.updateMany({ where: { id: row.id, confirmedAt: null }, data: { confirmedAt: now } })
   if (claimed.count !== 1) return { status: "gone" }
 
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const stripe: ConfirmStripe = deps.stripe ?? (require("./stripe") as typeof import("./stripe")).stripe
   const send = deps.send ?? sendNotificationEmail
   const email = String(row.email).toLowerCase()

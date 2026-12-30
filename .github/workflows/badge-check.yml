@@ -19,7 +19,7 @@ concurrency:
 jobs:
   badges:
     name: README badges
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out
@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Check remote README images
         env:
-          PRIVATE_REPO: "true"
+          PRIVATE_REPO: ${{ github.event.repository.private }}
           REPO: ${{ github.repository }}
         run: |
           set -u

@@ -35,7 +35,7 @@ test.before(async () => {
   })
   delete process.env.SKIP_BOT_STATUS
   delete process.env.SKIP_REMOTE_METRICS
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   botStatus = require("@/lib/bot-status")
 })
 test.after(() => {

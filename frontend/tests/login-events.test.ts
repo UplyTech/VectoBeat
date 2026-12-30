@@ -17,7 +17,7 @@ globalThis.fetch = (async () => {
 }) as typeof fetch
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const twoFactorCheck = require("@/lib/two-factor-check") as Record<string, unknown>
@@ -27,7 +27,7 @@ const ownRoute = require("@/app/api/account/security/login-events/route") as { G
 const staffRoute = require("@/app/api/admin/users/login-events/route") as { GET: (req: NextRequest) => Promise<Response> }
 const challengeRoute = require("@/app/api/account/security/challenge/route") as { POST: (req: NextRequest) => Promise<Response> }
 const accessRoute = require("@/app/api/control-panel/security/access/route") as { GET: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const ME = "121212121212121212"
 const OTHER = "343434343434343434"

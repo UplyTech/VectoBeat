@@ -20,10 +20,10 @@ test("the second URL is an alias of the one handler", async () => {
   const alias = fs.readFileSync(path.join(root, "app", "api", "stripe", "webhook", "route.ts"), "utf8")
   assert.match(alias, /export \{ POST \} from "@\/app\/api\/webhooks\/stripe\/route"/)
   assert.doesNotMatch(alias, /constructEvent|switch/)
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   const a = require("@/app/api/stripe/webhook/route")
   const b = require("@/app/api/webhooks/stripe/route")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
   assert.equal(a.POST, b.POST)
   const handler = fs.readFileSync(path.join(root, "app", "api", "webhooks", "stripe", "route.ts"), "utf8")
   assert.match(handler, /runCheckoutDuties\(checkoutSession, stripe\)/)

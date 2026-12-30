@@ -12,10 +12,10 @@ globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const IP = "203.0.113.7"
 let tables: Record<string, Row[]>

@@ -1,5 +1,7 @@
 import { callGuildAction } from "../bot-status"
 import { alarm, alarmReady } from "../team/alarm"
+import { uplytech } from "../uplytech/config"
+import { tellUplytech } from "../uplytech/events"
 import { logError } from "../utils/error-handling"
 import { botAway, botBack } from "./messages"
 import { pushReady } from "./send"
@@ -31,8 +33,8 @@ export const lookOnce = async ({ answers = botAnswers, store, away = botAway, ba
 }
 
 /** People who asked for it get a push message, the team its alarm. */
-const tellAway = () => Promise.allSettled([botAway(), alarm("bot-away")])
-const tellBack = () => Promise.allSettled([botBack(), alarm("bot-back")])
+const tellAway = () => Promise.allSettled([botAway(), alarm("bot-away"), tellUplytech("incident.started", { kind: "bot-away" })])
+const tellBack = () => Promise.allSettled([botBack(), alarm("bot-back"), tellUplytech("incident.ended", { kind: "bot-away" })])
 
 const redisStore = async (): Promise<Store> => {
   const { sharedRedis } = await import("../rate-limit")
@@ -43,7 +45,7 @@ const redisStore = async (): Promise<Store> => {
 }
 
 export const startBotWatch = () => {
-  if (!pushReady() && !alarmReady()) return
+  if (!pushReady() && !alarmReady() && !uplytech()?.eventsPath) return
   const timer = setInterval(() => {
     redisStore().then((store) => lookOnce({ store, away: tellAway, back: tellBack })).catch((error) => logError("[VectoBeat] Watching the bot failed:", error))
   }, EVERY_MS)

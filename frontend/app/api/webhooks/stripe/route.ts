@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       }
 
       default:
-        console.log("[VectoBeat] Unhandled webhook event type:", event.type)
+        console.info("[VectoBeat] Unhandled webhook event type:", event.type)
     }
 
     return NextResponse.json({ received: true })

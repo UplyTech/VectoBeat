@@ -49,6 +49,7 @@ const RIGHTS = {
   // Passwords of all services, so not for everybody who writes code.
   keys: both(LEADS),
   privacy: both(LEADS),
+  uplytech: both(LEADS),
 } as const satisfies Record<string, Rights>
 
 export type TeamArea = keyof typeof RIGHTS

@@ -16,14 +16,14 @@ import { installDiscordStub } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const { openTwoFactorSecret } = require("@/lib/two-factor-secret") as typeof import("@/lib/two-factor-secret")
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
 const callback = require("@/app/api/auth/discord/callback/route") as { GET: (req: NextRequest) => Promise<Response> }
 const securityRoute = require("@/app/api/account/security/route") as { PUT: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "666666666666666666"
 const tables: Record<string, Row[]> = {}

@@ -9,7 +9,7 @@ import { normalizeSlug } from "./utils/normalization"
 
 export type AvatarSource = { avatarUrl: string | null } | { restricted: true } | null
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 type LookupClient = Record<string, any> | null | undefined
 
 export const getPublicProfileAvatarSource = async (
@@ -39,4 +39,4 @@ export const getPublicProfileAvatarSource = async (
   const profile = await db.userProfile.findUnique({ where: { discordId }, select: { avatarUrl: true } })
   return { avatarUrl: profile?.avatarUrl ?? null }
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
+ 

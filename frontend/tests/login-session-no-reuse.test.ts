@@ -8,13 +8,13 @@ import { createFakePrisma, type Row } from "./fake-prisma"
 
 process.env.DATABASE_URL = process.env.DATABASE_URL || "mysql://test:test@127.0.0.1:1/none"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const tables: Record<string, Row[]> = { userSession: [] }
 const fake = createFakePrisma(tables)
 prismaModule.getPrismaClient = () => fake
 const { recordLoginSession } = require("@/lib/db") as typeof import("@/lib/db")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 test("two sign-ins from the same network and browser get two sessions", async () => {
   const shared = { userAgent: "Mozilla/5.0 Firefox/140.0", ipAddress: "203.0.113.17" }

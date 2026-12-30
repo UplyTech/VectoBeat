@@ -1,5 +1,6 @@
 import { progress, forgetMusic } from "./achievement-store"
 import { changed } from "../site-cache"
+import { tellUplytech } from "../uplytech/events"
 import { answerInTicket, openTicket } from "../support/customer"
 import { alarm } from "../team/alarm"
 import { countServer } from "../team/numbers"
@@ -114,7 +115,7 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
     case "many-failures": {
       // From the bot: on how many servers songs broke off within half an hour. Which ones it keeps to itself.
       const count = Math.floor(Number(input.servers))
-      if (count >= 5) await alarm("same-error", { count })
+      if (count >= 5) await Promise.all([alarm("same-error", { count }), tellUplytech("incident.started", { kind: "same-error", servers: count })])
       return
     }
     case "ticket-undelivered":
@@ -122,6 +123,7 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
       await db.ticketNote.create({ data: { ticketId: text("ticketId"), authorId: "bot", authorName: "VectoBeat Bot", body: "Die Antwort kam auf Discord nicht an, private Nachrichten sind dort abgeschaltet. In der Hilfe im Control Panel steht sie trotzdem." } })
       return
     case "server-came":
+      await tellUplytech("server.joined", {})
       return countServer("joined", db)
     case "server-left":
       return countServer("lost", db)

@@ -9,11 +9,11 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import { NextRequest } from "next/server"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const hook = require("@/hooks/useAccountApi") as typeof import("@/hooks/useAccountApi")
 const route = require("@/app/api/preferences/route") as Record<string, unknown>
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const KEY = `vbk_${OWNER}_signature`

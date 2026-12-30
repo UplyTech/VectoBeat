@@ -4,7 +4,7 @@ import test from "node:test"
 import { createFakePrisma, type Row } from "./fake-prisma"
 import type { Article } from "../lib/blog/articles"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const files = require("@/lib/blog/articles") as Record<string, unknown>
 const plan = require("@/lib/blog/plan") as typeof import("../lib/blog/plan")
 const open = require("@/lib/blog/public") as typeof import("../lib/blog/public")
@@ -12,7 +12,7 @@ const weekly = require("@/lib/blog/weekly") as typeof import("../lib/blog/weekly
 const { fromBot } = require("@/lib/community/discord-bridge") as typeof import("../lib/community/discord-bridge")
 const { addComment } = require("@/lib/community/comments") as typeof import("../lib/community/comments")
 const { CommunityError } = require("@/lib/community/core") as typeof import("../lib/community/core")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const article = (slug: string, order: number): Article => {
   const text = (language: string) => ({ title: `${slug} ${language}`, excerpt: `About ${slug}`, content: "Text" })

@@ -17,6 +17,7 @@ import { ServersTool } from "@/components/team/tools/servers"
 import { SystemTool } from "@/components/team/tools/system"
 import { TranslationsTool } from "@/components/team/tools/translations"
 import { TestersTool } from "@/components/team/tools/testers"
+import { UplytechTool } from "@/components/team/tools/uplytech"
 import { may, type TeamArea, type TeamRole } from "@/lib/team/roles"
 import { teamSession } from "@/lib/team/session"
 import appPackage from "../../../../package.json"
@@ -39,6 +40,7 @@ const TOOLS: Partial<Record<TeamArea, Tool>> = {
   system: (role) => <SystemTool mayChange={may(role, "system", "change")} version={appPackage.version} />,
   logs: () => <LogsTool />,
   keys: () => <KeysTool />,
+  uplytech: () => <UplytechTool />,
 }
 
 export default async function ToolPage({ params }: { params: Promise<{ area: string }> }) {

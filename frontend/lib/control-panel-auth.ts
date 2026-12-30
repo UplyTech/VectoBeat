@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server"
 import { verifyRequestForUser } from "./auth"
-import { ACTIVE_SUBSCRIPTION_STATUSES, getUserSubscriptions, type StoredUserProfile, type SubscriptionSummary } from "./db"
+import { ACTIVE_SUBSCRIPTION_STATUSES, getUserSubscriptions, tierWithoutOwnPlan, type StoredUserProfile, type SubscriptionSummary } from "./db"
 import type { MembershipTier } from "./memberships"
 
 type VerifyDeps = {
   verifyUser?: typeof verifyRequestForUser
   fetchSubscriptions?: typeof getUserSubscriptions
+  freeTier?: typeof tierWithoutOwnPlan
 }
 
 type GuildAccessSuccess = {
@@ -54,15 +55,16 @@ export const verifyControlPanelGuildAccess = async (
     const guildInfo = userGuilds.find((g) => g.id === trimmedGuildId)
 
     if (guildInfo && guildInfo.isAdmin) {
+      const tier = await (deps.freeTier ?? tierWithoutOwnPlan)(trimmedGuildId)
       return {
         ok: true,
-        tier: "free",
+        tier,
         subscription: {
           id: `free-${trimmedGuildId}`,
           discordId: trimmedDiscordId,
           discordServerId: trimmedGuildId,
           name: guildInfo.name,
-          tier: "free",
+          tier,
           status: "active",
           stripeCustomerId: null,
           pricePerMonth: 0,

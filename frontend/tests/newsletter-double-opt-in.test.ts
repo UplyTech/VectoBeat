@@ -14,7 +14,7 @@ globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const mailer = require("@/lib/mailer") as Record<string, unknown>
 const newsletter = require("@/lib/newsletter") as typeof import("@/lib/newsletter")
@@ -22,7 +22,7 @@ const notifications = require("@/lib/email-notifications") as typeof import("@/l
 const subscribeRoute = require("@/app/api/newsletter/subscribe/route") as typeof import("@/app/api/newsletter/subscribe/route")
 const confirmRoute = require("@/app/api/newsletter/confirm/route") as typeof import("@/app/api/newsletter/confirm/route")
 const unsubscribeRoute = require("@/app/api/newsletter/unsubscribe/route") as typeof import("@/app/api/newsletter/unsubscribe/route")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 type Sent = { to: string; subject: string; html: string; headers?: Record<string, string> }
 let tables: Record<string, Row[]>

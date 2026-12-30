@@ -18,10 +18,10 @@ const blocked = () => {
 ;(http as unknown as Record<string, unknown>).request = blocked
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -86,7 +86,7 @@ const req = (method: string, url: string, opts: { key?: string; body?: unknown; 
   }
   return new NextRequest(new Request(`https://vectobeat.example${url}`, { method, headers, body }))
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = (path: string) => require(`@/app/api/${path}/route`)
 const ctx = { params: Promise.resolve({ id: "sub_1" }) }
 

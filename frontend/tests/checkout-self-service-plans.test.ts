@@ -5,9 +5,9 @@ import { NextRequest } from "next/server"
 
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const { createCheckoutHandlers } = require("@/app/api/checkout/route")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const checkout = async (tierId: string) => {
   let asked = false

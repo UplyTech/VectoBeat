@@ -16,10 +16,10 @@ process.env.SMTP_HOST = "mail.test"
 process.env.SMTP_USER = "u"
 process.env.SMTP_PASS = "p"
 ;(nodemailer as unknown as Record<string, unknown>).createTransport = () => ({ sendMail: async (mail: Record<string, unknown>) => void sent.push(mail) })
-/* eslint-disable @typescript-eslint/no-require-imports -- after the settings above */
+ 
 const { sendNotificationEmail } = require("@/lib/mailer") as typeof import("@/lib/mailer")
 const mails = require("@/lib/email-notifications") as typeof import("@/lib/email-notifications")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const tables: Record<string, Row[]> = {
   userContact: [{ discordId: "1", email: "off@example.org" }, { discordId: "2", email: "new@example.org" }],

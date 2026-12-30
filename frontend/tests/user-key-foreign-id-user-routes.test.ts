@@ -161,7 +161,7 @@ const PUBLIC_PAGES: Record<string, string> = {
 
 type Patchable = Record<string, unknown>
 const dbExports = db as unknown as Patchable
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const nextHeaders = require("next/headers") as Patchable
 let cookieJar: Record<string, string> = {}
 let victimIsAdmin = true
@@ -180,7 +180,7 @@ nextHeaders.cookies = async () => ({
 })
 
 const load = (file: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require("@/" + file.replace(/\.ts$/, "")) as Record<string, (req: NextRequest, ctx: unknown) => Promise<Response>>
 }
 
@@ -325,7 +325,7 @@ for (const file of GUILD_ROUTES) {
 
 // Minimal NextApiRequest/NextApiResponse pair for pages/api handlers.
 const callPagesHandler = async (file: string, method: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const handler = (require("@/" + file.replace(/\.(ts|js)$/, "")) as { default: (req: unknown, res: unknown) => Promise<void> }).default
   let status = 200
   const res = {

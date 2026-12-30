@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import Link from "next/link"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { LiveStatus } from "@/components/site/live-status"
@@ -39,7 +40,7 @@ export default async function StatusPage() {
             <h2 className="text-3xl font-extrabold">{text({ en: "Green here, silent for you?", de: "Hier grün, bei dir still?" })}</h2>
             <p className="mt-3 max-w-[60ch] text-lg text-foreground/70">{text({ en: "Then it is usually a permission in your channel. The guide shows the three places to look.", de: "Dann liegt es meist an einem Recht in deinem Kanal. Die Anleitung zeigt die drei Stellen, an denen du nachsiehst." })}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href="/guide/no-sound" className="btn btn-flow">{text({ en: "Find the fault", de: "Fehler finden" })}</a>
+              <Link href="/guide/no-sound" className="btn btn-flow">{text({ en: "Find the fault", de: "Fehler finden" })}</Link>
               <SmartLink link={LINKS.discord} className="btn btn-line" />
             </div>
           </section>

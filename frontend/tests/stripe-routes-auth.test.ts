@@ -18,10 +18,10 @@ process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeh
 // These tests cover the routes with sales on; the switch itself: payments-gate.test.ts.
 process.env.PAYMENTS_ENABLED = "true"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -80,7 +80,7 @@ const post = (url: string, body: Record<string, unknown>, key?: string) =>
     }),
   )
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const load = (path: string) => require(path)
 
 test("billing portal refuses a request without the account's session", async () => {

@@ -81,7 +81,7 @@ const post = (discordId: string, fields: Record<string, string>) => {
     }),
   )
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = () => require("@/app/api/support-tickets/[id]/route")
 
 test("staff accepting a partner ticket grants the role once", async () => {

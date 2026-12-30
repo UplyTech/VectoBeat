@@ -15,11 +15,11 @@ const blocked = () => {
 ;(https as unknown as Record<string, unknown>).request = blocked
 ;(http as unknown as Record<string, unknown>).request = blocked
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
 const { ensureStripeCustomerForUser } = require("@/lib/stripe-customers")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const USER = "111111111111111111"
 const created: Array<Record<string, unknown>> = []

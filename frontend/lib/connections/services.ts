@@ -19,7 +19,7 @@ const send = async (net: Net, url: string, init: RequestInit) => {
   } catch (error) {
     throw new ServiceAway(error instanceof Error ? error.name : "unknown")
   }
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers of other services, read field by field */
+   
   const body: any = await response.json().catch(() => null)
   return { status: response.status, ok: response.ok, body }
 }

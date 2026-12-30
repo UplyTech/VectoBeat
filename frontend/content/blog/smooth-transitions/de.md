@@ -107,4 +107,4 @@ Zwei Stunden ohne eine einzige Kante machen müde. Ab und zu darf es krachen, we
 
 Setz so einen Bruch höchstens einmal pro Stunde. Drückst du danach auf `/shuffle`, war allerdings die ganze Arbeit umsonst.
 
-Beim nächsten Abend kannst du es prüfen, ohne jemanden zu fragen. Hör beim Wechsel nicht auf die Musik, sondern auf die Leute. Redet jemand mitten im Satz weiter, während das Lied wechselt, hast du es geschafft.
+Beim nächsten Abend kannst du es prüfen, ohne jemanden zu fragen. Achte beim Wechsel auf die Leute statt auf die Musik. Redet jemand mitten im Satz weiter, während das Lied wechselt, hast du es geschafft.

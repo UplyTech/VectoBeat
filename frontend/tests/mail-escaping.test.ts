@@ -67,11 +67,11 @@ test("an escaped value cannot add links, images or formatting", () => {
 })
 
 test("ticket, welcome, security, contact, blog and token mails escape user values", async (t) => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   const mailer = require("@/lib/mailer") as Record<string, unknown>
   const newsletter = require("@/lib/newsletter") as Record<string, unknown>
   const mails = require("@/lib/email-notifications") as typeof import("@/lib/email-notifications")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
   const original = { send: mailer.sendNotificationEmail, list: newsletter.listConfirmedNewsletterSubscribers }
   t.after(() => {
     mailer.sendNotificationEmail = original.send

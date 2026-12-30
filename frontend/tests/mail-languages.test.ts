@@ -7,14 +7,14 @@ import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const mailer = require("@/lib/mailer") as Record<string, unknown>
 const { recipientLanguage, requestLanguage } = require("@/lib/email-language") as typeof import("@/lib/email-language")
 const { renderMarkdownEmail } = require("@/lib/email-templates") as typeof import("@/lib/email-templates")
 const mails = require("@/lib/email-notifications") as typeof import("@/lib/email-notifications")
 const { requestNewsletterSubscription } = require("@/lib/newsletter") as typeof import("@/lib/newsletter")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 type Sent = { to: string; subject: string; preview: string; html: string }
 const originals = { prisma: prismaModule.getPrismaClient, send: mailer.sendNotificationEmail }

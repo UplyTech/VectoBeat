@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/seo"
 
 const LATEST = 30
 const xml = (words: string) =>
-  // eslint-disable-next-line no-control-regex
+   
   words.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[<>&"']/g, (sign) => `&#${sign.charCodeAt(0)};`)
 
 /** The blog for feed readers, in English or with ?lang=de in German. */

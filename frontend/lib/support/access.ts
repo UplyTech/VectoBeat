@@ -88,7 +88,7 @@ const hoursOf = (value: unknown) => {
 }
 
 /** Addresses and secrets of other services stay out, also while a look is allowed. */
-const HIDDEN = new Set(["webhookEndpoint", "webhookSecret"])
+export const HIDDEN_SETTINGS = new Set<string>(["webhookEndpoint", "webhookSecret"])
 
 /** What the team sees. The look is written down before anything is read. */
 export const panelOf = async (input: { actor: TeamActor; guildId: string }, { db = community(), call = callGuildAction, settings = getServerSettings, tier = getGuildSubscriptionTier }: Deps = {}) => {
@@ -104,7 +104,7 @@ export const panelOf = async (input: { actor: TeamActor; guildId: string }, { db
     tier: plan,
     settings: SERVER_FEATURE_GROUPS.map((group) => ({
       title: group.title,
-      options: group.options.filter((option) => !HIDDEN.has(option.key)).map((option) => {
+      options: group.options.filter((option) => !HIDDEN_SETTINGS.has(option.key)).map((option) => {
         const value = (values as unknown as Row)[option.key]
         const choice = option.choices?.find((entry) => entry.value === value)
         return { label: option.label, value: choice ? choice.label : typeof value === "boolean" || typeof value === "number" ? value : value == null || value === "" ? null : Array.isArray(value) ? value.join(", ") || null : String(value) }

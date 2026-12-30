@@ -19,7 +19,6 @@ const normalizedAppUrl = appUrl.replace(/\/$/, "")
 const currency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
 const MIN_CENTS = 50
 const baseAmountCents = Math.max(MIN_CENTS, Number(process.env.DONATION_MIN_AMOUNT_CENTS || `${MIN_CENTS}`))
-const maxAmountCents = Number(process.env.DONATION_MAX_AMOUNT_CENTS || "0")
 const unitAmount = Math.floor(baseAmountCents)
 
 const donationProduct = {

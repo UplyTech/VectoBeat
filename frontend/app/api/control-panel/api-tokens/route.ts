@@ -130,7 +130,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
   const fetchSettings = deps.fetchSettings ?? getServerSettings
   const saveSettings = deps.saveSettings ?? updateServerSettings
   const recordEvent = deps.recordEvent ?? recordApiTokenEvent
-  const email = deps.email ?? sendNotificationEmail
 
   const getHandler = async (request: NextRequest) => {
     const guildId = request.nextUrl.searchParams.get("guildId")
@@ -168,7 +167,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
     if (!guildId || !label || (!discordId && !tokenAuthorized)) {
       return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
     }
-    let tier: MembershipTier | undefined
     const actorDiscordId = discordId || "system"
     let actorName = actorDiscordId
     let actorId = actorDiscordId
@@ -180,7 +178,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
       if (!ensureApiAccess(access.tier)) {
         return NextResponse.json({ error: "plan_required" }, { status: 403 })
       }
-      tier = access.tier
       actorName = access.user?.username || access.user?.email || actorDiscordId
       actorId = access.user?.id || actorDiscordId
     }

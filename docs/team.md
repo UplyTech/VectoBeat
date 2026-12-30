@@ -51,6 +51,10 @@ The page shows title, place, number and stack trace. Addresses, cookies, breadcr
 | a cancellation cannot be confirmed or carried out | website |
 | somebody reports an insult | website |
 
+### UplyTech
+
+The page "UplyTech" shows whether the connection to the UplyTech API is on, when it last worked and what is decided there. Owner and operations see it. "Check now" asks at once and forgets stored licences. Values and switches: `docs/uplytech-api.md`.
+
 ### Numbers of the day
 
 Servers come from the measurements of the bot, new and lost ones from its reports (`team_days`, only sums). "Set up" counts servers with stored settings and servers on which music has played. Income is the sum of the running plans per month, costs come from `TEAM_MONTHLY_COSTS`. Only roles that change plans see money.

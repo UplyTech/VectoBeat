@@ -20,13 +20,13 @@ import { installDiscordStub } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { extractBearerToken } = require("@/lib/auth") as typeof import("@/lib/auth")
 const callback = require("@/app/api/auth/discord/callback/route") as { GET: (req: NextRequest) => Promise<Response> }
 const track = require("@/app/api/metrics/track/route") as { POST: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "131313131313131313"
 const TOKEN = "discord-access-token-in-url-test"

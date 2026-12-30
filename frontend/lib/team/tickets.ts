@@ -15,7 +15,7 @@ import { safeFileName } from "./files"
 import { messageHash, supportAddress, ticketMessageId } from "./mail-thread"
 import { isTeamRole, may } from "./roles"
 
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests hand in a stand-in */
+ 
 export type Db = Record<string, any>
 
 export const teamDb = (): Db => {

@@ -21,13 +21,13 @@ globalThis.fetch = (async () => {
 }) as typeof fetch
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { encryptText } = require("@/lib/encryption") as typeof import("@/lib/encryption")
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
 const route = (path: string) => require(`@/app/api/${path}/route`) as Record<string, (req: NextRequest) => Promise<Response>>
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "121212121212121212"
 const SECRET = authenticator.generateSecret()

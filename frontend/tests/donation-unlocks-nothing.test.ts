@@ -19,13 +19,13 @@ process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeh
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_placeholder"
 delete process.env.PAYMENTS_ENABLED
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
 const nextHeaders = require("next/headers") as Record<string, unknown>
 const donate = require("@/app/api/donate/route") as { POST: (req: NextRequest) => Promise<Response> }
 const webhook = require("@/app/api/webhooks/stripe/route") as { POST: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const effects: string[] = []
 const originals: Array<[Record<string, unknown>, string, unknown]> = []

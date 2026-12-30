@@ -215,6 +215,7 @@ export async function GET(request: NextRequest) {
     gen.drawKeyValue(say("React to games", "Auf Spiele reagieren"), yesNo(voice.games))
   }
   for (const entry of connections?.services ?? []) gen.drawKeyValue(entry.service, `${entry.username ?? "-"} (${formatDate(entry.createdAt)})`)
+  for (const account of connections?.uplytech ?? []) gen.drawKeyValue("UplyTech", `${account.name} (${formatDate(account.linkedAt)})`)
   for (const device of connections?.pushDevices ?? []) gen.drawKeyValue(say("Messages on", "Mitteilungen auf"), `${device.label || "-"} (${formatDate(device.createdAt)})`)
 
   // 6d. Community

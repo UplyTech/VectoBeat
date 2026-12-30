@@ -93,7 +93,7 @@ const buildRequest = (route: RouteCase, token?: string) =>
   )
 
 const call = async (route: RouteCase, token?: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const mod = require(route.module)
   const handler = mod[route.method]
   assert.equal(typeof handler, "function", `${route.name} has no ${route.method} handler`)
@@ -102,7 +102,7 @@ const call = async (route: RouteCase, token?: string) => {
 }
 
 const callWithBody = async (route: RouteCase, token: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const mod = require(route.module)
   const res: Response = await mod[route.method](buildRequest(route, token))
   const body = await res.clone().json().catch(() => null)

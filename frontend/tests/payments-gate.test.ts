@@ -20,7 +20,7 @@ const blocked = () => {
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
 delete process.env.PAYMENTS_ENABLED
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
 const { paymentsEnabled, resetPortalConfigurationCache } = require("@/lib/payments") as typeof import("@/lib/payments")
@@ -31,7 +31,7 @@ const adminSubscriptions = require("@/app/api/admin/subscriptions/route") as { P
 const { Plans } = require("@/components/plans") as typeof import("@/components/plans")
 const { PlanView } = require("@/components/panel/plan-view") as typeof import("@/components/panel/plan-view")
 const { PaymentsProvider } = require("@/components/panel/payments") as typeof import("@/components/panel/payments")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const KEY = `vbk_${OWNER}_signature`
@@ -172,7 +172,7 @@ test("the plan view of the panel offers no plan change while sales are off", () 
     renderToStaticMarkup(
       createElement(
         PaymentsProvider,
-        { enabled, children: null },
+        { enabled } as React.ComponentProps<typeof PaymentsProvider>,
         createElement(PlanView, { guildId: "1", tier: "pro", subscription: null, total: { plans: 1, monthly: 14.99 }, dueSoon: true, onPay: () => undefined }),
       ),
     )

@@ -8,14 +8,14 @@ import fs from "node:fs"
 import { NextRequest } from "next/server"
 import { PDFPage } from "pdf-lib"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const auth = require("@/lib/auth") as Record<string, unknown>
 const guards = require("@/lib/route-guards") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: { subscriptions: Record<string, unknown> } }
 const invoiceRoute = require("@/app/api/billing/invoice/route") as typeof import("@/app/api/billing/invoice/route")
 const exportRoute = require("@/app/api/account/export/route") as typeof import("@/app/api/account/export/route")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const originals: Array<[Record<string, unknown>, string, unknown]> = []
 const patch = (target: Record<string, unknown>, name: string, value: unknown) => {

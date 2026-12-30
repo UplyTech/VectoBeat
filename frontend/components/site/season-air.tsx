@@ -13,7 +13,8 @@ const BATS = [{ top: 16, size: 38, seconds: 34, delay: -4 }, { top: 27, size: 24
 export function SeasonAir() {
   const season = useSeason()
   const calm = useCalm()
-  if (!season || calm || APP.test(usePathname() ?? "")) return null
+  const path = usePathname() ?? ""
+  if (!season || calm || APP.test(path)) return null
   if (season.id === "halloween") {
     return BATS.map((bat) => (
       <span key={bat.top} className="season-fly absolute left-0" style={{ top: `${bat.top}%`, animationDuration: `${bat.seconds}s`, animationDelay: `${bat.delay}s` }}>

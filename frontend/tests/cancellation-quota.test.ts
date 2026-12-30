@@ -15,7 +15,7 @@ import { createMemoryStore, LIMITS, useCancellationStore } from "@/lib/cancellat
 globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 for (const mod of [require("node:https"), require("node:http")]) {
   mod.request = () => {
     throw new Error("network access is disabled in this test")
@@ -25,6 +25,7 @@ for (const mod of [require("node:https"), require("node:http")]) {
 const SUPPORT = "support@uplytech.de"
 
 const setup = () => {
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- not a React hook
   useCancellationStore(createMemoryStore())
   const tables: Record<string, Row[]> = { contractCancellation: [], userContact: [] }
   const mails: Array<{ to: string; subject: string }> = []

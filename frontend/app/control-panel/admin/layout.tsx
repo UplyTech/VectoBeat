@@ -24,7 +24,7 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
           intro={guest ? text({ en: "Sign in with the Discord account that belongs to the VectoBeat team.", de: "Melde dich mit dem Discord-Konto an, das zum VectoBeat-Team gehört." }) : text({ en: "Your account does not belong to the VectoBeat team. The owner can change that.", de: "Dein Konto gehört nicht zum VectoBeat-Team. Der Besitzer kann das ändern." })}
           actions={
             guest ? (
-              // eslint-disable-next-line @next/next/no-html-link-for-pages -- a route, not a page
+               
               <a href="/api/auth/discord/login" className="btn btn-lg btn-flow">{text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}</a>
             ) : (
               <a href="/control-panel" className="btn btn-lg btn-flow">{text({ en: "To your servers", de: "Zu deinen Servern" })}</a>

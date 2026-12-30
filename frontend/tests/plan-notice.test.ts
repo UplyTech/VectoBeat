@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const mailer = require("@/lib/mailer") as Record<string, unknown>
 const notice = require("@/lib/plan-notice") as typeof import("@/lib/plan-notice")
@@ -15,7 +15,7 @@ const route = require("@/app/api/plan-notice/route") as typeof import("@/app/api
 const unsubscribe = require("@/app/api/plan-notice/unsubscribe/route") as typeof import("@/app/api/plan-notice/unsubscribe/route")
 const { purgeExpiredPersonalData } = require("@/lib/retention") as typeof import("@/lib/retention")
 const { Plans } = require("@/components/plans") as typeof import("@/components/plans")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const MIA = "123456789012345678"
 type Sent = { to: string; subject: string; html: string; headers?: Record<string, string> }

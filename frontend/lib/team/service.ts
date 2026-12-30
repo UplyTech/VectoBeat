@@ -5,7 +5,7 @@ import type { Db } from "./tickets"
 export type Env = Record<string, string | undefined>
 /** Tests hand in their own environment, network and database. */
 export type ServiceDeps = { env?: Env; fetcher?: typeof fetch; db?: Db }
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers of other services, read field by field */
+ 
 export type Answer = any
 
 /**

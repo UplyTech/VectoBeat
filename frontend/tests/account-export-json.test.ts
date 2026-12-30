@@ -17,11 +17,11 @@ const blocked = () => {
 ;(https as unknown as Record<string, unknown>).request = blocked
 ;(http as unknown as Record<string, unknown>).request = blocked
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const auth = require("@/lib/auth") as Record<string, unknown>
 const { GET } = require("@/app/api/account/export/route")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const USER = "123456789012345678"
 const userData = {

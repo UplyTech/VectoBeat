@@ -137,7 +137,7 @@ const defaultStore = (): CounterStore => {
   if (process.env.REDIS_URL || process.env.REDIS_HOST) {
     try {
       // Loaded lazily so tests and builds without Redis never open a connection.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+       
       const { Redis } = require("ioredis") as typeof import("ioredis")
       const { url, options } = redisOptionsFromEnv()
       const client = url ? new Redis(url, options) : new Redis(options)

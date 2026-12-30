@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createHash } from "crypto"
-import { authorizeRequest, extractToken } from "@/lib/api-auth"
+import { authorizeRequest } from "@/lib/api-auth"
 import { getGuildSubscriptionTier, getServerSettings, updateServerSettings } from "@/lib/db"
 import {
   SERVER_FEATURE_GROUPS,

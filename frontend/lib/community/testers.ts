@@ -20,7 +20,7 @@ export const testEnds = (env: Env = process.env): Date | null => {
 }
 export const testOpen = (env: Env = process.env, now = new Date()) => (testEnds(env)?.getTime() ?? Infinity) > now.getTime()
 
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- row of the database or of a test */
+ 
 const show = (row: any): Tester => ({ discordId: row.discordId, name: row.name, guildId: row.guildId, guildName: row.guildName, wish: row.wish, showName: row.showName, state: row.state, createdAt: row.createdAt.toISOString(), decidedAt: row.decidedAt?.toISOString() ?? null })
 
 export const testerOf = async (discordId: string, db: Db = community()): Promise<Tester | null> => {

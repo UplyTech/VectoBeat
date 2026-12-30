@@ -24,14 +24,14 @@ process.env.STRIPE_PRICE_PRO_YEARLY = "49.99"
 // The checkout flow with sales on; the switch itself: payments-gate.test.ts.
 process.env.PAYMENTS_ENABLED = "true"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
 const { createCheckoutHandlers } = require("@/app/api/checkout/route")
 const { mayAdoptStripeCustomer } = require("@/lib/stripe-customers")
 const { syncSubscriptionsFromStripe, subscriptionBelongsTo } = require("@/app/api/subscriptions/route")
 const nextHeaders = require("next/headers") as Record<string, unknown>
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const ATTACKER = "111111111111111111"
 const VICTIM = "999999999999999999"
@@ -219,11 +219,11 @@ test("review H2: the session records when the early start was requested", async 
 })
 
 test("review H2: the plan page asks for the early start with the compensation notice (DE/EN)", () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   const { EARLY_START_COPY } = require("@/lib/legal/checkout")
   const fs = require("node:fs") as typeof import("node:fs")
   const path = require("node:path") as typeof import("node:path")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
   assert.match(EARLY_START_COPY.de.label, /vor Ablauf der Widerrufsfrist mit der Leistung beginnt/)
   assert.match(EARLY_START_COPY.de.label, /Wertersatz/)
   assert.match(EARLY_START_COPY.de.required, /\bdu\b/)
@@ -274,13 +274,13 @@ test("§ 312j Abs. 3 BGB: own order button and Stripe's subscribe button with th
   const sent = params as unknown as Record<string, any>
   assert.equal(sent.submit_type, "subscribe")
   assert.match(sent.custom_text.submit.message, /^Mit Klick auf „Abonnieren“ bestellst du zahlungspflichtig\./)
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   const { OrderForm } = require("@/components/plans")
   const { createElement } = require("react") as typeof import("react")
   const { renderToStaticMarkup } = require("react-dom/server") as typeof import("react-dom/server")
   const { terms } = require("@/lib/legal/terms")
   const { documentText, listOpenPlaceholders } = require("@/lib/legal/types")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
   const html = renderToStaticMarkup(createElement(OrderForm, orderFormProps(false)))
   // Plan, price, term and cancellation stand right above the only button (§ 312j Abs. 2 and 3 BGB).
   assert.match(html, /VectoBeat Pro, 14,99 a month|VectoBeat Pro, 14,99 im Monat/)
@@ -293,12 +293,12 @@ test("§ 312j Abs. 3 BGB: own order button and Stripe's subscribe button with th
 })
 
 test("review H3: the plan page shows the same term notice for the chosen cycle", () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   const { OrderForm } = require("@/components/plans")
   const { createElement } = require("react") as typeof import("react")
   const { renderToStaticMarkup } = require("react-dom/server") as typeof import("react-dom/server")
   const { checkoutTermsNotice } = require("@/lib/legal/checkout")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
   const show = (yearly: boolean) => renderToStaticMarkup(createElement(OrderForm, orderFormProps(yearly)))
   assert.ok(show(false).includes(checkoutTermsNotice("de", "monthly")))
   assert.ok(show(true).includes(checkoutTermsNotice("de", "yearly")))
@@ -354,7 +354,7 @@ test("step 2b: subscriptions that name another account are not synced into this 
 })
 
 test("step 2c: a stored subscription never moves to another account silently", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { subscriptionOwnerChangeRefused } = require("@/lib/db")
   assert.equal(subscriptionOwnerChangeRefused(VICTIM, { discordId: ATTACKER }), true)
   assert.equal(subscriptionOwnerChangeRefused(VICTIM, { discordId: ATTACKER, allowOwnerChange: true }), false)
@@ -382,7 +382,7 @@ test("step 3: the Stripe webhook does not copy the checkout email into the conta
   }
   const payload = JSON.stringify(event)
   const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET })
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { POST } = require("@/app/api/webhooks/stripe/route")
   const res = await POST(new NextRequest(new Request("https://vectobeat.example/api/webhooks/stripe", { method: "POST", body: payload })))
   assert.equal(res.status, 200)

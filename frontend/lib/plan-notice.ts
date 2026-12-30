@@ -26,7 +26,7 @@ const hashToken = (token: string) => crypto.createHash("sha256").update(token).d
 const isToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(value)
 const pageUrl = (action: "confirm" | "unsubscribe", token: string) => `${site}/plan-notice?action=${action}&token=${encodeURIComponent(token)}`
 
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+ 
 const table = () => (getPrismaClient() as unknown as Record<string, any> | null)?.planNotice ?? null
 
 const sendConfirmation = (to: string, token: string, language: UiLanguage) => {

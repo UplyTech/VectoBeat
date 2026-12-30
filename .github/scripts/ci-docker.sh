@@ -2,8 +2,7 @@
 #
 # Run a script, read from stdin, inside a pinned tool image.
 #
-# The own runner has docker and nothing else that a build needs: no node, no
-# python. The work tree is bind-mounted at the same path as on the host, so
+# The runner only needs docker, the versions of node and python come from the image. The work tree is bind-mounted at the same path as on the host, so
 # files written here (coverage reports, packed tarballs under .ci-tmp) are
 # visible to the next step.
 #

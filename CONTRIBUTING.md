@@ -46,7 +46,7 @@
 
 <h2>🚀 Getting Started</h2>
 <ol>
-  <li><strong>Clone</strong> (private repository; ask a maintainer for access)
+  <li><strong>Clone</strong>
     <pre><code>git clone https://github.com/UplyTech/VectoBeat.git
 cd VectoBeat</code></pre>
   </li>
@@ -154,7 +154,7 @@ npm run dev -p 3050</code></pre>
 <h2>🧪 Continuous Integration</h2>
 <ul>
   <li><code>ci.yml</code> runs lint, type check, tests and build of the control panel, compile check and tests of the bot, and builds both images. <code>security.yml</code> (gitleaks, npm audit, pip-audit), <code>quality.yml</code> (yamllint, actionlint) and <code>scorecard.yml</code> run next to it. <code>release.yml</code> publishes signed releases from <code>v*</code> tags, <code>deploy.yml</code> deploys by hand.</li>
-  <li>Everything runs on the organisation's own runner and only after a merge to <code>main</code>: the runner is root-equivalent, so pull requests are not built automatically. Run the checks above locally before you open a PR.</li>
+  <li><code>pr-ci.yml</code> runs types, lint, tests and a build for every pull request on GitHub-hosted runners. Run the checks above locally before you open a PR, that saves you waiting.</li>
 </ul>
 
 <hr />

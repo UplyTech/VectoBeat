@@ -189,7 +189,7 @@ export function Skull({ mood = "auto", className, start = AHEAD }: { mood?: Skul
     <div ref={box} aria-hidden className={cn("relative aspect-square select-none", className)}>
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcSet={src(awake)} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- frames are swapped by hand */}
+        { }
         <img ref={picture} src={src(first)} alt="" width={560} height={560} decoding="sync" draggable={false} className="h-full w-full object-contain" />
       </picture>
       {/* eslint-disable-next-line @next/next/no-img-element -- frames are swapped by hand */}

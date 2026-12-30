@@ -20,7 +20,7 @@
     <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-0A0A0A?style=for-the-badge" alt="License"></a>
   </p>
   <p>
-    Workflows (repository members only, the repository is private):
+    Workflows:
     <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml">CI</a> ·
     <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml">Security</a> ·
     <a href="https://github.com/UplyTech/VectoBeat/actions/workflows/quality.yml">Quality</a> ·
@@ -376,8 +376,8 @@ python3 scripts/validate_env.py</code></pre>
 
 <h2 id="openssf">🔏 Security and OpenSSF</h2>
 <ul>
-  <li><strong>CI</strong> (<code>ci.yml</code>, <code>security.yml</code>, <code>quality.yml</code>) runs on the organisation's own runner after a merge to <code>main</code>, in pinned container images. There are no pull-request builds on purpose: the runner is root-equivalent, so code from a branch must not run there before a human has read it.</li>
-  <li><strong>OpenSSF Scorecard</strong> runs weekly from the official image (<code>scorecard.yml</code>); the JSON result is kept as a workflow artefact. The repository is private, so there is no public Scorecard badge and no SARIF upload. CodeQL is not run for the same reason (it needs GitHub Advanced Security on private repositories).</li>
+  <li><strong>CI</strong> runs on GitHub-hosted runners: every pull request gets types, lint, tests and a build (<code>pr-ci.yml</code>), <code>main</code> also gets both container builds (<code>ci.yml</code>), <code>security.yml</code> and <code>quality.yml</code>. Only releases and the deployment run on our own server, and both are started from <code>main</code>.</li>
+  <li><strong>OpenSSF Scorecard</strong> runs weekly from the official image (<code>scorecard.yml</code>); the JSON result is kept as a workflow artefact.</li>
   <li><strong>OpenSSF Best Practices badge</strong> (bestpractices.dev): pending owner registration.</li>
   <li><strong>Supply chain</strong>: actions pinned to commit SHAs, Dependabot weekly (npm, pip, Docker, Actions), gitleaks over the full history, npm and pip audits. Reports go through <a href="SECURITY.md">SECURITY.md</a>.</li>
   <li><strong>Releases</strong>: a <code>v*</code> tag builds both images, pushes them to GHCR and signs the image digests with the UplyTech release key. <code>SHA256SUMS</code>, <code>provenance.intoto.json</code> (SLSA provenance) and the <code>.sig</code> files are attached to the GitHub release. The public key is <a href="release-signing.pub"><code>release-signing.pub</code></a>.</li>

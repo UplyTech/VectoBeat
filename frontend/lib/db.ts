@@ -18,6 +18,9 @@ import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
 import type { AnalyticsOverview, HomeMetrics } from "./metrics"
 import type { QueueSnapshot } from "@/types/queue-sync"
+import { uplytech } from "./uplytech/config"
+import { tellUplytech } from "./uplytech/events"
+import { centralPlans } from "./uplytech/plans"
 
 export { getPrismaClient, handlePrismaError }
 
@@ -1010,6 +1013,9 @@ export const subscriptionOwnerChangeRefused = (
   payload: Pick<UpsertSubscriptionPayload, "discordId" | "allowOwnerChange">,
 ) => Boolean(existingOwner) && existingOwner !== payload.discordId && !payload.allowOwnerChange
 
+const planChanged = (row: { guildId: string; tier: string; status: string; currentPeriodEnd: Date }) =>
+  tellUplytech("plan.changed", { guild_id: row.guildId, tier: row.tier, status: row.status, until: row.currentPeriodEnd?.toISOString() ?? null })
+
 export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => {
   try {
     const db = getPool()
@@ -1017,7 +1023,7 @@ export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => 
       return null
     }
 
-    const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true } })
+    const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true, tier: true, status: true } })
     if (subscriptionOwnerChangeRefused(existing?.discordId, payload)) {
       console.warn("[VectoBeat] Refused to move subscription to another account:", payload.id)
       return null
@@ -1068,6 +1074,8 @@ export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => 
       const provisioned = provisionDefaultsForTier(settings, normalizedTier)
       await updateServerSettings(payload.guildId, payload.discordId, provisioned)
     }
+    // Stripe reports the same plan again and again. UplyTech only hears about changes.
+    if (existing?.tier !== record.tier || existing?.status !== record.status) await planChanged(record)
 
     return mapSubscription({
       id: record.id,
@@ -1169,6 +1177,7 @@ export const updateSubscriptionById = async (id: string, updates: UpdateSubscrip
       where: { id },
       data,
     })
+    if (data.tier !== undefined || data.status !== undefined) await planChanged(record)
 
     return mapSubscription({
       id: record.id,
@@ -1197,9 +1206,10 @@ export const deleteSubscriptionById = async (id: string) => {
     const db = getPool()
     if (!db) return false
 
-    await db.subscription.delete({
+    const record = await db.subscription.delete({
       where: { id },
     })
+    await planChanged({ ...record, status: "deleted" })
     return true
   } catch (error) {
     if (isInstanceOf(error, Prisma.PrismaClientKnownRequestError) && (error as any).code === "P2025") {
@@ -1208,6 +1218,12 @@ export const deleteSubscriptionById = async (id: string) => {
     logDbError("[VectoBeat] Failed to delete subscription:", error)
     return false
   }
+}
+
+/** What UplyTech has given to a server. Only asked where VectoBeat has nothing of its own, not even an unpaid plan. */
+const centralTierOf = async (guildId: string, db: { subscription: { count: (_query: Prisma.SubscriptionCountArgs) => Promise<number> } }): Promise<MembershipTier> => {
+  if (!uplytech()?.plans) return "free"
+  return (await db.subscription.count({ where: { guildId, status: { in: ["past_due", "unpaid", "paused"] } } })) ? "free" : centralPlans.tier(guildId)
 }
 
 export const getGuildSubscriptionTier = async (guildId: string): Promise<MembershipTier> => {
@@ -1226,11 +1242,24 @@ export const getGuildSubscriptionTier = async (guildId: string): Promise<Members
     const tier = normalizeTierId(record?.tier)
     // Days from the points account (lib/community/pro-days.ts) lift Free and Starter to Pro for a while.
     if (tier !== "free" && tier !== "starter") return tier
-    return (await proDaysUntil(guildId, db)) ? "pro" : tier
+    if (await proDaysUntil(guildId, db)) return "pro"
+    return record ? tier : await centralTierOf(guildId, db)
   } catch (error) {
     logDbError("[VectoBeat] Failed to resolve guild membership tier:", error)
     return "free"
   }
+}
+
+/**
+ * For people who run a server without having bought its plan: a plan from UplyTech counts for them
+ * too, as long as nobody has bought one here. Without the connection it is "free", as before.
+ */
+export const tierWithoutOwnPlan = async (guildId: string): Promise<MembershipTier> => {
+  if (!uplytech()?.plans) return "free"
+  const db = getPool()
+  if (!db) return "free"
+  const own = await db.subscription.count({ where: { guildId, status: { in: ["active", "trialing", "pending", "past_due", "unpaid", "paused"] } } }).catch(() => 1)
+  return own ? "free" : getGuildSubscriptionTier(guildId)
 }
 
 /** The command list as the bot last sent it, in its order. */
@@ -5652,6 +5681,7 @@ export const createContactMessage = async ({
         source: source ?? null,
       },
     })
+    await tellUplytech("ticket.created", { ticket_id: result.id, source: source ?? "form", priority: result.priority })
 
     return mapContactMessage({
       id: result.id,

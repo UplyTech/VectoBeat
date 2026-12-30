@@ -138,7 +138,7 @@
 <ul>
   <li>Dependabot (<code>.github/dependabot.yml</code>) raises weekly PRs for npm, pip, Docker, and GitHub Actions.</li>
   <li>The <code>security.yml</code> workflow runs gitleaks over the full history, <code>npm audit</code> and <code>pip-audit</code> on every push to <code>main</code> and weekly. OpenSSF Scorecard runs weekly (<code>scorecard.yml</code>).</li>
-  <li>All workflows run on the organisation's own runner. Pull requests are not built automatically, because the runner is root-equivalent: code from a branch runs there only after a human has merged it.</li>
+  <li>Checks for pull requests and for <code>main</code> run on GitHub-hosted runners, without access to secrets. Only releases and the deployment use our own server.</li>
   <li>Releases are signed: image digests, <code>SHA256SUMS</code> and the SLSA provenance carry signatures that verify against <code>release-signing.pub</code> (see README).</li>
   <li>When adding new dependencies, run <code>pip install --upgrade -r requirements.txt</code>, regenerate lock files if applicable, and capture the reasoning in your PR.</li>
 </ul>

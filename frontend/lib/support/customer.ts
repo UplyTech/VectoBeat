@@ -1,6 +1,7 @@
 import { callGuildAction } from "../bot-status"
 import { clean, community, CommunityError, isDiscordId, type Db } from "../community/core"
 import { may } from "../team/roles"
+import { tellUplytech } from "../uplytech/events"
 import { TOPIC_WORDS, type Topic } from "./questions"
 
 /**
@@ -66,6 +67,7 @@ export const openTicket = async (input: NewTicket, { db = community(), call }: D
     },
   })
   await db.contactMessageThread.create({ data: { ticketId: ticket.id, authorId: input.discordId, authorName: name, role: "member", body: message, createdAt: now } })
+  await tellUplytech("ticket.created", { ticket_id: ticket.id, source, priority: "normal" })
   return { id: ticket.id as string }
 }
 

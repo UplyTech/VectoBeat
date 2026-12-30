@@ -18,7 +18,7 @@ export const extensionOf = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1].t
 /** Safe file name for a header and a folder. */
 export const safeFileName = (name: string) =>
   name
-    // eslint-disable-next-line no-control-regex
+     
     .replace(/[\u0000-\u001f\u007f"\\/:*?<>|\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "_")
     .replace(/^\.+/, "_")
     .trim()

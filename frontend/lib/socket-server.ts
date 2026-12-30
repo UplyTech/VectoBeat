@@ -7,11 +7,6 @@ import { logError } from "./utils/error-handling"
 type SocketMeta = {
 }
 
-type WithServer = {
-  io?: IOServer
-  meta?: SocketMeta
-}
-
 const SOCKET_PATH = "/api/socket"
 
 // The parts of a Socket.IO handshake the room check reads.
@@ -199,12 +194,6 @@ export const deliverToGuildRoom = async (
   return delivered
 }
 
-const ensureMeta = (server: WithServer) => {
-  if (!server.meta) {
-    server.meta = {}
-  }
-  return server.meta
-}
 
 const originOf = (value: string | null | undefined) => {
   if (!value) return null

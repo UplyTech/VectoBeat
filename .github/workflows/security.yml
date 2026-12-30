@@ -2,9 +2,7 @@ name: Security
 
 # Secrets in the history and advisories in both dependency trees.
 #
-# Runs on the own runner, which is root-equivalent on the host. No pull_request
-# triggers: code from a branch must not run there before a human has merged it.
-# CodeQL is not used: on a private repository it needs GitHub Advanced Security.
+# Runs on GitHub-hosted runners.
 
 on:
   push:
@@ -21,7 +19,7 @@ permissions:
 jobs:
   secrets:
     name: Secrets
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +34,7 @@ jobs:
 
   npm-audit:
     name: npm
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +52,7 @@ jobs:
 
   pip-audit:
     name: pip
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

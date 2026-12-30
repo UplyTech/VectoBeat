@@ -48,6 +48,8 @@ export const RETENTION = {
   unconfirmedNewsletterDays: 30,
   /** Entries for "Tell me when it starts": deleted after the mail, at the latest after this time. */
   planNoticeMonths: 12,
+  /** Events for UplyTech that could not be delivered, for example because the connection was switched off. */
+  uplytechEventDays: 7,
 } as const
 
 /**
@@ -115,10 +117,11 @@ export type RetentionResult = {
   translationSuggestions: number
   supportAccess: number
   alwaysOnRequests: number
+  uplytechEvents: number
   errors: string[]
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 type RetentionClient = Record<string, any> | null | undefined
 
 export const purgeExpiredPersonalData = async (
@@ -150,6 +153,7 @@ export const purgeExpiredPersonalData = async (
     translationSuggestions: 0,
     supportAccess: 0,
     alwaysOnRequests: 0,
+    uplytechEvents: 0,
     errors: [],
   }
   if (!client) return result
@@ -359,24 +363,28 @@ export const purgeExpiredPersonalData = async (
     count(await db.teamAudit.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
   )
 
+  await step("uplytechEvents", async () =>
+    count(await db.uplytechEvent.deleteMany({ where: { createdAt: { lt: daysBefore(now, RETENTION.uplytechEventDays) } } })),
+  )
+
   await step("dataExportRequests", async () =>
     count(await db.dataExportRequest.deleteMany({ where: { createdAt: { lt: daysBefore(now, RETENTION.dataExportLogDays) } } })),
   )
 
   return result
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
+ 
 
 export const RETENTION_INTERVAL_MS = 6 * 60 * 60 * 1000
 
-/* eslint-disable no-unused-vars */
+ 
 type SchedulerDeps = {
   run?: (_now: Date) => Promise<RetentionResult>
   now?: () => Date
   setInterval?: (_fn: () => void, _ms: number) => ReturnType<typeof setInterval>
   clearInterval?: (_timer: ReturnType<typeof setInterval>) => void
 }
-/* eslint-enable no-unused-vars */
+ 
 
 /**
  * Runs the job once at start and then every 6 hours. Started from

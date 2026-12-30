@@ -48,10 +48,10 @@ test.before(async () => {
   })
   delete process.env.SKIP_BOT_STATUS
   delete process.env.SKIP_REMOTE_METRICS
-  /* eslint-disable @typescript-eslint/no-require-imports */
+   
   botControl = require("@/lib/bot-control")
   botStatus = require("@/lib/bot-status")
-  /* eslint-enable @typescript-eslint/no-require-imports */
+   
 })
 test.after(() => {
   server.close()

@@ -1,5 +1,4 @@
 import { getPrismaClient, handlePrismaError } from "./prisma"
-import type { Prisma } from "@prisma/client"
 
 export type TrackMetadata = {
     title: string

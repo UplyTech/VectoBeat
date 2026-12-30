@@ -3,7 +3,7 @@ import { auditTeam } from "@/lib/team/audit"
 import { may } from "@/lib/team/roles"
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestForUser } from "@/lib/auth";
-import { getUserRole, getPrismaClient, handlePrismaError } from "@/lib/db";
+import { getUserRole, getPrismaClient } from "@/lib/db";
 import { verifyPluginSource } from "@/lib/plugin-verifier";
 import { PluginLanguage, VerificationStatus } from "@prisma/client";
 import { z } from "zod";
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     let content: string;
     try {
       content = await file.text();
-    } catch (e) {
+    } catch {
       return NextResponse.json({ error: "Failed to read file content" }, { status: 400 });
     }
 

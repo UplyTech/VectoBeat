@@ -30,7 +30,7 @@ globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
 // The Stripe SDK uses node:http(s), not fetch: block that too.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 for (const mod of [require("node:https"), require("node:http")]) {
   mod.request = () => {
     throw new Error("network access is disabled in this test")
@@ -358,9 +358,9 @@ test("security review F8: strict snowflake, calendar day, email and code-point c
 })
 
 test("security review F8: the route takes only same-origin JSON", async () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { POST } = require("@/app/api/contract-cancellation/route") as { POST: (r: any) => Promise<Response> }
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { NextRequest } = require("next/server")
   const request = (headers: Record<string, string>) =>
     new NextRequest(new Request("https://vectobeat.example/api/contract-cancellation", { method: "POST", headers, body: JSON.stringify(VALID) }))

@@ -264,7 +264,7 @@ export const matchAddressIn = (db: Record<string, any>) => async (email: string)
   const contact = await db.userContact.findFirst({ where: { email }, select: { discordId: true } })
   if (contact) return true
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+     
     const { stripe } = require("./stripe") as typeof import("./stripe")
     const customers = await stripe.customers.list({ email, limit: 1 })
     return customers.data.length > 0

@@ -68,6 +68,7 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/community.md`](./community.md): Forum, ideas, achievements, points, profiles, rankings and evenings, and how they are connected to Discord.
 - [`docs/blog.md`](./blog.md): The prepared articles, the plan that publishes them, Discord, the weekly mail and the feed.
 - [`docs/team.md`](./team.md): Area of the VectoBeat team: roles, tickets, mail, errors, GitHub, alarms, and how to get the keys for them.
+- [`docs/uplytech-api.md`](./uplytech-api.md): The optional connection to the UplyTech API: licences, central interface, webhook, events and how to switch it on.
 - [`docs/translations.md`](./translations.md): Translations by volunteers, from the page to the language file.
 - [`docs/errors.md`](./errors.md): Error reports to Sentry and what is left out of them.
 - [`docs/statistics_and_privacy.md`](./statistics_and_privacy.md): What the bot counts, for how long, and how personal statistics work.
