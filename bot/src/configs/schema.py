@@ -29,6 +29,8 @@ class BotIntents(BaseModel):
 
     members: bool = False
     message_content: bool = False
+    # Only for rules that begin with a game. Needs the permission of Discord.
+    presences: bool = False
 
 
 class BotConfig(BaseModel):

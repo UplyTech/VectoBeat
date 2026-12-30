@@ -1,0 +1,57 @@
+# secrets.yaml
+# vectobeat_key: Bearer YOUR_KEY
+
+# configuration.yaml
+rest:
+  - resource: https://vectobeat.uplytech.de/api/v1/queue
+    scan_interval: 15
+    headers:
+      Authorization: !secret vectobeat_key
+    sensor:
+      - name: "VectoBeat song"
+        unique_id: vectobeat_song
+        icon: mdi:music
+        value_template: "{{ value_json.nowPlaying.title[:250] if value_json.nowPlaying else 'off' }}"
+        json_attributes_path: "$.nowPlaying"
+        json_attributes: [author, duration, uri]
+      - name: "VectoBeat queue"
+        unique_id: vectobeat_queue
+        icon: mdi:playlist-music
+        value_template: "{{ value_json.queueLength }}"
+    binary_sensor:
+      - name: "VectoBeat playing"
+        unique_id: vectobeat_playing
+        value_template: "{{ value_json.nowPlaying is not none and not value_json.paused }}"
+
+rest_command:
+  vectobeat_player:
+    url: "https://vectobeat.uplytech.de/api/v1/player/{{ action }}"
+    method: post
+    headers:
+      Authorization: !secret vectobeat_key
+  vectobeat_volume:
+    url: https://vectobeat.uplytech.de/api/v1/player/volume
+    method: post
+    headers:
+      Authorization: !secret vectobeat_key
+    content_type: application/json
+    payload: '{"volume": {{ volume | int }}}'
+  vectobeat_play:
+    url: https://vectobeat.uplytech.de/api/v1/queue/tracks
+    method: post
+    headers:
+      Authorization: !secret vectobeat_key
+    content_type: application/json
+    payload: '{"query": {{ query | to_json }}}'
+
+# Example: pause the music when the doorbell rings
+automation:
+  - alias: "Pause VectoBeat at the door"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.doorbell
+        to: "on"
+    actions:
+      - action: rest_command.vectobeat_player
+        data:
+          action: pause

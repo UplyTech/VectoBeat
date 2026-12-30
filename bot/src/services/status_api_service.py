@@ -24,6 +24,7 @@ from lavalink.events import TrackStartEvent
 
 from src.configs.schema import StatusAPIConfig
 from src.configs.settings import CONFIG
+from src.services import seats
 from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
 from src.services.panel_service import PanelError
@@ -272,6 +273,8 @@ class StatusAPIService:
 
         lavalink_client = getattr(self.bot, "lavalink", None)
         players = list(lavalink_client.player_manager.players.values()) if lavalink_client else []
+        for extra in seats.extras(self.bot):
+            players += extra.lavalink.player_manager.players.values()
         active_players = sum(1 for player in players if getattr(player, "is_playing", False))
         queue_tracks = sum(len(getattr(player, "queue", [])) for player in players)
         voice_connections, listener_count, listener_detail = self._voice_snapshot()
@@ -629,6 +632,12 @@ class StatusAPIService:
             await self._reapply_guild_server_policies(player.guild_id)
 
     async def _reapply_guild_server_policies(self, guild_id: int) -> None:
+        """Apply current control-panel settings to every player of a guild."""
+        for seat in seats.seats_on(self.bot, guild_id):
+            with seats.acting(seat):
+                await self._reapply_to_player(guild_id)
+
+    async def _reapply_to_player(self, guild_id: int) -> None:
         """Apply current control-panel settings (volume/quality/queue) to a guild's player."""
         lavalink_client = getattr(self.bot, "lavalink", None)
         if not lavalink_client:
@@ -1002,7 +1011,7 @@ class StatusAPIService:
         return self._commands_known
 
     def _voice_snapshot(self) -> Tuple[int, int, List[Dict[str, Any]]]:
-        voice_clients: List[discord.VoiceClient] = list(getattr(self.bot, "voice_clients", []))
+        voice_clients: List[Any] = [client for bot in (self.bot, *seats.extras(self.bot)) for client in getattr(bot, "voice_clients", [])]
         connections = len(voice_clients)
         listener_total = 0
         detail_map: Dict[Tuple[int, int], Dict[str, Any]] = {}

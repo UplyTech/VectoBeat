@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from src.main import VectoBeat
 from lavalink.errors import ClientError
 
+from src.services import seats
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.profile_service import start_volume
 from src.utils.command_info import about
@@ -115,6 +116,7 @@ class ConnectionCommands(commands.Cog):
             if not getattr(self, "bot", None):
                 return
 
+            seats.start_in(self.bot, inter.guild, voice.channel)
             player = self._find_player(self.bot, inter.guild.id)
             if player and player.is_connected:
                 embed = factory.warning(t("I'm already in a voice channel.", lang))
@@ -131,8 +133,8 @@ class ConnectionCommands(commands.Cog):
                 )
                 return
 
-            me = inter.guild.me or inter.guild.get_member(getattr(self.bot.user, "id", 0))
-            channel = voice.channel
+            me = seats.here(inter.guild).me or inter.guild.get_member(getattr(self.bot.user, "id", 0))
+            channel = seats.channel_here(voice.channel)
             if not isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
                 await inter.response.send_message(
                     t("I can only join voice and stage channels.", lang), ephemeral=True
@@ -194,7 +196,7 @@ class ConnectionCommands(commands.Cog):
             await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
             return
 
-        voice_client = inter.guild.voice_client
+        voice_client = seats.here(inter.guild).voice_client
         player = self._find_player(self.bot, inter.guild.id)
 
         if not voice_client and not player:
@@ -228,7 +230,7 @@ class ConnectionCommands(commands.Cog):
             return
 
         player = self._find_player(self.bot, inter.guild.id)
-        voice_client = inter.guild.voice_client
+        voice_client = seats.here(inter.guild).voice_client
 
         if not player or not player.is_connected or not voice_client:
             warning_embed = factory.warning(t(MSG_NOT_CONNECTED, lang))

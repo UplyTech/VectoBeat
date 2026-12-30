@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 import discord
 
+from src.services import seats
 from src.services.lyrics_service import LyricsService
 from src.utils.i18n import t
 
@@ -49,7 +50,7 @@ def wait_until_next(lines: List[Any], position: int) -> float:
 class Karaoke:
     def __init__(self, bot: Any) -> None:
         self.bot = bot
-        self._tasks: Dict[int, asyncio.Task[None]] = {}
+        self._tasks: Dict[Any, asyncio.Task[None]] = {}
 
     async def _lines(self, player: Any) -> Optional[Dict[str, Any]]:
         track = player.current
@@ -67,12 +68,12 @@ class Karaoke:
             logger.warning("Karaoke not started in guild %s: %s", player.guild_id, exc)
             return False
         place = channel.get_partial_message(message.id)
-        self._tasks[player.guild_id] = asyncio.create_task(self._run(player, place, player.current, found, lang))
+        self._tasks[seats.place(player.guild_id)] = asyncio.create_task(self._run(player, place, player.current, found, lang))
         return True
 
     async def stop(self, guild_id: int) -> bool:
         """End it. Returns whether it was running."""
-        task = self._tasks.pop(guild_id, None)
+        task = self._tasks.pop(seats.place(guild_id), None)
         if task is None or task.done():
             return False
         task.cancel()

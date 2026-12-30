@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import discord
 from redis import RedisError
 
+from src.services import seats
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.panel_errors import PanelError
 from src.services.playlist_service import PlaylistStorageError
@@ -247,13 +248,26 @@ class ScheduleService:
         return started
 
     async def _come(self, guild: discord.Guild, channel_id: str, playlist: Optional[str]) -> bool:
-        """Join the channel and play. A silent bot changes over from another channel, a playing one stays."""
+        """Join the channel and play. A silent bot changes over from another channel, a playing one stays.
+
+        If VectoBeat plays elsewhere and a further bot is free, that one comes.
+        """
+        client = self.bot.lavalink.player_manager.get(guild.id)
+        if client is not None and client.is_connected and client.current:
+            seat = self.bot.extras.pick(guild, int(channel_id), starting=True, reserve=True) if seats.extras(self.bot) else None
+            with seats.acting(seat):
+                return await self._begin(guild, channel_id, playlist)
+        return await self._begin(guild, channel_id, playlist)
+
+    async def _begin(self, guild: discord.Guild, channel_id: str, playlist: Optional[str]) -> bool:
         try:
             player = await self.panel._connect(guild, channel_id)
             if not player.current and str(player.channel_id) != channel_id:
                 await self.panel._channel(guild, {"channelId": channel_id})
             if playlist:
                 await self.panel._playlist_load(guild, {"name": playlist, "channelId": channel_id})
+            if connections := getattr(self.bot, "connections", None):
+                connections.evening(guild, channel_id, playlist)
             return True
         except (PanelError, PlaylistStorageError, discord.DiscordException) as exc:
             self.logger.warning("Planned start failed for %s: %s", guild.id, exc)

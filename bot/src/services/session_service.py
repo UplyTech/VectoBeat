@@ -36,7 +36,8 @@ class SessionService:
         except Exception:
             logger.exception("Work around the player failed")
 
-    def _later(self, work: Awaitable[Any]) -> None:
+    def later(self, work: Awaitable[Any]) -> None:
+        """Do something without waiting for it."""
         task = asyncio.create_task(self._guarded(work))
         self._running.add(task)
         task.add_done_callback(self._running.discard)
@@ -85,7 +86,7 @@ class SessionService:
 
     def stopped(self, player: Any) -> None:
         """Like ``over``, without waiting for it."""
-        self._later(self.over(player))
+        self.later(self.over(player))
 
     async def gone(self, guild_id: int) -> None:
         """The bot is no longer in the voice channel, whoever sent it away."""

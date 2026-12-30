@@ -14,8 +14,9 @@ from typing import Any, Dict, List, Optional, Set
 
 import discord
 
+from src.services import seats
 from src.services.bot_options import may_note, stays_connected
-from src.services.lavalink_service import LavalinkVoiceClient
+from src.services.lavalink_service import LavalinkVoiceClient, is_greeting
 from src.utils.i18n import guild_language, mark, t
 from src.utils.tracks import track_from_payload, track_payload
 
@@ -52,13 +53,14 @@ class Comeback:
 
     @staticmethod
     def _keys(guild_id: int) -> tuple[str, str]:
-        return f"player:now:{guild_id}", f"player:queue:{guild_id}"
+        place = seats.place(guild_id)
+        return f"player:now:{place}", f"player:queue:{place}"
 
     # ------------------------------------------------------------------ keeping
     async def save(self, player: Any) -> None:
         """Note what is playing. A quiz and a radio station have no place to go back to, the station only starts again."""
         track, guild_id = player.current, player.guild_id
-        if track is None or not player.is_connected or player.fetch("quiz"):
+        if track is None or not player.is_connected or player.fetch("quiz") or is_greeting(track):
             return
         now_key, queue_key = self._keys(guild_id)
         state = {
@@ -113,8 +115,9 @@ class Comeback:
         if channel is None or track is None or (player and player.is_connected):
             await self.forget(guild.id)
             return False
-        listeners = [user for user in channel.voice_states if user != self.bot.user.id]
-        rights = channel.permissions_for(guild.me)
+        listeners = set(channel.voice_states) - seats.own_ids(self.bot)
+        channel = seats.channel_here(channel)
+        rights = channel.permissions_for(seats.here(guild).me)
         if not (rights.connect and rights.speak) or not (listeners or await stays_connected(self.bot, guild.id)):
             await self.forget(guild.id)
             return False

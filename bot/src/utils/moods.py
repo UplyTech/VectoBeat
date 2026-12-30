@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import random
 from datetime import datetime
-from typing import Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
+from src.services.bot_options import option
 from src.utils.i18n import mark
 
 MOODS: Dict[str, Tuple[str, ...]] = {
@@ -25,3 +27,13 @@ def mood_for(local: datetime) -> str:
     if 8 <= hour < 17 and day < 5:
         return "focus"
     return "gaming" if 17 <= hour < 23 else "chill"
+
+
+async def mood_songs(bot: Any, guild: Any, mood: str) -> List[Any]:
+    """Return a mix of songs for a mood, in any order."""
+    queries = [*MOODS[mood]]
+    if await option(bot, guild.id, "streamerMode"):
+        queries = [f"NoCopyrightSounds {query}" for query in queries]
+    songs = await bot.panel._starter_songs(guild, queries)
+    random.shuffle(songs)  # NOSONAR: order of songs, not a secret
+    return songs

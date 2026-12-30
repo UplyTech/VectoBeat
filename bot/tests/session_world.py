@@ -132,7 +132,8 @@ class World:
         bot.lavalink = SimpleNamespace(player_manager=SimpleNamespace(get=lambda _guild: self.player, players={1: self.player}))
         bot.profile_manager = GuildProfileManager(path=tmp_path / "profiles.json")
         bot.dj_permissions = DJPermissionManager(tmp_path / "dj.json")
-        bot.panel = SimpleNamespace(_look_up=AsyncMock(return_value={7: {"name": "Kaya", "avatar": "https://img.test/kaya.png", "bot": False}}))
+        bot.panel = SimpleNamespace(_look_up=AsyncMock(return_value={7: {"name": "Kaya", "avatar": "https://img.test/kaya.png", "bot": False}}),
+            rules=SimpleNamespace(joined=AsyncMock(), queue_ended=AsyncMock(return_value=False)))
         bot.favorites = Favorites(bot)
         bot.session = self.session = SessionService(bot)
         bot.initiative = Initiative(bot)

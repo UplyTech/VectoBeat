@@ -13,13 +13,19 @@ from aiohttp import ClientConnectorError, ClientResponseError, ContentTypeError
 import discord
 import lavalink
 from lavalink.errors import AuthenticationError
-from lavalink.events import TrackEndEvent, TrackStuckEvent
+from lavalink.events import TrackEndEvent, TrackExceptionEvent, TrackStartEvent, TrackStuckEvent
 from lavalink.server import EndReason
 
 from src.configs.schema import LavalinkConfig
+from src.services import seats
 
 
 STARTING_SECONDS = 5.0
+
+
+def is_greeting(track: Any) -> bool:
+    """Return whether this is the short song for somebody who has just come in, see greeting_service.py."""
+    return (getattr(track, "extra", None) or {}).get("greeting") is True
 
 
 class MusicClient(lavalink.Client["VectoPlayer"]):
@@ -28,6 +34,15 @@ class MusicClient(lavalink.Client["VectoPlayer"]):
     def __init__(self, user_id: int) -> None:
         super().__init__(user_id, player=VectoPlayer)
         self.rescue: Callable[[Any, Any], bool] | None = None
+        # The further bot these players belong to, see seats.py.
+        self.seat: Any = None
+
+    def _dispatch_event(self, event: lavalink.Event) -> None:
+        """Leave out greetings: they are not in the history, not counted and not shown anywhere."""
+        if isinstance(event, (TrackStartEvent, TrackEndEvent, TrackExceptionEvent, TrackStuckEvent)) and is_greeting(event.track):
+            return
+        with seats.acting(self.seat):
+            super()._dispatch_event(event)
 
 
 class VectoPlayer(lavalink.DefaultPlayer):
@@ -45,13 +60,53 @@ class VectoPlayer(lavalink.DefaultPlayer):
         """Return whether a song was sent to Lavalink a moment ago. ``current`` changes only once it has confirmed that."""
         return self._next is not None and time.monotonic() - self._asked_at < STARTING_SECONDS
 
+    @property
+    def greeting(self) -> bool:
+        """Return whether a greeting is playing or about to."""
+        return is_greeting(self.current) or is_greeting(self._next)
+
+    async def greet(self, track: Any, start: int, length: int) -> None:
+        """Play a part of ``track``, then go on with what was playing before."""
+        track.extra["greeting"] = True
+        if self.current is not None:
+            self.store("interrupted", (self.current, 0 if self.current.is_stream else int(self.position or 0)))
+            # On repeat the player would put the interrupted song into the queue.
+            self.current = None
+        length = min(length, int(track.duration) - start)
+        await self.play(track, start_time=start, end_time=start + length)
+
+    async def _after_greeting(self) -> None:
+        song, position = self.fetch("interrupted") or (None, 0)
+        self.store("interrupted", None)
+        self.current = None
+        if song is not None:
+            song.extra["continues"] = True
+            if 0 < position < song.duration:
+                await self.play(song, start_time=position)
+            else:
+                await self.play(song)
+        elif self.queue:
+            await self.play()
+
+    async def stop(self) -> None:
+        self.store("interrupted", None)
+        await super().stop()
+
     async def play_track(self, *arguments: Any, **options: Any) -> Any:
         self._asked_at = time.monotonic()
         return await super().play_track(*arguments, **options)
 
     async def handle_event(self, event: lavalink.Event) -> None:
         """Play the next song at the end of one. A song that broke off is replaced if possible."""
+        with seats.acting(getattr(self.client, "seat", None)):
+            await self._handle_event(event)
+
+    async def _handle_event(self, event: lavalink.Event) -> None:
         ended = isinstance(event, TrackEndEvent)
+        if isinstance(event, (TrackEndEvent, TrackStuckEvent)) and is_greeting(event.track):
+            if not ended or event.reason.may_start_next():
+                await self._after_greeting()
+            return
         if isinstance(event, TrackStuckEvent) or (ended and event.reason is EndReason.LOAD_FAILED):
             rescue = getattr(self.client, "rescue", None)
             if event.track is not None and rescue and rescue(self, event.track):
@@ -64,6 +119,9 @@ class VectoPlayer(lavalink.DefaultPlayer):
 
     async def skip(self) -> None:
         """Play the next song. With a song on repeat, ``play`` alone would start the same one again."""
+        if self.greeting:  # nobody wants to lose the song behind it
+            await self._after_greeting()
+            return
         if self.loop != self.LOOP_SINGLE:
             await super().skip()
             return
@@ -172,7 +230,7 @@ class LavalinkManager:
         self._node_priority = {cfg.name: idx for idx, cfg in enumerate(self.nodes)}
 
     async def connect(self) -> None:
-        if not hasattr(self.bot, "lavalink"):
+        if getattr(self.bot, "lavalink", None) is None:
             setattr(self.bot, "lavalink", MusicClient(self.bot.user.id))  # type: ignore[union-attr]
 
         client: lavalink.Client[VectoPlayer] = getattr(self.bot, "lavalink")
@@ -256,7 +314,7 @@ class LavalinkManager:
             await asyncio.gather(*reconnect_tasks, return_exceptions=True)
 
     async def close(self) -> None:
-        if hasattr(self.bot, "lavalink"):
+        if getattr(self.bot, "lavalink", None) is not None:
             try:
                 await getattr(self.bot, "lavalink").close()
             except Exception as exc:  # pragma: no cover - defensive

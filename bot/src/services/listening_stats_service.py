@@ -17,8 +17,10 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import discord
 from redis import WatchError
 
+from src.services import seats
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.favorites_service import favorites_key
+from src.services.greeting_service import GAME_CONSENT, greeting_key
 from src.services.panel_errors import PanelError
 
 # Songs until six in the morning belong to the evening before.
@@ -56,7 +58,7 @@ class ListeningStats:
         self.panel = panel
         self.bot = panel.bot
         self.logger = logging.getLogger("VectoBeat.Stats")
-        self._running: Dict[int, Tuple[float, int, date]] = {}
+        self._running: Dict[Any, Tuple[float, int, date]] = {}
         self.actions = {"stats": self.summary}
         # These concern a person and not a server.
         self.personal = {"me-stats": self.person, "me-stats-set": self.choose, "me-stats-delete": self.forget}
@@ -130,7 +132,7 @@ class ListeningStats:
         await self._begin(guild_id, zone)
         when = evening_of(now, zone)
         if again:
-            self._running[guild_id] = (time.monotonic(), int(song.get("duration") or 0), when[0])
+            self._running[seats.place(guild_id)] = (time.monotonic(), int(song.get("duration") or 0), when[0])
             return
         person = self.panel._user_id(song.get("requester"))
         song = {**song, "requester": person if person and person != self.bot.user.id else None}
@@ -145,11 +147,11 @@ class ListeningStats:
                 pipe.sadd(self._index(person), key)
             pipe.expire(self._index(person), KEEP_PEOPLE)
         await pipe.execute()
-        self._running[guild_id] = (time.monotonic(), int(song.get("duration") or 0), when[0])
+        self._running[seats.place(guild_id)] = (time.monotonic(), int(song.get("duration") or 0), when[0])
 
     async def ended(self, guild_id: int) -> None:
         """Add how long the last song really ran."""
-        running = self._running.pop(guild_id, None)
+        running = self._running.pop(seats.place(guild_id), None)
         if running is None:
             return
         began, duration, day = running
@@ -296,13 +298,14 @@ class ListeningStats:
         return await self.person(data)
 
     async def forget(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """Delete the own counts and favourites, and take the own ID out of the song history of every server."""
+        """Delete the own counts, favourites and greeting, and take the own ID out of the song history of every server."""
         user_id = self.panel._user_id(data.get("actorId"))
         if not user_id:
             raise PanelError("invalid_value", 400)
         await self._remove_counts(user_id)
         self._tell_website(user_id)
-        await self._redis.delete(favorites_key(user_id))
+        await self._redis.delete(favorites_key(user_id), greeting_key(user_id))
+        await self._redis.hdel(GAME_CONSENT, str(user_id))
         async for key in self._redis.scan_iter("panel:history:*", count=500):
             await self._anonymise(key, str(user_id))
         return await self.person(data)

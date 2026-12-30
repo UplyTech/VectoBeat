@@ -5,6 +5,7 @@ to the translation, so a new language only needs a new file (see docs/bot.md):
 
     python -m src.utils.i18n template fr   # write src/locales/fr.json with every key
     python -m src.utils.i18n check         # list what is missing in each language
+    python -m src.utils.i18n sources       # write the list that the website shows on /translate
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from discord.app_commands import TranslationContextLocation as Location
 
 SOURCE_DIR = Path(__file__).resolve().parents[1]
 LOCALES_DIR = SOURCE_DIR / "locales"
+WEBSITE_LIST = SOURCE_DIR.parents[1] / "frontend" / "lib" / "i18n" / "texts" / "bot.json"
 ENGLISH = "en"
 # Stored for a server that has not chosen a language.
 AUTOMATIC = "auto"
@@ -46,7 +48,28 @@ def _load() -> Dict[str, Dict[str, str]]:
 
 
 _catalogues = _load()
+# Accepted on the website, see src/services/translation_service.py.
+_accepted: Dict[str, Dict[str, str]] = {}
 _reported: Set[tuple[str, str]] = set()
+
+
+def lay_over(languages_: Dict[str, Any]) -> None:
+    """Use these texts before the ones in the files. A text whose placeholders differ is left out."""
+    _accepted.clear()
+    for language, texts in languages_.items():
+        if language in _catalogues and isinstance(texts, dict):
+            _accepted[language] = {key: value for key, value in texts.items() if isinstance(value, str) and value and _same_places(key, value)}
+
+
+def _same_places(key: str, value: str) -> bool:
+    try:
+        return placeholders(key) == placeholders(value)
+    except ValueError:
+        return False
+
+
+def _find(language: str, text: str) -> Optional[str]:
+    return _accepted.get(language, {}).get(text) or _catalogues.get(language, {}).get(text)
 
 
 def languages() -> Dict[str, str]:
@@ -77,7 +100,7 @@ def mark(text: str) -> str:
 def t(text: str, locale: Any, /, **values: Any) -> str:
     """Translate ``text`` and fill in its ``{placeholders}``. Falls back to English and never raises."""
     language = match_language(locale) or ENGLISH
-    for template in (_catalogues.get(language, {}).get(text), text):
+    for template in (_find(language, text), text):
         if not template:
             continue
         try:
@@ -124,7 +147,7 @@ class CommandTranslator(app_commands.Translator):
         language = match_language(locale)
         if language is None or context.location in self.NAMES:
             return None
-        translated = _catalogues.get(language, {}).get(string.message)
+        translated = _find(language, string.message)
         if translated and len(translated) > MAX_COMMAND_TEXT:
             _report(language, string.message, f"longer than {MAX_COMMAND_TEXT} characters")
             return None
@@ -202,6 +225,15 @@ def write_template(language: str) -> Path:
     return path
 
 
+def write_sources() -> Path:
+    """Write every text with its German version for /translate on the website, which cannot read this code."""
+    german = _catalogues.get("de", {})
+    texts = {key: {"de": german.get(key, ""), **({"command": True} if command else {})} for key, command in collect_keys().items()}
+    WEBSITE_LIST.parent.mkdir(parents=True, exist_ok=True)
+    WEBSITE_LIST.write_text(json.dumps(texts, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    return WEBSITE_LIST
+
+
 def main(arguments: List[str]) -> int:
     if len(arguments) == 2 and arguments[0] == "template":
         print(f"Wrote {write_template(arguments[1])}")
@@ -211,7 +243,10 @@ def main(arguments: List[str]) -> int:
         for language, found in results.items():
             print(f"{language}: {len(found)} problem(s)", *found, sep="\n  ")
         return 1 if any(results.values()) else 0
-    print("Usage: python -m src.utils.i18n template <language> | check")
+    if arguments == ["sources"]:
+        print(f"Wrote {write_sources()}")
+        return 0
+    print("Usage: python -m src.utils.i18n template <language> | check | sources")
     return 2
 
 

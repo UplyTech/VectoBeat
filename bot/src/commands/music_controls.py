@@ -11,6 +11,7 @@ import lavalink
 from discord import app_commands
 from discord.ext import commands
 
+from src.services import seats
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.profile_service import start_volume
 from src.services.server_settings_service import QueueCapacity, ServerSettingsService
@@ -728,11 +729,13 @@ class MusicControls(commands.Cog):
             await short_answer(inter, "Join a voice channel first, then I'll come along.")
             return None
 
+        seats.start_in(self.bot, inter.guild, member.voice.channel)
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
 
-        me = inter.guild.me or inter.guild.get_member(self.bot.user.id)  # type: ignore[arg-type]
-        if inter.guild.voice_client is None:
-            channel: discord.VoiceChannel = member.voice.channel  # type: ignore
+        home = seats.here(inter.guild)
+        me = home.me or inter.guild.get_member(self.bot.user.id)  # type: ignore[arg-type]
+        if home.voice_client is None:
+            channel: discord.VoiceChannel = seats.channel_here(member.voice.channel)
             if not me:
                 await short_answer(inter, "I couldn't check my permissions on this server. Please try again.")
                 return None
@@ -1416,6 +1419,10 @@ class VoteSkipView(discord.ui.View):
         self.track = track
         self.origin: Optional[discord.Interaction] = None
         self.skip_too.label = t("Skip too", lang)
+
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        seats.choose(self.controls.bot, interaction)
+        return True
 
     @discord.ui.button(emoji="⏭️", style=discord.ButtonStyle.primary)
     async def skip_too(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:

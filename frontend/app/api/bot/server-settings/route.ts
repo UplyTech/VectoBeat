@@ -14,6 +14,7 @@ import type { MembershipTier } from "@/lib/memberships"
 import { notifySettingsChange } from "@/lib/bot-status"
 import { emitServerSettingsUpdate } from "@/lib/server-settings-sync"
 import { getApiKeySecrets } from "@/lib/api-keys"
+import { isAlwaysOn } from "@/lib/support/always-on"
 
 const AUTH_TOKEN_TYPES = ["control_panel", "server_settings", "status_events", "status_api"]
 const BOT_ACTOR_ID =
@@ -411,6 +412,10 @@ const applyPlanBooleanOverride = (
   }
 }
 
+/** The team can let a free server have the bot around the clock until plans are sold. `aroundTheClock` tells the bot. */
+const withAlwaysOn = async (guildId: string, settings: ServerFeatureSettings): Promise<ServerFeatureSettings> =>
+  (await isAlwaysOn(guildId).catch(() => false)) ? Object.assign({}, settings, { stayConnected: true, aroundTheClock: true }) : settings
+
 export async function GET(request: NextRequest) {
   if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
@@ -427,7 +432,7 @@ export async function GET(request: NextRequest) {
       getServerSettings(guildId),
       getGuildSubscriptionTier(guildId),
     ])
-    const settings = sanitizeSettingsForTier(rawSettings, tier)
+    const settings = await withAlwaysOn(guildId, sanitizeSettingsForTier(rawSettings, tier))
     return NextResponse.json(buildResponse(guildId, tier, settings))
   } catch (error) {
     console.error("[VectoBeat] Failed to resolve bot server settings:", error)
@@ -481,7 +486,7 @@ export async function POST(request: NextRequest) {
       getServerSettings(guildId),
       getGuildSubscriptionTier(guildId),
     ])
-    const settings = sanitizeSettingsForTier(rawSettings, tier)
+    const settings = await withAlwaysOn(guildId, sanitizeSettingsForTier(rawSettings, tier))
     const signature = hashSettings(settings)
     const provided = typeof body?.signature === "string" ? body.signature : null
     return NextResponse.json({

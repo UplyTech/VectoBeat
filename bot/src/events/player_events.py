@@ -10,6 +10,7 @@ import lavalink
 from discord.ext import commands
 from lavalink.events import QueueEndEvent, TrackStartEvent
 
+from src.services import seats
 from src.services.volume_service import by_people
 from src.utils.i18n import ENGLISH
 from src.views.evening_view import SaveEvening
@@ -48,15 +49,26 @@ class PlayerEvents(commands.Cog):
         if before.channel == after.channel:
             return
         guild = member.guild
-        if member.id == self.bot.user.id and after.channel is None:
-            await self.bot.session.gone(guild.id)
-            return
         if after.channel is not None and not member.bot:
             await self.bot.initiative.somebody_joined(guild, after.channel)
+            chooser = self.bot.extras if seats.extras(self.bot) else None
+            with seats.acting(chooser.in_channel(guild.id, after.channel.id)[1] if chooser else None):
+                self.bot.session.later(self.bot.panel.rules.joined(guild, after.channel, member.id))
+        for seat in seats.seats_on(self.bot, guild.id):
+            with seats.acting(seat):
+                await self._moved(member, before, after)
+
+    async def _moved(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
+        """The same for one of the bots: did it concern the channel it is in?"""
+        guild = member.guild
+        own = seats.own_id(self.bot)
+        if member.id == own and after.channel is None:
+            await self.bot.session.gone(guild.id)
+            return
         player = self.bot.lavalink.player_manager.get(guild.id)
         if player is None:
             return
-        if member.id != self.bot.user.id:
+        if member.id != own:
             if str(player.channel_id) not in (str(getattr(before.channel, "id", "")), str(getattr(after.channel, "id", ""))):
                 return
             # Discord says here whether it is a bot, so nobody has to be asked.

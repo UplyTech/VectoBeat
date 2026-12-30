@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from src.commands.discover_commands import MOODS, DiscoverCommands
+from src.commands.discover_commands import DiscoverCommands
 from src.commands.favorites_commands import FavoritesCommands
 from src.commands.quiz_commands import QuizCommands
 from src.services import karaoke_service, quiz_service
 from src.services.own_files import is_sound
 from src.services.radio_service import RadioService, Station, is_public
+from src.utils.moods import MOODS
 from tests.session_world import World, song
 
 

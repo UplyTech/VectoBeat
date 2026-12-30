@@ -79,6 +79,8 @@ async def may_note(bot: Any, guild_id: int, kind: str = "extra") -> bool:
 
 
 async def stays_connected(bot: Any, guild_id: int) -> bool:
-    """Return whether the bot stays around the clock. This comes with the Starter plan."""
+    """Return whether the bot stays around the clock. This comes with the Starter plan, or our team has allowed it."""
     state = await _state(bot, guild_id)
+    if state and state.settings.get("aroundTheClock") is True:
+        return True
     return bool(state and normalize_tier(state.tier) != "free" and clean("stayConnected", state.settings.get("stayConnected")))

@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Set
 import discord
 
 from src.services.panel_service import PanelError, PanelService, _track
+from src.services import seats
 from src.services.bot_options import option
 from src.services.song_rules import listeners_of, open_votes, propose, verdict, vote, votes_needed
 from src.utils.tracks import visible_song
@@ -60,10 +61,12 @@ class MemberPanelService(PanelService):
             raise PanelError("not_a_member", 403) from exc
         if take_part and access != "take_part":
             raise PanelError("members_look_only", 403)
+        if seats.extras(self.bot):  # the bot in the channel of this person
+            seats.take(self.bot.extras.pick(guild, getattr(self._seat_of(guild, user_id), "id", None)))
         return member
 
     @staticmethod
-    def _seat(guild: discord.Guild, user_id: int) -> Any:
+    def _seat_of(guild: discord.Guild, user_id: int) -> Any:
         """Return the voice channel this person is in."""
         return next((channel for channel in guild.voice_channels if user_id in getattr(channel, "voice_states", {})), None)
 
@@ -82,7 +85,7 @@ class MemberPanelService(PanelService):
         state: Dict[str, Any] = {
             "server": guild.name if isinstance(guild.name, str) else "",
             "playing": False, "paused": False, "position": 0, "nowPlaying": None, "queue": [], "queueLength": 0,
-            "inVoice": self._seat(guild, user_id) is not None, "listening": False,
+            "inVoice": self._seat_of(guild, user_id) is not None, "listening": False,
             "mayRequest": takes_part and may_add != "dj", "requestByVote": may_add == "vote",
             "mayVote": takes_part, "skip": None, "votes": [],
         }
@@ -124,7 +127,7 @@ class MemberPanelService(PanelService):
         may = verdict(self.bot, guild.id, member, await self.bot.server_settings.add_mode(guild.id))
         if may == "dj":
             raise PanelError("add_dj_only", 403)
-        seat = self._seat(guild, user_id)
+        seat = self._seat_of(guild, user_id)
         if seat is None:
             raise PanelError("join_voice")
         search = query if query.startswith(("http://", "https://")) else f"ytsearch:{query}"
@@ -132,6 +135,7 @@ class MemberPanelService(PanelService):
         if not found:
             raise PanelError("nothing_found", 404)
         found[0].requester = user_id
+        seats.start_in(self.bot, guild, seat)
         player = await self._connect(guild, str(seat.id))
         rules = await self.bot.server_settings.song_rules(guild.id)
         is_dj = self.bot.dj_permissions.is_dj(guild.id, member)

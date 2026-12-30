@@ -12,6 +12,7 @@ from typing import Any, Dict
 import discord
 from discord.ext import commands
 
+from src.services import seats
 from src.services.own_files import is_sound
 from src.utils.i18n import guild_language, mark, t
 from src.utils.message_interaction import TidyInteraction
@@ -48,6 +49,7 @@ class MusicChannelEvents(commands.Cog):
             except Exception as exc:
                 await self.bot.tree.on_error(inter, exc)
             await self._tidy(message)
+            seats.take(None)
             await self.bot.session.messages.to_bottom(guild.id)
 
     async def _is_command(self, message: Any) -> bool:

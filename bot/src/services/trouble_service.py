@@ -113,6 +113,8 @@ class Troubles:
             return
         failures += 1
         player.store("failures", failures)
+        if watch := getattr(self.bot, "watch", None):
+            await watch.failed(player.guild_id)
         if failures >= GIVE_UP_AFTER and player.queue:
             player.store("failures", 0)
             await player.stop()

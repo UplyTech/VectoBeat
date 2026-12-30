@@ -13,6 +13,7 @@ import discord
 import lavalink
 from discord.ext import commands
 
+from src.services import seats
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.message_interaction import MessageInteraction, TidyInteraction
@@ -78,6 +79,7 @@ class PrefixEvents(commands.Cog):
 
     async def _handle(self, inter: discord.Interaction, text: str, prefix: str) -> None:
         name, rest = find_command(text)
+        seats.choose(self.bot, inter)
         # Other bots listen to "!" too, so an unknown word is most likely for them.
         meant = None if name or not self._has_session(inter) else similar_command(text.split()[0])
         if not (name or meant):

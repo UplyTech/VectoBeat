@@ -119,6 +119,13 @@ intents_message_content = os.getenv("BOT_MESSAGE_CONTENT")
 if intents_message_content:
     CONFIG.bot.intents.message_content = _flag(intents_message_content)
 
+intents_presences = os.getenv("BOT_PRESENCES")
+if intents_presences:
+    CONFIG.bot.intents.presences = _flag(intents_presences)
+
+# Further bots for further voice channels, see services/extra_bots.py. Separated by commas.
+EXTRA_BOT_TOKENS = [entry.strip() for entry in (os.getenv("EXTRA_BOT_TOKENS") or "").split(",") if entry.strip()]
+
 # .env overrides for Lavalink (if provided)
 host = os.getenv("LAVALINK_HOST")
 port = os.getenv("LAVALINK_PORT")

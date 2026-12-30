@@ -12,6 +12,7 @@ from typing import Any, List, Optional, Tuple
 
 import discord
 
+from src.services import seats
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
@@ -71,6 +72,11 @@ class PlayerControls(discord.ui.View):
         super().__init__(timeout=None)
         for name, emoji, label, row in BUTTONS:
             self.add_item(ControlButton(bot, name, emoji, label, row, lang))
+        self.bot = bot
+
+    async def interaction_check(self, interaction: Any, /) -> bool:
+        await seats.choose_by_message(self.bot, interaction)
+        return True
 
 
 class PlayerView(discord.ui.LayoutView):

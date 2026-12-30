@@ -331,6 +331,7 @@ class PlaylistLibrary:
             else:
                 raise PanelError("playlist_busy")
         await self.panel.schedule.playlist_renamed(guild.id, name, title.lower())
+        await self.panel.rules.playlist_renamed(guild.id, name, title.lower())
         return {"name": title.lower(), "undo": await self._remember(guild.id, op="rename", name=title.lower(), title=old_title)}
 
     async def _take(self, key: str) -> Optional[str]:

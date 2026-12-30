@@ -11,6 +11,7 @@ import aiohttp
 import lavalink
 
 from src.configs.schema import QueueSyncConfig
+from src.services import seats
 from src.services.server_settings_service import ServerSettingsService
 from src.utils.tracks import visible_song
 
@@ -84,7 +85,8 @@ class QueueSyncService:
         metadata: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Send the current queue snapshot for ``guild_id``."""
-        if not self.enabled or not self._session or not player:
+        # The website keeps one queue per server. Those of further bots are asked for, see panel_service.py.
+        if not self.enabled or not self._session or not player or seats.current() is not None:
             return
 
         tier = await self.settings.tier(guild_id)

@@ -21,6 +21,7 @@ import discord
 import lavalink
 from redis import RedisError
 
+from src.services import seats
 from src.services.first_song_service import celebrated
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.listening_stats_service import ListeningStats
@@ -29,6 +30,7 @@ from src.services.playlist_library_service import PlaylistLibrary
 from src.services.playlist_service import PlaylistStorageError
 from src.services.profile_service import start_volume
 from src.services.recap_service import RecapService
+from src.services.rules_service import Rules
 from src.services.schedule_service import ScheduleService
 from src.services.song_rules import arrange
 from src.utils.tracks import continues, visible_song
@@ -90,7 +92,7 @@ class PanelService:
         self._task: Optional[asyncio.Task[None]] = None
         self._people: Dict[int, Dict[int, Dict[str, Any]]] = {}
         self._searches: Dict[str, Deque[float]] = {}
-        self._undo: Dict[int, Dict[str, Any]] = {}
+        self._undo: Dict[Any, Dict[str, Any]] = {}
         self._actions: Dict[str, Callable[[discord.Guild, Dict[str, Any]], Awaitable[Any]]] = {
             "state": self._state,
             "play": self._play,
@@ -124,8 +126,10 @@ class PanelService:
         self.schedule = ScheduleService(self)
         self.stats = ListeningStats(self)
         self.recap = RecapService(self, self.stats)
-        for part in (self.library, self.schedule, self.stats, self.recap):
+        self.rules = Rules(self)
+        for part in (self.library, self.schedule, self.stats, self.recap, self.rules):
             self._actions.update(part.actions)
+        self.stats.personal.update(self.rules.personal)
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
@@ -159,6 +163,21 @@ class PanelService:
         guild = self.bot.get_guild(guild_id)
         if guild is None:
             raise PanelError("bot_not_on_server", 404)
+        with seats.acting(self._seat(guild, data)):
+            return await self._handle(handler, guild, action, data)
+
+    def _seat(self, guild: discord.Guild, data: Dict[str, Any]) -> Any:
+        """Return the bot the page has chosen, None for VectoBeat itself."""
+        number = data.pop("player", None)
+        if not number or str(number) == "1":
+            return None
+        chosen = self.bot.extras.by_number(number) if seats.extras(self.bot) else None
+        if chosen is None or chosen.get_guild(guild.id) is None:
+            raise PanelError("extra_bot_gone")
+        return chosen
+
+    async def _handle(self, handler: Any, guild: discord.Guild, action: str, data: Dict[str, Any]) -> Any:
+        guild_id = guild.id
         player = self._find(guild) if action in UNDOABLE else None
         before = self._moment(player) if player is not None else None
         try:
@@ -227,7 +246,7 @@ class PanelService:
         """
         if channel.members:
             return sum(1 for member in channel.members if not member.bot)
-        return sum(1 for user_id in getattr(channel, "voice_states", {}) if user_id != self.bot.user.id)
+        return len(set(getattr(channel, "voice_states", {})) - seats.own_ids(self.bot))
 
     def _channels(self, guild: discord.Guild) -> List[Dict[str, Any]]:
         return [
@@ -250,11 +269,14 @@ class PanelService:
         if channel is None:
             wanted = str(self.bot.profile_manager.get(guild.id).home_channel_id)
             home = next((entry for entry in channels if str(entry.id) == wanted), None)
-            occupied = [entry for entry in channels if self._listeners(entry)]
+            # Where another bot of ours already plays, a second one would only be noise.
+            taken = {row["channelId"] for row in self.bot.extras.board(guild)} if seats.extras(self.bot) else set()
+            occupied = [entry for entry in channels if self._listeners(entry) and str(entry.id) not in taken]
             channel = home if home in occupied else max(occupied, key=self._listeners, default=home)
         if channel is None:
             raise PanelError("no_voice_channel")
-        rights = channel.permissions_for(guild.me)
+        channel = seats.channel_here(channel)
+        rights = channel.permissions_for(seats.here(guild).me)
         if not (rights.connect and rights.speak):
             raise PanelError("missing_permission")
         await channel.connect(cls=LavalinkVoiceClient, self_deaf=True)
@@ -276,16 +298,16 @@ class PanelService:
         if action != "stop" and [id(track) for track in after] == [id(track) for track in before["queue"]]:
             return None
         token = uuid.uuid4().hex
-        self._undo[guild_id] = {**before, "token": token, "action": action, "after": after, "until": time.monotonic() + UNDO_SECONDS}
+        self._undo[seats.place(guild_id)] = {**before, "token": token, "action": action, "after": after, "until": time.monotonic() + UNDO_SECONDS}
         return token
 
     async def _restore(self, guild: discord.Guild, data: Dict[str, Any]) -> None:
         """Take the last change of the queue back, without touching what happened to it since."""
-        entry = self._undo.get(guild.id)
+        entry = self._undo.get(seats.place(guild.id))
         if entry is None or entry["token"] != data.get("undo") or entry["until"] < time.monotonic():
             raise PanelError("undo_gone")
         player = self._player(guild)
-        del self._undo[guild.id]
+        del self._undo[seats.place(guild.id)]
         now = list(player.queue)
         old_ids, after_ids, now_ids = ({id(track) for track in tracks} for tracks in (entry["queue"], entry["after"], now))
         played = after_ids - now_ids
@@ -338,7 +360,7 @@ class PanelService:
         # Who listens, and who wished for which song.
         songs = ([now_playing] if now_playing else []) + queue
         here = next((channel for channel in guild.voice_channels if str(channel.id) == channel_id), None)
-        voices = [user_id for user_id in getattr(here, "voice_states", {}) if user_id != self.bot.user.id]
+        voices = [user_id for user_id in getattr(here, "voice_states", {}) if user_id not in seats.own_ids(self.bot)]
         people = await self._look_up(guild, [*voices, *filter(None, (self._user_id(song["requester"]) for song in songs))])
         for song in songs:
             song["requesterName"] = people.get(self._user_id(song["requester"]), {}).get("name")
@@ -355,6 +377,7 @@ class PanelService:
             "channelId": channel_id,
             "channels": channels,
             "listeners": listeners,
+            "players": self.bot.extras.board(guild) if seats.extras(self.bot) else [],
             "label": await self._stored_label(guild),
             "firstSong": await celebrated(self._redis, guild.id),
             "sound": (player.fetch("panel_sound") or "off") if connected else "off",
@@ -475,6 +498,7 @@ class PanelService:
         channel = next((entry for entry in guild.voice_channels if str(entry.id) == str(data.get("channelId"))), None)
         if channel is None:
             raise PanelError("channel_missing")
+        guild = seats.here(guild)
         rights = channel.permissions_for(guild.me)
         if not (rights.connect and rights.speak):
             raise PanelError("missing_permission")
@@ -776,15 +800,16 @@ class PanelService:
 
     # ------------------------------------------------------------------ what happens by itself
     async def run_due(self, now: datetime) -> int:
-        """Start what is planned for this minute and post recaps. Returns how many starts there were."""
+        """Start what is planned for this minute, follow the rules and post recaps. Returns how many starts there were."""
         started = await self.schedule.run_all(now)
         for guild in list(self.bot.guilds):
-            try:
-                await self.recap.run(guild, now)
-            except RedisError:
-                raise
-            except Exception:
-                self.logger.exception("Recap failed for %s", guild.id)
+            for name, part in (("Rules", self.rules), ("Recap", self.recap)):
+                try:
+                    await part.run(guild, now)
+                except RedisError:
+                    raise
+                except Exception:
+                    self.logger.exception("%s failed for %s", name, guild.id)
         return started
 
     async def _schedule_loop(self) -> None:

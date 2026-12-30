@@ -15,6 +15,7 @@ from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional, Set
 
 import discord
 
+from src.services import seats
 from src.services.bot_options import option
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
@@ -176,8 +177,7 @@ async def listeners_of(bot: Any, guild: Any, channel: Any, player: Any) -> Set[i
     once per account whether it is a bot. Without an answer it counts as a person.
     """
     is_bot: Dict[int, bool] = player.fetch("bot_accounts") or {}
-    if bot.user:
-        is_bot[bot.user.id] = True
+    is_bot.update(dict.fromkeys(seats.own_ids(bot), True))
     unknown = [user_id for user_id in channel.voice_states if user_id not in is_bot][:100]
     if unknown:
         try:
@@ -251,6 +251,10 @@ class SongVoteView(discord.ui.View):
         self.origin: Optional[discord.Interaction] = None
         self.lang = lang
         self.agree.label = t("I'm for it", lang)
+
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        seats.choose(self.bot, interaction)
+        return True
 
     @discord.ui.button(emoji="👍", style=discord.ButtonStyle.primary)
     async def agree(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:

@@ -69,6 +69,30 @@ All of them have a default in `bot/src/services/bot_options.py` and work without
 
 `bot/src/services/comeback_service.py`: song, place, queue and volume go to Redis every ten seconds and once more when the bot shuts down (`SIGTERM`). After a restart it joins again and goes on, as long as somebody is still in the voice channel or `stayConnected` is on. Older than 15 minutes counts as over. If a Lavalink node fails, players move to another one; with a single node they go on once it is back.
 
+## What the bot does by itself
+All of this is off until a server switches it on (Control Panel, Automation).
+
+- `askToPlay`: once an evening the bot asks in the music channel whether it should play, as soon as three people are in a voice channel. The first button is the mood that suits the time.
+- `quietByPeople`: from 4 people on it gets quieter, down to half. Only heads are counted.
+- `chatNotes`: `important` (default) says only that something went wrong, `all` also the rest, `none` nothing. Answers to commands always come.
+
+### Rules
+`bot/src/services/rules_service.py`, up to 20 per server, written as a sentence: when somebody joins the channel / the queue is empty / it is 22:00 / somebody starts a game, then play their greeting / a playlist / a mood / get quieter.
+
+- Music from a rule never replaces music that is already playing. After a rule has brought music, it rests for 30 minutes.
+- A rule for the empty queue goes before autoplay.
+- Rules with a time only work while the bot is in a voice channel. What brings the bot along is the schedule.
+- "Quieter" with a time holds until the second time. Night, rules and the number of people add up, and whoever turns the volume by hand is right until the next change.
+
+**Greeting.** Two sides have to want it: the server with the rule, and the person with `/greeting set`. At most 5 seconds, then the song goes on at the same place. Whoever drops out and comes back within 30 minutes is not greeted again. A greeting is in no history and no statistics.
+
+**Games.** Three have to agree: the owner of the bot, the server and the person.
+1. Discord Developer Portal, your application, **Bot > Privileged Gateway Intents > Presence Intent**. From 75 servers on Discord has to approve it, with the reason: music that suits the game, only for people who have switched it on.
+2. `BOT_PRESENCES=1`. The bot asks Discord at startup whether it has the intent and starts without it if not.
+3. The server makes a rule, the person types `/privacy games allow:True`.
+
+Everybody else's presence is dropped at once. What somebody plays is only in memory while they play it.
+
 ## Leaving and the end of an evening
 Without listeners the bot pauses at once, leaves after `leaveAfterMinutes` and goes on if somebody returns before. The same time counts when people are there but nothing plays. With `stayConnected` it stays and plays on.
 
@@ -92,6 +116,9 @@ After `/stop` or before leaving, a summary follows if at least five songs ran: n
 | Where | What | Until |
 | --- | --- | --- |
 | Redis `favorites:<user id>` | Favourite songs with the time they were added | `/favorites remove`, `/favorites clear`, `/privacy stats delete` or deleting the account on the website |
+| Redis `panel:rules:<server id>` | The rules of the server, no people in them | They are deleted in the Control Panel |
+| Redis `panel:greeting:<user id>` | Song, start and length of the own greeting | `/greeting remove`, `/privacy stats delete`, the account page or deleting the account |
+| Redis `panel:games-consent` | IDs of people who let the bot react to games | `/privacy games allow:False`, `/privacy stats delete`, the account page or deleting the account |
 | Redis `player:now:<server id>`, `player:queue:<server id>` | What is playing, to go on after a restart | 15 minutes, or the end of the music |
 | Redis `player:message:<server id>` | Channel and message ID of the player | The message is removed |
 | `data/guild_profiles.json` | `music_channel_id`, `music_channel_told` | `/musicchannel off` |

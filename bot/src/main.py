@@ -9,7 +9,7 @@ dynamic extension loading so the bot can be launched with a single call to
 import logging
 import os
 import signal
-from typing import Any, Awaitable, Callable, List, Optional, Union
+from typing import Any, Awaitable, Callable, List, Optional, Union, cast
 
 import asyncio
 import math
@@ -22,7 +22,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from src.configs.settings import CONFIG, DISCORD_TOKEN, VERSION
+from src.configs.settings import CONFIG, DISCORD_TOKEN, EXTRA_BOT_TOKENS, VERSION
 from src.services.health_service import HealthState
 from src.services.autoplay_service import AutoplayService
 from src.services.dj_permission_service import DJPermissionManager
@@ -55,16 +55,23 @@ from src.services.federation_service import FederationService
 from src.services.predictive_health_service import PredictiveHealthService
 from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
+from src.services import seats
+from src.services.owner_note_service import OwnerNote
 from src.services.comeback_service import Comeback
 from src.services.community_service import CommunityService
+from src.services.connections_service import Connections
+from src.services.extra_bots import ExtraBots
 from src.services.favorites_service import Favorites
 from src.services.initiative_service import Initiative
 from src.services.karaoke_service import Karaoke
 from src.services.radio_service import RadioService
 from src.services.session_service import SessionService
+from src.services.translation_service import TranslationService
+from src.services.watch_service import Watch
 from src.services.trouble_service import Troubles
 from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
+from src.utils.error_report import start_error_reports
 from src.utils.i18n import CommandTranslator
 from src.utils.plan_capabilities import load_plan_capabilities_async
 from src.utils.prefix import DEFAULT_PREFIX
@@ -75,7 +82,22 @@ INTENTS.voice_states = True
 INTENTS.members = CONFIG.bot.intents.members
 # Only for commands as a chat message. Without it the slash commands work as usual.
 INTENTS.message_content = CONFIG.bot.intents.message_content
+# Only for rules that begin with a game, see services/rules_service.py. Off unless BOT_PRESENCES is set.
+INTENTS.presences = CONFIG.bot.intents.presences
 MEMBER_CACHE_FLAGS = discord.MemberCacheFlags.none()
+
+
+# Commands that come along to a voice channel. The others go to the bot that is already there.
+STARTING = frozenset(("play", "connect", "mood", "radio", "playfile", "quiz start"))
+
+
+class SeatedTree(app_commands.CommandTree[Any]):
+    """Chooses the bot for a command before it runs, see services/seats.py."""
+
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        name = getattr(interaction.command, "qualified_name", "")
+        seats.choose(interaction.client, interaction, starting=name in STARTING)
+        return True
 
 
 class VectoBeat(commands.AutoShardedBot):
@@ -86,8 +108,14 @@ class VectoBeat(commands.AutoShardedBot):
     hooks and eager cog loading.
     """
 
+    # These belong to the bot that plays: VectoBeat itself or a further one.
+    lavalink: MusicClient = cast(Any, seats.Seated())
+    lavalink_manager: LavalinkManager = cast(Any, seats.Seated())
+    session: SessionService = cast(Any, seats.Seated())
+    troubles: Troubles = cast(Any, seats.Seated())
+    comeback: Comeback = cast(Any, seats.Seated())
+
     def __init__(self, override_shard_count: Optional[int] = None):
-        self.lavalink: MusicClient
         super().__init__(
             command_prefix=commands.when_mentioned,
             intents=INTENTS,
@@ -97,11 +125,12 @@ class VectoBeat(commands.AutoShardedBot):
             chunk_guilds_at_startup=False,
             member_cache_flags=MEMBER_CACHE_FLAGS,
             max_messages=None,  # What people write is not kept, not even in memory.
+            enable_raw_presences=INTENTS.presences,
+            tree_cls=SeatedTree,
         )
         self.logger: Optional[logging.Logger] = None
         self._cleanup_tasks: List[Union[Callable[[], Awaitable[None]], Awaitable[None]]] = []
 
-        from typing import cast
         bot_cast = cast(commands.Bot, self)
 
         self.lavalink_manager = LavalinkManager(bot_cast, CONFIG.lavalink_nodes)
@@ -140,12 +169,17 @@ class VectoBeat(commands.AutoShardedBot):
         self.bot_list = BotListService(self, CONFIG.bot_list)
         self.favorites = Favorites(self)
         self.community = CommunityService(self, CONFIG.community, CONFIG.control_panel_api)
+        self.translations = TranslationService(self)
+        self.watch = Watch(self)
+        self.connections = Connections(self, CONFIG.control_panel_api)
         self.radio = RadioService()
         self.karaoke = Karaoke(self)
         self.session = SessionService(self)
         self.troubles = Troubles(self)
         self.comeback = Comeback(self)
         self.initiative = Initiative(self)
+        self.owner_note = OwnerNote(self)
+        self.extras = ExtraBots(self, EXTRA_BOT_TOKENS, CONFIG.lavalink_nodes)
         self._entrypoint_payloads: List[dict] = []
         self._panel_parity_task: Optional[asyncio.Task] = None
         # Persist uptime on shutdown
@@ -167,6 +201,8 @@ class VectoBeat(commands.AutoShardedBot):
             except asyncio.CancelledError:
                 pass
             self._panel_parity_task = None
+        if hasattr(self, "extras"):
+            await self.extras.close()
         if hasattr(self, "comeback"):  # before anything else, the songs are still playing now
             await self.comeback.close()
         for task in self._cleanup_tasks:
@@ -179,8 +215,16 @@ class VectoBeat(commands.AutoShardedBot):
                 if self.logger:
                     self.logger.error("Error during cleanup: %s", e)
 
+        if hasattr(self, "translations"):
+            await self.translations.close()
+        if hasattr(self, "watch"):
+            await self.watch.close()
+        if hasattr(self, "owner_note"):
+            await self.owner_note.close()
         if hasattr(self, "community"):
             await self.community.close()
+        if hasattr(self, "connections"):
+            await self.connections.close()
         if hasattr(self, "troubles"):
             self.troubles.close()
         if hasattr(self, "session"):
@@ -273,6 +317,7 @@ class VectoBeat(commands.AutoShardedBot):
 
         self.logger = logging.getLogger("VectoBeat")
         self.logger.info("Initializing VectoBeat v%s...", VERSION)
+        start_error_reports(VERSION)
         if not self.intents.message_content:
             self.logger.warning(
                 "Only slash commands work: BOT_MESSAGE_CONTENT is off, or the Message Content Intent "
@@ -320,7 +365,11 @@ class VectoBeat(commands.AutoShardedBot):
         await self.panel.start()
         await self.bot_list.start()
         await self.community.start()
+        await self.translations.start()
+        await self.watch.start()
+        await self.connections.start()
         await self.comeback.start()
+        await self.owner_note.start()
         await self.dj_permissions.start()
         # search_cache is synchronous; no start required
         await self.latency_monitor.start()
@@ -339,6 +388,8 @@ class VectoBeat(commands.AutoShardedBot):
                     ext = f"src.{pkg}.{file[:-3]}"
                     await self.load_extension(ext)
                     self.logger.info("Loaded extension: %s", ext)
+
+        await self.extras.start()
 
         if CONFIG.bot.sync_commands_on_start:
             await self._sync_application_commands()
@@ -515,19 +566,30 @@ class VectoBeat(commands.AutoShardedBot):
         return str(name), type_value
 
 
-async def may_read_messages(http: Any) -> bool:
-    """Ask Discord whether the bot has the Message Content Intent.
+async def _granted(http: Any) -> discord.ApplicationFlags:
+    """Ask Discord which privileged intents the bot has.
 
-    Discord refuses the connection of a bot that wants it without permission. If the
-    question fails, the answer is no, so that the bot starts in any case.
+    Discord refuses the connection of a bot that wants one without permission. If the
+    question fails, the answer is none, so that the bot starts in any case.
     """
     try:
         info = await http.application_info()
-        flags = discord.ApplicationFlags._from_value(int(info.get("flags") or 0))
+        return discord.ApplicationFlags._from_value(int(info.get("flags") or 0))
     except Exception as exc:
-        logging.getLogger("VectoBeat").warning("Could not check the Message Content Intent: %r", exc)
-        return False
+        logging.getLogger("VectoBeat").warning("Could not check the privileged intents: %r", exc)
+        return discord.ApplicationFlags._from_value(0)
+
+
+async def may_read_messages(http: Any) -> bool:
+    """Return whether the bot has the Message Content Intent."""
+    flags = await _granted(http)
     return flags.gateway_message_content or flags.gateway_message_content_limited
+
+
+async def may_see_games(http: Any) -> bool:
+    """Return whether the bot has the Presence Intent."""
+    flags = await _granted(http)
+    return flags.gateway_presence or flags.gateway_presence_limited
 
 
 async def _fetch_exact_guild_count_and_run(token: str) -> None:
@@ -561,6 +623,7 @@ async def _fetch_exact_guild_count_and_run(token: str) -> None:
 
     try:
         INTENTS.message_content = INTENTS.message_content and await may_read_messages(http)
+        INTENTS.presences = INTENTS.presences and await may_see_games(http)
     finally:
         await http.close()
 

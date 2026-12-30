@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import random
 from datetime import datetime, timezone
 from typing import Any, List, Optional, Sequence
 
@@ -12,12 +11,11 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from src.services.bot_options import option
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.own_files import MAX_FILES, is_sound, load
 from src.utils.command_info import PLAY, about
 from src.utils.i18n import language_for, mark, t
-from src.utils.moods import MOODS, mood_for
+from src.utils.moods import mood_for, mood_songs
 from src.utils.replies import short_answer
 
 MOOD_CHOICES = [
@@ -30,16 +28,6 @@ MSG_GUILD_ONLY = mark("This command only works on a server.")
 MSG_NO_SOUND = mark("I can only play sound files such as MP3, FLAC, OGG, WAV or M4A.")
 
 logger = logging.getLogger("VectoBeat.Discover")
-
-
-async def mood_songs(bot: Any, guild: Any, mood: str) -> List[Any]:
-    """Return a mix of songs for a mood, in any order."""
-    queries = [*MOODS[mood]]
-    if await option(bot, guild.id, "streamerMode"):
-        queries = [f"NoCopyrightSounds {query}" for query in queries]
-    songs = await bot.panel._starter_songs(guild, queries)
-    random.shuffle(songs)  # NOSONAR: order of songs, not a secret
-    return songs
 
 
 class DiscoverCommands(commands.Cog):

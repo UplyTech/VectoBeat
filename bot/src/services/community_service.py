@@ -25,6 +25,7 @@ from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, mark, t
 from src.utils.legal_links import WEBSITE_URL
 from src.views.community_view import AchievementView, ForumChoiceView, IdeaView
+from src.views.support_view import AnswerView
 
 logger = logging.getLogger("VectoBeat.Community")
 
@@ -38,6 +39,11 @@ PARTIES_AT_ONCE = 5
 NIGHT_HOURS = ("3", "4", "5")
 QUIET = discord.AllowedMentions.none()
 METALS = {"bronze": mark("Bronze"), "silver": mark("Silver"), "gold": mark("Gold"), "platinum": mark("Platinum")}
+NOTES = {
+    "access": mark("Our support would like to look into the Control Panel of **{server}** to help you. It is only possible if you allow it there, and you decide for how long."),
+    "always-on": mark("The bot now stays around the clock on **{server}**, also when nobody is in the channel. That holds until plans go on sale."),
+    "always-off": mark("The bot does not stay around the clock on **{server}**. If something changes, just ask again."),
+}
 STATES = {
     "open": mark("Open"),
     "planned": mark("Planned"),
@@ -72,6 +78,8 @@ class CommunityService:
             "role": self._role,
             "removed": self._removed,
             "delete": self._delete,
+            "support-answer": self._support_answer,
+            "support-note": self._support_note,
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -284,6 +292,26 @@ class CommunityService:
                 await parent.get_partial_message(thread.id).delete()
         except discord.NotFound:
             return
+
+    # ------------------------------------------------------------------ support
+    async def _support_answer(self, home: Any, data: Dict[str, Any]) -> None:
+        """An answer of our team to a ticket that was opened on Discord."""
+        lang = guild_language(self.bot, home)
+        name = discord.utils.escape_markdown(data.get("name") or "VectoBeat")
+        text = f"{t('**{name}** from our support answers:', lang, name=name)}\n\n{short(data['body'], 3800)}"
+        user = await self.bot.fetch_user(int(data["userId"]))
+        try:
+            await user.send(embed=EmbedFactory(None, lang).primary(short(data.get("subject") or t("Your question", lang), 250), text), view=AnswerView(data["ticketId"], lang))
+        except discord.Forbidden:
+            # Private messages are closed. The team sees that in the ticket.
+            await self.ask("ticket-undelivered", ticketId=data["ticketId"])
+
+    async def _support_note(self, home: Any, data: Dict[str, Any]) -> None:
+        lang = guild_language(self.bot, home)
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(label=t("Open the Control Panel", lang), url=self._link(data)))
+        text = t(NOTES[data["note"]], lang, server=discord.utils.escape_markdown(data.get("server") or t("your server", lang)))
+        await self._tell(data["userId"], embed=EmbedFactory(None, lang).primary(t("From our support", lang), text), view=view)
 
     # ------------------------------------------------------------------ listening party
     async def _party(self, party: Dict[str, Any]) -> None:

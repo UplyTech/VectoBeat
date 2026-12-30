@@ -13,6 +13,7 @@ from lavalink.events import QueueEndEvent, TrackEndEvent, TrackStartEvent, Track
 from lavalink.server import EndReason
 
 from src.configs.settings import CONFIG
+from src.services import seats
 from src.services.autoplay_service import AutoplayError
 from src.services.bot_options import may_note, option
 from src.services.lavalink_service import VectoPlayer
@@ -39,7 +40,7 @@ class MusicEvents(commands.Cog):
         from typing import cast, Any
         from src.main import VectoBeat
         self.bot: VectoBeat = cast(Any, bot)
-        self._fade_tasks: Dict[int, asyncio.Task] = {}
+        self._fade_tasks: Dict[Any, asyncio.Task] = {}
         if getattr(self.bot, "lavalink", None):
             self.bot.lavalink.add_event_hooks(self)
         self._queue_copilot = getattr(bot, "queue_copilot", None)
@@ -149,7 +150,7 @@ class MusicEvents(commands.Cog):
 
     # ------------------------------------------------------------------ Crossfade helpers
     def _cancel_fade_task(self, guild_id: int) -> None:
-        task = self._fade_tasks.pop(guild_id, None)
+        task = self._fade_tasks.pop(seats.place(guild_id), None)
         if task and not task.done():
             task.cancel()
 
@@ -303,7 +304,7 @@ class MusicEvents(commands.Cog):
                 ramp_task = self._ramp_volume(player, current_volume, restore_volume)
                 asyncio.create_task(ramp_task)
             fade_task = self._schedule_fade_out(player, track)
-            self._fade_tasks[player.guild_id] = asyncio.create_task(fade_task)
+            self._fade_tasks[seats.place(player.guild_id)] = asyncio.create_task(fade_task)
         else:
             if previous_crossfade:
                 self._cancel_fade_task(player.guild_id)
@@ -417,6 +418,8 @@ class MusicEvents(commands.Cog):
             return
 
         player: VectoPlayer = event.player  # type: ignore[assignment]
+        if (panel := getattr(self.bot, "panel", None)) and await panel.rules.queue_ended(player):
+            return  # what the server has written down goes before autoplay
         channel = self._channel(player)
         if not channel or player.fetch("quiz"):
             return

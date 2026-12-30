@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 
 import discord
 
+from src.services import seats
 from src.services.bot_options import option
 from src.services.song_filter import credit
 from src.utils.embeds import EmbedFactory
@@ -167,7 +168,7 @@ class PlayerMessages:
 
     @staticmethod
     def _key(guild_id: int) -> str:
-        return f"player:message:{guild_id}"
+        return f"player:message:{seats.place(guild_id)}"
 
     async def _known(self, guild_id: int) -> Optional[Shown]:
         """Return the last message, also the one from before a restart."""
@@ -181,6 +182,10 @@ class PlayerMessages:
             return None
         place = json.loads(stored)
         return Shown(int(place["channel"]), int(place["message"]))
+
+    async def owns(self, guild_id: int, message_id: int) -> bool:
+        shown = await self._known(guild_id)
+        return shown is not None and shown.message_id == message_id
 
     async def _forget(self, guild_id: int) -> None:
         self._shown.pop(guild_id, None)
@@ -279,7 +284,9 @@ class PlayerMessages:
         if guild is None:
             return
         self._halt(guild.id)
-        if channel := self.music_channel(guild):
+        # One invitation in the music channel is enough, and it comes from VectoBeat itself.
+        channel = self.music_channel(guild)
+        if channel and seats.current() is None:
             await self.invite(guild, channel)
             return
         async with self._lock(guild.id):

@@ -14,6 +14,7 @@ import discord
 from discord.ext import commands
 from lavalink.events import NodeDisconnectedEvent, NodeReadyEvent
 
+from src.services import seats
 from src.services.lavalink_service import LavalinkVoiceClient
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ class LavalinkNodeEvents(commands.Cog):
         if not guild or not channel_id:
             return
 
+        guild = seats.here(guild)
         voice_client = guild.voice_client
         if voice_client and getattr(voice_client, "channel", None):
             connected_id = getattr(getattr(voice_client, "channel", None), "id", None)

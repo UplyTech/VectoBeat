@@ -29,9 +29,17 @@ def load_kind(result: Any) -> str:
 
 
 def visible_song(player: Any) -> Any:
-    """Return the current song, or None during a quiz, when nobody may see the answer."""
+    """Return the current song, or None during a quiz, when nobody may see the answer.
+
+    While somebody is greeted it is the song that goes on afterwards.
+    """
     fetch = getattr(player, "fetch", None)
-    return None if fetch and fetch("quiz") else getattr(player, "current", None)
+    if fetch and fetch("quiz"):
+        return None
+    current = getattr(player, "current", None)
+    if fetch and (getattr(current, "extra", None) or {}).get("greeting") is True:
+        return (fetch("interrupted") or (None,))[0]
+    return current
 
 
 def continues(track: Any) -> bool:

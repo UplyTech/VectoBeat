@@ -8,6 +8,7 @@ from typing import Any
 
 import discord
 
+from src.services import seats
 from src.services.bot_options import option
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.listening_stats_service import evening_of
@@ -28,11 +29,11 @@ class Initiative:
 
     async def somebody_joined(self, guild: Any, channel: Any) -> bool:
         """Ask in the music channel if enough people are there and no music plays. Returns whether it has asked."""
-        others = [user for user in channel.voice_states if user != self.bot.user.id]
+        others = [user for user in channel.voice_states if user not in seats.own_ids(self.bot)]
         if len(others) < FILLED or channel == getattr(guild, "afk_channel", None):
             return False
         player = self.bot.lavalink.player_manager.get(guild.id)
-        if player and player.is_connected:
+        if (player and player.is_connected) or (seats.extras(self.bot) and self.bot.extras.in_channel(guild.id, channel.id)[0]):
             return False
         place = self.bot.session.messages.music_channel(guild)
         if place is None or not await option(self.bot, guild.id, "askToPlay"):

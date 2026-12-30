@@ -25,6 +25,7 @@ from src.utils.i18n import ENGLISH, language_for, mark, t, tn
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons, legal_footer
 from src.utils.permissions import permission_label
 from src.utils.prefix import PREFIX_COMMANDS, description
+from src.views.support_view import SupportButton
 
 logger = logging.getLogger("VectoBeat.Help")
 
@@ -71,6 +72,7 @@ class HelpView(discord.ui.View):
         self.add_item(discord.ui.Button(label=t("Guide with pictures", lang), emoji="📖", url=GUIDE_URL, row=last))
         # Privacy policy, imprint and terms for users without a panel account (review M10).
         add_legal_buttons(self, lang, row=last)
+        self.add_item(SupportButton(lang, last + 1))
 
 
 class TopicButton(discord.ui.Button[HelpView]):

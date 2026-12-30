@@ -10,6 +10,7 @@ import asyncio
 import logging
 from typing import Any, Dict
 
+from src.services import seats
 from src.services.bot_options import option, stays_connected
 from src.services.song_rules import listeners_of
 
@@ -78,7 +79,7 @@ class EmptyChannels:
             return
         try:
             await self.bot.session.over(player, leaving=True)
-            voice = self.bot.get_guild(guild_id).voice_client
+            voice = seats.here(self.bot.get_guild(guild_id)).voice_client
             if voice:
                 await voice.disconnect(force=True)
         except Exception:

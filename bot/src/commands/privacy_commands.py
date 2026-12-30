@@ -43,6 +43,21 @@ class PrivacyCommands(commands.Cog):
         """Answer only to the person who asked."""
         await self.answer(inter, action)
 
+    @privacy.command(name="games", description="May I react when you start a game?",
+                     extras=about(topic=SET_UP, place=6, words="game presence spiel spielstart aktivität"))
+    @app_commands.describe(allow="Only on servers that have a rule for it. I never store what you play.")
+    async def games(self, inter: discord.Interaction, allow: bool) -> None:
+        lang = language_for(inter)
+        rules = self.bot.panel.rules
+        await rules.choose({"actorId": str(inter.user.id), "games": allow})
+        if not allow:
+            text = t("I no longer look at your games.", lang)
+        elif rules.sees_games:
+            text = t("If a server has a rule for it, I react when you start a game. I don't store what you play. `/privacy games allow:False` ends it.", lang)
+        else:
+            text = t("Noted. At the moment I can't see games on any server, so nothing happens yet.", lang)
+        await inter.response.send_message(text, ephemeral=True)
+
     async def answer(self, inter: discord.Interaction, action: str) -> None:
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
