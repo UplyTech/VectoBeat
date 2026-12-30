@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Rules in the Control Panel that read like a sentence: when somebody joins, the queue is empty, it is a certain time or a game starts, then a greeting, a playlist, a mood or less volume.
+- `/greeting`: up to five seconds of an own song when joining the voice channel, on servers that have switched it on. `/privacy games`: may the bot react to games (`BOT_PRESENCES`, off by default).
+- Further bots for further voice channels of a server, steered by VectoBeat (`EXTRA_BOT_TOKENS`, `docs/extra_bots.md`).
+- Connections: Last.fm, ListenBrainz, Twitch chat, an overlay for OBS, and examples for Home Assistant and Stream Deck (`docs/connections.md`).
+- Push messages on the phone, per device and only on request (`PUSH_VAPID_*`), and a web app for the home screen.
+- "Moving in" in the Control Panel: playlists by link and settings from what people were used to with their old bot.
 - Player message with a large cover, moving progress, the next three songs and who asked for the song. Buttons for pause, skip, stop, volume, queue, lyrics and favorites, also after a restart. One message that updates itself, one per song, or only on request (`playerMessage`).
 - Music channel: `/musicchannel create`, `set` and `off`. Writing the name of a song there is enough.
 - `/help`, the command page of the website and the one in the Control Panel read their list from the running bot. New, renamed or removed commands are right everywhere by themselves. `/help` shows what you can use on this server, its commands can be tapped, and it suggests commands by meaning while you type.

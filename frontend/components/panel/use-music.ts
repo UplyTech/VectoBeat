@@ -12,6 +12,8 @@ export const keyOf = (song: Track | null | undefined) => (song ? `${song.title}|
 export type Listener = { id: string; name: string | null; avatar: string | null }
 export type RecordLabel = "cover" | "logo" | "server"
 export type Sound = "off" | "bass" | "voice" | "night"
+/** One of the bots that can play here at the same time. Number 1 is VectoBeat itself. */
+export type BotRow = { number: number; name: string; onServer: boolean; invite: string | null; channelId: string | null; song: string | null; paused: boolean }
 export type PlayerState = {
   connected: boolean
   channelId: string | null
@@ -30,12 +32,15 @@ export type PlayerState = {
   volumeChosen?: boolean
   /** For one day after the very first song of a server. */
   firstSong?: { title: string; at: number } | null
+  /** Empty if there are no further bots. */
+  players?: BotRow[]
 }
 
 const WORDS: Record<string, { en: string; de: string }> = {
   ...LIBRARY_WORDS,
   bot_unreachable: { en: "The bot is not answering. Try again in a moment.", de: "Der Bot antwortet nicht. Versuch es gleich noch einmal." },
   bot_not_on_server: { en: "The bot is not on this server.", de: "Der Bot ist nicht auf diesem Server." },
+  extra_bot_gone: { en: "This bot is not here right now. You see VectoBeat again.", de: "Dieser Bot ist gerade nicht da. Du siehst wieder VectoBeat." },
   not_connected: { en: "The bot is not in a voice channel. Start a song first.", de: "Der Bot ist in keinem Sprachkanal. Starte zuerst ein Lied." },
   nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },
   no_voice_channel: { en: "Nobody is in a voice channel.", de: "Niemand ist in einem Sprachkanal." },
@@ -56,6 +61,8 @@ const WORDS: Record<string, { en: string; de: string }> = {
   schedule_full: { en: "25 entries are the limit.", de: "Mehr als 25 Einträge gehen nicht." },
   schedule_incomplete: { en: "Please choose at least one day and a voice channel.", de: "Bitte wähle mindestens einen Tag und einen Sprachkanal." },
   invalid_time: { en: "Please check the time.", de: "Bitte prüfe die Uhrzeit." },
+  rules_full: { en: "20 rules are the limit.", de: "Mehr als 20 Regeln gehen nicht." },
+  rule_incomplete: { en: "Please complete the rule first.", de: "Bitte mach die Regel erst fertig." },
   guild_not_accessible: { en: "You no longer have access to this server.", de: "Du hast keinen Zugriff mehr auf diesen Server." },
   unauthorized: { en: "Please sign in again.", de: "Bitte melde dich neu an." },
 }
@@ -68,6 +75,10 @@ export function useBotWords() {
   return useCallback((code: string) => text(WORDS[code] ?? { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }), [text])
 }
 
+const chosenBots = new Map<string, number>()
+/** From now on everything goes to this bot. 1 is VectoBeat itself. */
+export const chooseBot = (guildId: string, number: number) => void chosenBots.set(guildId, number)
+
 /** Sends one action to the bot. Throws, and `codeOf` names the reason. */
 export const callBot = async <R,>(guildId: string, action: string, data?: Record<string, unknown>): Promise<R> => {
   const { token, discordId } = readSocketClientAuth()
@@ -75,7 +86,7 @@ export const callBot = async <R,>(guildId: string, action: string, data?: Record
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ guildId, discordId, action, data }),
+    body: JSON.stringify({ guildId, discordId, action, data: (chosenBots.get(guildId) ?? 1) > 1 ? { ...data, player: chosenBots.get(guildId) } : data }),
   })
   return answer.result ?? (true as R)
 }

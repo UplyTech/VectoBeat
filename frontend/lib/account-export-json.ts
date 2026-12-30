@@ -104,7 +104,7 @@ export const EXPORT_FIELDS: Record<ModelName, readonly string[]> = {
     "createdAt",
     "updatedAt",
   ],
-  BlogComment: ["id", "postIdentifier", "authorId", "author", "body", "createdAt"],
+  BlogComment: ["id", "postIdentifier", "authorId", "author", "body", "visibility", "createdAt"],
   BlogReactionVote: ["id", "postIdentifier", "authorId", "reaction", "createdAt"],
   ContactMessageThread: ["id", "ticketId", "authorId", "authorName", "role", "body", "attachments", "createdAt"],
   ServerSetting: ["guildId", "discordId", "settings", "createdAt", "updatedAt"],

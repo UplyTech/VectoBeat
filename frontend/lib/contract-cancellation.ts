@@ -3,6 +3,7 @@ import { PROVIDER, SUPPORT_EMAIL } from "./legal/company"
 import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
 import { sendNotificationEmail } from "./mailer"
 import { getPrismaClient } from "./prisma"
+import { alarm } from "./team/alarm"
 import { logError } from "./utils/error-handling"
 import { allowMailTo, allowPoolAlarm, allowStoreFull, allowSupportDigest, allowSupportMail, mailQuota, type MailQuota } from "./cancellation-rate-limit"
 
@@ -520,7 +521,10 @@ export const submitCancellation = async (
   })
   const delivery = new Promise<void>((resolve) => setImmediate(resolve))
     .then(() => deliverConfirmation(record, db, deps))
-    .catch((error) => logError("[VectoBeat] Cancellation confirmation failed:", error))
+    .catch((error) => {
+      logError("[VectoBeat] Cancellation confirmation failed:", error)
+      void alarm("cancellation", { key: record.id })
+    })
   return { record, delivery }
 }
 

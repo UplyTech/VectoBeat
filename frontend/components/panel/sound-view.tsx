@@ -1,5 +1,6 @@
 "use client"
 
+import { AlwaysOnAsk } from "./always-on"
 import { FeatureSettings } from "./feature-settings"
 import { StartSound } from "./start-sound"
 import { ViewHeader } from "./ui"
@@ -15,6 +16,7 @@ export function SoundView({ guildId, tier, state }: { guildId: string; tier: Mem
       <div className="space-y-5">
         <StartSound guildId={guildId} />
         <FeatureSettings groups={["streaming", "queue", "filter", "presence"]} loading={state.loading} settings={state.settings} tier={tier} onChange={state.change} hide={state.settings.stayConnected ? ["leaveAfterMinutes"] : []} />
+        {tier === "free" && <AlwaysOnAsk guildId={guildId} />}
       </div>
     </>
   )

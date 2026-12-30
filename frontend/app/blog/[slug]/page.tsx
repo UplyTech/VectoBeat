@@ -6,6 +6,12 @@ import Image from "next/image"
 import Link from "next/link"
 import { buildBlogPostMetadata, defaultBlogPostMetadata } from "./metadata"
 import { sanitizeSlug, resolveParams } from "@/lib/utils"
+import { ArticleTalk } from "@/components/community/article-talk"
+import { listComments } from "@/lib/community/comments"
+import { orEmpty } from "@/lib/community/core"
+import { getViewer } from "@/lib/community/viewer"
+import { getBlogReactionForUser, getBlogReactions } from "@/lib/db"
+import { readingTime } from "@/lib/reading-time"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import ReactMarkdown from "react-markdown"
@@ -50,7 +56,8 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
   const allPosts = await blogPosts()
   const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3)
 
-  const text = await getText()
+  const [text, viewer] = await Promise.all([getText(), getViewer()])
+  const [comments, counts, vote] = await Promise.all([orEmpty((async () => listComments(post.slug, viewer?.id ?? null))(), []), getBlogReactions(post.slug), viewer ? getBlogReactionForUser(post.slug, viewer.id) : null])
   const dateOf = (value: string | Date) => new Date(value).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
 
   return (
@@ -66,7 +73,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
           <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-foreground/60">
             <span>{post.author}</span>
             <span>{dateOf(post.publishedAt)}</span>
-            {post.readTime && <span>{post.readTime}</span>}
+            {post.readTime && <span>{readingTime(post.readTime, text)}</span>}
             <span>{text({ en: `${(post.views ?? 0).toLocaleString(text.locale)} views`, de: `${(post.views ?? 0).toLocaleString(text.locale)} Aufrufe` })}</span>
           </p>
           {post.image && <Image src={post.image} alt="" className="mt-10 h-auto w-full rounded-xl" width={800} height={450} priority />}
@@ -76,6 +83,7 @@ export default async function BlogPostPage({ params }: BlogPageParams) {
             </ReactMarkdown>
           </div>
         </article>
+        <ArticleTalk article={post.slug} signedIn={Boolean(viewer)} comments={comments} counts={counts} vote={vote} />
 
         {otherPosts.length > 0 && (
           <aside className="mx-auto max-w-[760px] pt-20">

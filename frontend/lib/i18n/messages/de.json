@@ -48,7 +48,6 @@
   "Accessed: {}": "Zuletzt aktiv: {}",
   "Account": "Konto",
   "Accounts and their roles.": "Konten und ihre Rollen.",
-  "Accounts on other sites that appear on your public page.": "Konten auf anderen Seiten, die auf deiner öffentlichen Seite erscheinen.",
   "Acknowledged": "Bestätigt",
   "Across all shards": "Über alle Shards",
   "Action failed.": "Die Aktion ist fehlgeschlagen.",
@@ -946,7 +945,6 @@
   "MRR (€)": "Umsatz pro Monat (€)",
   "Made to fit": "Nach Maß",
   "Mail from address": "Absenderadresse",
-  "Mails from us": "Mails von uns",
   "Maintenance alerts": "Wartungshinweise",
   "Maintenance: {}": "Wartung: {}",
   "Make your server discoverable": "Dein Server ist für andere auffindbar",
@@ -2148,7 +2146,6 @@
   "Yes. The Free plan includes the Discord bot, the essential music sources, a queue of up to 100 tracks and the Support Desk. Paid plans add playlists, automation, exports and white-label options.": "Ja. Im Free-Plan bekommst du den Discord-Bot, die wichtigsten Musikquellen, eine Warteschlange mit bis zu 100 Liedern und den Support. Mit den bezahlten Plänen kommen Playlists, automatische Aktionen, Exporte und dein eigener Name samt Logo dazu.",
   "Yes. Upgrades apply immediately, downgrades take effect at the end of the billing cycle, and you cancel in the Control Panel without a penalty.": "Ja. Ein größerer Plan gilt sofort, ein kleinerer ab dem Ende des Abrechnungszeitraums. Kündigen kannst du im Control Panel, ohne dass es etwas kostet.",
   "You": "Du",
-  "You decide what we may write to you about.": "Du bestimmst, worüber wir dir schreiben dürfen.",
   "You don’t have an active plan yet.": "Du hast noch keinen aktiven Plan.",
   "You have already reacted to this post.": "Du hast auf diesen Artikel schon reagiert.",
   "You must be signed in to download your data.": "Melde dich an, um deine Daten herunterzuladen.",
@@ -2264,5 +2261,10 @@
   "Ask whether to play": "Fragen, ob er spielen soll",
   "When three people are in a voice channel, the bot asks in the music channel and suggests a mood for the time of day. Once an evening at most.": "Sind drei Leute im Sprachkanal, fragt der Bot im Musikkanal und schlägt eine Stimmung passend zur Uhrzeit vor. Höchstens einmal am Abend.",
   "Quieter with more people": "Leiser bei mehr Leuten",
-  "From 4 people on, down to half the volume. The bot counts heads and hears nobody.": "Ab 4 Leuten, bis auf die halbe Lautstärke. Der Bot zählt nur Köpfe und hört niemandem zu."
+  "From 4 people on, down to half the volume. The bot counts heads and hears nobody.": "Ab 4 Leuten, bis auf die halbe Lautstärke. Der Bot zählt nur Köpfe und hört niemandem zu.",
+  "Connections": "Verbindungen",
+  "Messages": "Mitteilungen",
+  "Services that know what you listen to, and accounts for your public page.": "Dienste, die wissen, was du hörst, und Konten für deine öffentliche Seite.",
+  "You decide what we may tell you, on your phone and by mail.": "Du entscheidest, was wir dir sagen dürfen, aufs Handy und per Mail.",
+  "Moving in": "Umzug"
 }

@@ -64,6 +64,8 @@ export const forgetCommunity = async (discordId: string, tx: Db, nameless: strin
   deleted.monthCandidate = await count(tx.monthCandidate.deleteMany({ where: { agreedBy: discordId } }))
   deleted.tester = await count(tx.tester.deleteMany(own))
   await tx.proDay.updateMany({ ...own, data: { discordId: null } })
+  await tx.supportAccess.updateMany({ where: { decidedBy: discordId }, data: { decidedBy: null } })
+  await tx.alwaysOnRequest.updateMany({ where: { askedBy: discordId }, data: { askedBy: null, reason: "" } })
   await tx.partyServer.updateMany({ where: { joinedBy: discordId }, data: { joinedBy: null } })
   // A report still has to be looked at. It only loses who sent it.
   for (const { id } of await tx.communityReport.findMany({ where: { reporterId: discordId } })) await tx.communityReport.updateMany({ where: { id }, data: { reporterId: crypto.randomBytes(16).toString("hex") } })

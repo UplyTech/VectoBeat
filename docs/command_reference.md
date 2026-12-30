@@ -23,6 +23,9 @@
 | `/favorites list` | Show your favorite songs. | `src/commands/favorites_commands.py::FavoritesCommands.show` |
 | `/favorites play` | Add your favorite songs to the queue. | `src/commands/favorites_commands.py::FavoritesCommands.play` |
 | `/favorites remove` | Take a song out of your favorites. | `src/commands/favorites_commands.py::FavoritesCommands.remove` |
+| `/greeting remove` | No longer greet me with a song. | `src/commands/greeting_commands.py::GreetingCommands.remove` |
+| `/greeting set` | Choose the song that plays when you join. | `src/commands/greeting_commands.py::GreetingCommands.set` |
+| `/greeting show` | Which song greets you? | `src/commands/greeting_commands.py::GreetingCommands.show` |
 | `/guildinfo` | Show details about this server. | `src/commands/info_commands.py::InfoCommands.guildinfo` |
 | `/help` | Find the right command for what you want to do. | `src/commands/help_commands.py::HelpCommands.help` |
 | `/karaoke` | Show the lyrics line by line while the song plays. | `src/commands/quiz_commands.py::QuizCommands.karaoke` |
@@ -47,6 +50,7 @@
 | `/playlist load` | Add a saved playlist to the queue. | `src/commands/queue_commands.py::QueueCommands.playlist_load` |
 | `/playlist save` | Save the current queue as a playlist. | `src/commands/queue_commands.py::QueueCommands.playlist_save` |
 | `/playlist sync` | Link a playlist from another service. It stays up to date by itself. | `src/commands/queue_commands.py::QueueCommands.playlist_sync` |
+| `/privacy games` | May I react when you start a game? | `src/commands/privacy_commands.py::PrivacyCommands.games` |
 | `/privacy stats` | Your own statistics: switch them on or off, look at them or delete them. | `src/commands/privacy_commands.py::PrivacyCommands.stats` |
 | `/profile set-announcement` | Choose what the message for a new song looks like. | `src/commands/profile_commands.py::ProfileCommands.set_announcement` |
 | `/profile set-autoplay` | Let me add matching songs when the queue is empty. | `src/commands/profile_commands.py::ProfileCommands.set_autoplay` |
@@ -78,6 +82,7 @@
 | `/success schedule` | Team only: set an appointment for a request. | `src/commands/success_pod_commands.py::SuccessPodCommands.schedule` |
 | `/success set-contact` | Team only: change the contact person. | `src/commands/success_pod_commands.py::SuccessPodCommands.set_contact` |
 | `/success status` | See how far your requests are. | `src/commands/success_pod_commands.py::SuccessPodCommands.status` |
+| `/ticket` | Write to our support team. The answer comes as a private message. | `src/commands/support_commands.py::SupportCommands.ticket` |
 | `/timeshift` | Jump to a point in the current song. | `src/commands/music_controls.py::MusicControls.timeshift` |
 | `/uptime` | Show how long I have been online. | `src/commands/info_commands.py::InfoCommands.uptime` |
 | `/voiceinfo` | Show how well I'm connected to the voice channel. | `src/commands/connection_commands.py::ConnectionCommands.voiceinfo` |

@@ -88,14 +88,21 @@ export const deleteUserAccount = async (
       "userRole",
       "dataExportRequest",
       "userProfile",
+      "userConnection",
+      "pushDevice",
     ]
     for (const model of byUser) {
       deleted[model] = count(await tx[model].deleteMany({ where: { discordId } }))
     }
 
+    // Twitch or an overlay of a server ends with the account that has connected it.
+    deleted.serverConnection = count(await tx.serverConnection.deleteMany({ where: { createdBy: discordId } }))
     deleted.blogComment = count(await tx.blogComment.deleteMany({ where: { authorId: discordId } }))
     deleted.blogReactionVote = count(await tx.blogReactionVote.deleteMany({ where: { authorId: discordId } }))
     Object.assign(deleted, await forgetCommunity(discordId, tx, DELETED_AUTHOR_NAME))
+    // What was accepted stays on the pages, without the person. Everything else goes.
+    deleted.translationSuggestion = count(await tx.translationSuggestion.deleteMany({ where: { authorId: discordId, NOT: { status: "accepted" } } }))
+    await tx.translationSuggestion.updateMany({ where: { authorId: discordId }, data: { authorId: null, authorName: null } })
     deleted.newsletterSubscriber = emails.length
       ? count(await tx.newsletterSubscriber.deleteMany({ where: { email: { in: emails } } }))
       : 0

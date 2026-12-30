@@ -1,10 +1,14 @@
 import type { Prisma } from "@prisma/client"
+import { errand } from "@/lib/community/outbox"
 import { getUserRole, setUserRole } from "@/lib/db"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail, sendTicketReplyEmail } from "@/lib/email-notifications"
+import { supportAnswered } from "@/lib/push/messages"
 import { getPrismaClient } from "@/lib/prisma"
+import type { BotState } from "@/lib/support/customer"
 import { TICKET_STATUS_OPTIONS } from "@/lib/ticket-status"
 import type { UiLanguage } from "@/lib/ui-language-detect"
+import { logError } from "@/lib/utils/error-handling"
 import { audited, type TeamActor } from "./audit"
 import { cleanText, TeamError } from "./errors"
 import { safeFileName } from "./files"
@@ -101,6 +105,7 @@ const load = async (id: string, db: Db) => {
 
 /** The Discord account behind a ticket: whoever wrote it signed in, otherwise the account with this address. */
 const customerId = async (ticket: Db, entries: Db[], db: Db): Promise<{ id: string; sure: boolean } | null> => {
+  if (ticket.discordId) return { id: ticket.discordId, sure: true }
   const own = entries.find((entry) => entry.authorId && !fromTeam(entry.role))?.authorId
   if (own) return { id: own, sure: true }
   const contact = await db.userContact.findFirst({ where: { email: String(ticket.email).toLowerCase() } })
@@ -120,14 +125,14 @@ export const readTicket = async (id: string, db: Db = teamDb()) => {
     who ? db.userProfile.findUnique({ where: { discordId: who.id }, select: { discordId: true, username: true, displayName: true, avatarUrl: true, guildCount: true, lastSeen: true } }) : null,
     who ? db.userPreference.findUnique({ where: { discordId: who.id }, select: { preferredLanguage: true } }) : null,
     who ? db.subscription.findMany({ where: { discordId: who.id }, orderBy: { createdAt: "desc" }, take: 20 }) : [],
-    db.contactMessage.count({ where: { email: ticket.email, NOT: { id } } }),
+    db.contactMessage.count({ where: { ...(ticket.email ? { email: ticket.email } : { discordId: ticket.discordId ?? "-" }), NOT: { id } } }),
   ])
   // Tickets of the support desk store their first message twice.
   const first = entries[0]
   const origin = first && first.body.trim() === ticket.message.trim() ? [] : [{ id: "first", authorName: ticket.name, role: "member", body: ticket.message, attachments: null, createdAt: ticket.createdAt }]
   const answered = ticket.response && !entries.some((entry) => entry.body.trim() === ticket.response.trim()) ? [{ id: "answer", authorName: null, role: "support", body: ticket.response, attachments: null, createdAt: ticket.respondedAt ?? ticket.updatedAt }] : []
   return {
-    ticket: { ...rowOf(ticket, entries.at(-1)), email: ticket.email as string, company: (ticket.company as string | null) ?? null },
+    ticket: { ...rowOf(ticket, entries.at(-1)), email: ticket.email as string, company: (ticket.company as string | null) ?? null, guild: ticket.guildId ? { id: ticket.guildId as string, name: (ticket.guildName ?? ticket.guildId) as string } : null, botState: (ticket.botState as BotState | null) ?? null },
     messages: [...origin, ...entries, ...answered]
       .sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt))
       .map((entry) => ({
@@ -187,9 +192,15 @@ export const answerTicket = async (input: { actor: TeamActor; role: string; id: 
   const ticket = await load(input.id, db)
   return audited({ actor: input.actor, area: "tickets", action: "answer_ticket", target: ticket.id, details: status ? { status } : undefined }, async () => {
     const now = new Date()
-    await db.contactMessageThread.create({ data: { ticketId: ticket.id, authorId: input.actor.discordId, authorName: input.actor.name ?? null, role: input.role, body: text, createdAt: now } })
+    const entry: Db = await db.contactMessageThread.create({ data: { ticketId: ticket.id, authorId: input.actor.discordId, authorName: input.actor.name ?? null, role: input.role, body: text, createdAt: now } })
     await db.contactMessage.update({ where: { id: ticket.id }, data: { response: text, respondedBy: input.actor.discordId, respondedAt: now, updatedAt: now } })
+    void supportAnswered(ticket.id, { db }).catch((error) => logError("[VectoBeat] Push message about an answer failed:", error))
     if (status && status !== ticket.status) await setStatus(ticket, status, { db, roleOf: deps.roleOf ?? getUserRole, giveRole: deps.giveRole ?? setUserRole })
+
+    // The answer goes back the way the question came.
+    const onDiscord = ticket.source === "discord" && Boolean(ticket.discordId)
+    if (onDiscord) await errand({ kind: "support-answer", entryId: entry.id }, db)
+    if (!ticket.email) return { delivered: onDiscord || ticket.source === "chat" }
 
     const before: Db[] = await db.supportMail.findMany({ where: { ticketId: ticket.id }, orderBy: { receivedAt: "asc" } })
     const heard = before.filter((mail) => mail.direction === "in").at(-1)
@@ -211,7 +222,7 @@ export const answerTicket = async (input: { actor: TeamActor; role: string; id: 
         data: { direction: "out", messageHash: messageHash(messageId), messageId, references: references.join(" ") || null, ticketId: ticket.id, fromName: input.actor.name ?? null, fromAddress: supportAddress() ?? "", toAddress: ticket.email, subject: subject.slice(0, 500), text, status: "done", receivedAt: now },
       })
     }
-    return { delivered }
+    return { delivered: delivered || onDiscord || ticket.source === "chat" }
   }, db as never)
 }
 

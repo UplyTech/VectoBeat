@@ -55,6 +55,8 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 ### Runtime Overviews
 - [`docs/frontend.md`](./frontend.md): Next.js control panel stack, public API v1, dev workflow, tests, and deployment.
 - [`docs/bot.md`](./bot.md): discord.py bot runtime, scenarios, metrics, and deployment.
+- [`docs/connections.md`](./connections.md): Last.fm, ListenBrainz, Twitch, OBS overlay, Home Assistant, Stream Deck and push messages.
+- [`docs/extra_bots.md`](./extra_bots.md): Music in several voice channels at once, and what has to be set up at Discord for it.
 
 ### Operations
 - [`docs/operations.md`](./operations.md): Day-2 runbook (rollouts, restarts, backups, queue-sync durability, monitoring hooks).
@@ -64,6 +66,9 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/queue_telemetry.md`](./queue_telemetry.md): Queue telemetry webhook modes, payloads, and redaction rules.
 - [`docs/queue_sync.md`](./queue_sync.md): Queue snapshot publisher payloads, plan gating, and consumer guidance.
 - [`docs/community.md`](./community.md): Forum, ideas, achievements, points, profiles, rankings and evenings, and how they are connected to Discord.
+- [`docs/team.md`](./team.md): Area of the VectoBeat team: roles, tickets, mail, errors, GitHub, alarms, and how to get the keys for them.
+- [`docs/translations.md`](./translations.md): Translations by volunteers, from the page to the language file.
+- [`docs/errors.md`](./errors.md): Error reports to Sentry and what is left out of them.
 - [`docs/statistics_and_privacy.md`](./statistics_and_privacy.md): What the bot counts, for how long, and how personal statistics work.
 - [`docs/performance.md`](./performance.md): Load-testing notes and tuning levers.
 

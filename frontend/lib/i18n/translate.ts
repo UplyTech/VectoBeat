@@ -5,12 +5,22 @@ type Pattern = { test: RegExp; result: string }
 type Book = { exact: Record<string, string>; patterns: Pattern[]; found: Map<string, string> }
 
 const books = new Map<UiLanguage, Book>()
+/** Accepted suggestions from /translate, by language. They win over the file until the next version contains them. */
+const overlays = new Map<UiLanguage, { key: string; texts: Record<string, string> }>()
+
+export const layOver = (language: UiLanguage, texts: Record<string, string>) => {
+  const key = JSON.stringify(texts)
+  if ((overlays.get(language)?.key ?? "{}") === key) return
+  overlays.set(language, { key, texts })
+  books.delete(language)
+}
 
 /** Keys with `{}` match any text at that place: "{} of {} servers" -> "{} von {} Servern". */
 const openBook = (language: UiLanguage): Book => {
   const open = books.get(language)
   if (open) return open
-  const exact = CATALOGS[language] ?? {}
+  const over = overlays.get(language)?.texts
+  const exact = over ? { ...CATALOGS[language], ...over } : (CATALOGS[language] ?? {})
   const patterns = Object.entries(exact)
     .filter(([key, value]) => key.includes("{}") && value)
     .sort(([a], [b]) => b.length - a.length)

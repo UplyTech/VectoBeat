@@ -1,0 +1,2952 @@
+{
+ "Failure drills": {
+  "de": "Ausfallübungen"
+ },
+ "Test how I cope with failures.": {
+  "de": "Teste, wie ich mit Ausfällen zurechtkomme.",
+  "command": true
+ },
+ "Show the latest drills and how often they run.": {
+  "de": "Zeigt die letzten Übungen und wie oft sie laufen.",
+  "command": true
+ },
+ "Run a drill right now.": {
+  "de": "Startet sofort eine Übung.",
+  "command": true
+ },
+ "Name of the drill, leave it empty for a random one": {
+  "de": "Name der Übung, leer lassen für eine zufällige",
+  "command": true
+ },
+ "Drill: {name}": {
+  "de": "Übung: {name}"
+ },
+ "This command only works on a server.": {
+  "de": "Dieser Befehl geht nur auf einem Server."
+ },
+ "I couldn't find you on this server. Please try again.": {
+  "de": "Ich konnte dich auf diesem Server nicht finden. Bitte versuch es noch einmal."
+ },
+ "You need the `Manage Server` permission for this.": {
+  "de": "Dafür brauchst du die Berechtigung `Server verwalten`."
+ },
+ "Switched on": {
+  "de": "Eingeschaltet"
+ },
+ "Runs every": {
+  "de": "Läuft alle"
+ },
+ "Drills": {
+  "de": "Übungen"
+ },
+ "Latest drills": {
+  "de": "Letzte Übungen"
+ },
+ "None yet": {
+  "de": "Noch keine"
+ },
+ "Only administrators can do this.": {
+  "de": "Das dürfen nur Administratoren."
+ },
+ "Activity log": {
+  "de": "Protokoll"
+ },
+ "Export or delete the activity log of this server.": {
+  "de": "Protokoll dieses Servers exportieren oder löschen.",
+  "command": true
+ },
+ "Get the activity log of this server as a file.": {
+  "de": "Schickt dir das Protokoll dieses Servers als Datei.",
+  "command": true
+ },
+ "Also include older entries": {
+  "de": "Auch ältere Einträge mitnehmen",
+  "command": true
+ },
+ "Delete the activity log of this server for good (GDPR).": {
+  "de": "Löscht das Protokoll dieses Servers endgültig (DSGVO).",
+  "command": true
+ },
+ "Type CONFIRM to delete everything": {
+  "de": "Schreib CONFIRM, um alles zu löschen",
+  "command": true
+ },
+ "Show whether the activity log is on and can be exported.": {
+  "de": "Zeigt, ob das Protokoll läuft und sich exportieren lässt.",
+  "command": true
+ },
+ "Your export is ready": {
+  "de": "Dein Export ist fertig"
+ },
+ "The attached file has one entry per line (JSONL).": {
+  "de": "Die Datei im Anhang enthält einen Eintrag pro Zeile (JSONL)."
+ },
+ "Activity log deleted": {
+  "de": "Protokoll gelöscht"
+ },
+ "All entries and exports are gone.": {
+  "de": "Alle Einträge und Exporte sind weg."
+ },
+ "✅ On": {
+  "de": "✅ An"
+ },
+ "❌ Off": {
+  "de": "❌ Aus"
+ },
+ "✅ Possible": {
+  "de": "✅ Möglich"
+ },
+ "❌ From the Pro plan": {
+  "de": "❌ Ab dem Pro-Plan"
+ },
+ "Recording": {
+  "de": "Aufzeichnung"
+ },
+ "Export": {
+  "de": "Export"
+ },
+ "Plan": {
+  "de": "Plan"
+ },
+ "Exports are not available right now. Please try again later.": {
+  "de": "Exporte sind gerade nicht möglich. Bitte versuch es später noch einmal."
+ },
+ "Exports come with the Pro plan and higher.": {
+  "de": "Exporte gibt es ab dem Pro-Plan."
+ },
+ "The activity log is empty.": {
+  "de": "Das Protokoll ist leer."
+ },
+ "Nothing was deleted. Type `CONFIRM` to delete the activity log.": {
+  "de": "Es wurde nichts gelöscht. Schreib `CONFIRM`, um das Protokoll zu löschen."
+ },
+ "The Concierge is not available right now. Please try again later.": {
+  "de": "Der Concierge ist gerade nicht erreichbar. Bitte versuch es später noch einmal."
+ },
+ "Personal help": {
+  "de": "Persönliche Hilfe"
+ },
+ "Personal help with your server, part of the Enterprise plan.": {
+  "de": "Persönliche Hilfe mit deinem Server, gehört zum Enterprise-Plan.",
+  "command": true
+ },
+ "Ask us for help, for example with a move or an outage.": {
+  "de": "Bitte uns um Hilfe, zum Beispiel bei einem Umzug oder Ausfall.",
+  "command": true
+ },
+ "Email address or Discord name where we can reach you": {
+  "de": "E-Mail-Adresse oder Discord-Name, unter dem wir dich erreichen",
+  "command": true
+ },
+ "What do you need help with?": {
+  "de": "Wobei brauchst du Hilfe?",
+  "command": true
+ },
+ "How many hours of help you expect to need": {
+  "de": "Wie viele Stunden Hilfe du ungefähr brauchst",
+  "command": true
+ },
+ "Show how many hours of help are left this month.": {
+  "de": "Zeigt, wie viele Stunden Hilfe diesen Monat noch übrig sind.",
+  "command": true
+ },
+ "Team only: mark a request as done.": {
+  "de": "Nur Team: Anfrage als erledigt markieren.",
+  "command": true
+ },
+ "Number of the request": {
+  "de": "Nummer der Anfrage",
+  "command": true
+ },
+ "How it was solved": {
+  "de": "Wie es gelöst wurde",
+  "command": true
+ },
+ "Request sent": {
+  "de": "Anfrage verschickt"
+ },
+ "We usually reply within 2 working days, paid plans first.": {
+  "de": "Wir antworten meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst."
+ },
+ "Hours of help": {
+  "de": "Stunden Hilfe"
+ },
+ "Request done": {
+  "de": "Anfrage erledigt"
+ },
+ "Contact": {
+  "de": "Kontakt"
+ },
+ "Hours": {
+  "de": "Stunden"
+ },
+ "No hours used yet": {
+  "de": "Noch keine Stunden verbraucht"
+ },
+ "Once you send a request, you see it here.": {
+  "de": "Sobald du eine Anfrage schickst, siehst du sie hier."
+ },
+ "Hours used": {
+  "de": "Stunden verbraucht"
+ },
+ "Hours left": {
+  "de": "Stunden übrig"
+ },
+ "The Concierge is part of the **Enterprise** plan.": {
+  "de": "Der Concierge gehört zum **Enterprise**-Plan."
+ },
+ "I couldn't send your request. Please try again later.": {
+  "de": "Ich konnte deine Anfrage nicht verschicken. Bitte versuch es später noch einmal."
+ },
+ "Request number": {
+  "de": "Nummer der Anfrage"
+ },
+ "Hours per month": {
+  "de": "Stunden pro Monat"
+ },
+ "Only our team can do this.": {
+  "de": "Das darf nur unser Team."
+ },
+ "I couldn't change this request. Please check the number.": {
+  "de": "Ich konnte diese Anfrage nicht ändern. Bitte prüf die Nummer."
+ },
+ "I'm not in a voice channel.": {
+  "de": "Ich bin gerade in keinem Sprachkanal."
+ },
+ "I can't reach the music server right now. Please try again in a few minutes.": {
+  "de": "Ich erreiche den Musikserver gerade nicht. Bitte versuch es in ein paar Minuten noch einmal."
+ },
+ "Voice channel": {
+  "de": "Sprachkanal"
+ },
+ "Bring me into your voice channel.": {
+  "de": "Holt mich in deinen Sprachkanal.",
+  "command": true
+ },
+ "Send me out of the voice channel.": {
+  "de": "Schickt mich aus dem Sprachkanal.",
+  "command": true
+ },
+ "Show how well I'm connected to the voice channel.": {
+  "de": "Zeigt, wie gut ich mit dem Sprachkanal verbunden bin.",
+  "command": true
+ },
+ "Bitrate: {bitrate} kbps • Places: {limit}": {
+  "de": "Bitrate: {bitrate} kbit/s • Plätze: {limit}"
+ },
+ "I left the voice channel": {
+  "de": "Ich habe den Sprachkanal verlassen"
+ },
+ "Voice connection": {
+  "de": "Sprachverbindung"
+ },
+ "Yes": {
+  "de": "Ja"
+ },
+ "No": {
+  "de": "Nein"
+ },
+ "Join a voice channel first, then I'll come along.": {
+  "de": "Geh zuerst in einen Sprachkanal, dann komme ich dazu."
+ },
+ "I'm here": {
+  "de": "Ich bin da"
+ },
+ "The queue is empty now.": {
+  "de": "Die Warteschlange ist jetzt leer."
+ },
+ "Channel": {
+  "de": "Kanal"
+ },
+ "Delay to Discord": {
+  "de": "Verzögerung zu Discord"
+ },
+ "Playing music": {
+  "de": "Spielt Musik"
+ },
+ "Songs in the queue": {
+  "de": "Lieder in der Warteschlange"
+ },
+ "I'm already in a voice channel.": {
+  "de": "Ich bin schon in einem Sprachkanal."
+ },
+ "I'm missing permissions in your voice channel": {
+  "de": "Mir fehlen Berechtigungen in deinem Sprachkanal"
+ },
+ "Permissions": {
+  "de": "Berechtigungen"
+ },
+ "I can only join voice and stage channels.": {
+  "de": "Ich kann nur in Sprach- und Stage-Kanäle kommen."
+ },
+ "I couldn't check my permissions on this server. Please try again.": {
+  "de": "Ich konnte meine Berechtigungen auf diesem Server nicht prüfen. Bitte versuch es noch einmal."
+ },
+ "I couldn't join your voice channel. Please try again in a moment.": {
+  "de": "Ich konnte deinem Sprachkanal nicht beitreten. Bitte versuch es gleich noch einmal."
+ },
+ "I can only play sound files such as MP3, FLAC, OGG, WAV or M4A.": {
+  "de": "Ich kann nur Tondateien wie MP3, FLAC, OGG, WAV oder M4A abspielen."
+ },
+ "Party: loud and fast, everyone sings": {
+  "de": "Party: laut und schnell, alle singen mit",
+  "command": true
+ },
+ "Focus: quiet beats without lyrics": {
+  "de": "Konzentration: ruhige Beats ohne Gesang",
+  "command": true
+ },
+ "Chill: for talking late at night": {
+  "de": "Entspannt: zum Reden bis spät nachts",
+  "command": true
+ },
+ "Gaming: energy for the next round": {
+  "de": "Gaming: Energie für die nächste Runde",
+  "command": true
+ },
+ "Mood, radio and files": {
+  "de": "Stimmung, Radio und Dateien"
+ },
+ "Play a mix that fits your mood.": {
+  "de": "Spiel eine Mischung ab, die zu deiner Stimmung passt.",
+  "command": true
+ },
+ "How do you feel? Left out, I pick what suits the time.": {
+  "de": "Wie ist dir zumute? Ohne Angabe nehme ich, was zur Uhrzeit passt.",
+  "command": true
+ },
+ "Play a radio station from all over the world.": {
+  "de": "Spiel einen Radiosender aus aller Welt ab.",
+  "command": true
+ },
+ "Name of the station, or a genre such as jazz": {
+  "de": "Name des Senders oder eine Richtung wie Jazz",
+  "command": true
+ },
+ "Play a sound file from your device.": {
+  "de": "Spiel eine Tondatei von deinem Gerät ab.",
+  "command": true
+ },
+ "MP3, FLAC, OGG, WAV or M4A": {
+  "de": "MP3, FLAC, OGG, WAV oder M4A",
+  "command": true
+ },
+ "I found nothing for this search.": {
+  "de": "Dazu habe ich nichts gefunden."
+ },
+ "I can't play this station. Try another one.": {
+  "de": "Diesen Sender kann ich nicht abspielen. Versuch es mit einem anderen."
+ },
+ "Radio": {
+  "de": "Radio"
+ },
+ "I couldn't load this song.": {
+  "de": "Ich konnte dieses Lied nicht laden."
+ },
+ "I can't reach the list of radio stations right now. Please try again later.": {
+  "de": "Ich erreiche die Liste der Radiosender gerade nicht. Bitte versuch es später noch einmal."
+ },
+ "skipped a song": {
+  "de": "hat ein Lied übersprungen"
+ },
+ "skipped a song by vote": {
+  "de": "hat ein Lied per Abstimmung übersprungen"
+ },
+ "stopped the music": {
+  "de": "hat die Musik gestoppt"
+ },
+ "paused the music": {
+  "de": "hat die Musik pausiert"
+ },
+ "continued the music": {
+  "de": "hat die Musik fortgesetzt"
+ },
+ "changed the volume": {
+  "de": "hat die Lautstärke geändert"
+ },
+ "changed what repeats": {
+  "de": "hat die Wiederholung geändert"
+ },
+ "jumped within the song": {
+  "de": "ist im Lied gesprungen"
+ },
+ "started the song again": {
+  "de": "hat das Lied neu gestartet"
+ },
+ "removed a song": {
+  "de": "hat ein Lied entfernt"
+ },
+ "emptied the queue": {
+  "de": "hat die Warteschlange geleert"
+ },
+ "shuffled the queue": {
+  "de": "hat die Warteschlange gemischt"
+ },
+ "moved a song": {
+  "de": "hat ein Lied verschoben"
+ },
+ "loaded a playlist": {
+  "de": "hat eine Playlist geladen"
+ },
+ "replaced the queue with a playlist": {
+  "de": "hat die Warteschlange durch eine Playlist ersetzt"
+ },
+ "added a DJ role": {
+  "de": "hat eine DJ-Rolle hinzugefügt"
+ },
+ "removed a DJ role": {
+  "de": "hat eine DJ-Rolle entfernt"
+ },
+ "removed all DJ roles": {
+  "de": "hat alle DJ-Rollen entfernt"
+ },
+ "DJ roles": {
+  "de": "DJ-Rollen"
+ },
+ "Decide who may skip, stop and sort.": {
+  "de": "Leg fest, wer überspringen, stoppen und sortieren darf.",
+  "command": true
+ },
+ "Show the DJ roles and the latest actions.": {
+  "de": "Zeigt die DJ-Rollen und die letzten Aktionen.",
+  "command": true
+ },
+ "Make a role a DJ role.": {
+  "de": "Macht eine Rolle zur DJ-Rolle.",
+  "command": true
+ },
+ "Who has this role becomes a DJ": {
+  "de": "Wer diese Rolle hat, wird DJ",
+  "command": true
+ },
+ "Remove a role from the DJ roles.": {
+  "de": "Entfernt eine Rolle aus den DJ-Rollen.",
+  "command": true
+ },
+ "Who has this role is no longer a DJ": {
+  "de": "Wer diese Rolle hat, ist kein DJ mehr",
+  "command": true
+ },
+ "Remove all DJ roles, so that everyone may skip, stop and sort.": {
+  "de": "Entfernt alle DJ-Rollen. Dann dürfen alle überspringen, stoppen und sortieren.",
+  "command": true
+ },
+ "These roles no longer exist.": {
+  "de": "Diese Rollen gibt es nicht mehr."
+ },
+ "There is no DJ role, so everyone may skip, stop and sort.": {
+  "de": "Es gibt keine DJ-Rolle. Also dürfen alle überspringen, stoppen und sortieren."
+ },
+ "DJ role added": {
+  "de": "DJ-Rolle hinzugefügt"
+ },
+ "{role} may skip, stop and sort now.": {
+  "de": "{role} darf jetzt überspringen, stoppen und sortieren."
+ },
+ "DJ role removed": {
+  "de": "DJ-Rolle entfernt"
+ },
+ "{role} is no longer a DJ role.": {
+  "de": "{role} ist keine DJ-Rolle mehr."
+ },
+ "All DJ roles removed": {
+  "de": "Alle DJ-Rollen entfernt"
+ },
+ "Everyone may skip, stop and sort until you add a DJ role again.": {
+  "de": "Alle dürfen überspringen, stoppen und sortieren, bis du wieder eine DJ-Rolle hinzufügst."
+ },
+ "in the Control Panel": {
+  "de": "im Control Panel"
+ },
+ "Roles": {
+  "de": "Rollen"
+ },
+ "Someone": {
+  "de": "Jemand"
+ },
+ "Latest actions": {
+  "de": "Letzte Aktionen"
+ },
+ "Favorites": {
+  "de": "Favoriten"
+ },
+ "Your own favorite songs, on every server.": {
+  "de": "Deine eigenen Lieblingslieder, auf jedem Server.",
+  "command": true
+ },
+ "Show your favorite songs.": {
+  "de": "Zeig deine Lieblingslieder.",
+  "command": true
+ },
+ "Add your favorite songs to the queue.": {
+  "de": "Füge deine Lieblingslieder zur Warteschlange hinzu.",
+  "command": true
+ },
+ "Only this one. Without it I add all of them.": {
+  "de": "Nur dieser. Ohne Auswahl füge ich alle hinzu.",
+  "command": true
+ },
+ "Take a song out of your favorites.": {
+  "de": "Nimm ein Lied aus deinen Favoriten.",
+  "command": true
+ },
+ "Which one?": {
+  "de": "Welcher?",
+  "command": true
+ },
+ "Delete all your favorites.": {
+  "de": "Lösche alle deine Favoriten.",
+  "command": true
+ },
+ "You have no favorites yet. Press the ❤️ below a song to keep it.": {
+  "de": "Du hast noch keine Favoriten. Drück auf das ❤️ unter einem Lied, um es dir zu merken."
+ },
+ "Delete {count} song from your favorites? This cannot be undone.": {
+  "de": "{count} Lied aus deinen Favoriten löschen? Das lässt sich nicht rückgängig machen."
+ },
+ "Delete all {count} songs from your favorites? This cannot be undone.": {
+  "de": "Alle {count} Lieder aus deinen Favoriten löschen? Das lässt sich nicht rückgängig machen."
+ },
+ "Delete all": {
+  "de": "Alle löschen"
+ },
+ "I can't reach your favorites right now. Please try again later.": {
+  "de": "Ich erreiche deine Favoriten gerade nicht. Bitte versuch es später noch einmal."
+ },
+ "Your favorites": {
+  "de": "Deine Favoriten"
+ },
+ "Removed from your favorites.": {
+  "de": "Aus deinen Favoriten entfernt."
+ },
+ "This song is not in your favorites.": {
+  "de": "Dieses Lied ist nicht in deinen Favoriten."
+ },
+ "Your favorites are deleted.": {
+  "de": "Deine Favoriten sind gelöscht."
+ },
+ "Page {page} of {pages}": {
+  "de": "Seite {page} von {pages}"
+ },
+ "{count} song": {
+  "de": "{count} Lied"
+ },
+ "{count} songs": {
+  "de": "{count} Lieder"
+ },
+ "Greeting": {
+  "de": "Begrüßung"
+ },
+ "A few seconds of your song when you join the voice channel.": {
+  "de": "Ein paar Sekunden deines Liedes, wenn du in den Sprachkanal kommst.",
+  "command": true
+ },
+ "Choose the song that plays when you join.": {
+  "de": "Such das Lied aus, das läuft, wenn du dazukommst.",
+  "command": true
+ },
+ "Name or link": {
+  "de": "Name oder Link",
+  "command": true
+ },
+ "Second of the song to begin with": {
+  "de": "Ab welcher Sekunde des Liedes?",
+  "command": true
+ },
+ "How long, at most 5 seconds": {
+  "de": "Wie lange, höchstens 5 Sekunden",
+  "command": true
+ },
+ "Which song greets you?": {
+  "de": "Welches Lied begrüßt dich?",
+  "command": true
+ },
+ "No longer greet me with a song.": {
+  "de": "Mich nicht mehr mit einem Lied begrüßen.",
+  "command": true
+ },
+ "**{title}** greets you from {start} on, for {seconds} s. It plays on every server that has switched greetings on.": {
+  "de": "**{title}** begrüßt dich ab {start}, {seconds} s lang. Es läuft auf jedem Server, der Begrüßungen eingeschaltet hat."
+ },
+ "**{title}**, from {start} on, for {seconds} s.": {
+  "de": "**{title}**, ab {start}, {seconds} s lang."
+ },
+ "You have no greeting yet. `/greeting set` chooses a song.": {
+  "de": "Du hast noch keine Begrüßung. Mit `/greeting set` suchst du ein Lied aus."
+ },
+ "Done, your greeting is deleted.": {
+  "de": "Erledigt, deine Begrüßung ist gelöscht."
+ },
+ "This does not work right now. Please try again later.": {
+  "de": "Das geht gerade nicht. Bitte versuch es später noch einmal."
+ },
+ "About the bot": {
+  "de": "Über den Bot"
+ },
+ "Find the right command for what you want to do.": {
+  "de": "Finde den richtigen Befehl für das, was du tun möchtest.",
+  "command": true
+ },
+ "Show more about this command": {
+  "de": "Mehr zu diesem Befehl anzeigen",
+  "command": true
+ },
+ "Join a voice channel and type `/play` with the name of a song. The buttons show you the rest.": {
+  "de": "Geh in einen Sprachkanal und schreib `/play` mit dem Namen eines Lieds. Den Rest zeigen dir die Knöpfe."
+ },
+ "Write them like any other message. You can also mention me instead of `{prefix}`.": {
+  "de": "Schreib sie wie jede andere Nachricht. Statt `{prefix}` kannst du mich auch erwähnen."
+ },
+ "{count} command": {
+  "de": "{count} Befehl"
+ },
+ "{count} commands": {
+  "de": "{count} Befehle"
+ },
+ "Choose a topic": {
+  "de": "Thema auswählen"
+ },
+ "Search": {
+  "de": "Suchen"
+ },
+ "What do you want to do?": {
+  "de": "Was möchtest du tun?"
+ },
+ "In your own words": {
+  "de": "In deinen eigenen Worten"
+ },
+ "For example: make it louder": {
+  "de": "Zum Beispiel: lauter machen"
+ },
+ "Music also works as a chat message, for example `{prefix}play`.": {
+  "de": "Musik geht auch per Chatnachricht, zum Beispiel mit `{prefix}play`."
+ },
+ "As a chat message": {
+  "de": "Als Chatnachricht"
+ },
+ "optional": {
+  "de": "optional"
+ },
+ "You can add": {
+  "de": "Das kannst du angeben"
+ },
+ "Topic": {
+  "de": "Thema"
+ },
+ "There is no command called `{command}`.": {
+  "de": "Es gibt keinen Befehl namens `{command}`."
+ },
+ "Guide with pictures": {
+  "de": "Anleitung mit Bildern"
+ },
+ "I found nothing for that. Try another word, or choose a topic below.": {
+  "de": "Dazu habe ich nichts gefunden. Versuch ein anderes Wort oder wähl unten ein Thema."
+ },
+ "{lowest} to {highest}": {
+  "de": "{lowest} bis {highest}"
+ },
+ "Nothing, just send the command.": {
+  "de": "Nichts, schick den Befehl einfach ab."
+ },
+ "Example": {
+  "de": "Beispiel"
+ },
+ "You need": {
+  "de": "Du brauchst"
+ },
+ "Did you mean {command}?": {
+  "de": "Meinst du {command}?"
+ },
+ "None": {
+  "de": "Keine"
+ },
+ "Low": {
+  "de": "Niedrig"
+ },
+ "Medium": {
+  "de": "Mittel"
+ },
+ "High": {
+  "de": "Hoch"
+ },
+ "Highest": {
+  "de": "Sehr hoch"
+ },
+ "Not rated": {
+  "de": "Nicht eingestuft"
+ },
+ "Explicit": {
+  "de": "Nicht jugendfrei"
+ },
+ "Safe": {
+  "de": "Unbedenklich"
+ },
+ "Adults only": {
+  "de": "Nur für Erwachsene"
+ },
+ "Animated banner": {
+  "de": "Animiertes Banner"
+ },
+ "Animated icon": {
+  "de": "Animiertes Icon"
+ },
+ "Banner": {
+  "de": "Banner"
+ },
+ "Community": {
+  "de": "Community"
+ },
+ "Listed in server discovery": {
+  "de": "In der Serversuche zu finden"
+ },
+ "Student hub": {
+  "de": "Schüler- und Studierenden-Hub"
+ },
+ "Invite background": {
+  "de": "Einladungshintergrund"
+ },
+ "Rules screening": {
+  "de": "Regelprüfung für neue Mitglieder"
+ },
+ "Announcement channels": {
+  "de": "Ankündigungskanäle"
+ },
+ "Discord partner": {
+  "de": "Discord-Partner"
+ },
+ "Preview": {
+  "de": "Vorschau"
+ },
+ "Private threads": {
+  "de": "Private Threads"
+ },
+ "Role icons": {
+  "de": "Rollensymbole"
+ },
+ "Events with tickets": {
+  "de": "Events mit Tickets"
+ },
+ "Own invite link": {
+  "de": "Eigener Einladungslink"
+ },
+ "Verified": {
+  "de": "Verifiziert"
+ },
+ "Better voice quality": {
+  "de": "Bessere Sprachqualität"
+ },
+ "Check how fast I answer.": {
+  "de": "Prüft, wie schnell ich antworte.",
+  "command": true
+ },
+ "Show in detail how the bot is running.": {
+  "de": "Zeigt genau, wie es dem Bot geht.",
+  "command": true
+ },
+ "Show how long I have been online.": {
+  "de": "Zeigt, wie lange ich schon online bin.",
+  "command": true
+ },
+ "Show who runs the bot and where it is used.": {
+  "de": "Zeigt, wer den Bot betreibt und wo er läuft.",
+  "command": true
+ },
+ "Show details about this server.": {
+  "de": "Zeigt Details zu diesem Server.",
+  "command": true
+ },
+ "Show how the music servers are doing.": {
+  "de": "Zeigt, wie es den Musikservern geht.",
+  "command": true
+ },
+ "Show what I may do in this channel and what is missing.": {
+  "de": "Zeigt, was ich in diesem Kanal darf und was fehlt.",
+  "command": true
+ },
+ "Unknown": {
+  "de": "Unbekannt"
+ },
+ "Fastest {best} ms • average {average} ms • 95% are below {p95} ms": {
+  "de": "Bestwert {best} ms • im Schnitt {average} ms • 95 % unter {p95} ms"
+ },
+ "Created {time}": {
+  "de": "Erstellt am {time}"
+ },
+ "How fast I answer": {
+  "de": "So schnell antworte ich"
+ },
+ "Online for": {
+  "de": "Online seit"
+ },
+ "Servers: {number}": {
+  "de": "Server: {number}"
+ },
+ "Members: {number}": {
+  "de": "Mitglieder: {number}"
+ },
+ "Different people: {number}": {
+  "de": "Verschiedene Personen: {number}"
+ },
+ "Music servers": {
+  "de": "Musikserver"
+ },
+ "Memory: {used} of {total}": {
+  "de": "Speicher: {used} von {total}"
+ },
+ "My permissions in {channel}": {
+  "de": "Meine Berechtigungen in {channel}"
+ },
+ "This command took": {
+  "de": "Dieser Befehl brauchte"
+ },
+ "{playing} of {total} players active": {
+  "de": "{playing} von {total} Playern aktiv"
+ },
+ "How the bot is running": {
+  "de": "So geht es dem Bot"
+ },
+ "Started": {
+  "de": "Gestartet"
+ },
+ "Reachable": {
+  "de": "Erreichbar"
+ },
+ "{percent}% of the time since the first start": {
+  "de": "{percent} % der Zeit seit dem ersten Start"
+ },
+ "Name": {
+  "de": "Name"
+ },
+ "Commands": {
+  "de": "Befehle"
+ },
+ "Where I am": {
+  "de": "Wo ich bin"
+ },
+ "Runs on": {
+  "de": "Läuft auf"
+ },
+ "Owner": {
+  "de": "Inhaber"
+ },
+ "Members": {
+  "de": "Mitglieder"
+ },
+ "People / bots": {
+  "de": "Menschen / Bots"
+ },
+ "Channels": {
+  "de": "Kanäle"
+ },
+ "{number} in total, at the top: {roles}": {
+  "de": "{number} insgesamt, ganz oben: {roles}"
+ },
+ "Boosts": {
+  "de": "Boosts"
+ },
+ "{number} • level {level}": {
+  "de": "{number} • Stufe {level}"
+ },
+ "Safety": {
+  "de": "Sicherheit"
+ },
+ "Special channels": {
+  "de": "Besondere Kanäle"
+ },
+ "Emojis and stickers": {
+  "de": "Emojis und Sticker"
+ },
+ "Extras of this server": {
+  "de": "Extras dieses Servers"
+ },
+ "I'm not connected to any music server right now.": {
+  "de": "Ich bin gerade mit keinem Musikserver verbunden."
+ },
+ "Online for {time}": {
+  "de": "Online seit {time}"
+ },
+ "Region: {region}": {
+  "de": "Region: {region}"
+ },
+ "Voice": {
+  "de": "Sprache"
+ },
+ "Permission number": {
+  "de": "Berechtigungszahl"
+ },
+ "Internal delay": {
+  "de": "Interne Verzögerung"
+ },
+ "Storage": {
+  "de": "Speicher"
+ },
+ "Voice channels": {
+  "de": "Sprachkanäle"
+ },
+ "Music": {
+  "de": "Musik"
+ },
+ "Run by": {
+  "de": "Betrieben von"
+ },
+ "Fastest {best} ms • average {average} ms": {
+  "de": "Bestwert {best} ms • im Schnitt {average} ms"
+ },
+ "Uses": {
+  "de": "Verbraucht"
+ },
+ "Website": {
+  "de": "Website"
+ },
+ "Invite the bot": {
+  "de": "Bot einladen"
+ },
+ "{count} core": {
+  "de": "{count} Kern"
+ },
+ "{count} cores": {
+  "de": "{count} Kerne"
+ },
+ "Free: {free} • at most {limit}": {
+  "de": "Frei: {free} • höchstens {limit}"
+ },
+ "Address": {
+  "de": "Adresse"
+ },
+ "Audio packets: {sent} sent, {missing} missing, {empty} empty": {
+  "de": "Audiopakete: {sent} gesendet, {missing} fehlen, {empty} leer"
+ },
+ "Load score: {score}": {
+  "de": "Lastwert: {score}"
+ },
+ "This command only works in a channel on a server.": {
+  "de": "Dieser Befehl geht nur in einem Kanal auf einem Server."
+ },
+ "Missing": {
+  "de": "Fehlt"
+ },
+ "Invite again with all permissions": {
+  "de": "Mit allen Berechtigungen neu einladen"
+ },
+ "Help with permissions": {
+  "de": "Hilfe zu Berechtigungen"
+ },
+ "Playlists": {
+  "de": "Playlists"
+ },
+ "Autoplay": {
+  "de": "Autoplay"
+ },
+ "{count} song in the queues": {
+  "de": "{count} Lied in den Warteschlangen"
+ },
+ "{count} songs in the queues": {
+  "de": "{count} Lieder in den Warteschlangen"
+ },
+ "{percent}% of the time, first start {time}": {
+  "de": "{percent} % der Zeit, erster Start {time}"
+ },
+ "Text channels: {number}": {
+  "de": "Textkanäle: {number}"
+ },
+ "Voice channels: {number}": {
+  "de": "Sprachkanäle: {number}"
+ },
+ "Stage channels: {number}": {
+  "de": "Stage-Kanäle: {number}"
+ },
+ "Verification: {level}": {
+  "de": "Verifizierung: {level}"
+ },
+ "Age rating: {level}": {
+  "de": "Altersfreigabe: {level}"
+ },
+ "Language: {locale}": {
+  "de": "Sprache: {locale}"
+ },
+ "Inactive people: {channel} (after {time})": {
+  "de": "Inaktive Mitglieder: {channel} (nach {time})"
+ },
+ "Messages from Discord: {channel}": {
+  "de": "Nachrichten von Discord: {channel}"
+ },
+ "Icon": {
+  "de": "Icon"
+ },
+ "no answer": {
+  "de": "keine Antwort"
+ },
+ "5 sources": {
+  "de": "5 Quellen"
+ },
+ "15 sources": {
+  "de": "15 Quellen"
+ },
+ "All sources": {
+  "de": "Allen Quellen"
+ },
+ "Off": {
+  "de": "Aus",
+  "command": true
+ },
+ "Only when something is stuck": {
+  "de": "Nur wenn etwas hängt"
+ },
+ "Everything by itself": {
+  "de": "Alles von selbst"
+ },
+ "See the plan of this server or book one.": {
+  "de": "Plan dieses Servers ansehen oder buchen.",
+  "command": true
+ },
+ "Show the plan of this server.": {
+  "de": "Zeigt den Plan dieses Servers.",
+  "command": true
+ },
+ "Book a plan for this server. You pay on Stripe.": {
+  "de": "Bucht einen Plan für diesen Server. Du bezahlst über Stripe.",
+  "command": true
+ },
+ "The plan you want": {
+  "de": "Der Plan, den du möchtest",
+  "command": true
+ },
+ "How often you pay": {
+  "de": "Wie oft du bezahlst",
+  "command": true
+ },
+ "Email address for the invoice": {
+  "de": "E-Mail-Adresse für die Rechnung",
+  "command": true
+ },
+ "Your order: {plan} ({cycle}) for **{server}**. You pay on Stripe, the button below takes you there.": {
+  "de": "Deine Bestellung: {plan} ({cycle}) für **{server}**. Du bezahlst über Stripe, der Knopf unten bringt dich hin."
+ },
+ "The plan of this server": {
+  "de": "Der Plan dieses Servers"
+ },
+ "Up to {count} song": {
+  "de": "Bis zu {count} Lied"
+ },
+ "Up to {count} songs": {
+  "de": "Bis zu {count} Lieder"
+ },
+ "With `/membership checkout` you book a plan for this server.": {
+  "de": "Mit `/membership checkout` buchst du einen Plan für diesen Server."
+ },
+ "The checkout couldn't be started.": {
+  "de": "Die Bezahlung ließ sich nicht starten."
+ },
+ "Please try again later or book the plan in the Control Panel.": {
+  "de": "Bitte versuch es später noch einmal oder buch den Plan im Control Panel."
+ },
+ "Almost done": {
+  "de": "Fast geschafft"
+ },
+ "Music from": {
+  "de": "Musik aus"
+ },
+ "Runs by itself": {
+  "de": "Läuft von selbst"
+ },
+ "Invoice to": {
+  "de": "Rechnung an"
+ },
+ "Starter": {
+  "de": "Starter",
+  "command": true
+ },
+ "Pro": {
+  "de": "Pro",
+  "command": true
+ },
+ "Monthly": {
+  "de": "Monatlich",
+  "command": true
+ },
+ "Yearly": {
+  "de": "Jährlich",
+  "command": true
+ },
+ "Queue": {
+  "de": "Warteschlange",
+  "command": true
+ },
+ "Control Panel": {
+  "de": "Control Panel"
+ },
+ "Please enter a valid email address.": {
+  "de": "Bitte gib eine gültige E-Mail-Adresse ein."
+ },
+ "Pay on Stripe": {
+  "de": "Über Stripe bezahlen"
+ },
+ "Prices": {
+  "de": "Preise"
+ },
+ "Only moderators can do this.": {
+  "de": "Das dürfen nur Moderatoren."
+ },
+ "Moderation": {
+  "de": "Moderation"
+ },
+ "Use a prepared answer. Only you see it at first.": {
+  "de": "Nutzt eine fertige Antwort. Zuerst siehst nur du sie.",
+  "command": true
+ },
+ "The prepared answer": {
+  "de": "Die fertige Antwort",
+  "command": true
+ },
+ "Post it in the channel right away": {
+  "de": "Direkt im Kanal posten",
+  "command": true
+ },
+ "Show the badges for moderators.": {
+  "de": "Zeigt die Abzeichen für Moderatoren.",
+  "command": true
+ },
+ "Problem reported": {
+  "de": "Problem gemeldet"
+ },
+ "Thanks for the report, we are looking into it. Please tell us the server ID and the last command that didn't work.": {
+  "de": "Danke für die Meldung, wir sehen uns das an. Bitte nenn uns die Server-ID und den letzten Befehl, der nicht funktioniert hat."
+ },
+ "Loud songs or duplicates": {
+  "de": "Laute Lieder oder Doppelte"
+ },
+ "The bot removes duplicates and evens out the volume by itself. Is a song still too loud? Then send us 2 or 3 links, so that we can check it.": {
+  "de": "Der Bot entfernt Doppelte und gleicht die Lautstärke selbst an. Ist ein Lied trotzdem zu laut? Dann schick uns 2 oder 3 Links, damit wir es prüfen können."
+ },
+ "Ask for the connection details": {
+  "de": "Nach Verbindungsdaten fragen"
+ },
+ "We don't see a fault on our side. Please use /voiceinfo and /lavalink and send us what they show. We stay with you until it works.": {
+  "de": "Bei uns sehen wir keine Störung. Bitte nutz /voiceinfo und /lavalink und schick uns, was dort steht. Wir bleiben dran, bis es läuft."
+ },
+ "First aider": {
+  "de": "Ersthelfer"
+ },
+ "Followed up on at least 3 outages": {
+  "de": "Hat mindestens 3 Ausfälle nachbereitet"
+ },
+ "Guide writer": {
+  "de": "Anleitungsprofi"
+ },
+ "Published a guide in the forum": {
+  "de": "Hat im Forum eine Anleitung veröffentlicht"
+ },
+ "Lead moderator": {
+  "de": "Leitende Moderation"
+ },
+ "Active moderator on a server with Pro or higher": {
+  "de": "Moderiert aktiv auf einem Server mit Pro oder höher"
+ },
+ "This answer does not exist.": {
+  "de": "Diese Antwort gibt es nicht."
+ },
+ "Your answer to copy:": {
+  "de": "Deine Antwort zum Kopieren:"
+ },
+ "Badges for moderators:": {
+  "de": "Abzeichen für Moderatoren:"
+ },
+ "{channel} is the music channel now. Whoever writes the name of a song there hears it in the voice channel.": {
+  "de": "{channel} ist jetzt der Musikkanal. Wer dort einen Liednamen schreibt, hört es im Sprachkanal."
+ },
+ "I can't delete messages there. If the channel should stay tidy, I need the permission `{permission}`.": {
+  "de": "Dort kann ich keine Nachrichten löschen. Damit der Kanal aufgeräumt bleibt, brauche ich das Recht `{permission}`."
+ },
+ "Music channel": {
+  "de": "Musikkanal"
+ },
+ "A channel where people only write the name of a song.": {
+  "de": "Ein Kanal, in dem alle nur den Namen eines Lieds schreiben.",
+  "command": true
+ },
+ "Let me create a music channel.": {
+  "de": "Lass mich einen Musikkanal anlegen.",
+  "command": true
+ },
+ "Use one of your channels as the music channel.": {
+  "de": "Nimm einen deiner Kanäle als Musikkanal.",
+  "command": true
+ },
+ "The text channel for song names": {
+  "de": "Der Textkanal für Liednamen",
+  "command": true
+ },
+ "Stop using the music channel. The channel itself stays.": {
+  "de": "Schalte den Musikkanal ab. Der Kanal selbst bleibt.",
+  "command": true
+ },
+ "The music channel is off. I no longer read messages there. You can delete the channel if you don't need it.": {
+  "de": "Der Musikkanal ist aus. Ich lese dort nicht mehr mit. Du kannst den Kanal löschen, wenn du ihn nicht brauchst."
+ },
+ "In {channel} I'm missing: {permissions}.": {
+  "de": "In {channel} fehlt mir: {permissions}."
+ },
+ "I'm missing the permission `{permission}`. You can also create a channel yourself and choose it with `/musicchannel set`.": {
+  "de": "Mir fehlt das Recht `{permission}`. Du kannst auch selbst einen Kanal anlegen und ihn mit `/musicchannel set` auswählen."
+ },
+ "I can't read messages at the moment, so a music channel would not work. `/play` works everywhere.": {
+  "de": "Ich kann gerade keine Nachrichten lesen, deshalb würde ein Musikkanal nicht funktionieren. `/play` geht überall."
+ },
+ "This server already has a music channel: {channel}": {
+  "de": "Dieser Server hat schon einen Musikkanal: {channel}"
+ },
+ "song-requests": {
+  "de": "musikwünsche"
+ },
+ "Saved": {
+  "de": "Gespeichert"
+ },
+ "Write the name of a song here, or paste a link. I'll play it in your voice channel.": {
+  "de": "Schreib hier den Namen eines Lieds oder füg einen Link ein. Ich spiele es in deinem Sprachkanal."
+ },
+ "I couldn't create the channel. Please try again later.": {
+  "de": "Ich konnte den Kanal nicht anlegen. Bitte versuch es später noch einmal."
+ },
+ "Nothing is playing right now.": {
+  "de": "Gerade läuft nichts."
+ },
+ "A quiz is running. `/quiz stop` ends it.": {
+  "de": "Gerade läuft ein Quiz. `/quiz stop` beendet es."
+ },
+ "Play a song or a playlist.": {
+  "de": "Spielt ein Lied oder eine Playlist.",
+  "command": true
+ },
+ "A song title or a link to a song or playlist": {
+  "de": "Ein Liedtitel oder ein Link zu einem Lied oder einer Playlist",
+  "command": true
+ },
+ "Skip the current song.": {
+  "de": "Überspringt das aktuelle Lied.",
+  "command": true
+ },
+ "Vote to skip the current song.": {
+  "de": "Stimmt dafür ab, das aktuelle Lied zu überspringen.",
+  "command": true
+ },
+ "Stop the music and empty the queue.": {
+  "de": "Stoppt die Musik und leert die Warteschlange.",
+  "command": true
+ },
+ "Pause the music.": {
+  "de": "Pausiert die Musik.",
+  "command": true
+ },
+ "Continue the paused music.": {
+  "de": "Setzt die pausierte Musik fort.",
+  "command": true
+ },
+ "Show the current song. The message updates itself.": {
+  "de": "Zeigt das aktuelle Lied. Die Nachricht aktualisiert sich selbst.",
+  "command": true
+ },
+ "Set the volume from 0 to 200 percent.": {
+  "de": "Stellt die Lautstärke ein, von 0 bis 200 Prozent.",
+  "command": true
+ },
+ "Volume in percent, 100 is normal": {
+  "de": "Lautstärke in Prozent, 100 ist normal",
+  "command": true
+ },
+ "Show the current volume and the volume I start with.": {
+  "de": "Zeigt die aktuelle Lautstärke und die, mit der ich starte.",
+  "command": true
+ },
+ "Repeat the current song or the whole queue.": {
+  "de": "Wiederholt das aktuelle Lied oder die ganze Warteschlange.",
+  "command": true
+ },
+ "What to repeat": {
+  "de": "Was wiederholt wird",
+  "command": true
+ },
+ "Jump to a point in the current song.": {
+  "de": "Springt an eine Stelle im aktuellen Lied.",
+  "command": true
+ },
+ "Minutes and seconds, for example 1:30": {
+  "de": "Minuten und Sekunden, zum Beispiel 1:30",
+  "command": true
+ },
+ "Play the current song from the beginning.": {
+  "de": "Spielt das aktuelle Lied von vorn.",
+  "command": true
+ },
+ "Only DJs can add songs here. An admin can open the queue for everyone with `/settings collaborative`.": {
+  "de": "Hier dürfen nur DJs Lieder hinzufügen. Ein Admin kann das mit `/settings collaborative` für alle freigeben."
+ },
+ "There is only room for {count} more song, the queue holds up to {limit}. Add fewer songs or switch to a bigger plan.": {
+  "de": "Es ist nur noch Platz für {count} Lied, die Warteschlange fasst höchstens {limit}. Füg weniger Lieder hinzu oder wechsle in einen größeren Plan."
+ },
+ "There is only room for {count} more songs, the queue holds up to {limit}. Add fewer songs or switch to a bigger plan.": {
+  "de": "Es ist nur noch Platz für {count} Lieder, die Warteschlange fasst höchstens {limit}. Füg weniger Lieder hinzu oder wechsle in einen größeren Plan."
+ },
+ "This server can only play songs from these sources: {sources}.": {
+  "de": "Dieser Server kann nur Lieder aus diesen Quellen spielen: {sources}."
+ },
+ "{count} song was left out. This server can only play songs from these sources: {sources}.": {
+  "de": "{count} Lied fehlt. Dieser Server kann nur Lieder aus diesen Quellen spielen: {sources}."
+ },
+ "{count} songs were left out. This server can only play songs from these sources: {sources}.": {
+  "de": "{count} Lieder fehlen. Dieser Server kann nur Lieder aus diesen Quellen spielen: {sources}."
+ },
+ "Only DJs can do this. An admin can choose the DJ roles with `/dj add-role`.": {
+  "de": "Das dürfen nur DJs. Ein Admin kann die DJ-Rollen mit `/dj add-role` festlegen."
+ },
+ "{count} more vote is needed.": {
+  "de": "Es fehlt noch {count} Stimme."
+ },
+ "{count} more votes are needed.": {
+  "de": "Es fehlen noch {count} Stimmen."
+ },
+ "Skip too": {
+  "de": "Auch überspringen"
+ },
+ "Too many commands at once": {
+  "de": "Zu viele Befehle auf einmal"
+ },
+ "Please try again in {count} second.": {
+  "de": "Bitte versuch es in {count} Sekunde noch einmal."
+ },
+ "Please try again in {count} seconds.": {
+  "de": "Bitte versuch es in {count} Sekunden noch einmal."
+ },
+ "The queue is full, it holds up to {limit} songs. Remove some songs or switch to a bigger plan.": {
+  "de": "Die Warteschlange ist voll, sie fasst höchstens {limit} Lieder. Entfern ein paar Lieder oder wechsle in einen größeren Plan."
+ },
+ "all sources": {
+  "de": "alle Quellen"
+ },
+ "You need a DJ role ({roles}) or the `Manage Server` permission for this.": {
+  "de": "Dafür brauchst du eine DJ-Rolle ({roles}) oder die Berechtigung `Server verwalten`."
+ },
+ "The queue is empty.": {
+  "de": "Die Warteschlange ist leer."
+ },
+ "⏸️ Paused": {
+  "de": "⏸️ Pausiert"
+ },
+ "🎶 Playing": {
+  "de": "🎶 Läuft"
+ },
+ "Playing now": {
+  "de": "Läuft jetzt"
+ },
+ "Added to the queue": {
+  "de": "In der Warteschlange"
+ },
+ "**{count}** songs added": {
+  "de": "**{count}** Lieder hinzugefügt"
+ },
+ "This song is already over.": {
+  "de": "Dieses Lied ist schon vorbei."
+ },
+ "The music is off and the queue is empty.": {
+  "de": "Die Musik ist aus und die Warteschlange leer."
+ },
+ "Volume": {
+  "de": "Lautstärke"
+ },
+ "Repeat: {mode}": {
+  "de": "Wiederholen: {mode}"
+ },
+ "Jumped to {position}": {
+  "de": "Zu {position} gesprungen"
+ },
+ "From the beginning": {
+  "de": "Noch einmal von vorn"
+ },
+ "Only people with a DJ role ({roles}) or the `Manage Server` permission can add songs here.": {
+  "de": "Hier darf nur Lieder hinzufügen, wer eine DJ-Rolle ({roles}) oder die Berechtigung `Server verwalten` hat."
+ },
+ "… and {count} more": {
+  "de": "… und {count} weitere"
+ },
+ "Source": {
+  "de": "Quelle"
+ },
+ "Repeat": {
+  "de": "Wiederholen"
+ },
+ "Status": {
+  "de": "Status"
+ },
+ "Up next": {
+  "de": "Als Nächstes"
+ },
+ "Songs here may be up to {count} minute long.": {
+  "de": "Lieder dürfen hier höchstens {count} Minute lang sein."
+ },
+ "Songs here may be up to {count} minutes long.": {
+  "de": "Lieder dürfen hier höchstens {count} Minuten lang sein."
+ },
+ "One person may have {count} song in the queue here.": {
+  "de": "Jede Person darf hier {count} Lied in der Warteschlange haben."
+ },
+ "One person may have {count} songs in the queue here.": {
+  "de": "Jede Person darf hier {count} Lieder in der Warteschlange haben."
+ },
+ "Waiting time": {
+  "de": "Wartezeit"
+ },
+ "Skipped": {
+  "de": "Übersprungen"
+ },
+ "Join my voice channel to vote.": {
+  "de": "Komm in meinen Sprachkanal, um abzustimmen."
+ },
+ "The music is already paused.": {
+  "de": "Die Musik ist schon pausiert."
+ },
+ "Song": {
+  "de": "Lied",
+  "command": true
+ },
+ "The music is not paused.": {
+  "de": "Die Musik ist nicht pausiert."
+ },
+ "Now": {
+  "de": "Jetzt"
+ },
+ "When I join": {
+  "de": "Wenn ich dazukomme"
+ },
+ "Set for this server": {
+  "de": "Für diesen Server eingestellt"
+ },
+ "Set in the Control Panel": {
+  "de": "Im Control Panel eingestellt"
+ },
+ "I use this volume every time I join a voice channel.": {
+  "de": "Diese Lautstärke nehme ich jedes Mal, wenn ich in einen Sprachkanal komme."
+ },
+ "{count} duplicate removed": {
+  "de": "{count} doppeltes Lied entfernt"
+ },
+ "{count} duplicates removed": {
+  "de": "{count} doppelte Lieder entfernt"
+ },
+ "Playlist": {
+  "de": "Playlist"
+ },
+ "Not everything was added": {
+  "de": "Nicht alles wurde hinzugefügt"
+ },
+ "I tidied up the queue": {
+  "de": "Ich habe die Warteschlange aufgeräumt"
+ },
+ "Not set": {
+  "de": "Nicht eingestellt"
+ },
+ "{count} song was too long": {
+  "de": "{count} Lied war zu lang"
+ },
+ "{count} songs were too long": {
+  "de": "{count} Lieder waren zu lang"
+ },
+ "Lyrics": {
+  "de": "Liedtext"
+ },
+ "Different people take turns at the front": {
+  "de": "Vorn wechseln sich die Leute ab"
+ },
+ "The song is not that long.": {
+  "de": "So lang ist das Lied nicht."
+ },
+ "Please write the time like this: `1:30`.": {
+  "de": "Bitte schreib die Zeit so: `1:30`."
+ },
+ "Privacy": {
+  "de": "Datenschutz"
+ },
+ "Decide what I count about you.": {
+  "de": "Entscheide, was ich über dich zähle.",
+  "command": true
+ },
+ "Your own statistics: switch them on or off, look at them or delete them.": {
+  "de": "Deine eigene Statistik: ein- oder ausschalten, ansehen oder löschen.",
+  "command": true
+ },
+ "What should happen?": {
+  "de": "Was soll passieren?",
+  "command": true
+ },
+ "May I react when you start a game?": {
+  "de": "Darf ich reagieren, wenn du ein Spiel startest?",
+  "command": true
+ },
+ "Only on servers that have a rule for it. I never store what you play.": {
+  "de": "Nur auf Servern mit einer Regel dafür. Ich speichere nie, was du spielst.",
+  "command": true
+ },
+ "I no longer look at your games.": {
+  "de": "Ich achte nicht mehr auf deine Spiele."
+ },
+ "{count} song. `/favorites clear` deletes only these.": {
+  "de": "{count} Lied. `/favorites clear` löscht nur diese."
+ },
+ "{count} songs. `/favorites clear` deletes only these.": {
+  "de": "{count} Lieder. `/favorites clear` löscht nur diese."
+ },
+ "Your statistics are on": {
+  "de": "Deine Statistik ist an"
+ },
+ "Since {since} you have added {count} song.": {
+  "de": "Seit dem {since} hast du {count} Lied hinzugefügt."
+ },
+ "Since {since} you have added {count} songs.": {
+  "de": "Seit dem {since} hast du {count} Lieder hinzugefügt."
+ },
+ "on: count my songs under my name": {
+  "de": "an: meine Lieder unter meinem Namen zählen",
+  "command": true
+ },
+ "off: only count me without a name": {
+  "de": "aus: mich nur ohne Namen mitzählen",
+  "command": true
+ },
+ "show: what is stored about me": {
+  "de": "zeigen: was über mich gespeichert ist",
+  "command": true
+ },
+ "delete: delete everything about me": {
+  "de": "löschen: alles über mich löschen",
+  "command": true
+ },
+ "If a server has a rule for it, I react when you start a game. I don't store what you play. `/privacy games allow:False` ends it.": {
+  "de": "Hat ein Server eine Regel dafür, reagiere ich, wenn du ein Spiel startest. Was du spielst, speichere ich nicht. `/privacy games allow:False` beendet das."
+ },
+ "Noted. At the moment I can't see games on any server, so nothing happens yet.": {
+  "de": "Gemerkt. Im Moment kann ich auf keinem Server Spiele sehen, deshalb passiert noch nichts."
+ },
+ "I can't reach the statistics right now. Nothing was changed. Please try again later.": {
+  "de": "Ich erreiche die Statistik gerade nicht. Es wurde nichts geändert. Bitte versuch es später noch einmal."
+ },
+ "From now on I count which server you add how many songs on, and your name shows up there. `/privacy stats off` ends it.": {
+  "de": "Ab jetzt zähle ich, auf welchem Server du wie viele Lieder hinzufügst, und dein Name steht dort dabei. `/privacy stats off` beendet das."
+ },
+ "Your statistics are off": {
+  "de": "Deine Statistik ist aus"
+ },
+ "I have deleted your counts. Your songs only count in the sum of a server, without your name.": {
+  "de": "Ich habe deine Zahlen gelöscht. Deine Lieder zählen nur in der Summe eines Servers mit, ohne deinen Namen."
+ },
+ "Everything is deleted": {
+  "de": "Alles ist gelöscht"
+ },
+ "Your counts and favorites are gone and your ID is no longer in the song history of any server. Your statistics are off.": {
+  "de": "Deine Zahlen und Favoriten sind weg, und deine ID steht in keinem Lied-Verlauf mehr. Deine Statistik ist aus."
+ },
+ "I count nothing under your name. The song history of a server still shows who added a song, until 500 newer ones have played. `/privacy stats delete` removes you there too.": {
+  "de": "Ich zähle nichts unter deinem Namen. Im Lied-Verlauf eines Servers steht noch, wer ein Lied hinzugefügt hat, bis 500 neuere gelaufen sind. `/privacy stats delete` entfernt dich auch dort."
+ },
+ "Songs per server": {
+  "de": "Lieder pro Server"
+ },
+ "A server I have left": {
+  "de": "Ein Server, auf dem ich nicht mehr bin"
+ },
+ "Card with cover": {
+  "de": "Karte mit Cover",
+  "command": true
+ },
+ "One line of text": {
+  "de": "Eine Zeile Text",
+  "command": true
+ },
+ "Music on this server": {
+  "de": "Musik auf diesem Server"
+ },
+ "Choose how music plays on this server.": {
+  "de": "Stell ein, wie Musik auf diesem Server läuft.",
+  "command": true
+ },
+ "Show how music plays on this server.": {
+  "de": "Zeigt, wie Musik auf diesem Server läuft.",
+  "command": true
+ },
+ "Set the volume I start with on this server.": {
+  "de": "Legt fest, wie laut ich auf diesem Server starte.",
+  "command": true
+ },
+ "Let me add matching songs when the queue is empty.": {
+  "de": "Lässt mich passende Lieder nachlegen, wenn die Warteschlange leer ist.",
+  "command": true
+ },
+ "Switch it on or off": {
+  "de": "Ein- oder ausschalten",
+  "command": true
+ },
+ "Choose what the message for a new song looks like.": {
+  "de": "Legt fest, wie die Nachricht zu einem neuen Lied aussieht.",
+  "command": true
+ },
+ "A card with the cover or one line of text": {
+  "de": "Eine Karte mit Cover oder eine Zeile Text",
+  "command": true
+ },
+ "Keep all songs about equally loud.": {
+  "de": "Hält alle Lieder ungefähr gleich laut.",
+  "command": true
+ },
+ "Keep an activity log that you can export.": {
+  "de": "Führt ein Protokoll, das du exportieren kannst.",
+  "command": true
+ },
+ "Volume at the start": {
+  "de": "Lautstärke beim Start"
+ },
+ "Song messages": {
+  "de": "Nachrichten zu Liedern"
+ },
+ "Even loudness": {
+  "de": "Gleiche Lautstärke"
+ },
+ "You can change all of this with the /profile commands.": {
+  "de": "Das alles kannst du mit den /profile-Befehlen ändern."
+ },
+ "Autoplay is part of the Pro plan": {
+  "de": "Autoplay gehört zum Pro-Plan"
+ },
+ "You can change the plan of this server in the Control Panel.": {
+  "de": "Den Plan dieses Servers kannst du im Control Panel ändern."
+ },
+ "There is no song at this position.": {
+  "de": "An dieser Stelle gibt es kein Lied."
+ },
+ "Playlists come with the Starter plan. This server is on the Free plan.": {
+  "de": "Playlists gibt es ab dem Starter-Plan. Dieser Server hat den Free-Plan."
+ },
+ "I can't reach the saved playlists right now. Please try again later.": {
+  "de": "Ich komme gerade nicht an die gespeicherten Playlists. Bitte versuch es später noch einmal."
+ },
+ "The name needs 1 to 64 characters.": {
+  "de": "Der Name braucht 1 bis 64 Zeichen."
+ },
+ "Queue and playlists": {
+  "de": "Warteschlange und Playlists"
+ },
+ "Show the songs in the queue.": {
+  "de": "Zeigt die Lieder in der Warteschlange.",
+  "command": true
+ },
+ "Remove a song from the queue.": {
+  "de": "Entfernt ein Lied aus der Warteschlange.",
+  "command": true
+ },
+ "Position in the queue, 1 is the next song": {
+  "de": "Platz in der Warteschlange, 1 ist das nächste Lied",
+  "command": true
+ },
+ "Empty the queue. The current song keeps playing.": {
+  "de": "Leert die Warteschlange. Das aktuelle Lied läuft weiter.",
+  "command": true
+ },
+ "Shuffle the songs in the queue.": {
+  "de": "Mischt die Lieder in der Warteschlange.",
+  "command": true
+ },
+ "Move a song to another place in the queue.": {
+  "de": "Verschiebt ein Lied in der Warteschlange.",
+  "command": true
+ },
+ "Position of the song": {
+  "de": "Platz des Lieds",
+  "command": true
+ },
+ "New position": {
+  "de": "Neuer Platz",
+  "command": true
+ },
+ "Show how long the queue is and what comes next.": {
+  "de": "Zeigt, wie lang die Warteschlange ist und was als Nächstes kommt.",
+  "command": true
+ },
+ "Save the queue as a playlist and load it again.": {
+  "de": "Speichert die Warteschlange als Playlist und lädt sie wieder.",
+  "command": true
+ },
+ "Save the current queue as a playlist.": {
+  "de": "Speichert die aktuelle Warteschlange als Playlist.",
+  "command": true
+ },
+ "A short name for the playlist": {
+  "de": "Ein kurzer Name für die Playlist",
+  "command": true
+ },
+ "Also save the song that is playing now": {
+  "de": "Auch das Lied speichern, das gerade läuft",
+  "command": true
+ },
+ "Add a saved playlist to the queue.": {
+  "de": "Legt eine gespeicherte Playlist in die Warteschlange.",
+  "command": true
+ },
+ "Name of the playlist": {
+  "de": "Name der Playlist",
+  "command": true
+ },
+ "Stop the current song and empty the queue first": {
+  "de": "Vorher das aktuelle Lied stoppen und die Warteschlange leeren",
+  "command": true
+ },
+ "Link a playlist from another service. It stays up to date by itself.": {
+  "de": "Verknüpft eine Playlist von einem anderen Dienst. Sie bleibt von selbst aktuell.",
+  "command": true
+ },
+ "Link to the playlist, for example on YouTube or Spotify": {
+  "de": "Link zur Playlist, zum Beispiel bei YouTube oder Spotify",
+  "command": true
+ },
+ "Show all saved playlists of this server.": {
+  "de": "Zeigt alle gespeicherten Playlists dieses Servers.",
+  "command": true
+ },
+ "Delete a saved playlist.": {
+  "de": "Löscht eine gespeicherte Playlist.",
+  "command": true
+ },
+ "The {plan} plan holds up to {limit} playlists. Delete one you no longer need or switch to a bigger plan.": {
+  "de": "Im {plan}-Plan kannst du bis zu {limit} Playlists speichern. Lösch eine, die du nicht mehr brauchst, oder wechsle in einen größeren Plan."
+ },
+ "{count} song saved as `{name}`.": {
+  "de": "{count} Lied als `{name}` gespeichert."
+ },
+ "{count} songs saved as `{name}`.": {
+  "de": "{count} Lieder als `{name}` gespeichert."
+ },
+ "{count} song from `{name}` is in the queue.": {
+  "de": "{count} Lied aus `{name}` ist in der Warteschlange."
+ },
+ "{count} songs from `{name}` are in the queue.": {
+  "de": "{count} Lieder aus `{name}` sind in der Warteschlange."
+ },
+ "Remove {song}": {
+  "de": "{song} entfernen"
+ },
+ "Removed": {
+  "de": "Entfernt"
+ },
+ "Queue emptied": {
+  "de": "Warteschlange geleert"
+ },
+ "{count} song removed.": {
+  "de": "{count} Lied entfernt."
+ },
+ "{count} songs removed.": {
+  "de": "{count} Lieder entfernt."
+ },
+ "Shuffle the queue": {
+  "de": "Warteschlange mischen"
+ },
+ "Queue shuffled": {
+  "de": "Warteschlange gemischt"
+ },
+ "Move {song} to place {place}": {
+  "de": "{song} auf Platz {place} schieben"
+ },
+ "Moved": {
+  "de": "Verschoben"
+ },
+ "Playlist saved": {
+  "de": "Playlist gespeichert"
+ },
+ "Loading playlist": {
+  "de": "Playlist wird geladen"
+ },
+ "Playlist loaded": {
+  "de": "Playlist geladen"
+ },
+ "Linked playlists are switched off here. With the Starter plan or higher you can switch them on in the Control Panel.": {
+  "de": "Verknüpfte Playlists sind hier ausgeschaltet. Ab dem Starter-Plan kannst du sie im Control Panel einschalten."
+ },
+ "Linking playlist": {
+  "de": "Playlist wird verknüpft"
+ },
+ "Playlist linked": {
+  "de": "Playlist verknüpft"
+ },
+ "`{name}` has {count} song. Every time you load it, I fetch the latest version.": {
+  "de": "`{name}` hat {count} Lied. Bei jedem Laden hole ich den neuesten Stand."
+ },
+ "`{name}` has {count} songs. Every time you load it, I fetch the latest version.": {
+  "de": "`{name}` hat {count} Lieder. Bei jedem Laden hole ich den neuesten Stand."
+ },
+ "Saved playlists": {
+  "de": "Gespeicherte Playlists"
+ },
+ "Playlist deleted": {
+  "de": "Playlist gelöscht"
+ },
+ "{time} left": {
+  "de": "noch {time}"
+ },
+ "The queue is already empty.": {
+  "de": "Die Warteschlange ist schon leer."
+ },
+ "The queue needs at least 2 songs for this.": {
+  "de": "Dafür müssen mindestens 2 Lieder in der Warteschlange sein."
+ },
+ "Songs": {
+  "de": "Lieder"
+ },
+ "Total length": {
+  "de": "Gesamtlänge"
+ },
+ "There are no songs to save.": {
+  "de": "Es gibt keine Lieder zum Speichern."
+ },
+ "Tip": {
+  "de": "Tipp"
+ },
+ "`/playlist load` brings it back later.": {
+  "de": "Mit `/playlist load` holst du sie später zurück."
+ },
+ "I need to be in a voice channel for this. Use `/connect` first.": {
+  "de": "Dafür muss ich in einem Sprachkanal sein. Nutz zuerst `/connect`."
+ },
+ "One moment, please …": {
+  "de": "Einen Moment bitte …"
+ },
+ "There is no playlist called {name}.": {
+  "de": "Es gibt keine Playlist namens {name}."
+ },
+ "Adding {count} song to the queue …": {
+  "de": "{count} Lied kommt in die Warteschlange …"
+ },
+ "Adding {count} songs to the queue …": {
+  "de": "{count} Lieder kommen in die Warteschlange …"
+ },
+ "There are no saved playlists yet.": {
+  "de": "Es gibt noch keine gespeicherten Playlists."
+ },
+ "Empty the queue": {
+  "de": "Warteschlange leeren"
+ },
+ "I found no songs there. Please use the link of a playlist.": {
+  "de": "Dort habe ich keine Lieder gefunden. Bitte nimm den Link einer Playlist."
+ },
+ "Kept up to date from": {
+  "de": "Wird aktuell gehalten von"
+ },
+ "I can't open this link.": {
+  "de": "Ich kann diesen Link nicht öffnen."
+ },
+ "All songs in this playlist come from sources that this server can't use.": {
+  "de": "Alle Lieder dieser Playlist kommen aus Quellen, die dieser Server nicht nutzen kann."
+ },
+ "Please enter a link that starts with https://.": {
+  "de": "Bitte gib einen Link ein, der mit https:// beginnt."
+ },
+ "Quiz and karaoke": {
+  "de": "Quiz und Karaoke"
+ },
+ "Guess songs together.": {
+  "de": "Ratet zusammen Lieder.",
+  "command": true
+ },
+ "Start a quiz. The music goes on afterwards.": {
+  "de": "Starte ein Quiz. Danach geht die Musik weiter.",
+  "command": true
+ },
+ "Which songs? Without a choice: party": {
+  "de": "Welche Lieder? Ohne Auswahl: Party",
+  "command": true
+ },
+ "Or the songs of a saved playlist of this server": {
+  "de": "Oder die Lieder einer gespeicherten Playlist dieses Servers",
+  "command": true
+ },
+ "Number of songs": {
+  "de": "Anzahl der Lieder",
+  "command": true
+ },
+ "End the quiz. The music goes on.": {
+  "de": "Beende das Quiz. Die Musik geht weiter.",
+  "command": true
+ },
+ "Show the lyrics line by line while the song plays.": {
+  "de": "Zeig den Liedtext Zeile für Zeile, während das Lied läuft.",
+  "command": true
+ },
+ "A quiz is already running. `/quiz stop` ends it.": {
+  "de": "Es läuft schon ein Quiz. `/quiz stop` beendet es."
+ },
+ "Not enough songs for a quiz. I need at least four different ones.": {
+  "de": "Zu wenig Lieder für ein Quiz. Ich brauche mindestens vier verschiedene."
+ },
+ "The quiz begins. Listen and press the right title.": {
+  "de": "Das Quiz beginnt. Hör zu und drück auf den richtigen Titel."
+ },
+ "No quiz is running.": {
+  "de": "Es läuft kein Quiz."
+ },
+ "The quiz is over": {
+  "de": "Das Quiz ist zu Ende"
+ },
+ "I found no lyrics with times for this song.": {
+  "de": "Zu diesem Lied habe ich keinen Text mit Zeiten gefunden."
+ },
+ "Karaoke is off.": {
+  "de": "Karaoke ist aus."
+ },
+ "Karaoke is on. `/karaoke` ends it again.": {
+  "de": "Karaoke ist an. `/karaoke` beendet es wieder."
+ },
+ "Automatic scaling": {
+  "de": "Automatische Skalierung"
+ },
+ "See and check how many machines run the bot.": {
+  "de": "Zeigt und prüft, auf wie vielen Rechnern der Bot läuft.",
+  "command": true
+ },
+ "Show the state of automatic scaling.": {
+  "de": "Zeigt den Stand der automatischen Skalierung.",
+  "command": true
+ },
+ "Check right now whether more machines are needed.": {
+  "de": "Prüft sofort, ob mehr Rechner nötig sind.",
+  "command": true
+ },
+ "Shards: {shards} • Music servers: {nodes}": {
+  "de": "Shards: {shards} • Musikserver: {nodes}"
+ },
+ "Provider": {
+  "de": "Anbieter"
+ },
+ "Nothing to do": {
+  "de": "Nichts zu tun"
+ },
+ "The current number is right for the load.": {
+  "de": "Die aktuelle Anzahl passt zur Last."
+ },
+ "Change requested": {
+  "de": "Änderung angefordert"
+ },
+ "Last target": {
+  "de": "Letztes Ziel"
+ },
+ "Load at that time": {
+  "de": "Last zu diesem Zeitpunkt"
+ },
+ "Servers: {servers} • Playing music: {players}": {
+  "de": "Server: {servers} • Mit Musik: {players}"
+ },
+ "Last answer": {
+  "de": "Letzte Antwort"
+ },
+ "I couldn't save this. Please try again later.": {
+  "de": "Ich konnte das nicht speichern. Bitte versuch es später noch einmal."
+ },
+ "Automatic": {
+  "de": "Automatisch",
+  "command": true
+ },
+ "Settings": {
+  "de": "Einstellungen"
+ },
+ "Change the settings of this server.": {
+  "de": "Einstellungen dieses Servers ändern.",
+  "command": true
+ },
+ "Set how many songs fit in the queue.": {
+  "de": "Legt fest, wie viele Lieder in die Warteschlange passen.",
+  "command": true
+ },
+ "Number of songs, up to 100 on the Free plan": {
+  "de": "Anzahl der Lieder, im Free-Plan bis zu 100",
+  "command": true
+ },
+ "Choose whether everyone may add songs.": {
+  "de": "Legt fest, ob alle Lieder hinzufügen dürfen.",
+  "command": true
+ },
+ "Yes: people without a DJ role may add songs too": {
+  "de": "Ja: Auch ohne DJ-Rolle darf man Lieder hinzufügen",
+  "command": true
+ },
+ "Choose the language I use on this server.": {
+  "de": "Legt fest, welche Sprache ich auf diesem Server spreche.",
+  "command": true
+ },
+ "Automatic follows the language that each person uses in Discord": {
+  "de": "Automatisch richtet sich nach der Sprache, die jeder in Discord eingestellt hat",
+  "command": true
+ },
+ "Queue length saved": {
+  "de": "Länge der Warteschlange gespeichert"
+ },
+ "Up to **{count}** song fits in the queue.": {
+  "de": "In die Warteschlange passt bis zu **{count}** Lied."
+ },
+ "Up to **{count}** songs fit in the queue.": {
+  "de": "In die Warteschlange passen bis zu **{count}** Lieder."
+ },
+ "Everyone may add songs now.": {
+  "de": "Jetzt dürfen alle Lieder hinzufügen."
+ },
+ "Only DJs may add songs now.": {
+  "de": "Jetzt dürfen nur noch DJs Lieder hinzufügen."
+ },
+ "I answer each person in the language of their Discord. Messages for everyone use the language of the server.": {
+  "de": "Ich antworte jedem in der Sprache, die in seinem Discord eingestellt ist. Bei Nachrichten für alle nehme ich die Sprache des Servers."
+ },
+ "I speak {language} on this server now.": {
+  "de": "Auf diesem Server spreche ich jetzt {language}."
+ },
+ "Language saved": {
+  "de": "Sprache gespeichert"
+ },
+ "Note": {
+  "de": "Hinweis"
+ },
+ "Your plan doesn't allow more, so I used the highest number possible.": {
+  "de": "Mehr erlaubt dein Plan nicht, deshalb habe ich die höchste mögliche Zahl genommen."
+ },
+ "I can't reach the settings right now. Please try again later.": {
+  "de": "Ich komme gerade nicht an die Einstellungen. Bitte versuch es später noch einmal."
+ },
+ "I can't reach your support team right now. Please try again later.": {
+  "de": "Ich erreiche dein Betreuungsteam gerade nicht. Bitte versuch es später noch einmal."
+ },
+ "Sent": {
+  "de": "Verschickt"
+ },
+ "Confirmed": {
+  "de": "Bestätigt"
+ },
+ "Appointment set": {
+  "de": "Termin steht"
+ },
+ "Done": {
+  "de": "Erledigt"
+ },
+ "Requests": {
+  "de": "Anfragen"
+ },
+ "Send requests to the developer, part of the Enterprise plan.": {
+  "de": "Anfragen an den Entwickler schicken, gehört zum Enterprise-Plan.",
+  "command": true
+ },
+ "Send a request to the developer.": {
+  "de": "Schickt eine Anfrage an den Entwickler.",
+  "command": true
+ },
+ "What it is about and by when you need it": {
+  "de": "Worum es geht und bis wann du es brauchst",
+  "command": true
+ },
+ "See how far your requests are.": {
+  "de": "Zeigt, wie weit deine Anfragen sind.",
+  "command": true
+ },
+ "Show your contact person and how to reach them.": {
+  "de": "Zeigt deinen Ansprechpartner und wie du ihn erreichst.",
+  "command": true
+ },
+ "Team only: confirm a request.": {
+  "de": "Nur Team: Anfrage bestätigen.",
+  "command": true
+ },
+ "Number of the request, see /success status": {
+  "de": "Nummer der Anfrage, siehe /success status",
+  "command": true
+ },
+ "A note that the customer sees": {
+  "de": "Eine Notiz, die der Kunde sieht",
+  "command": true
+ },
+ "Who takes care of it": {
+  "de": "Wer sich darum kümmert",
+  "command": true
+ },
+ "How to reach this person": {
+  "de": "Wie man diese Person erreicht",
+  "command": true
+ },
+ "Team only: set an appointment for a request.": {
+  "de": "Nur Team: Termin für eine Anfrage festlegen.",
+  "command": true
+ },
+ "Date and time, for example 2027-05-12T14:30Z": {
+  "de": "Datum und Uhrzeit, zum Beispiel 2027-05-12T14:30Z",
+  "command": true
+ },
+ "How it was solved, the customer sees this": {
+  "de": "Wie es gelöst wurde, der Kunde sieht das",
+  "command": true
+ },
+ "Team only: change the contact person.": {
+  "de": "Nur Team: Ansprechpartner ändern.",
+  "command": true
+ },
+ "Name of the contact person": {
+  "de": "Name des Ansprechpartners",
+  "command": true
+ },
+ "Email address": {
+  "de": "E-Mail-Adresse",
+  "command": true
+ },
+ "Discord name or ID": {
+  "de": "Discord-Name oder ID",
+  "command": true
+ },
+ "Channel or link for urgent cases": {
+  "de": "Kanal oder Link für dringende Fälle",
+  "command": true
+ },
+ "What to keep in mind in urgent cases": {
+  "de": "Was in dringenden Fällen zu beachten ist",
+  "command": true
+ },
+ "We usually reply within 2 working days. Request number: `{id}`": {
+  "de": "Wir antworten meist innerhalb von 2 Werktagen. Anfragenummer: `{id}`"
+ },
+ "Your requests": {
+  "de": "Deine Anfragen"
+ },
+ "There are no requests yet. You can send one with `/success request`.": {
+  "de": "Es gibt noch keine Anfragen. Mit `/success request` schickst du eine."
+ },
+ "Your requests reach the developer with `/success request`.": {
+  "de": "Deine Anfragen erreichen den Entwickler mit `/success request`."
+ },
+ "Your contact person": {
+  "de": "Dein Ansprechpartner"
+ },
+ "Request confirmed": {
+  "de": "Anfrage bestätigt"
+ },
+ "Contact person saved": {
+  "de": "Ansprechpartner gespeichert"
+ },
+ "The customer sees the new details from now on.": {
+  "de": "Der Kunde sieht ab jetzt die neuen Angaben."
+ },
+ "Nothing has happened yet.": {
+  "de": "Bisher ist noch nichts passiert."
+ },
+ "No contact person yet": {
+  "de": "Noch kein Ansprechpartner"
+ },
+ "Contact person: **{name}**": {
+  "de": "Ansprechpartner: **{name}**"
+ },
+ "Email: `{email}`": {
+  "de": "E-Mail: `{email}`"
+ },
+ "If it is urgent: {channel}": {
+  "de": "Wenn es dringend ist: {channel}"
+ },
+ "Requests to the developer are part of the **Enterprise** plan.": {
+  "de": "Anfragen an den Entwickler gehören zum **Enterprise**-Plan."
+ },
+ "Request": {
+  "de": "Anfrage"
+ },
+ "In the hands of **{name}**": {
+  "de": "**{name}** kümmert sich darum"
+ },
+ "Next appointment: {time}": {
+  "de": "Nächster Termin: {time}"
+ },
+ "Please write the date like this: `2027-05-12T14:30Z`.": {
+  "de": "Bitte schreib das Datum so: `2027-05-12T14:30Z`."
+ },
+ "Write to our support team. The answer comes as a private message.": {
+  "de": "Schreib unserem Support. Die Antwort kommt als private Nachricht.",
+  "command": true
+ },
+ "Choose what it is about. Often there is an answer already.": {
+  "de": "Such dir aus, worum es geht. Oft gibt es schon eine Antwort."
+ },
+ "Something went wrong on my side. Please try again later.": {
+  "de": "Bei mir ist etwas schiefgelaufen. Bitte versuch es später noch einmal."
+ },
+ "You need this permission: {permissions}.": {
+  "de": "Dafür brauchst du diese Berechtigung: {permissions}."
+ },
+ "Thanks for adding me!": {
+  "de": "Danke, dass du mich hinzugefügt hast!"
+ },
+ "I'm on **{server}** now. Join a voice channel there and try this:\n`/play Daft Punk One More Time`\n\nFive short questions set me up for your server.": {
+  "de": "Ich bin jetzt auf **{server}**. Geh dort in einen Sprachkanal und probier das:\n`/play Daft Punk One More Time`\n\nMit fünf kurzen Fragen richtest du mich für deinen Server ein."
+ },
+ "Set up the server": {
+  "de": "Server einrichten"
+ },
+ "Write just the name of a song here, or paste a link.": {
+  "de": "Schreib hier nur den Namen eines Lieds oder füg einen Link ein."
+ },
+ "That was the last song": {
+  "de": "Das war das letzte Lied"
+ },
+ "Now playing": {
+  "de": "Jetzt läuft"
+ },
+ "Add more with `/play`.": {
+  "de": "Mit `/play` legst du neue nach."
+ },
+ "Autoplay goes on with": {
+  "de": "Autoplay macht weiter mit"
+ },
+ "Did you mean `{command}`?": {
+  "de": "Meintest du `{command}`?"
+ },
+ "I need the permission `{permission}` in this channel. Slash commands work without it.": {
+  "de": "Ich brauche in diesem Kanal die Berechtigung `{permission}`. Slash-Befehle gehen auch ohne sie."
+ },
+ "Search results": {
+  "de": "Suchergebnisse"
+ },
+ "I found no lyrics for this song.": {
+  "de": "Zu diesem Lied habe ich keinen Liedtext gefunden."
+ },
+ "Choose a song": {
+  "de": "Lied auswählen"
+ },
+ "Also": {
+  "de": "Auch"
+ },
+ "I can't show the song at the voice channel. For that I need the permission `{permission}`.": {
+  "de": "Ich kann das Lied nicht am Sprachkanal anzeigen. Dafür brauche ich das Recht `{permission}`."
+ },
+ "Left the voice channel {channel} (server {server}).": {
+  "de": "Sprachkanal {channel} verlassen (Server {server})."
+ },
+ "Disconnected the music server {name}.": {
+  "de": "Musikserver {name} getrennt."
+ },
+ "Triggered a test error for {name}.": {
+  "de": "Testfehler für {name} ausgelöst."
+ },
+ "I am not in any voice channel, so there was nothing to disconnect.": {
+  "de": "Ich bin in keinem Sprachkanal, es gab also nichts zu trennen."
+ },
+ "There is no music server to disconnect.": {
+  "de": "Es gibt keinen Musikserver, den ich trennen könnte."
+ },
+ "This drill does not exist.": {
+  "de": "Diese Übung gibt es nicht."
+ },
+ "The drill failed: {error}": {
+  "de": "Die Übung ist fehlgeschlagen: {error}"
+ },
+ "I was away for a moment. **{title}** goes on where it was.": {
+  "de": "Ich war kurz weg. **{title}** läuft an derselben Stelle weiter."
+ },
+ "Bronze": {
+  "de": "Bronze"
+ },
+ "Silver": {
+  "de": "Silber"
+ },
+ "Gold": {
+  "de": "Gold"
+ },
+ "Platinum": {
+  "de": "Platin"
+ },
+ "Our support would like to look into the Control Panel of **{server}** to help you. It is only possible if you allow it there, and you decide for how long.": {
+  "de": "Unser Support möchte in das Control Panel von **{server}** sehen, um dir zu helfen. Das geht nur, wenn du es dort erlaubst, und du entscheidest, wie lange."
+ },
+ "The bot now stays around the clock on **{server}**, also when nobody is in the channel. That holds until plans go on sale.": {
+  "de": "Der Bot bleibt jetzt rund um die Uhr auf **{server}**, auch wenn niemand im Kanal ist. Das gilt, bis es Pläne zu kaufen gibt."
+ },
+ "The bot does not stay around the clock on **{server}**. If something changes, just ask again.": {
+  "de": "Der Bot bleibt auf **{server}** nicht rund um die Uhr. Wenn sich etwas ändert, frag einfach noch einmal."
+ },
+ "Open": {
+  "de": "Offen"
+ },
+ "Planned": {
+  "de": "Geplant"
+ },
+ "Being built": {
+  "de": "In Arbeit"
+ },
+ "Declined": {
+  "de": "Abgelehnt"
+ },
+ "Answers in this thread also appear in the forum on our website, without your name. If you want your name there, or do not want your answers there at all, press a button. If you delete an answer here, it goes there too.": {
+  "de": "Antworten in diesem Thread stehen auch im Forum auf unserer Website, ohne deinen Namen. Wenn dein Name dort stehen soll oder deine Antworten gar nicht dorthin sollen, drück einen Knopf. Löschst du hier eine Antwort, ist sie dort auch weg."
+ },
+ "You suggested **{idea}**. It is there now.": {
+  "de": "Du hast **{idea}** vorgeschlagen. Jetzt gibt es das."
+ },
+ "We have taken this text off our website: **{title}**\nReason: {reason}\n\nIf you think that is wrong, write to us: {link}": {
+  "de": "Wir haben diesen Text von unserer Website genommen: **{title}**\nGrund: {reason}\n\nWenn du das falsch findest, schreib uns: {link}"
+ },
+ "Read it on the website": {
+  "de": "Auf der Website lesen"
+ },
+ "Somebody": {
+  "de": "Jemand"
+ },
+ "On this evening many servers hear the same playlist at the same time. Whoever runs a server can sign it up on the website.": {
+  "de": "An diesem Abend hören viele Server zur selben Zeit dieselbe Playlist. Wer einen Server betreibt, meldet ihn auf der Website an."
+ },
+ "**{name}** from our support answers:": {
+  "de": "**{name}** vom Support antwortet:"
+ },
+ "New for you": {
+  "de": "Neu für dich"
+ },
+ "New for {server}": {
+  "de": "Neu für {server}"
+ },
+ "Open the Control Panel": {
+  "de": "Control Panel öffnen"
+ },
+ "**{name}** in the forum:": {
+  "de": "**{name}** im Forum:"
+ },
+ "Your idea is done": {
+  "de": "Deine Idee ist fertig"
+ },
+ "Take part": {
+  "de": "Mitmachen"
+ },
+ "More about it": {
+  "de": "Mehr dazu"
+ },
+ "your server": {
+  "de": "deinem Server"
+ },
+ "From our support": {
+  "de": "Von unserem Support"
+ },
+ "Your question": {
+  "de": "Deine Frage"
+ },
+ "That was your evening": {
+  "de": "Das war euer Abend"
+ },
+ "Most requested: **{song}**, {count} times": {
+  "de": "Am häufigsten gewünscht: **{song}**, {count} Mal"
+ },
+ "That's it for today. See you next time!": {
+  "de": "Das war's für heute. Bis zum nächsten Mal!"
+ },
+ "**{title}** is the very first song on this server. Remember it, one day somebody will ask.": {
+  "de": "**{title}** ist das allererste Lied auf diesem Server. Merkt es euch, irgendwann fragt jemand danach."
+ },
+ "{count} person is in {channel}. Shall I play something?": {
+  "de": "{count} Person ist in {channel}. Soll ich etwas spielen?"
+ },
+ "{count} people are in {channel}. Shall I play something?": {
+  "de": "{count} Leute sind in {channel}. Soll ich etwas spielen?"
+ },
+ "All lyrics": {
+  "de": "Ganzer Liedtext"
+ },
+ "VectoBeat has a new look": {
+  "de": "VectoBeat sieht jetzt anders aus"
+ },
+ "Hi! You run **{server}**, and VectoBeat plays the music there. The website and the Control Panel are completely new: faster to use, in your language, and made for phones too. Your settings and playlists are all still there.\n\nThe first time you open it, a short tour shows you where everything is.": {
+  "de": "Hi! Du leitest **{server}**, und VectoBeat macht dort die Musik. Die Website und das Control Panel sind komplett neu: schneller zu bedienen, in deiner Sprache und auch fürs Handy gemacht. Deine Einstellungen und Playlists sind alle noch da.\n\nBeim ersten Öffnen zeigt dir ein kurzer Rundgang, wo alles ist."
+ },
+ "This is the only message about it. Nobody else on your server gets one.": {
+  "de": "Das ist die einzige Nachricht dazu. Sonst bekommt niemand auf deinem Server eine."
+ },
+ "Live": {
+  "de": "Live"
+ },
+ "Round {number} of {count}": {
+  "de": "Runde {number} von {count}"
+ },
+ "Which song is this? You have {count} second.": {
+  "de": "Welches Lied ist das? Du hast {count} Sekunde."
+ },
+ "Which song is this? You have {count} seconds.": {
+  "de": "Welches Lied ist das? Du hast {count} Sekunden."
+ },
+ "Right: {people}. The fastest gets 2 points.": {
+  "de": "Richtig: {people}. Wer am schnellsten war, bekommt 2 Punkte."
+ },
+ "Nobody knew it.": {
+  "de": "Das wusste niemand."
+ },
+ "That was **{song}** by {artist}.": {
+  "de": "Das war **{song}** von {artist}."
+ },
+ "Nobody has points this time.": {
+  "de": "Diesmal hat niemand Punkte."
+ },
+ "Your answer counts: {answer}": {
+  "de": "Deine Antwort zählt: {answer}"
+ },
+ "You have already answered. The first answer counts.": {
+  "de": "Du hast schon geantwortet. Die erste Antwort zählt."
+ },
+ "Too late, this round is over.": {
+  "de": "Zu spät, diese Runde ist vorbei."
+ },
+ "{count} point": {
+  "de": "{count} Punkt"
+ },
+ "{count} points": {
+  "de": "{count} Punkte"
+ },
+ "January": {
+  "de": "Januar"
+ },
+ "February": {
+  "de": "Februar"
+ },
+ "March": {
+  "de": "März"
+ },
+ "April": {
+  "de": "April"
+ },
+ "May": {
+  "de": "Mai"
+ },
+ "June": {
+  "de": "Juni"
+ },
+ "July": {
+  "de": "Juli"
+ },
+ "August": {
+  "de": "August"
+ },
+ "September": {
+  "de": "September"
+ },
+ "October": {
+  "de": "Oktober"
+ },
+ "November": {
+  "de": "November"
+ },
+ "December": {
+  "de": "Dezember"
+ },
+ "{count} evening": {
+  "de": "{count} Abend"
+ },
+ "{count} evenings": {
+  "de": "{count} Abenden"
+ },
+ "{songs} on {evenings}. You played **{title}** the most. The pictures to look through and share are in the Control Panel.": {
+  "de": "{songs} an {evenings}. Am häufigsten lief **{title}**. Die Bilder zum Durchblättern und Teilen findet ihr im Control Panel."
+ },
+ "Your {year} in music": {
+  "de": "Euer {year} in Musik"
+ },
+ "Your {month} in music": {
+  "de": "Euer {month} in Musik"
+ },
+ "Look at the recap": {
+  "de": "Rückblick ansehen"
+ },
+ "**{playlist}** starts {relative} in {channel}, at {time}.": {
+  "de": "**{playlist}** startet {relative} in {channel}, um {time}."
+ },
+ "Songs marked as explicit are blocked here.": {
+  "de": "Als „explicit“ markierte Lieder sind hier gesperrt."
+ },
+ "This song is on the block list of this server.": {
+  "de": "Dieses Lied steht auf der Sperrliste dieses Servers."
+ },
+ "Streamer mode is on, only free music from NoCopyrightSounds and incompetech.com plays here.": {
+  "de": "Der Streamer-Modus ist an, hier läuft nur freie Musik von NoCopyrightSounds und incompetech.com."
+ },
+ "The block list of this server applies.": {
+  "de": "Es gilt die Sperrliste dieses Servers."
+ },
+ "{count} song was left out.": {
+  "de": "{count} Lied wurde weggelassen."
+ },
+ "{count} songs were left out.": {
+  "de": "{count} Lieder wurden weggelassen."
+ },
+ "Add this song?": {
+  "de": "Dieses Lied hinzufügen?"
+ },
+ "Change the queue?": {
+  "de": "Warteschlange ändern?"
+ },
+ "The queue was changed": {
+  "de": "Warteschlange geändert"
+ },
+ "I'm for it": {
+  "de": "Dafür"
+ },
+ "This vote is over.": {
+  "de": "Diese Abstimmung ist vorbei."
+ },
+ "You have already voted.": {
+  "de": "Du hast schon abgestimmt."
+ },
+ "**{title}** broke off. I'm playing it from another source.": {
+  "de": "**{title}** ist abgebrochen. Ich spiele es aus einer anderen Quelle weiter."
+ },
+ "**{title}** can't be played right now. On to the next song.": {
+  "de": "**{title}** lässt sich gerade nicht abspielen. Weiter mit dem nächsten Lied."
+ },
+ "No song can be played at the moment. The queue stays as it is, `/resume` goes on with it.": {
+  "de": "Gerade lässt sich kein Lied abspielen. Die Warteschlange bleibt, mit `/resume` geht es weiter."
+ },
+ "The website has not answered the bot for three minutes": {
+  "de": "Die Website antwortet dem Bot seit drei Minuten nicht"
+ },
+ "The website is back": {
+  "de": "Die Website ist wieder da"
+ },
+ "Play music": {
+  "de": "Musik abspielen"
+ },
+ "While it plays": {
+  "de": "Während Musik läuft"
+ },
+ "Favorites and fun": {
+  "de": "Favoriten und Spaß"
+ },
+ "Set up": {
+  "de": "Einrichten"
+ },
+ "Other": {
+  "de": "Sonstiges"
+ },
+ "That didn't work": {
+  "de": "Das hat nicht geklappt"
+ },
+ "Length": {
+  "de": "Länge"
+ },
+ "Link": {
+  "de": "Link"
+ },
+ "Requested by": {
+  "de": "Gewünscht von"
+ },
+ "Privacy policy": {
+  "de": "Datenschutz"
+ },
+ "Imprint": {
+  "de": "Impressum"
+ },
+ "Terms": {
+  "de": "AGB"
+ },
+ "Party": {
+  "de": "Party"
+ },
+ "Focus": {
+  "de": "Konzentration"
+ },
+ "Chill": {
+  "de": "Entspannt"
+ },
+ "Gaming": {
+  "de": "Gaming"
+ },
+ "Paid plans are coming soon.": {
+  "de": "Bezahlpläne folgen in Kürze."
+ },
+ "View Channel": {
+  "de": "Kanal ansehen"
+ },
+ "Send Messages": {
+  "de": "Nachrichten senden"
+ },
+ "Send Messages in Threads": {
+  "de": "Nachrichten in Threads senden"
+ },
+ "Embed Links": {
+  "de": "Links einbetten"
+ },
+ "Attach Files": {
+  "de": "Dateien anhängen"
+ },
+ "Add Reactions": {
+  "de": "Reaktionen hinzufügen"
+ },
+ "Use External Emojis": {
+  "de": "Externe Emojis verwenden"
+ },
+ "Read Message History": {
+  "de": "Nachrichtenverlauf anzeigen"
+ },
+ "Use Application Commands": {
+  "de": "Anwendungsbefehle verwenden"
+ },
+ "Connect": {
+  "de": "Verbinden"
+ },
+ "Speak": {
+  "de": "Sprechen"
+ },
+ "Use Voice Activity": {
+  "de": "Sprachaktivierung verwenden"
+ },
+ "Video": {
+  "de": "Video"
+ },
+ "Priority Speaker": {
+  "de": "Very Important Speaker"
+ },
+ "Manage Messages": {
+  "de": "Nachrichten verwalten"
+ },
+ "Move Members": {
+  "de": "Mitglieder verschieben"
+ },
+ "Mute Members": {
+  "de": "Mitglieder stummschalten"
+ },
+ "Deafen Members": {
+  "de": "Ein- und Ausgabe von Mitgliedern deaktivieren"
+ },
+ "Administrator": {
+  "de": "Administrator"
+ },
+ "Manage Server": {
+  "de": "Server verwalten"
+ },
+ "Manage Roles": {
+  "de": "Rollen verwalten"
+ },
+ "Manage Channels": {
+  "de": "Kanäle verwalten"
+ },
+ "Set Voice Channel Status": {
+  "de": "Sprachkanalstatus festlegen"
+ },
+ "Search for a song and pick one from the list.": {
+  "de": "Sucht ein Lied, und du wählst eins aus der Liste."
+ },
+ "Show the lyrics of the current song.": {
+  "de": "Zeigt den Liedtext des aktuellen Lieds."
+ },
+ "The bot does not come into the channel": {
+  "de": "Der Bot kommt nicht in den Kanal"
+ },
+ "Mostly the bot lacks the right to connect. `/permissions` shows what is missing.": {
+  "de": "Meistens fehlt dem Bot das Recht zu verbinden. `/permissions` zeigt, was fehlt."
+ },
+ "The bot is there, but silent": {
+  "de": "Der Bot ist da, aber still"
+ },
+ "Right-click the bot in the voice channel and look at the slider. Everybody has their own.": {
+  "de": "Klick im Sprachkanal mit rechts auf den Bot und sieh dir den Regler an. Den hat jeder für sich."
+ },
+ "A song is not found or breaks off": {
+  "de": "Ein Lied wird nicht gefunden oder bricht ab"
+ },
+ "Try the link instead of the title, or add the artist.": {
+  "de": "Probier den Link statt des Titels, oder schreib den Interpreten dazu."
+ },
+ "Save or load a playlist": {
+  "de": "Eine Playlist speichern oder laden"
+ },
+ "Who may do what": {
+  "de": "Wer was darf"
+ },
+ "The Control Panel": {
+  "de": "Das Control Panel"
+ },
+ "Plan, payment or cancellation": {
+  "de": "Plan, Zahlung oder Kündigung"
+ },
+ "Somebody behaves badly": {
+  "de": "Jemand benimmt sich daneben"
+ },
+ "Something else": {
+  "de": "Etwas anderes"
+ },
+ "Playback started": {
+  "de": "Wiedergabe gestartet"
+ },
+ "💀 It's alive": {
+  "de": "💀 Es lebt"
+ },
+ "Queued": {
+  "de": "Eingereiht"
+ },
+ "💀 One more for the crypt": {
+  "de": "💀 Noch eins für die Gruft"
+ },
+ "Song skipped": {
+  "de": "Lied übersprungen"
+ },
+ "💀 Rest in peace, song": {
+  "de": "💀 Ruhe in Frieden, Lied"
+ },
+ "The queue has ended": {
+  "de": "Die Warteschlange ist zu Ende"
+ },
+ "💀 The last song has passed away": {
+  "de": "💀 Das letzte Lied ist von uns gegangen"
+ },
+ "I couldn't play this song. It may no longer be available.": {
+  "de": "Ich konnte dieses Lied nicht abspielen. Vielleicht ist es nicht mehr da."
+ },
+ "Playback failed. The song may no longer be available.": {
+  "de": "Wiedergabe fehlgeschlagen. Vielleicht gibt es das Lied nicht mehr."
+ },
+ "💀 This song died on the way here. It may no longer be available.": {
+  "de": "💀 Dieses Lied ist unterwegs gestorben. Vielleicht ist es nicht mehr da."
+ },
+ "Paused": {
+  "de": "Pausiert"
+ },
+ "Playback paused": {
+  "de": "Wiedergabe pausiert"
+ },
+ "💀 Playing dead": {
+  "de": "💀 Ich stelle mich tot"
+ },
+ "Playing again": {
+  "de": "Es geht weiter"
+ },
+ "Playback resumed": {
+  "de": "Wiedergabe fortgesetzt"
+ },
+ "💀 Back from the dead": {
+  "de": "💀 Von den Toten zurück"
+ },
+ "Stopped": {
+  "de": "Gestoppt"
+ },
+ "Playback stopped": {
+  "de": "Wiedergabe beendet"
+ },
+ "💀 Deathly silence": {
+  "de": "💀 Totenstille"
+ },
+ "Playback is already paused.": {
+  "de": "Die Wiedergabe ist bereits pausiert."
+ },
+ "💀 It can't get any quieter, the music is already paused.": {
+  "de": "💀 Stiller geht es nicht, die Musik ist schon pausiert."
+ },
+ "Playback is not paused.": {
+  "de": "Die Wiedergabe ist nicht pausiert."
+ },
+ "💀 I'm alive already, the music isn't paused.": {
+  "de": "💀 Ich lebe schon, die Musik ist nicht pausiert."
+ },
+ "Volume set to {level}%": {
+  "de": "Lautstärke auf {level} % gestellt"
+ },
+ "Volume: {level}%": {
+  "de": "Lautstärke: {level} %"
+ },
+ "💀 {level}%, let's see who wakes up": {
+  "de": "💀 {level} %, mal sehen, wer aufwacht"
+ },
+ "No playback at the moment.": {
+  "de": "Zurzeit keine Wiedergabe."
+ },
+ "💀 Quiet as a grave here, nothing is playing.": {
+  "de": "💀 Hier ist es still wie im Grab, es läuft nichts."
+ },
+ "No songs in the queue.": {
+  "de": "Keine Lieder in der Warteschlange."
+ },
+ "💀 The queue is as empty as my skull.": {
+  "de": "💀 Die Warteschlange ist so leer wie mein Schädel."
+ },
+ "Join a voice channel first.": {
+  "de": "Bitte zuerst einem Sprachkanal beitreten."
+ },
+ "💀 I don't haunt empty rooms. Join a voice channel first.": {
+  "de": "💀 In leeren Räumen spuke ich nicht. Geh erst in einen Sprachkanal."
+ },
+ "Not connected to a voice channel.": {
+  "de": "Nicht mit einem Sprachkanal verbunden."
+ },
+ "💀 I'm resting, not in any voice channel.": {
+  "de": "💀 Ich ruhe gerade und bin in keinem Sprachkanal."
+ },
+ "No results for this search.": {
+  "de": "Keine Treffer für diese Suche."
+ },
+ "💀 I dug deep and found nothing but bones.": {
+  "de": "💀 Ich habe tief gegraben und nur Knochen gefunden."
+ },
+ "The song could not be loaded.": {
+  "de": "Das Lied konnte nicht geladen werden."
+ },
+ "💀 This song refuses to rise. I couldn't load it.": {
+  "de": "💀 Dieses Lied will nicht auferstehen. Ich konnte es nicht laden."
+ },
+ "Skip this song?": {
+  "de": "Dieses Lied überspringen?"
+ },
+ "Vote: skip this song": {
+  "de": "Abstimmung: Lied überspringen"
+ },
+ "💀 Bury this song?": {
+  "de": "💀 Dieses Lied begraben?"
+ },
+ "Your vote is already counted.": {
+  "de": "Deine Stimme zählt bereits."
+ },
+ "💀 One life, one vote. Yours is already counted.": {
+  "de": "💀 Ein Leben, eine Stimme. Deine zählt schon."
+ },
+ "Only listeners in the voice channel can vote.": {
+  "de": "Nur wer im Sprachkanal zuhört, kann abstimmen."
+ },
+ "💀 Ghosts can't vote. Join my voice channel.": {
+  "de": "💀 Geister dürfen nicht abstimmen. Komm in meinen Sprachkanal."
+ },
+ "The song has already ended.": {
+  "de": "Das Lied ist bereits zu Ende."
+ },
+ "💀 Too late, this song is already gone.": {
+  "de": "💀 Zu spät, dieses Lied ist schon dahin."
+ },
+ "Connected": {
+  "de": "Verbunden"
+ },
+ "💀 I have risen": {
+  "de": "💀 Ich bin auferstanden"
+ },
+ "Disconnected": {
+  "de": "Getrennt"
+ },
+ "💀 Back to my coffin": {
+  "de": "💀 Zurück in den Sarg"
+ },
+ "The session has ended.": {
+  "de": "Die Sitzung ist beendet."
+ },
+ "💀 I'm going back underground. See you next time!": {
+  "de": "💀 Ich gehe wieder unter die Erde. Bis zum nächsten Mal!"
+ },
+ "Session summary": {
+  "de": "Zusammenfassung"
+ },
+ "💀 Here lies your evening": {
+  "de": "💀 Hier ruht euer Abend"
+ },
+ "Saved to your favorites.": {
+  "de": "Bei deinen Favoriten gespeichert."
+ },
+ "Added to favorites.": {
+  "de": "Zu den Favoriten hinzugefügt."
+ },
+ "💀 Yours until death and beyond. Saved to your favorites.": {
+  "de": "💀 Dein bis in den Tod und darüber hinaus. Bei deinen Favoriten gespeichert."
+ },
+ "That did not work. Please try again later.": {
+  "de": "Das hat nicht geklappt. Bitte versuch es später noch einmal."
+ },
+ "With my name": {
+  "de": "Mit meinem Namen"
+ },
+ "From now on your answers appear in the forum with your name.": {
+  "de": "Ab jetzt stehen deine Antworten mit deinem Namen im Forum."
+ },
+ "Without my name": {
+  "de": "Ohne meinen Namen"
+ },
+ "Your answers appear in the forum without your name. Your name is also gone from earlier ones.": {
+  "de": "Deine Antworten stehen ohne deinen Namen im Forum. Auch bei früheren steht er nicht mehr."
+ },
+ "Not in the forum": {
+  "de": "Nicht ins Forum"
+ },
+ "New answers from you stay here on Discord. Earlier ones no longer carry your name.": {
+  "de": "Neue Antworten von dir bleiben hier auf Discord. Bei früheren steht dein Name nicht mehr."
+ },
+ "Your vote counts.": {
+  "de": "Deine Stimme zählt."
+ },
+ "Your vote is taken back.": {
+  "de": "Deine Stimme ist zurückgenommen."
+ },
+ "Fine, I'll keep quiet about it. You find everything on the website.": {
+  "de": "Alles klar, dazu bin ich still. Auf der Website findest du alles."
+ },
+ "I want that ({count})": {
+  "de": "Will ich auch ({count})"
+ },
+ "All ideas": {
+  "de": "Alle Ideen"
+ },
+ "No more messages like this": {
+  "de": "Keine solchen Nachrichten mehr"
+ },
+ "All achievements": {
+  "de": "Alle Erfolge"
+ },
+ "The plan of this server has no room for another playlist.": {
+  "de": "Der Plan dieses Servers hat keinen Platz für eine weitere Playlist."
+ },
+ "This evening is already saved.": {
+  "de": "Dieser Abend ist schon gespeichert."
+ },
+ "The songs of this evening are no longer in the history.": {
+  "de": "Die Lieder dieses Abends stehen nicht mehr im Verlauf."
+ },
+ "Evening {day}": {
+  "de": "Abend {day}"
+ },
+ "Save as playlist": {
+  "de": "Als Playlist speichern"
+ },
+ "Not now": {
+  "de": "Jetzt nicht"
+ },
+ "Your favorites are full. `/favorites remove` makes room.": {
+  "de": "Deine Favoriten sind voll. `/favorites remove` macht Platz."
+ },
+ "For the description of your stream": {
+  "de": "Für die Beschreibung deines Streams"
+ },
+ "What do you want to hear?": {
+  "de": "Was möchtest du hören?"
+ },
+ "We have it. The answer comes to you as a private message from me.": {
+  "de": "Ist angekommen. Die Antwort bekommst du als private Nachricht von mir."
+ },
+ "That did not work, or five of your questions are still open. You also reach us here: {link}": {
+  "de": "Das hat nicht geklappt, oder fünf Fragen von dir sind noch offen. Hier erreichst du uns auch: {link}"
+ },
+ "Write to our support": {
+  "de": "Schreib dem Support"
+ },
+ "What happens, what did you expect?": {
+  "de": "Was passiert, was hast du erwartet?"
+ },
+ "Answer our support": {
+  "de": "Dem Support antworten"
+ },
+ "Your message": {
+  "de": "Deine Nachricht"
+ },
+ "What is it about?": {
+  "de": "Worum geht es?"
+ },
+ "The guide shows it step by step. If it does not help, write to us.": {
+  "de": "Die Anleitung zeigt es Schritt für Schritt. Hilft das nicht, schreib uns."
+ },
+ "If you like, I send along how I am doing on this server: whether I am connected and playing, the volume, and how many people and songs there are. No titles and no names.": {
+  "de": "Wenn du magst, schicke ich mit, wie es mir auf diesem Server geht: ob ich verbunden bin und spiele, die Lautstärke und wie viele Leute und Lieder da sind. Keine Titel und keine Namen."
+ },
+ "Write to us": {
+  "de": "Schreib uns"
+ },
+ "Write and send the state along": {
+  "de": "Schreiben und Stand mitschicken"
+ },
+ "Reply": {
+  "de": "Antworten"
+ },
+ "Open the guide": {
+  "de": "Anleitung öffnen"
+ }
+}

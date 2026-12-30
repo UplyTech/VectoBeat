@@ -140,9 +140,12 @@ export const privacy: LegalDocumentSet = {
       },
       {
         id: "kontakt",
-        title: "8. Kontaktformular, Support-Desk und E-Mail",
+        title: "8. Kontakt und Support",
         blocks: [
-          p("Schreiben Sie uns über das Kontaktformular, den Support-Desk oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten."),
+          p("Schreiben Sie uns über das Kontaktformular, den Support-Desk, den Chat im Control Panel, mit dem Befehl /ticket auf Discord oder per E-Mail, verarbeiten wir Ihre Angaben (Name, E-Mail-Adresse, Nachricht, gegebenenfalls Firma) und unsere Antworten. Beim Chat und auf Discord speichern wir außerdem Ihre Discord-ID und den Server, um den es geht. Auf Fragen von Discord antwortet unser Bot mit einer privaten Nachricht."),
+          p("Stand des Bots: Nur wenn Sie zustimmen, speichern wir mit Ihrer Frage, ob der Bot auf dem Server verbunden ist und spielt, die Lautstärke und die Zahl der Zuhörer und der Lieder in der Warteschlange. Titel und Namen sind nicht dabei (Art. 6 Abs. 1 lit. a DSGVO)."),
+          p("Einblick in das Control Panel eines Servers: Unser Support kann im Rahmen eines Tickets darum bitten. Zu sehen sind Einstellungen, DJ-Rollen und was gerade läuft, erst nachdem jemand, der den Server verwaltet, es für eine gewählte Zeit erlaubt hat. Anfragen, Entscheidungen und jeden Blick speichern wir mit Namen und Zeitpunkt; die Verwalter des Servers sehen das im Control Panel, können den Einblick jederzeit beenden und Anfragen ganz abstellen (Art. 6 Abs. 1 lit. a und f DSGVO). Speicherdauer: 12 Monate."),
+          p("Bot rund um die Uhr: Fragen Sie das für einen kostenlosen Server an, speichern wir Server-ID, Servernamen, Ihre Discord-ID und Ihre Begründung, um darüber zu entscheiden (Art. 6 Abs. 1 lit. b DSGVO). Speicherdauer: solange es freigegeben ist, sonst 12 Monate."),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, wenn es um einen Vertrag geht; sonst Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).",
             "Speicherdauer: 12 Monate nach der letzten Nachricht; betrifft sie einen Vertrag, 3 Jahre ab dem Ende des Jahres der letzten Nachricht. Als vertragsbezogen gelten Anfragen zu Rechnung, Zahlung, Erstattung, Abo oder Plan, Kündigung und Widerruf, im Support-Desk das Thema „Billing“.",
@@ -170,6 +173,7 @@ export const privacy: LegalDocumentSet = {
             "Profil: Titelbild, Farbe, Reihenfolge und Lieblingslieder speichern wir, bis Sie sie ändern oder Ihr Konto löschen. Plattenhüllen zeichnen wir selbst, dafür wird keine andere Seite aufgerufen.",
             "Server des Monats und Hörparty: Wer einen Server anmeldet, dessen Discord-ID speichern wir zusammen mit der Server-ID, dem Servernamen und den Angaben dazu, bis die Anmeldung zurückgenommen wird. Gezeigt wird der Server nur nach Auswahl und nur mit dieser Zustimmung.",
             "Mittesten und Startmonat: Wer sich als Tester anmeldet, dessen Discord-ID und Namen speichern wir mit der Server-ID, dem Servernamen und dem freiwilligen Wunsch, bis die Anmeldung auf der Seite „Mittesten“ zurückgenommen oder das Konto gelöscht wird. Den Namen zeigen wir nur mit Zustimmung. Beim Startmonat speichern wir Server-ID, Servernamen, Zeitraum und die Discord-ID der Person, die ihn genommen hat; die Discord-ID entfällt mit der Kontolöschung.",
+            "Übersetzungen: Schlagen Sie auf der Seite „Übersetzen“ einen Text vor, speichern wir ihn mit Ihrer Discord-ID, um ihn zu prüfen (Art. 6 Abs. 1 lit. f DSGVO). Ihren Namen zeigen wir in der Mitmachliste nur mit Ihrer Einwilligung, die Sie dort jederzeit zurücknehmen können. Abgelehnte Vorschläge löschen wir nach 12 Monaten. Übernommene bleiben Teil von Website und Bot, nach einer Kontolöschung ohne Namen und Discord-ID.",
           ),
         ],
       },
@@ -264,6 +268,7 @@ export const privacy: LegalDocumentSet = {
             "CrowdSec SAS, Frankreich: Schutz vor Angriffen (siehe Abschnitt 3);",
             "Let's Encrypt (Internet Security Research Group, USA): Zertifikate, ohne Daten von Ihnen;",
             "GitHub, Inc., USA: nur wenn Sie dort selbst schreiben;",
+            "Functional Software, Inc. (Sentry), USA, Auftragsverarbeiter, nur wenn wir die Fehlerberichte eingeschaltet haben: technische Fehlermeldungen von Website und Bot mit der Stelle im Code. IP-Adressen, E-Mail-Adressen, Discord-IDs, Cookies und Formularinhalte entfernen wir vorher auf unserem Server (Art. 6 Abs. 1 lit. f DSGVO, Interesse an einem fehlerfreien Betrieb);",
             "Musikquellen (darunter YouTube), LRCLIB und Radio Browser: nur Suchbegriffe, Links, Titel und Künstler, ohne Ihre Kennung;",
             "Last.fm (CBS Interactive Inc., USA), ListenBrainz (MetaBrainz Foundation, USA) und Twitch (Twitch Interactive, Inc., USA): nur wenn Sie bzw. der Server-Betreiber die Verbindung herstellen (siehe Abschnitt 6);",
             "Google, Mozilla, Apple oder Microsoft, je nach Browser: Zustellung verschlüsselter Mitteilungen, nur wenn Sie sie einschalten (siehe Abschnitt 10);",
@@ -457,9 +462,12 @@ export const privacy: LegalDocumentSet = {
       },
       {
         id: "kontakt",
-        title: "8. Contact form, support desk and email",
+        title: "8. Contact and support",
         blocks: [
-          p("If you write to us via the contact form, the support desk or email, we process your details (name, email address, message, company if given) and our replies."),
+          p("If you write to us via the contact form, the support desk, the chat in the Control Panel, the command /ticket on Discord or email, we process your details (name, email address, message, company if given) and our replies. For the chat and on Discord we also store your Discord ID and the server it is about. Questions from Discord are answered by our bot in a private message."),
+          p("State of the bot: only if you agree, we store with your question whether the bot is connected and playing on the server, the volume and the number of listeners and of songs in the queue. Titles and names are not included (Art. 6(1)(a) GDPR)."),
+          p("Looking into the Control Panel of a server: our support can ask for it as part of a ticket. Visible are settings, DJ roles and what is playing, only after somebody who manages the server has allowed it for a chosen time. We store requests, decisions and every look with name and time; the people who manage the server see this in the Control Panel, can end it at any time and can switch off requests altogether (Art. 6(1)(a) and (f) GDPR). Retention: 12 months."),
+          p("Bot around the clock: if you ask for this for a free server, we store the server ID, server name, your Discord ID and your reason in order to decide (Art. 6(1)(b) GDPR). Retention: as long as it is granted, otherwise 12 months."),
           ul(
             "Legal basis: Art. 6(1)(b) GDPR if it concerns a contract; otherwise Art. 6(1)(f) GDPR (answering your request).",
             "Retention: 12 months after the last message; if it concerns a contract, 3 years from the end of the year of the last message. Requests about invoices, payments, refunds, subscriptions or plans, cancellation and withdrawal count as contract-related, in the support desk the topic \"Billing\".",
@@ -487,6 +495,7 @@ export const privacy: LegalDocumentSet = {
             "Profile: we store cover, colour, order and favourite songs until you change them or delete your account. We draw the record sleeves ourselves, no other site is contacted for them.",
             "Server of the month and listening party: we store the Discord ID of whoever signs up a server together with the server ID, its name and the details given, until the sign-up is taken back. A server is only shown after it was chosen and only with this consent.",
             "Testing and start month: we store the Discord ID and name of whoever signs up as a tester together with the server ID, its name and the optional wish, until the sign-up is taken back on the page “Test with us” or the account is deleted. We only show the name with consent. For the start month we store the server ID, its name, the period and the Discord ID of the person who took it; that Discord ID goes when the account is deleted.",
+            "Translations: if you suggest a text on the page \"Translate\", we store it with your Discord ID in order to check it (Art. 6(1)(f) GDPR). We show your name on the list of helpers only with your consent, which you can withdraw there at any time. We delete declined suggestions after 12 months. Accepted ones stay part of the website and the bot, without name and Discord ID after you delete your account.",
           ),
         ],
       },
@@ -581,6 +590,7 @@ export const privacy: LegalDocumentSet = {
             "CrowdSec SAS, France: protection against attacks (see section 3);",
             "Let's Encrypt (Internet Security Research Group, USA): certificates, without data about you;",
             "GitHub, Inc., USA: only if you post there yourself;",
+            "Functional Software, Inc. (Sentry), USA, processor, only if we have switched on error reports: technical error messages of website and bot with the place in the code. We remove IP addresses, email addresses, Discord IDs, cookies and form contents on our server beforehand (Art. 6(1)(f) GDPR, interest in running without errors);",
             "music sources (including YouTube), LRCLIB and Radio Browser: only search terms, links, title and artist, without your identifier;",
             "Last.fm (CBS Interactive Inc., USA), ListenBrainz (MetaBrainz Foundation, USA) and Twitch (Twitch Interactive, Inc., USA): only if you or the server owner make the connection (see section 6);",
             "Google, Mozilla, Apple or Microsoft, depending on your browser: delivery of encrypted messages, only if you switch them on (see section 10);",

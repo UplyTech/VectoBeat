@@ -8,6 +8,7 @@ import { BotAway } from "./bot-away"
 import { Cover } from "./cover"
 import { usePlayerColour } from "./cover-colour"
 import { Ground } from "./ground"
+import { useOwnRecord } from "@/components/community/use-own-record"
 import { PlayingBars, SpinningRecord } from "./spinning-record"
 import { LyricsPane } from "./lyrics"
 import { usePlayer, usePosition } from "./player-context"
@@ -35,6 +36,7 @@ export function PlayerView({ server }: { server: PanelServer }) {
       <BotAway />
       {/* Without any answer nobody knows what is playing, so the page does not claim anything. */}
       <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
+        <BotRows mayInvite={!server.team} />
         <Deck server={server} loading={loading} />
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
           <div className="min-w-0">
@@ -51,6 +53,40 @@ export function PlayerView({ server }: { server: PanelServer }) {
         </div>
       </fieldset>
     </>
+  )
+}
+
+/** One line per bot, only if there are further ones. The chosen line is the player below. */
+function BotRows({ mayInvite }: { mayInvite: boolean }) {
+  const text = useText()
+  const { state, bot, pickBot } = usePlayer()
+  const rows = (state?.players ?? []).filter((row) => row.onServer || mayInvite)
+  if (rows.length < 2) return null
+  return (
+    <ul aria-label={text({ en: "Players on this server", de: "Player auf diesem Server" })} className="mb-4 border-y border-border">
+      {rows.map((row) => {
+        const channel = state?.channels.find((entry) => entry.id === row.channelId)?.name
+        return (
+          <li key={row.number} className="flex min-h-12 items-center gap-4 border-b border-border/70 last:border-0">
+            {row.onServer ? (
+              <button type="button" aria-pressed={row.number === bot} onClick={() => pickBot(row.number)} className={cn("flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left hover:text-primary", row.number === bot && "text-primary")}>
+                <Volume2 aria-hidden size={18} className={cn("shrink-0", !channel && "opacity-35")} />
+                <span className="min-w-0 truncate font-semibold">{channel ?? row.name}</span>
+                <span className="min-w-0 truncate text-foreground/65">
+                  {!channel ? text({ en: "free for another channel", de: "frei für einen weiteren Kanal" }) : row.song ? (row.paused ? text({ en: `${row.song}, paused`, de: `${row.song}, pausiert` }) : row.song) : text({ en: "silent", de: "gerade still" })}
+                </span>
+                {channel && <span className="ml-auto shrink-0 pr-2 text-sm text-foreground/60 max-sm:hidden">{row.name}</span>}
+              </button>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 text-foreground/65">{text({ en: `${row.name} can play in another channel at the same time.`, de: `${row.name} kann gleichzeitig in einem weiteren Kanal spielen.` })}</span>
+                <a href={row.invite ?? "#"} target="_blank" rel="noopener noreferrer" className="shrink-0 font-semibold text-primary hover:underline">{text({ en: "Invite", de: "Einladen" })}</a>
+              </>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -157,7 +193,8 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
 /** Own part of the page, because the arm moves with the song. */
 function Deckwork(props: { song: Track | null; playing: boolean; picture: (_song: Track | null) => ReactNode }) {
   const position = usePosition()
-  return <SpinningRecord {...props} progress={props.song?.duration ? position / props.song.duration : 0} />
+  const record = useOwnRecord()
+  return <SpinningRecord {...props} look={record.id === "black" ? undefined : record} progress={props.song?.duration ? position / props.song.duration : 0} />
 }
 
 function LabelPicture({ label, song, server }: { label: RecordLabel; song: Track | null; server: PanelServer }) {

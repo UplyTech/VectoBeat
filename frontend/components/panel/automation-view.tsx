@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { FeatureSettings } from "./feature-settings"
+import { RulesBlock } from "./rules-block"
 import { eventWords, foldRepeats, type LogEvent } from "./security-log"
 import { PlayOn } from "./start-sound"
 import { Block, Empty, ViewHeader } from "./ui"
@@ -20,6 +21,7 @@ export function AutomationView({ guildId, tier, state }: { guildId: string; tier
       <ViewHeader title={text({ en: "Automation", de: "Automatisierung" })} intro={text({ en: "What the bot does without being asked.", de: "Was der Bot tut, ohne dass jemand fragt." })} />
       <div className="space-y-5">
         {!state.loading && <FeatureSettings groups={["itself"]} loading={false} settings={settings} tier={tier} onChange={state.change} />}
+        <RulesBlock guildId={guildId} />
         <FeatureSettings
           groups={["automation"]}
           loading={state.loading}

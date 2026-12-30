@@ -48,6 +48,12 @@ const PROBLEMS: Record<string, Words> = {
   text_gone: { en: "This sentence is not on the website any more. Take the next one.", de: "Diesen Satz gibt es auf der Website nicht mehr. Nimm den nächsten." },
   already_accepted: { en: "Your version of this sentence is already in use.", de: "Deine Fassung von diesem Satz ist schon im Einsatz." },
   enough_waiting: { en: "500 of your suggestions are still waiting for us. Please give us a little time to read them.", de: "Von dir warten noch 500 Vorschläge auf uns. Gib uns bitte etwas Zeit zum Lesen." },
+  too_many_tickets: { en: "Five of your questions are still open. Write into one of them, we read it there.", de: "Fünf Fragen von dir sind noch offen. Schreib in eine davon, wir lesen es dort." },
+  not_found: { en: "That is not there any more.", de: "Das gibt es nicht mehr." },
+  nothing_to_change: { en: "That is already decided. Reload the page to see it.", de: "Das ist schon entschieden. Lade die Seite neu, dann siehst du es." },
+  guild_not_accessible: { en: "Only people who manage this server can do that.", de: "Das können nur Leute, die diesen Server verwalten." },
+  already_granted: { en: "It is already switched on for this server.", de: "Für diesen Server ist es schon an." },
+  on_sale: { en: "Plans are on sale now. It comes with Starter.", de: "Pläne gibt es jetzt zu kaufen. Es gehört zu Starter." },
   invalid_review: { en: "Something is missing: stars, a name and at least 20 letters.", de: "Es fehlt noch etwas: Sterne, ein Name und mindestens 20 Buchstaben." },
 }
 const FAILED: Words = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }

@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { MyStats } from "@/components/panel/my-stats"
+import { MusicServices } from "@/components/account/music-services"
+import { MyGreeting } from "@/components/account/my-greeting"
+import { PushSettings } from "@/components/account/push-settings"
 import { CopyLink } from "@/components/panel/copy-link"
 import { SettingRow, SettingsLoading, TextSetting } from "@/components/panel/feature-settings"
 import { Block, Empty, Switch, ViewHeader } from "@/components/panel/ui"
@@ -275,7 +278,7 @@ const ACCOUNT_VIEWS: PanelGroup[] = [
       { id: "profile", label: "Profile", Icon: User },
       { id: "settings", label: "Settings", Icon: SlidersHorizontal },
       { id: "linked", label: "Other accounts", Icon: LinkIcon },
-      { id: "notifications", label: "Mails from us", Icon: Bell },
+      { id: "notifications", label: "Messages", Icon: Bell },
     ],
   },
   { label: "Plan", items: [{ id: "subscriptions", label: "Billing", Icon: CreditCard }] },
@@ -290,8 +293,8 @@ const ACCOUNT_VIEWS: PanelGroup[] = [
 const ACCOUNT_INTRO: Record<string, string> = {
   profile: "Name, contact and your public page.",
   settings: "Language, contact and your address for invoices.",
-  linked: "Accounts on other sites that appear on your public page.",
-  notifications: "You decide what we may write to you about.",
+  linked: "Services that know what you listen to, and accounts for your public page.",
+  notifications: "You decide what we may tell you, on your phone and by mail.",
   subscriptions: "Plans of your servers and their invoices.",
   security: "Second step at sign-in, spare codes and your devices.",
   privacy: "What others see, and your data to take away or delete.",
@@ -314,6 +317,11 @@ function Account() {
   const appRouter = useRouter()
   const locale = useLocale()
   const [activeTab, setActiveTab] = useState("profile")
+  // Links from other pages and services lead to one of the sections.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab")
+    if (tab && Object.hasOwn(ACCOUNT_INTRO, tab)) setActiveTab(tab)
+  }, [])
   const [loading, setLoading] = useState(true)
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -1556,6 +1564,7 @@ const profileShareUrl = profileShareSlug
 
           {activeTab === "notifications" && (
             <>
+              <PushSettings deviceName={deviceName(navigator.userAgent)} />
               {notificationsError && <p role="alert" className="text-amber-300"><T>{notificationsError}</T></p>}
               {notificationsLoading ? (
                 <SettingsLoading />
@@ -1576,6 +1585,7 @@ const profileShareUrl = profileShareSlug
               <Block title={text({ en: "Music statistics", de: "Musik-Statistik" })}>
                 <MyStats />
               </Block>
+              <MyGreeting />
               {privacyError && <p role="alert" className="text-amber-300"><T>{privacyError}</T></p>}
               {privacyLoading ? (
                 <SettingsLoading />
@@ -1629,6 +1639,7 @@ const profileShareUrl = profileShareSlug
 
           {activeTab === "linked" && (
             <>
+              <MusicServices />
               <Block title={text({ en: "Your Discord account", de: "Dein Discord-Konto" })}>
                 <SettingRow id="discord-id" label={text({ en: "User ID", de: "Nutzer-ID" })} description={text({ en: "Our support asks for it sometimes.", de: "Danach fragt manchmal unser Support." })}>
                   <CopyLink content={formData.discordId ?? ""} label={text({ en: "Copy ID", de: "ID kopieren" })} />

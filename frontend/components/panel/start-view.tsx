@@ -13,6 +13,7 @@ import { LaunchGift } from "./launch-gift"
 import { usePlayer } from "./player-context"
 import type { PanelServer } from "./server-switch"
 import { SongSearch } from "./song-search"
+import { AccessNote } from "./support-access"
 import { Faces, PauseButton, Progress, SkipButton, Times } from "./transport"
 import { useMusicList, type Track } from "./use-music"
 import { useLocale, useText } from "@/lib/ui-language"
@@ -39,6 +40,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
     <>
       <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
       <BotAway />
+      {!server.team && <AccessNote guildId={server.id} onOpen={() => onOpen("help")} />}
       {!server.team && <LaunchGift guildId={server.id} />}
       <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
         {loading ? <NowLoading /> : song ? <Now onOpen={() => onOpen("player")} /> : null}
@@ -165,6 +167,7 @@ function ToDo({ server, history, ready, onOpen }: { server: PanelServer; history
     { open: !state?.nowPlaying && !history.length, title: text({ en: "Play the first song", de: "Erstes Lied spielen" }), body: text({ en: "Tap a mood above, or type /play in Discord.", de: "Tipp oben auf eine Stimmung oder schreib /play in Discord." }), view: "player" },
     { open: !dj.selected.length && !server.team, title: text({ en: "Choose a DJ role", de: "DJ-Rolle festlegen" }), body: text({ en: "Then not everyone can skip.", de: "Dann kann nicht jeder überspringen." }), view: "dj" },
     { open: !state?.volumeChosen && !soundSeen && !server.team, title: text({ en: "Set the volume", de: "Lautstärke einstellen" }), body: text({ en: "The level the bot always starts with.", de: "So laut startet der Bot jedes Mal." }), view: "sound" },
+    { open: !history.length && !server.team, title: text({ en: "Move in from another bot", de: "Von einem anderen Bot umziehen" }), body: text({ en: "Bring playlists and habits along.", de: "Playlists und Gewohnheiten mitnehmen." }), view: "move" },
   ].filter((step) => step.open)
   const waiting = state?.nowPlaying && state.queueLength === 0 && state.loop === "off"
   if (!steps.length && !waiting) return null

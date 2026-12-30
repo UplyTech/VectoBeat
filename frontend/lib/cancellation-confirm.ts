@@ -7,6 +7,7 @@ import { logError } from "./utils/error-handling"
 import { cancellationReference, hashConfirmToken } from "./contract-cancellation"
 import type { CancellationLanguage } from "./contract-cancellation-copy"
 import { FOLLOW_UP_MARKER } from "./yearly-follow-up"
+import { alarm } from "./team/alarm"
 
 /**
  * Step after the link "Kündigung zum Laufzeitende bestätigen" (owner decision
@@ -226,6 +227,7 @@ export const confirmCancellation = async (token: unknown, deps: Deps = {}): Prom
     logError("[VectoBeat] Could not store the confirmation result:", error)
   }
 
+  if (failed.length) void alarm("cancellation", { key: reference })
   const mail = endConfirmationMail(reference, ended, language)
   accountAddresses.delete(email)
   // N2: the end date in text form must arrive; check the result and retry.

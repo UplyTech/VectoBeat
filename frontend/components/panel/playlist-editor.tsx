@@ -19,7 +19,7 @@ export type Playlist = { name: string; title: string; count: number; duration: n
 
 const PAGE = 100
 
-/** "Mila hat vor 12 Minuten 3 Songs hinzugefügt" */
+/** "Mila hat vor 12 Minuten 3 Lieder hinzugefügt" */
 export function useChangeText() {
   const text = useText()
   const locale = useLocale()

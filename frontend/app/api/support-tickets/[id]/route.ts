@@ -15,6 +15,8 @@ import {
 import { verifyRequestForUser } from "@/lib/auth"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
+import { supportAnswered } from "@/lib/push/messages"
+import { logError } from "@/lib/utils/error-handling"
 import { normalizeTierId } from "@/lib/memberships"
 import { auditTeam } from "@/lib/team/audit"
 import { isTeamRole, may } from "@/lib/team/roles"
@@ -180,6 +182,7 @@ export async function POST(
 
   // The "reply from support" mail is decided by the caller's DB role, not by
   // anything in the form: only staff replies send it.
+  if (entry && caller.isStaff) void supportAnswered(ticketId).catch((error) => logError("[VectoBeat] Push message about an answer failed:", error))
   if (entry && ticket.email && caller.isStaff) {
     void sendTicketEventEmail({
       to: ticket.email,

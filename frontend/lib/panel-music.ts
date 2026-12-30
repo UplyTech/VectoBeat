@@ -55,10 +55,13 @@ export const MUSIC_ACTIONS: Record<string, MembershipTier> = {
   "schedule-save": "pro",
   "schedule-delete": "pro",
   "schedule-options": "pro",
+  rules: "free",
+  "rule-save": "free",
+  "rule-delete": "free",
 }
 
 /** Only people who manage the server may change these; team members may not. */
-const MANAGER_ONLY = new Set(["dj-set", "label", "schedule-save", "schedule-delete", "schedule-options", "recap-options"])
+const MANAGER_ONLY = new Set(["dj-set", "label", "schedule-save", "schedule-delete", "schedule-options", "recap-options", "rule-save", "rule-delete"])
 
 export const tierCovers = (tier: MembershipTier, needed: MembershipTier) => TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf(needed)
 

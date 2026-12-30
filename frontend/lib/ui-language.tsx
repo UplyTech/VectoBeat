@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { localeFor } from "./country"
-import { pick, translate, type Words } from "./i18n/translate"
+import { layOver, pick, translate, type Words } from "./i18n/translate"
 import { detectUiLanguage, type UiLanguage } from "./ui-language-detect"
 
 export { detectUiLanguage, legalHref, LANGUAGE_KEY, type UiLanguage } from "./ui-language-detect"
@@ -12,7 +12,9 @@ const LanguageContext = createContext<UiLanguage | null>(null)
 const CountryContext = createContext<string | null>(null)
 
 /** The root layout reads the language on the server and hands it down, so the first paint is already right. */
-export function UiLanguageProvider({ language, country = null, children }: { language: UiLanguage; country?: string | null; children: ReactNode }) {
+export function UiLanguageProvider({ language, country = null, accepted, children }: { language: UiLanguage; country?: string | null; accepted?: Record<string, string>; children: ReactNode }) {
+  // Before the first text below is looked up. The same texts again change nothing.
+  if (accepted) layOver(language, accepted)
   return (
     <LanguageContext.Provider value={language}>
       <CountryContext.Provider value={country}>{children}</CountryContext.Provider>

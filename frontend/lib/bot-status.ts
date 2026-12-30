@@ -79,7 +79,7 @@ const buildStatusCandidates = () => {
     })
 }
 
-const parseGuildIds = (payload: unknown): string[] => {
+export const parseGuildIds = (payload: unknown): string[] => {
   const normalizeEntry = (value: unknown) => {
     if (typeof value === "string") return value
     if (value && typeof value === "object" && typeof (value as { id?: unknown }).id === "string") {

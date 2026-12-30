@@ -7,6 +7,7 @@ import type { LogEntry } from "@/lib/team/log"
 import type { Today, WaitingKind } from "@/lib/team/today"
 import { useText } from "@/lib/ui-language"
 import { ACTION_WORDS } from "./action-words"
+import { NumbersOfToday } from "./numbers"
 import { Ago, AreaHeader, Heading, State, useTeamData } from "./parts"
 
 export const TASKS: Record<WaitingKind, { href: string; one: Words; many: (_count: number) => Words }> = {
@@ -18,6 +19,7 @@ export const TASKS: Record<WaitingKind, { href: string; one: Words; many: (_coun
   reviews: { href: "/community/moderation", one: { en: "1 review wants to be published", de: "1 Bewertung möchte veröffentlicht werden" }, many: (n) => ({ en: `${n} reviews want to be published`, de: `${n} Bewertungen möchten veröffentlicht werden` }) },
   translations: { href: "/control-panel/admin/translations", one: { en: "1 translation to check", de: "1 Übersetzung zu prüfen" }, many: (n) => ({ en: `${n} translations to check`, de: `${n} Übersetzungen zu prüfen` }) },
   appeals: { href: "/control-panel/admin/appeals", one: { en: "1 person objects to a ban", de: "1 Person wehrt sich gegen eine Sperre" }, many: (n) => ({ en: `${n} people object to a ban`, de: `${n} Personen wehren sich gegen eine Sperre` }) },
+  alwayson: { href: "/control-panel/admin/people/always-on", one: { en: "1 server asks for the bot around the clock", de: "1 Server möchte den Bot rund um die Uhr" }, many: (n) => ({ en: `${n} servers ask for the bot around the clock`, de: `${n} Server möchten den Bot rund um die Uhr` }) },
   payments: { href: "/control-panel/admin/plans", one: { en: "1 payment has failed", de: "1 Zahlung ist fehlgeschlagen" }, many: (n) => ({ en: `${n} payments have failed`, de: `${n} Zahlungen sind fehlgeschlagen` }) },
 }
 export const taskWords = (kind: WaitingKind, count: number) => (count === 1 ? TASKS[kind].one : TASKS[kind].many(count))
@@ -30,6 +32,7 @@ const NAMES: Record<WaitingKind, Words> = {
   reviews: { en: "reviews", de: "Bewertungen" },
   translations: { en: "translations", de: "Übersetzungen" },
   appeals: { en: "objections", de: "Einsprüche" },
+  alwayson: { en: "requests for around the clock", de: "Anfragen für rund um die Uhr" },
   payments: { en: "payments", de: "Zahlungen" },
 }
 
@@ -64,6 +67,7 @@ export function TodayPage({ mayLog }: { mayLog: boolean }) {
           </>
         )}
       </State>
+      <NumbersOfToday />
       {mayLog && <LastActions />}
     </>
   )

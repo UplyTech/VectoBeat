@@ -42,6 +42,8 @@ export const RETENTION = {
   musicLearningDays: 90,
   /** Mails to support that somebody marked as spam. */
   spamMailDays: 30,
+  /** Translations from /translate that the team declined. */
+  declinedTranslationMonths: 12,
   /** Newsletter sign-ups whose confirmation link was never clicked. */
   unconfirmedNewsletterDays: 30,
   /** Entries for "Tell me when it starts": deleted after the mail, at the latest after this time. */
@@ -110,6 +112,9 @@ export type RetentionResult = {
   dataExportRequests: number
   supportMails: number
   teamAudit: number
+  translationSuggestions: number
+  supportAccess: number
+  alwaysOnRequests: number
   errors: string[]
 }
 
@@ -142,6 +147,9 @@ export const purgeExpiredPersonalData = async (
     dataExportRequests: 0,
     supportMails: 0,
     teamAudit: 0,
+    translationSuggestions: 0,
+    supportAccess: 0,
+    alwaysOnRequests: 0,
     errors: [],
   }
   if (!client) return result
@@ -319,6 +327,20 @@ export const purgeExpiredPersonalData = async (
   // Settled reports are moderation data. Open ones stay until somebody has looked at them.
   await step("communityReports", async () =>
     count(await db.communityReport.deleteMany({ where: { status: { in: ["removed", "kept"] }, createdAt: { lt: monthsBefore(now, RETENTION.moderationMonths) } } })),
+  )
+
+  // Accepted translations are part of the website and stay.
+  await step("translationSuggestions", async () =>
+    count(await db.translationSuggestion.deleteMany({ where: { status: "declined", updatedAt: { lt: monthsBefore(now, RETENTION.declinedTranslationMonths) } } })),
+  )
+
+  // "never" is a wish of the server and holds until somebody takes it back.
+  await step("supportAccess", async () =>
+    count(await db.supportAccess.deleteMany({ where: { NOT: { state: "never" }, createdAt: { lt: monthsBefore(now, RETENTION.supportMonths) } } })),
+  )
+
+  await step("alwaysOnRequests", async () =>
+    count(await db.alwaysOnRequest.deleteMany({ where: { NOT: { state: "granted" }, createdAt: { lt: monthsBefore(now, RETENTION.supportMonths) } } })),
   )
 
   // Mails that belong to a ticket go together with it, see above.

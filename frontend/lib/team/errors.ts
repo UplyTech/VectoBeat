@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { CommunityError } from "@/lib/community/core"
 import { logError } from "@/lib/utils/error-handling"
 
 /** An answer the team area understands: `code` picks the sentence in components/team/parts.tsx. */
@@ -22,6 +23,8 @@ export const teamAnswer = async (work: () => Promise<unknown>) => {
     return NextResponse.json(result ?? { ok: true }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     if (error instanceof TeamError) return NextResponse.json({ error: error.code, ...error.details }, { status: error.status, headers: { "Cache-Control": "no-store" } })
+    // Shared code of the public pages refuses in its own way.
+    if (error instanceof CommunityError) return NextResponse.json({ error: error.code }, { status: error.status, headers: { "Cache-Control": "no-store" } })
     logError("[VectoBeat] Team area request failed:", error)
     return NextResponse.json({ error: "failed" }, { status: 500 })
   }

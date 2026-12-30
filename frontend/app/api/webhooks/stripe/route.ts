@@ -5,6 +5,7 @@ import { upsertSubscription, upsertUserContact, findDiscordIdByStripeCustomerId 
 import type Stripe from "stripe"
 import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
 import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
+import { alarm } from "@/lib/team/alarm"
 
 /**
  * The one Stripe webhook handler (security review F4). Register
@@ -162,6 +163,7 @@ export async function POST(request: NextRequest) {
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
         await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)
+        void alarm("payment", { key: invoice.id ?? "" })
         break
       }
 
@@ -172,6 +174,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true })
   } catch (error) {
     console.error("Webhook processing error:", error)
+    void alarm("payment", { key: "webhook" })
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 })
   }
 }

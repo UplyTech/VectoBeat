@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 import { requireTeam } from "@/lib/route-guards"
+import { accessFor } from "@/lib/support/access"
 import { readBody, teamAnswer } from "@/lib/team/errors"
 import { answerTicket, changeTicket, readTicket, ticketPeople } from "@/lib/team/tickets"
 
@@ -11,7 +12,8 @@ export async function GET(request: NextRequest, { params }: Context) {
   const { id } = await params
   return teamAnswer(async () => {
     const [detail, people] = await Promise.all([readTicket(id), ticketPeople()])
-    return { ...detail, people, me: { id: guard.discordId, name: guard.name } }
+    const access = detail.ticket.guild ? await accessFor(detail.ticket.guild.id) : null
+    return { ...detail, access, people, me: { id: guard.discordId, name: guard.name } }
   })
 }
 

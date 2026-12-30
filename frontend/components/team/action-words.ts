@@ -3,6 +3,10 @@ import type { Words } from "@/lib/i18n/translate"
 /** What an entry of the team log says, after the name of the person. */
 export const ACTION_WORDS: Record<string, Words> = {
   answer_ticket: { en: "answered a ticket", de: "hat ein Ticket beantwortet" },
+  ask_access: { en: "asked for a look into a panel", de: "hat um Einblick in ein Panel gebeten" },
+  view_panel: { en: "looked into the panel of a server", de: "hat in das Panel eines Servers gesehen" },
+  grant_always_on: { en: "switched the bot to around the clock for a server", de: "hat einem Server rund um die Uhr freigegeben" },
+  decline_always_on: { en: "declined or ended around the clock for a server", de: "hat rund um die Uhr für einen Server abgelehnt oder beendet" },
   answer_message: { en: "answered a message", de: "hat eine Nachricht beantwortet" },
   add_note: { en: "added a note to a ticket", de: "hat eine Notiz zu einem Ticket geschrieben" },
   assign_ticket: { en: "gave a ticket to somebody", de: "hat ein Ticket zugewiesen" },

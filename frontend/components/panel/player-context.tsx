@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { Socket } from "socket.io-client"
 import { useUndo } from "./undo"
-import { callBot, codeOf, useBotWords, type PlayerState } from "./use-music"
+import { callBot, chooseBot, codeOf, useBotWords, type PlayerState } from "./use-music"
 import { bindGuildRoom } from "@/lib/socket-client-auth"
 import { useText } from "@/lib/ui-language"
 
@@ -26,6 +26,9 @@ type Player = {
   /** Why there is nothing to show, for example no access. */
   problem: string | null
   act: Act
+  /** The bot whose player is shown, if several play on this server. */
+  bot: number
+  pickBot: (_number: number) => void
   /** An action that waits for a voice channel, because nobody is in one. */
   asking: { action: string; data?: Data; extra?: Extra<any> } | null
   answer: (_channelId: string | null) => void
@@ -57,6 +60,7 @@ export function PlayerProvider({ guildId, socket, children }: { guildId: string;
   const [away, setAway] = useState(false)
   const [lastAnswer, setLastAnswer] = useState<Date | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [bot, setBot] = useState(1)
   const [asking, setAsking] = useState<Player["asking"]>(null)
   const changes = useRef(0)
   const running = useRef<Promise<void> | null>(null)
@@ -84,6 +88,11 @@ export function PlayerProvider({ guildId, socket, children }: { guildId: string;
       }
     } catch (failure) {
       const code = codeOf(failure)
+      if (code === "extra_bot_gone") {
+        chooseBot(guildId, 1)
+        setBot(1)
+        return complain(words(code))
+      }
       if (code !== "bot_unreachable") return setProblem(words(code))
       setAway(true)
       if (stored.current.at) return
@@ -99,7 +108,7 @@ export function PlayerProvider({ guildId, socket, children }: { guildId: string;
     } finally {
       setLoading(false)
     }
-  }, [guildId, words])
+  }, [guildId, words, complain])
   /** Never two questions at once: a slow bot would only get slower. */
   const reload = useCallback(() => (running.current ??= load().finally(() => (running.current = null))), [load])
 
@@ -134,6 +143,18 @@ export function PlayerProvider({ guildId, socket, children }: { guildId: string;
     }
   }, [socket, guildId, reload])
 
+  const pickBot = useCallback(
+    (number: number) => {
+      chooseBot(guildId, number)
+      setBot(number)
+      changes.current += 1
+      void Promise.resolve(running.current).then(reload)
+    },
+    [guildId, reload],
+  )
+  // Another page of the panel begins with VectoBeat itself again.
+  useEffect(() => () => chooseBot(guildId, 1), [guildId])
+
   const act = useCallback<Act>(
     async (action, data, extra) => {
       changes.current += 1
@@ -166,7 +187,7 @@ export function PlayerProvider({ guildId, socket, children }: { guildId: string;
     [asking, act],
   )
 
-  const value = useMemo(() => ({ guildId, state, loading, away, lastAnswer, problem, act, asking, answer }), [guildId, state, loading, away, lastAnswer, problem, act, asking, answer])
+  const value = useMemo(() => ({ guildId, state, loading, away, lastAnswer, problem, act, bot, pickBot, asking, answer }), [guildId, state, loading, away, lastAnswer, problem, act, bot, pickBot, asking, answer])
   return (
     <PlayerContext.Provider value={value}>
       <PositionClock state={state} still={away}>

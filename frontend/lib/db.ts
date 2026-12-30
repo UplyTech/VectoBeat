@@ -5392,7 +5392,7 @@ export const getBlogComments = async (postIdentifier: string): Promise<BlogComme
     if (!db) return []
 
     const comments = await db.blogComment.findMany({
-      where: { postIdentifier },
+      where: { postIdentifier, visibility: "public" },
       orderBy: { createdAt: "desc" },
       take: 200,
     })
@@ -5410,46 +5410,6 @@ export const getBlogComments = async (postIdentifier: string): Promise<BlogComme
   } catch (error) {
     logDbError("[VectoBeat] Failed to load blog comments:", error)
     return []
-  }
-}
-
-export const addBlogComment = async (
-  postIdentifier: string,
-  authorId: string,
-  author: string,
-  body: string,
-): Promise<BlogComment | null> => {
-  try {
-    const db = getPool()
-    if (!db) return null
-
-    const trimmedAuthor = author.trim().slice(0, 120)
-    const trimmedBody = body.trim().slice(0, 2000)
-
-    if (!trimmedAuthor || !trimmedBody) {
-      return null
-    }
-
-    const result = await db.blogComment.create({
-      data: {
-        postIdentifier,
-        authorId,
-        author: trimmedAuthor,
-        body: trimmedBody,
-      },
-    })
-
-    return mapBlogComment({
-      id: result.id,
-      postIdentifier: result.postIdentifier,
-      authorId: result.authorId,
-      author: result.author,
-      body: result.body,
-      createdAt: result.createdAt,
-    })
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to add blog comment:", error)
-    return null
   }
 }
 
@@ -5567,7 +5527,7 @@ export interface SerializedTicket extends SerializedContactMessage {
   messages: SerializedContactMessageThread[]
 }
 
-const mapContactMessage = (row: Omit<ContactMessage, "source" | "assignedTo" | "assignedName">): SerializedContactMessage => ({
+const mapContactMessage = (row: Omit<ContactMessage, "source" | "assignedTo" | "assignedName" | "discordId" | "guildId" | "guildName" | "botState">): SerializedContactMessage => ({
   id: row.id,
   name: row.name,
   email: row.email,

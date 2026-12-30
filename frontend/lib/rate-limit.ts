@@ -10,6 +10,9 @@ const redisClient = new Redis({
 // The connection retries by itself. Without a listener every attempt fills the log.
 redisClient.on("error", () => undefined)
 
+/** The same connection for the few other things that several instances have to agree on. */
+export const sharedRedis = redisClient
+
 export const rateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
   keyPrefix: "middleware",

@@ -9,6 +9,7 @@ import Footer from "@/components/footer"
 import { Shot } from "@/components/site/shot"
 import {
   BarChart3,
+  Cable,
   CalendarClock,
   CreditCard,
   Disc3,
@@ -17,7 +18,9 @@ import {
   KeyRound,
   LayoutDashboard,
   LifeBuoy,
+  MessageCircleQuestion,
   ListMusic,
+  PackageOpen,
   Palette,
   Puzzle,
   Copy,
@@ -36,13 +39,16 @@ import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { TIER_SEQUENCE } from "@/lib/server-settings"
 import { CommandsView } from "@/components/panel/commands-view"
 import { ApiKeysView } from "@/components/panel/api-keys-view"
+import { ConnectionsView } from "@/components/panel/connections-view"
 import { AutomationView } from "@/components/panel/automation-view"
 import { CareView } from "@/components/panel/care-view"
 import { CopyView } from "@/components/panel/copy-view"
 import { DataView } from "@/components/panel/data-view"
 import { RightsView } from "@/components/panel/dj-view"
+import { HelpView } from "@/components/panel/help-view"
 import { HistoryView } from "@/components/panel/history-view"
 import { LookView } from "@/components/panel/look-view"
+import { MoveView } from "@/components/panel/move-view"
 import { PlanView } from "@/components/panel/plan-view"
 import { PanelRoom } from "@/components/panel/panel-room"
 import { PlayerView } from "@/components/panel/player-view"
@@ -424,9 +430,11 @@ export default function ControlPanelPage() {
               { id: "sound", label: "Sound and queue", Icon: SlidersHorizontal },
               { id: "look", label: "Name and look", Icon: Palette },
               { id: "automation", label: "Automation", Icon: Sparkles },
+              { id: "connections", label: "Connections", Icon: Cable },
               // Only where the plan has it: there is one music server, so it is nothing to advertise.
               ...(has("enterprise") ? [{ id: "region", label: "Music server", Icon: Globe }] : []),
               { id: "plugins", label: "Plugins", Icon: Puzzle },
+              { id: "move", label: "Moving in", Icon: PackageOpen },
               ...(others.length ? [{ id: "copy", label: "Use on other servers", Icon: Copy }] : []),
             ],
           },
@@ -440,6 +448,7 @@ export default function ControlPanelPage() {
           },
           { label: "Plan", items: [{ id: "plan", label: "Plan and billing", Icon: CreditCard }, { id: "care", label: "Personal help", Icon: LifeBuoy }] },
         ]),
+    { label: text({ en: "Help", de: "Hilfe" }), items: [{ id: "help", label: text({ en: "Ask us", de: "Frag uns" }), Icon: MessageCircleQuestion }] },
     // The areas of the VectoBeat team, only for its roles. Each page checks the role again on the server.
     ...(isTeamRole(user?.role) ? [{ label: text({ en: "VectoBeat team", de: "VectoBeat-Team" }), items: AREA_GROUPS[0].areas.filter((area) => may(user?.role, area.id)).map(({ id, label, Icon }) => ({ id: `team:${id}`, label: text(label), Icon })) }] : []),
   ]
@@ -537,6 +546,8 @@ export default function ControlPanelPage() {
         {shown === "sound" && <SoundView key={server.id} {...panel} />}
         {shown === "look" && <LookView key={server.id} {...panel} />}
         {shown === "automation" && <AutomationView key={server.id} {...panel} />}
+        {shown === "connections" && <ConnectionsView key={server.id} guildId={server.id} api={has("pro")} onOpen={(id) => go(server.id, id)} />}
+        {shown === "move" && <MoveView key={server.id} {...panel} onOpen={(id) => go(server.id, id)} />}
         {shown === "region" && <RegionView key={server.id} {...panel} />}
         {shown === "copy" && <CopyView key={server.id} server={server} others={others} />}
         {shown === "plugins" && (
@@ -567,6 +578,7 @@ export default function ControlPanelPage() {
             onPay={handleRenewalPayment}
           />
         )}
+        {shown === "help" && <HelpView key={server.id} guildId={server.id} server={server.name} owner={!teamOnly} />}
         {shown === "care" && <CareView key={server.id} guildId={server.id} server={server.name} email={user?.email} tier={serverTier} />}
       </PanelShell>
     </PanelRoom>

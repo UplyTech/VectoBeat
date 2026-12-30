@@ -10,7 +10,7 @@ test("one sentence per event, without codes", () => {
   assert.equal(say({ action: "revoked", metadata: { label: "Website" } }), "Schlüssel „Website“ gelöscht")
   assert.equal(say({ action: "set_expiry", metadata: { label: "Website", expiresAt: null } }), "Schlüssel „Website“ läuft nicht mehr ab")
   assert.equal(say({ action: "used", metadata: { tokenLabel: "Website" } }), "Schlüssel „Website“ benutzt")
-  assert.equal(say({ action: "queue_trim", metadata: { removed: 2 } }), "2 doppelte Songs aus der Warteschlange genommen")
+  assert.equal(say({ action: "queue_trim", metadata: { removed: 2 } }), "2 doppelte Lieder aus der Warteschlange genommen")
   assert.equal(say({ action: "panel_login" }), "Im Control Panel angemeldet")
   assert.equal(say({ action: "something_new" }), "Something new")
 })

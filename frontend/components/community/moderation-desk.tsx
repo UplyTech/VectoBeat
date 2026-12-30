@@ -18,6 +18,7 @@ const KINDS: Record<Case["kind"], Words> = {
   post: { en: "Answer", de: "Antwort" },
   idea: { en: "Idea", de: "Idee" },
   playlist: { en: "Playlist", de: "Playlist" },
+  comment: { en: "Comment in the blog", de: "Kommentar im Blog" },
 }
 
 /** Yes, or no with a reason. The reason goes to whoever wrote the text. */

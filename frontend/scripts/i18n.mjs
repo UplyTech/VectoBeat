@@ -4,6 +4,7 @@
  *   npm run i18n -- extract           counts, writes nothing
  *   npm run i18n -- add fr            creates or completes lib/i18n/messages/fr.json
  *   npm run i18n -- check [--strict]  what is missing; --strict exits with 1 if anything is
+ *   npm run i18n -- sources           writes lib/i18n/texts/website.json, the list behind /translate
  *
  * Collected are `<T>…</T>`, `tr("…")`, `translate("…", …)`, the `en` half of
  * every `{ en, de }` object and all keys of messages/de.json (texts that come
@@ -293,7 +294,35 @@ export const checkLanguages = (root = PROJECT) => {
   }))
 }
 
-const USAGE = "Usage: npm run i18n -- extract | add <code> | check [--strict]"
+/** Pages that only the team sees. Volunteers have better things to do than to translate those. */
+const TEAM_ONLY = /^(components\/team|app\/control-panel\/admin|app\/api|lib\/team)\//
+
+/**
+ * What volunteers can translate. The running website has no source code to read, so the
+ * list is a file. `inline` texts have their German version next to them in the code.
+ */
+export const listSources = (root = PROJECT) => {
+  const texts = new Map()
+  for (const name of sourceFiles(root)) {
+    if (TEAM_ONLY.test(path.relative(root, name).split(path.sep).join("/"))) continue
+    for (const [text, entry] of collect(fs.readFileSync(name, "utf8"), name)) texts.set(text, texts.has(text) ? merge(texts.get(text), entry) : entry)
+  }
+  // Texts from data stand only in the German file.
+  const everywhere = collectProject(root)
+  for (const [text, entry] of everywhere) if (!entry.fromCode) texts.set(text, entry)
+  const german = readMessages(root, "de")
+  const isCatalog = (text, entry) => entry.catalog || Boolean(german[text])
+  return {
+    catalog: sortKeys([...texts].filter(([text, entry]) => isCatalog(text, entry)).map(([text]) => text)),
+    inline: sortKeys([...texts].filter(([text, entry]) => !isCatalog(text, entry)).map(([text]) => text)),
+  }
+}
+
+const sourcesFile = (root) => path.join(root, "lib", "i18n", "texts", "website.json")
+const sourcesJson = (root) => `${JSON.stringify(listSources(root), null, 1)}\n`
+const sourcesAreOld = (root = PROJECT) => !fs.existsSync(sourcesFile(root)) || fs.readFileSync(sourcesFile(root), "utf8") !== sourcesJson(root)
+
+const USAGE = "Usage: npm run i18n -- extract | add <code> | check [--strict] | sources"
 
 const run = ([command, ...rest]) => {
   if (command === "extract") {
@@ -309,7 +338,15 @@ const run = ([command, ...rest]) => {
     console.log(`lib/i18n/messages/${rest[0]}.json: ${total} texts, ${missing} without translation`)
     return 0
   }
+  if (command === "sources") {
+    fs.mkdirSync(path.dirname(sourcesFile(PROJECT)), { recursive: true })
+    fs.writeFileSync(sourcesFile(PROJECT), sourcesJson(PROJECT))
+    const { catalog, inline } = listSources()
+    console.log(`lib/i18n/texts/website.json: ${catalog.length + inline.length} texts`)
+    return 0
+  }
   if (command === "check") {
+    if (sourcesAreOld()) console.log("The list for /translate is out of date: npm run i18n -- sources")
     const languages = checkLanguages()
     for (const { code, total, missing } of languages) {
       console.log(`${code}: ${missing.length} of ${total} missing`)

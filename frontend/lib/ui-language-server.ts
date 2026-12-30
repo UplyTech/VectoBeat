@@ -1,12 +1,16 @@
 import { cookies, headers } from "next/headers"
 import { COUNTRY_KEY, detectCountry, localeFor } from "./country"
-import { pick, translate, type Words } from "./i18n/translate"
+import { layOver, pick, translate, type Words } from "./i18n/translate"
+import { overlayFor } from "./translations"
 import { LANGUAGE_KEY, detectUiLanguage, type UiLanguage } from "./ui-language-detect"
 
 /** Language of this request: the visitor's choice, then the browser. Clients that send nothing (crawlers) get English. */
 export const getUiLanguage = async (): Promise<UiLanguage> => {
   const stored = (await cookies()).get(LANGUAGE_KEY)?.value
-  return detectUiLanguage(stored, (await headers()).get("accept-language") || "en")
+  const language = detectUiLanguage(stored, (await headers()).get("accept-language") || "en")
+  // Every text of a server component comes through here first.
+  layOver(language, await overlayFor(language))
+  return language
 }
 
 /** Country of this request, for currency, dates and numbers. */

@@ -1,16 +1,17 @@
 import { recordForumEvent } from "../db"
 import { changed } from "../site-cache"
+import { alarm } from "../team/alarm"
 import { clean, community, CommunityError, isDuplicate, type Db } from "./core"
 import { hide, release } from "./forum"
 import { errand } from "./outbox"
 
-export const REPORT_KINDS = ["thread", "post", "idea", "playlist"] as const
+export const REPORT_KINDS = ["thread", "post", "idea", "playlist", "comment"] as const
 export type ReportKind = (typeof REPORT_KINDS)[number]
 export const REPORT_REASONS = ["insult", "advertising", "private_data", "illegal", "other"] as const
 /** So many different people have to report a text before it is taken down until somebody has looked. */
 const HOLD_AFTER = 3
 
-const TABLES = { thread: "forumThread", post: "forumPost", idea: "idea", playlist: "weeklyPlaylist" } as const
+const TABLES = { thread: "forumThread", post: "forumPost", idea: "idea", playlist: "weeklyPlaylist", comment: "blogComment" } as const
 const kindOf = (value: unknown): ReportKind => {
   if (!REPORT_KINDS.includes(value as ReportKind)) throw new CommunityError("invalid_kind")
   return value as ReportKind
@@ -27,6 +28,7 @@ export const report = async (reporterId: string, input: Record<string, unknown>,
   } catch (error) {
     if (!isDuplicate(error)) throw error
   }
+  if (reason === "insult") void alarm("insult", { key: targetId })
   if ((await db.communityReport.count({ where: { kind, targetId, status: "open" } })) >= HOLD_AFTER) {
     await db[TABLES[kind]].update({ where: { id: targetId }, data: { visibility: "held" } })
     changed("forum", "ideas", "community")
@@ -49,10 +51,10 @@ export const openCases = async (db: Db = community()): Promise<Case[]> => {
       const category = kind === "post" ? row.thread?.category : row.category
       const threadId = kind === "post" ? row.threadId : row.id
       cases.push({
-        kind, id: row.id, author: row.authorName, held: row.visibility === "held", at: row.createdAt.toISOString(),
-        title: kind === "post" ? (row.thread?.title ?? "") : row.title,
+        kind, id: row.id, author: row.authorName ?? row.author ?? null, held: row.visibility === "held", at: row.createdAt.toISOString(),
+        title: kind === "post" ? (row.thread?.title ?? "") : (row.title ?? ""),
         text: kind === "thread" ? (row.posts?.[0]?.body ?? "") : kind === "playlist" ? row.url : row.body,
-        path: kind === "idea" ? "/ideas" : kind === "playlist" ? "/events" : category ? `/forum/${category.slug}/${threadId}` : null,
+        path: kind === "idea" ? "/ideas" : kind === "playlist" ? "/events" : kind === "comment" ? `/blog/${row.postIdentifier}` : category ? `/forum/${category.slug}/${threadId}` : null,
         reports: reports.filter((entry) => entry.kind === kind && entry.targetId === row.id).map(({ reason, note }) => ({ reason, note })),
       })
     }

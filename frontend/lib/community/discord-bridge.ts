@@ -1,5 +1,8 @@
 import { progress, forgetMusic } from "./achievement-store"
 import { changed } from "../site-cache"
+import { answerInTicket, openTicket } from "../support/customer"
+import { alarm } from "../team/alarm"
+import { countServer } from "../team/numbers"
 import { overlaysForBot } from "../translations"
 import { clean, community, CommunityError, isDiscordId, orEmpty, type Db } from "./core"
 import { closeWeek, dueParties, partyPlayed } from "./events"
@@ -17,6 +20,11 @@ const details = async (kind: string, payload: Payload, db: Db): Promise<Task> =>
     const thread = await db.forumThread.findUnique({ where: { id: payload.threadId }, include: { category: true, posts: { orderBy: { createdAt: "asc" }, take: 1 } } })
     if (!thread || thread.visibility !== "public" || thread.discordThreadId) return null
     return { title: thread.title, body: thread.posts[0]?.body ?? "", topic: thread.category.title, path: `/forum/${thread.category.slug}/${thread.id}` }
+  }
+  if (kind === "support-answer") {
+    const entry = await db.contactMessageThread.findUnique({ where: { id: payload.entryId } })
+    const ticket = entry && (await db.contactMessage.findUnique({ where: { id: entry.ticketId } }))
+    return ticket?.discordId ? { ticketId: ticket.id, userId: ticket.discordId, name: entry.authorName, body: entry.body, subject: ticket.subject } : null
   }
   if (kind === "reply") {
     const post = await db.forumPost.findUnique({ where: { id: payload.postId }, include: { thread: { include: { category: true } } } })
@@ -97,6 +105,24 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
     case "forget-music":
       changed("community")
       return isDiscordId(input.userId) ? forgetMusic(input.userId, db) : undefined
+    case "ticket-open":
+      return openTicket({ discordId: text("userId"), name: text("name", 100), source: "discord", topic: input.topic, message: input.message, withState: input.withState === true, guild: isDiscordId(input.guildId) ? { id: input.guildId, name: text("guildName", 120) } : null }, { db })
+    case "ticket-reply":
+      return answerInTicket({ discordId: text("userId"), name: text("name", 100), id: input.ticketId, message: input.message }, { db })
+    case "many-failures": {
+      // From the bot: on how many servers songs broke off within half an hour. Which ones it keeps to itself.
+      const count = Math.floor(Number(input.servers))
+      if (count >= 5) await alarm("same-error", { count })
+      return
+    }
+    case "ticket-undelivered":
+      // Only the team reads this note.
+      await db.ticketNote.create({ data: { ticketId: text("ticketId"), authorId: "bot", authorName: "VectoBeat Bot", body: "Die Antwort kam auf Discord nicht an, private Nachrichten sind dort abgeschaltet. In der Hilfe im Control Panel steht sie trotzdem." } })
+      return
+    case "server-came":
+      return countServer("joined", db)
+    case "server-left":
+      return countServer("lost", db)
     case "translations":
       return overlaysForBot({ db })
     case "party-played":

@@ -468,6 +468,8 @@ model BlogComment {
   authorId       String   @map("author_id")
   author         String
   body           String
+  /// public, held or hidden
+  visibility     String   @default("public") @db.VarChar(12)
   createdAt      DateTime @default(now()) @map("created_at")
 
   @@index([postIdentifier, createdAt], name: "blog_comments_post_idx")
@@ -538,12 +540,19 @@ model ContactMessage {
   respondedAt DateTime? @map("responded_at")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
-  /// desk | form | mail; empty for entries from before the team area.
+  /// desk | form | mail | discord | chat; empty for entries from before the team area.
   source       String?  @db.VarChar(8)
   assignedTo   String?  @map("assigned_to") @db.VarChar(32)
   assignedName String?  @map("assigned_name") @db.VarChar(100)
+  /// Who has written it, for tickets from Discord and from the chat in the panel.
+  discordId    String?  @map("discord_id") @db.VarChar(32)
+  guildId      String?  @map("guild_id") @db.VarChar(32)
+  guildName    String?  @map("guild_name") @db.VarChar(120)
+  /// How the bot was doing on this server, only with consent. No songs and no names.
+  botState     Json?    @map("bot_state")
   conversation ContactMessageThread[]
 
+  @@index([discordId, updatedAt], name: "contact_messages_discord_idx")
   @@map("contact_messages")
 }
 
@@ -1433,4 +1442,48 @@ model PushDevice {
 
   @@index([discordId])
   @@map("push_devices")
+}
+
+/// Somebody of the team asks to look into the panel of a server. Nothing opens before the owner says yes.
+model SupportAccess {
+  id        String    @id @default(uuid())
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String?   @map("guild_name") @db.VarChar(120)
+  ticketId  String?   @map("ticket_id")
+  askedBy   String    @map("asked_by") @db.VarChar(32)
+  askedName String?   @map("asked_name") @db.VarChar(100)
+  /// waiting | allowed | declined | ended | never (this server does not want to be asked)
+  state     String    @default("waiting") @db.VarChar(8)
+  decidedBy String?   @map("decided_by") @db.VarChar(32)
+  decidedAt DateTime? @map("decided_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "support_access_guild_idx")
+  @@map("support_access")
+}
+
+/// A free server asks for the bot around the clock. Counts until plans are sold.
+model AlwaysOnRequest {
+  guildId   String    @id @map("guild_id") @db.VarChar(32)
+  guildName String    @map("guild_name") @db.VarChar(120)
+  askedBy   String?   @map("asked_by") @db.VarChar(32)
+  reason    String    @default("") @db.VarChar(500)
+  /// waiting | granted | declined
+  state     String    @default("waiting") @db.VarChar(8)
+  decidedBy String?   @map("decided_by") @db.VarChar(32)
+  decidedAt DateTime? @map("decided_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([state, createdAt], name: "always_on_requests_state_idx")
+  @@map("always_on_requests")
+}
+
+/// Servers that came and went, per day (Berlin). Only numbers.
+model TeamDay {
+  day    String @id @db.VarChar(10)
+  joined Int    @default(0)
+  lost   Int    @default(0)
+
+  @@map("team_days")
 }
