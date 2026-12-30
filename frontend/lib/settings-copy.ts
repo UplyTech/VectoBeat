@@ -10,7 +10,7 @@ import { changedSettings, settingsChangedEntry, type SettingChange } from "./set
 import { emitServerSettingsUpdate } from "./server-settings-sync"
 
 /** What can be copied, with the groups of settings behind it. Addresses, secrets and domains belong to one server. */
-export const COPY_PARTS = { sound: ["streaming", "queue", "presence"], rights: ["rights", "queue", "filter"], look: ["branding", "messages"], automation: ["automation", "security"], team: [] } as const
+export const COPY_PARTS = { sound: ["streaming", "queue", "presence"], rights: ["rights", "queue", "filter"], look: ["branding", "messages"], automation: ["itself", "automation", "security"], team: [] } as const
 export type CopyPart = keyof typeof COPY_PARTS
 /** The limit per person is a rule, the length of the queue belongs to the sound. */
 const RULES: ReadonlyArray<keyof ServerFeatureSettings> = ["maxSongMinutes", "songsPerPerson", "takeTurns"]

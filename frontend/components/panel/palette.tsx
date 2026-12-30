@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 type Hit = { id: string; name: string; note?: string; picture: ReactNode; run: () => void }
 
 /** Which page shows a group of settings. */
-const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", members: "dj", region: "region", branding: "look", automation: "automation", security: "automation", analytics: "data", webhooks: "data" }
+const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", members: "dj", region: "region", branding: "look", automation: "automation", itself: "automation", security: "automation", analytics: "data", webhooks: "data" }
 /** Settings that are not part of the shared list. */
 const MORE_SETTINGS = [
   { field: "start-volume", view: "sound", label: { en: "Volume at the start", de: "Lautstärke zu Beginn" } },
