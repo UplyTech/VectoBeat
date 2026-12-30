@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { localeOf, type UiLanguage } from "./i18n/languages"
+import { sharePictureUrl } from "./share-picture"
 
 export const siteUrl = "https://vectobeat.uplytech.de"
 
@@ -30,7 +31,7 @@ export const buildPageMetadata = ({
 }: SeoOptions): Metadata => {
   const canonical = new URL(path, siteUrl).toString()
   const ogImage = image || {
-    url: "/logo.png",
+    url: sharePictureUrl(path, title),
     width: 1200,
     height: 630,
     alt: title,

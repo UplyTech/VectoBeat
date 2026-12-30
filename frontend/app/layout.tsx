@@ -11,9 +11,11 @@ import { Sleeve } from "@/components/site/sleeve"
 import { SkipLink } from "@/components/site/skip-link"
 import { UiLanguageProvider } from "@/lib/ui-language"
 import { LANGUAGES } from "@/lib/i18n/languages"
+import { sharePictureUrl } from "@/lib/share-picture"
 import { MoneyProvider } from "@/lib/money"
 import { LESS_MOTION_SCRIPT } from "@/lib/motion"
 import { getMoney } from "@/lib/money-server"
+import { overlayFor } from "@/lib/translations"
 import { getCountry, getText, getUiLanguage } from "@/lib/ui-language-server"
 import { SiteAnalyticsTracker } from "@/components/site-analytics"
 
@@ -33,8 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: title, template: "%s | VectoBeat" },
     description,
     applicationName: "VectoBeat",
-    openGraph: { title, description, type: "website", url: "/", siteName: "VectoBeat", images: [{ url: "/logo.png", width: 512, height: 512, alt: "VectoBeat" }] },
-    twitter: { card: "summary", title, description, images: ["/logo.png"] },
+    openGraph: { title, description, type: "website", url: "/", siteName: "VectoBeat", images: [{ url: sharePictureUrl("/", title), width: 1200, height: 630, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [sharePictureUrl("/", title)] },
     alternates: { canonical: "/" },
     icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/logo.png", sizes: "512x512" }], shortcut: ["/favicon.ico"], apple: "/apple-icon.png" },
   }
@@ -60,7 +62,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: LESS_MOTION_SCRIPT }} />
       </head>
       <body className={`font-sans antialiased`}>
-        <UiLanguageProvider language={language} country={await getCountry()}>
+        <UiLanguageProvider language={language} country={await getCountry()} accepted={await overlayFor(language)}>
         <MoneyProvider money={await getMoney()}>
           <Backdrop />
           <SkipLink />

@@ -99,6 +99,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
   "app/api/security/headers/route.ts": "public description of the site's security headers",
   "app/api/security/patches/route.ts": "public security changelog",
+  "app/api/share-picture/route.tsx": "picture for shared links; draws only words this site has signed (HMAC), everything else answers 404",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
   "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
 }

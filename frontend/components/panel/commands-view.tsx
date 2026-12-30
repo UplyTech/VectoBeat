@@ -105,7 +105,7 @@ export function CommandsView({ accent }: { accent: string }) {
   return (
     <>
       {header}
-      <div className="mb-6 grid gap-x-8 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-y-4">
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-y-4">
         {topics.map((topic) => (
           <div key={topic.name.en} role="group" aria-label={text(topic.name)} className="contents">
             <p className="font-semibold sm:pt-2.5">{text(topic.name)}</p>

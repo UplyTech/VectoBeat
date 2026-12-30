@@ -39,7 +39,6 @@ export async function generateMetadata() {
     description: text({ en: "Invite the bot, join a voice channel, type /play. Music, queues, playlists and a control panel in the browser for your Discord server.", de: "Bot einladen, Sprachkanal betreten, /play tippen. Musik, Warteschlangen, Playlists und ein Control Panel im Browser für deinen Discord-Server." }),
     path: "/",
     keywords: ["discord music bot", "free discord music bot", "discord bot", "musikbot discord", "discord playlist bot", "vectobeat"],
-    image: { url: "/logo.png", width: 1200, height: 630, alt: "VectoBeat, music bot for Discord" },
     language: text.language,
   })
 }
