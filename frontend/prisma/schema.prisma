@@ -432,8 +432,39 @@ model BlogPost {
   image       String?  @db.Text
   publishedAt DateTime @default(now()) @map("published_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+  /// When the message for our Discord server was ordered (lib/blog/plan.ts).
+  announcedAt DateTime? @map("announced_at")
 
   @@map("blog_posts")
+}
+
+/// An article of the series in content/blog and whether it is out. The text is in the files.
+model BlogPlan {
+  slug        String    @id @db.VarChar(80)
+  position    Int
+  /// waiting | skipped | out
+  state       String    @default("waiting") @db.VarChar(8)
+  /// What the team has changed: { de?: { title, excerpt, content }, en?: … }
+  edited      Json?
+  views       Int       @default(0)
+  publishedAt DateTime? @map("published_at")
+
+  @@index([state, position], name: "blog_plan_state_idx")
+  @@map("blog_plan")
+}
+
+/// One row: when the next article comes, and up to when the weekly mail has told about articles.
+model BlogPlanSettings {
+  id          String    @id @db.VarChar(8)
+  running     Boolean   @default(false)
+  hour        Int       @default(17)
+  everyDays   Int       @default(2) @map("every_days")
+  timeZone    String    @default("Europe/Berlin") @map("time_zone") @db.VarChar(40)
+  startedAt   DateTime? @map("started_at")
+  nextAt      DateTime? @map("next_at")
+  mailedUntil DateTime  @default(now()) @map("mailed_until")
+
+  @@map("blog_plan_settings")
 }
 
 model BlogReaction {

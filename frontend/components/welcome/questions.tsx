@@ -141,7 +141,7 @@ export function Questions({ guildId, info, draft, problem, saving, onFinish }: P
           {shown.skipMode === "dj" && setup.roles.length > 0 && (
             <fieldset className="mt-2">
               <legend className="font-semibold">{text({ en: "Which role is the DJ?", de: "Welche Rolle ist der DJ?" })}</legend>
-              <p className="mt-0.5 text-[15px] text-foreground/65">{text({ en: "This role also stops and sorts the music.", de: "Diese Rolle darf die Musik auch stoppen und sortieren." })}</p>
+              <p className="mt-0.5 text-base text-foreground/65">{text({ en: "This role also stops and sorts the music.", de: "Diese Rolle darf die Musik auch stoppen und sortieren." })}</p>
               <div className="-mx-1 mt-3 grid max-h-[34vh] gap-2 overflow-y-auto p-1 sm:grid-cols-2">
                 {setup.roles.map((role) => (
                   <Choice key={role.id} type="checkbox" name="role" checked={Boolean(shown.djRoles?.includes(role.id))} onChange={() => toggleRole(role.id)} title={role.name} art={<span aria-hidden className="size-4 shrink-0 rounded-full" style={{ background: role.colour === "#000000" ? "#99aab5" : role.colour }} />} />

@@ -106,7 +106,7 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
   const wisher = song && (song.requesterName ?? (/^\d+$/.test(song.requester ?? "") ? null : song.requester))
 
   return (
-    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-8">
+    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative rounded-2xl border border-border bg-[#21123a] p-5 sm:p-8">
       {/* The ground takes the colour of the cover, slowly from song to song. */}
       <Ground colour={colour} className="rounded-2xl" />
       <p role="status" className="sr-only">
@@ -117,7 +117,7 @@ function Deck({ server, loading }: { server: PanelServer; loading: boolean }) {
           <Deckwork song={song} playing={playing} picture={(shown) => <LabelPicture label={label} song={shown} server={server} />} />
           {!server.team && (
             <span className="absolute bottom-0 right-0">
-              <Popover label={text({ en: "Picture on the record", de: "Bild auf der Platte" })} up align="right" buttonClass="flex size-11 items-center justify-center rounded-full border border-foreground/20 bg-[#1d1824] hover:border-primary hover:text-primary disabled:opacity-40" button={<Disc3 size={20} />}>
+              <Popover label={text({ en: "Picture on the record", de: "Bild auf der Platte" })} up align="right" buttonClass="flex size-11 items-center justify-center rounded-full border border-foreground/20 bg-[#2a1848] hover:border-primary hover:text-primary disabled:opacity-40" button={<Disc3 size={20} />}>
                 {(close) => (
                   <Choices<RecordLabel>
                     value={label}

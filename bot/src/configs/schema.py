@@ -224,6 +224,7 @@ class CommunityConfig(BaseModel):
     forum_channel_id: Optional[int] = None
     ideas_channel_id: Optional[int] = None
     events_channel_id: Optional[int] = None
+    blog_channel_id: Optional[int] = None
     # Key of the website to the ID of the role, for example helper or songs-gold.
     roles: Dict[str, int] = {}
 

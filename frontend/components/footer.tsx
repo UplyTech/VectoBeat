@@ -188,7 +188,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="relative mt-24 border-t border-border/80 bg-background/90">
+    <footer className="relative mt-24 bg-[#220f45]">
       <div className="wrap grid gap-12 py-16 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
         <div className="space-y-6">
           <Link href="/" className="inline-flex items-center gap-3" aria-label="VectoBeat">
@@ -220,23 +220,23 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
           {FOOTER_GROUPS.map((group) => (
             <div key={group.label.en}>
-              <h2 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">{text(group.label)}</h2>
+              <h2 className="mb-3 font-sans text-base font-semibold tracking-normal">{text(group.label)}</h2>
               <ul>
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <SmartLink link={link} className="inline-flex min-h-9 items-center text-[15px] text-foreground/65 transition-colors hover:text-primary" />
+                    <SmartLink link={link} className="inline-flex min-h-9 items-center text-base text-foreground/65 transition-colors hover:text-primary" />
                   </li>
                 ))}
                 {group.label.en === "Legal" && (
                   <li>
-                    <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-flex min-h-9 items-center break-all text-[15px] text-foreground/65 transition-colors hover:text-primary">
+                    <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-flex min-h-9 items-center break-all text-base text-foreground/65 transition-colors hover:text-primary">
                       {PRIVACY_EMAIL}
                     </a>
                   </li>
                 )}
                 {group.label.en === "Legal" && (
                   <li>
-                    <button type="button" onClick={openConsentSettings} className="inline-flex min-h-9 items-center text-left text-[15px] text-foreground/65 transition-colors hover:text-primary">
+                    <button type="button" onClick={openConsentSettings} className="inline-flex min-h-9 items-center text-left text-base text-foreground/65 transition-colors hover:text-primary">
                       {t.consentSettings}
                     </button>
                   </li>
@@ -247,7 +247,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-border/60">
+      <div className="border-t border-white/10">
         <div className="wrap flex flex-col gap-5 py-6 text-sm text-foreground/60 md:flex-row md:items-center md:justify-between">
           <p>
             © 2021–{currentYear} VectoBeat.{" "}

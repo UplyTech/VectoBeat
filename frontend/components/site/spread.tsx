@@ -53,7 +53,7 @@ export function Spread({ origin }: { origin: string }) {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <code className="min-w-0 flex-1 basis-60 truncate rounded-lg border border-border bg-background px-3.5 py-3 font-mono text-[15px]">{link.replace(/^https?:\/\//, "")}</code>
+          <code className="min-w-0 flex-1 basis-60 truncate rounded-lg border border-border bg-background px-3.5 py-3 font-mono text-base">{link.replace(/^https?:\/\//, "")}</code>
           <CopyButton value={link} />
         </div>
       </div>

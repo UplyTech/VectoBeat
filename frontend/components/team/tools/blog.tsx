@@ -2,10 +2,11 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react"
 import Link from "next/link"
-import { Empty } from "@/components/panel/ui"
+import type { TeamPlan } from "@/lib/blog/plan"
 import type { BlogPost } from "@/lib/db"
 import { useLocale, useText } from "@/lib/ui-language"
 import { AreaHeader, Heading, Labelled, Line, State, SureButton, useTeamAction, useTeamData } from "../parts"
+import { BlogPlan, PlanArticle, Reads } from "./blog-plan"
 
 const words = (content: string) => content.replace(/```[^`]{0,5000}```/g, " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)).length
 const slugOf = (title: string) => title.toLowerCase().replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue").replaceAll("ß", "ss").normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80)
@@ -13,9 +14,10 @@ const slugOf = (title: string) => title.toLowerCase().replaceAll("ä", "ae").rep
 export function BlogTool({ me }: { me: string }) {
   const text = useText()
   const locale = useLocale()
-  const { data, failed, reload } = useTeamData<{ posts: BlogPost[] }>("/api/blog")
+  const { data, setData, failed, reload } = useTeamData<{ plan: TeamPlan; posts: BlogPost[] }>("/api/team/blog")
   const { run, busy } = useTeamAction()
   const [editing, setEditing] = useState<BlogPost | "new" | null>(null)
+  const [reading, setReading] = useState<string | null>(null)
   const save = async (fields: Record<string, unknown>) => {
     const post = editing === "new" ? null : editing
     const done = await run(post ? `/api/blog/${encodeURIComponent(post.id)}` : "/api/blog", post ? "PATCH" : "POST", fields, post ? text({ en: "Saved", de: "Gespeichert" }) : text({ en: "Published", de: "Veröffentlicht" }))
@@ -27,11 +29,15 @@ export function BlogTool({ me }: { me: string }) {
     if (await run(`/api/blog/${encodeURIComponent(id)}`, "DELETE", {}, text({ en: "Deleted", de: "Gelöscht" }))) await reload()
   }
   if (editing) return <Editor key={editing === "new" ? "new" : editing.id} post={editing === "new" ? null : editing} me={me} busy={busy} onSave={save} onClose={() => setEditing(null)} />
+  if (reading) return <PlanArticle slug={reading} edited={data?.plan.articles.find((article) => article.slug === reading)?.edited ?? []} onClose={() => setReading(null)} reload={reload} />
   return (
     <>
-      <AreaHeader area="blog" actions={<button type="button" onClick={() => setEditing("new")} className="btn btn-flow">{text({ en: "Write an article", de: "Artikel schreiben" })}</button>} />
+      <AreaHeader area="blog" />
       <State data={data} failed={failed} onRetry={reload}>
-        {data?.posts.length === 0 && <Empty title={text({ en: "No article yet", de: "Noch kein Artikel" })} />}
+        {data && <BlogPlan plan={data.plan} onChange={(plan) => setData({ ...data, plan })} reload={reload} onOpen={(slug) => { setReading(slug); window.scrollTo({ top: 0 }) }} />}
+        <Heading>{text({ en: "Articles of your own", de: "Eigene Artikel" })}</Heading>
+        <p className="mb-4 max-w-[64ch] text-foreground/65">{text({ en: "They come out when you say so, next to the plan.", de: "Sie erscheinen, wann du es sagst, neben dem Plan." })}</p>
+        <button type="button" onClick={() => setEditing("new")} className="btn btn-line mb-4">{text({ en: "Write an article", de: "Artikel schreiben" })}</button>
         <ul>
           {data?.posts.map((post) => (
             <Line
@@ -44,7 +50,7 @@ export function BlogTool({ me }: { me: string }) {
                 </>
               }
             >
-              {new Date(post.publishedAt).toLocaleDateString(locale, { dateStyle: "medium" })}, {post.author}, {text({ en: `read ${post.views.toLocaleString(locale)} times`, de: `${post.views.toLocaleString(locale)} Mal gelesen` })}
+              {new Date(post.publishedAt) > new Date() ? <>{text({ en: "Comes out on", de: "Erscheint am" })} {new Date(post.publishedAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}, {post.author}</> : <>{new Date(post.publishedAt).toLocaleDateString(locale, { dateStyle: "medium" })}, {post.author}, <Reads count={post.views} /></>}
             </Line>
           ))}
         </ul>
@@ -106,7 +112,7 @@ function Editor({ post, me, busy, onSave, onClose }: { post: BlogPost | null; me
         {image && <img src={image} alt="" className="h-32 w-auto max-w-full rounded-lg object-cover" />}
         {problem && <p role="alert" className="text-amber-300">{problem}</p>}
       </div>
-      <Labelled label={text({ en: "Publish later", de: "Später veröffentlichen" })} hint={text({ en: "Empty means right away. Everybody who reads the newsletter gets a mail about a new article.", de: "Leer heißt sofort. Zu einem neuen Artikel bekommen alle Newsletter-Leser eine Mail." })}><input name="publishedAt" type="datetime-local" className="field max-w-xs" /></Labelled>
+      <Labelled label={text({ en: "Publish later", de: "Später veröffentlichen" })} hint={text({ en: "Empty means right away. On our Discord server it appears at once, newsletter readers find it in the mail on Friday.", de: "Leer heißt sofort. Auf unserem Discord-Server steht er gleich, Newsletter-Leser finden ihn in der Mail am Freitag." })}><input name="publishedAt" type="datetime-local" className="field max-w-xs" /></Labelled>
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className="btn btn-flow disabled:opacity-50">{post ? text({ en: "Save", de: "Speichern" }) : text({ en: "Publish", de: "Veröffentlichen" })}</button>
         <button type="button" onClick={onClose} className="btn btn-line">{text({ en: "Cancel", de: "Abbrechen" })}</button>

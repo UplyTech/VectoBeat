@@ -28,7 +28,7 @@ export async function LiveNumbers({ metrics, className }: { metrics: HomeMetrics
           </div>
         ))}
       </dl>
-      <p className="mt-6 text-[15px] text-foreground/60">
+      <p className="mt-6 text-base text-foreground/60">
         {text({ en: "Measured by the bot itself, every hour. ", de: "Vom Bot selbst gemessen, jede Stunde neu. " })}
         <SmartLink link={LINKS.stats} className="font-medium text-primary underline underline-offset-4">
           {text({ en: "More numbers", de: "Mehr Zahlen" })}

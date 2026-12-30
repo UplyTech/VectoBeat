@@ -56,7 +56,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             onPointerLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
             onBlur={() => setHeld(false)}
-            className="pointer-events-auto flex max-w-full items-center gap-3 rounded-xl border border-border bg-[#1d1824] py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+            className="pointer-events-auto flex max-w-full items-center gap-3 rounded-xl border border-border bg-[#2a1848] py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
           >
             {note.failed ? <TriangleAlert aria-hidden size={18} className="shrink-0 text-amber-400" /> : <Check aria-hidden size={18} className="shrink-0 text-emerald-400" />}
             <span className="min-w-0 py-1.5">{note.message}</span>

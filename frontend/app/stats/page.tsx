@@ -21,8 +21,8 @@ export default async function StatsPage() {
           <StatsControlPanel data={numbers.stats} online={numbers.online} measuredAt={numbers.measuredAt} />
         ) : (
           <PageHeader
-            object="server"
-            title={text({ en: "The numbers", de: "Die Zahlen" })}
+          scene="sound" form="split"
+          title={text({ en: "The numbers", de: "Die Zahlen" })}
             intro={text({ en: "We cannot load the numbers at the moment, please try again in a few minutes.", de: "Wir können die Zahlen gerade nicht laden, versuch es in ein paar Minuten noch einmal." })}
             actions={<Link href={LINKS.status.href} className="btn btn-flow">{text({ en: "Is the bot running?", de: "Läuft der Bot?" })}</Link>}
           />

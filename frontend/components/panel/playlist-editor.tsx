@@ -70,7 +70,7 @@ function AddSongs({ guildId, onAdd }: { guildId: string; onAdd: (_query: string)
         )}
       </div>
       {query.trim().length > 1 && (
-        <div className="mt-2 rounded-xl border border-border bg-[#1d1824] p-1.5" role="status">
+        <div className="mt-2 rounded-xl border border-border bg-[#2a1848] p-1.5" role="status">
           {answer?.kind === "playlist" ? (
             <button type="button" disabled={adding !== null} onClick={() => void add(query.trim())} className={row}>
               <Plus aria-hidden size={18} className="shrink-0 text-primary" />
@@ -110,7 +110,7 @@ function ShareCode({ guildId, name }: { guildId: string; name: string }) {
           <CopyLink path={`/playlist/${value.code}`} label={text({ en: "Copy link", de: "Link kopieren" })} />
         </span>
       )}
-      <p className="text-[15px] text-foreground/70">{text({ en: "Whoever has the code can copy the playlist to their server for 30 days, as it is now. Nobody's name is in it.", de: "Wer den Code hat, kann die Playlist 30 Tage lang so, wie sie jetzt ist, auf seinen Server kopieren. Namen stehen keine darin." })}</p>
+      <p className="text-base text-foreground/70">{text({ en: "Whoever has the code can copy the playlist to their server for 30 days, as it is now. Nobody's name is in it.", de: "Wer den Code hat, kann die Playlist 30 Tage lang so, wie sie jetzt ist, auf seinen Server kopieren. Namen stehen keine darin." })}</p>
     </div>
   )
 }

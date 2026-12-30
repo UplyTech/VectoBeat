@@ -1546,7 +1546,7 @@ const profileShareUrl = profileShareSlug
                                 {deviceName(session.userAgent) || text({ en: "Unknown device", de: "Unbekanntes Gerät" })}
                                 {here && <span className="ml-3 font-medium text-primary">{text({ en: "This device", de: "Dieses Gerät" })}</span>}
                               </p>
-                              <p className="text-[15px] text-foreground/60">
+                              <p className="text-base text-foreground/60">
                                 {[session.location, text({ en: "last active ", de: "zuletzt aktiv " }) + new Date(session.lastActive).toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })].filter(Boolean).join(", ")}
                               </p>
                             </div>

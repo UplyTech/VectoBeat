@@ -25,7 +25,7 @@ export function SongSearch({ inputRef, disabled }: { inputRef?: RefObject<HTMLIn
   /** Enter was pressed before the answer was there: the first song is marked as soon as it is. */
   const [eager, setEager] = useState(false)
   const { answer, code, searching, now } = useSongSearch(guildId, query)
-  const songsText = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Song" : `${count} Songs` })
+  const songsText = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Lied" : `${count} Lieder` })
 
   const options: Option[] =
     answer?.kind === "playlist"
@@ -112,7 +112,7 @@ export function SongSearch({ inputRef, disabled }: { inputRef?: RefObject<HTMLIn
       <p role="status" className="sr-only">
         {shown && !searching && (answer ? text({ en: `${options.length} results`, de: `${options.length} Treffer` }) : "")}
       </p>
-      <div className={cn("absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-[#1d1824] shadow-[0_18px_50px_rgba(0,0,0,0.65)]", !shown && "hidden")}>
+      <div className={cn("absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border bg-[#2a1848] shadow-[0_18px_50px_rgba(0,0,0,0.65)]", !shown && "hidden")}>
         <ul id={`${id}-list`} role="listbox" aria-label={text({ en: "Songs", de: "Lieder" })} className={cn("p-1.5 transition-opacity", options.length === 0 && "hidden", searching && "opacity-60")}>
           {options.map((option, i) => (
             <li

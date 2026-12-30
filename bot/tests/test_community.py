@@ -75,6 +75,23 @@ async def test_an_errand_that_discord_refuses_is_not_done_and_does_not_stop_the_
 
 
 @pytest.mark.asyncio
+async def test_an_article_is_shown_in_the_language_of_the_server():
+    words = {"en": {"title": "Quiz night", "excerpt": "Four titles.", "picture": "https://x/en.png"}, "de": {"title": "Quizabend", "excerpt": "Vier Titel.", "picture": "https://x/de.png"}}
+    errand = {"id": "e1", "kind": "article", "data": {"path": "/blog/music-quiz", "texts": words}}
+    service, bot, _home, channels, _user, sent = community({"poll": {"errands": [errand]}})
+    send = channels[IDEAS].send
+    await service.poll()
+    assert send.await_count == 0 and sent[-1] == ("done", {"id": "e1", "messageId": ""}), "without a channel nothing is posted"
+    service.config.blog_channel_id = IDEAS
+    bot.profile_manager.get.return_value.language = "de"
+    await service.poll()
+    parts = send.call_args.kwargs
+    assert (parts["embed"].title, parts["embed"].image.url) == ("Quizabend", "https://x/de.png")
+    assert (parts["view"].children[0].label, parts["view"].children[0].url) == ("Artikel lesen", parts["embed"].url)
+    assert parts["embed"].url.endswith("/blog/music-quiz") and parts["allowed_mentions"].everyone is False
+
+
+@pytest.mark.asyncio
 async def test_roles_come_from_the_settings():
     service, _bot, home, _channels, _user, _sent = community(roles={"helper": 55})
     role, member = MagicMock(), MagicMock(add_roles=AsyncMock(), remove_roles=AsyncMock())

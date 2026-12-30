@@ -4,6 +4,7 @@ import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { LiveNumbers } from "@/components/site/live-numbers"
+import { Band, Head, Photo, Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
 import { COMPANY_WEBSITE } from "@/lib/legal/company"
@@ -65,15 +66,14 @@ export default async function AboutPage() {
       <Navigation />
       <main>
         <PageHeader
-          ground="violet"
-          object="headphones"
+          scene="sofa" form="poster"
           title={text({ en: "Built because other bots kept stopping.", de: "Entstanden, weil andere Bots ständig ausfielen." })}
           intro={text({ en: "VectoBeat started in a voice channel where the music broke off once again. Today it is a bot, a control panel and an open project.", de: "VectoBeat begann in einem Sprachkanal, in dem die Musik wieder einmal abbrach. Heute ist es ein Bot, ein Control Panel und ein offenes Projekt." })}
         />
 
-        <section className="wrap grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "The story", de: "Die Geschichte" })}</h2>
-          <div className="max-w-[64ch] space-y-5 text-lg leading-relaxed text-foreground/80">
+        <section className="wrap grid items-start gap-x-16 gap-y-12 pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="max-w-[64ch] space-y-5 text-xl leading-relaxed text-foreground/85">
+            <h2 className="text-4xl font-extrabold text-foreground sm:text-6xl">{text({ en: "The story", de: "Die Geschichte" })}</h2>
             <p>{text({ en: "There were plenty of music bots. They lagged, went offline without a word, or put the volume control behind a paywall.", de: "Musikbots gab es genug. Sie ruckelten, gingen wortlos offline oder verlangten Geld für den Lautstärkeregler." })}</p>
             <p>{text({ en: "So we wrote our own. First for one server, then for friends, then with a control panel, because nobody wants to learn fifty commands to change one setting.", de: "Also haben wir einen eigenen geschrieben. Erst für einen Server, dann für Freunde, dann mit einem Control Panel, denn niemand will fünfzig Befehle lernen, um eine Einstellung zu ändern." })}</p>
             <p>
@@ -84,46 +84,40 @@ export default async function AboutPage() {
               {text({ en: ". The lead developer is VectoDE, who you also meet on the Discord server.", de: ". Hauptentwickler ist VectoDE, den du auch auf dem Discord-Server triffst." })}
             </p>
           </div>
+          <Photo scene="workshop" tilt={-1.6} caption={text({ en: "Quality control. He takes it seriously.", de: "Qualitätskontrolle. Er nimmt das ernst." })} className="lg:mt-20" />
         </section>
 
-        <section className="wrap pt-28">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "What we stick to", de: "Woran wir uns halten" })}</h2>
-          <dl className="mt-8 grid gap-x-14 border-t border-border md:grid-cols-2">
-            {promises.map(([title, body]) => (
-              <div key={title} className="border-b border-border py-6">
-                <dt className="text-xl font-semibold">{title}</dt>
-                <dd className="mt-1.5 text-lg text-foreground/70">{body}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-8 flex flex-wrap gap-3">
+        <Band tone="violet">
+          <Head title={text({ en: "What we stick to", de: "Woran wir uns halten" })} />
+          <Slips items={promises} className="mt-10" />
+          <div className="mt-10 flex flex-wrap gap-3">
             <SmartLink link={LINKS.github} className="btn btn-line" />
             <SmartLink link={LINKS.roadmap} className="btn btn-line" />
           </div>
-        </section>
+        </Band>
 
-        <LiveNumbers metrics={metrics} className="wrap pt-28" />
+        <LiveNumbers metrics={metrics} className="wrap py-24" />
 
-        <section className="wrap grid gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div>
-            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Under the hood", de: "Unter der Haube" })}</h2>
-            <p className="mt-4 text-lg text-foreground/70">
-              <SmartLink link={LINKS.technology} className="font-medium text-primary underline underline-offset-4">
+        <Band tone="paper">
+          <Head
+            title={text({ en: "Under the hood", de: "Unter der Haube" })}
+            body={
+              <SmartLink link={LINKS.technology} className="font-semibold text-primary underline underline-offset-4">
                 {text({ en: "Every library with its licence", de: "Alle Bibliotheken mit Lizenz" })}
               </SmartLink>
-            </p>
-          </div>
-          <dl className="border-t border-border">
+            }
+          />
+          <dl className="mt-10 grid gap-x-14 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {stack.map(([title, body]) => (
-              <div key={title} className="grid gap-x-8 gap-y-1 border-b border-border py-5 sm:grid-cols-[170px_minmax(0,1fr)]">
-                <dt className="text-lg font-semibold">{title}</dt>
-                <dd className="text-lg text-foreground/70">{body}</dd>
+              <div key={title}>
+                <dt className="font-display text-2xl font-extrabold">{title}</dt>
+                <dd className="mt-1.5 text-lg">{body}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </Band>
 
-        <ClosingCta title={text({ en: "Come over and say hello.", de: "Komm vorbei und sag Hallo." })} object="bubble" second={LINKS.discord} ground="orange" />
+        <ClosingCta title={text({ en: "Come over and say hello.", de: "Komm vorbei und sag Hallo." })} object="bubble" second={LINKS.discord} ground="orange" flush />
       </main>
       <Footer />
     </div>

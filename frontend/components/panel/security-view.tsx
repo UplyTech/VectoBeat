@@ -142,7 +142,7 @@ export function SecurityView({ guildId }: { guildId: string }) {
             {head}
             <ChevronDown aria-hidden size={16} className="-ml-2 shrink-0 self-center text-foreground/50 transition-transform group-open:rotate-180" />
           </summary>
-          <dl className="grid gap-x-6 gap-y-1 pb-4 text-[15px] sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+          <dl className="grid gap-x-6 gap-y-1 pb-4 text-base sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
             {facts.map(([name, value]) => (
               <div key={name} className="contents">
                 <dt className="text-foreground/60">{name}</dt>

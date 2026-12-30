@@ -51,7 +51,7 @@ export function AccountLoginEvents({ discordId, authToken }: { discordId: string
 
   return (
     <Block title={text({ en: "Sign-ins of the last 90 days", de: "Anmeldungen der letzten 90 Tage" })}>
-      <p className="mb-4 max-w-[70ch] text-[15px] text-foreground/65">
+      <p className="mb-4 max-w-[70ch] text-base text-foreground/65">
         {text({
           en: "We store the time, a shortened IP address, country and city, and the browser. Only you and our support can see this. Every look by the support is logged.",
           de: "Wir speichern Zeit, eine gekürzte IP-Adresse, Land und Stadt und den Browser. Sehen können das nur du und unser Support. Jeder Blick des Supports wird protokolliert.",

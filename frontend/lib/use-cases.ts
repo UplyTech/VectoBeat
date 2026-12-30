@@ -1,3 +1,4 @@
+import type { SceneId } from "@/components/blog/scenes"
 import type { PropName } from "@/components/site/prop-3d"
 import type { MembershipTier } from "./memberships"
 
@@ -5,6 +6,7 @@ type Words = { en: string; de: string }
 export type UseCase = {
   slug: string
   object: PropName
+  scene: SceneId
   title: Words
   intro: Words
   evening: Array<{ time: string; title: Words; body: Words; command?: string }>
@@ -17,6 +19,7 @@ export const USE_CASES: UseCase[] = [
   {
     slug: "gaming",
     object: "gamepad",
+    scene: "gaming",
     title: { en: "The lobby has a soundtrack now.", de: "Die Lobby hat jetzt einen Soundtrack." },
     intro: { en: "Music between rounds, quieter in the match, louder after the win. And nobody has to leave the game for it.", de: "Musik zwischen den Runden, leiser im Match, lauter nach dem Sieg. Und niemand muss dafür aus dem Spiel." },
     evening: [
@@ -28,7 +31,7 @@ export const USE_CASES: UseCase[] = [
     setup: [
       { command: "/dj add-role @Squad", why: { en: "Only your squad skips and stops.", de: "Nur dein Squad überspringt und stoppt." } },
       { command: "/profile set-volume 60", why: { en: "Always starts at a level you can talk over.", de: "Startet immer so, dass man sich noch versteht." } },
-      { command: "/profile set-autoplay", why: { en: "Music goes on when nobody adds anything.", de: "Es läuft weiter, wenn keiner etwas nachlegt." } },
+      { command: "/loop Queue", why: { en: "The queue starts again when it is through.", de: "Ist die Warteschlange durch, fängt sie von vorn an." } },
     ],
     plan: "free",
     planWhy: { en: "Up to 100 songs in the queue are enough for a long evening.", de: "Bis zu 100 Lieder in der Warteschlange reichen für einen langen Abend." },
@@ -36,6 +39,7 @@ export const USE_CASES: UseCase[] = [
   {
     slug: "study",
     object: "lamp",
+    scene: "desk",
     title: { en: "Studying together, without talking.", de: "Zusammen lernen, ohne zu reden." },
     intro: { en: "An open voice channel, soft music, everyone at their own desk. It works in the exam phase and on an ordinary Tuesday.", de: "Ein offener Sprachkanal, leise Musik, jeder am eigenen Schreibtisch. Das hilft in der Prüfungsphase und an einem normalen Dienstag." },
     evening: [
@@ -55,6 +59,7 @@ export const USE_CASES: UseCase[] = [
   {
     slug: "creators",
     object: "cassette",
+    scene: "crowd",
     title: { en: "Your community picks the music.", de: "Deine Community macht die Musik." },
     intro: { en: "A watch party, an after-show, a Q&A. Your viewers add songs, your moderators decide what plays.", de: "Watchparty, Aftershow, Fragerunde. Deine Zuschauer wünschen sich Lieder, deine Mods entscheiden, was läuft." },
     evening: [

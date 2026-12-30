@@ -58,7 +58,7 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
   const playlists = value ?? []
   // Computers always show one next to the list, phones only the one that was opened.
   const open = playlists.find((playlist) => playlist.name === picked) ?? playlists[0]
-  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Song" : `${count} Songs` })
+  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Lied" : `${count} Lieder` })
 
   useEffect(() => {
     if (unlocked) setImporting((old) => old ?? waitingCode())

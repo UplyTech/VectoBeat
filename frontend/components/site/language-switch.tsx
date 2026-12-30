@@ -14,7 +14,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
 
   if (LANGUAGE_CODES.length > 3) {
     return (
-      <label className={cn("inline-flex min-h-10 items-center gap-2 rounded-lg border border-border pl-3 text-[15px]", className)}>
+      <label className={cn("inline-flex min-h-10 items-center gap-2 rounded-lg border border-border pl-3 text-base", className)}>
         <Languages size={18} className="shrink-0 text-foreground/60" />
         <span className="sr-only">{label}</span>
         <select value={language} onChange={(event) => isUiLanguage(event.target.value) && setLanguage(event.target.value)} className="min-h-10 bg-transparent pr-2 font-semibold">

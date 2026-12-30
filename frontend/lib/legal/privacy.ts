@@ -185,7 +185,7 @@ export const privacy: LegalDocumentSet = {
             "Dienst-E-Mails wie Willkommensnachricht, Sicherheitswarnungen und Antworten auf Tickets senden wir zur Vertragserfüllung bzw. zum Schutz Ihres Kontos (Art. 6 Abs. 1 lit. b und f DSGVO). Alle E-Mails verschicken wir über unseren eigenen Mailserver auf dem in Abschnitt 3 genannten Server, ohne weiteren Dienstleister.",
           ),
           p(
-            "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Nach der Anmeldung schicken wir Ihnen eine E-Mail mit einem Bestätigungslink. Erst wenn Sie ihn nutzen, erhalten Sie den Newsletter (Double-Opt-in). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen, den Zeitpunkt der Anmeldung, wann die Bestätigungs-E-Mail verschickt wurde und wann Sie bestätigt haben, um die Einwilligung nachweisen zu können (Art. 7 Abs. 1 DSGVO). Jede Newsletter-E-Mail enthält einen Abmeldelink; die Abmeldung löscht Ihre Adresse aus der Liste. Abmelden können Sie sich auch per E-Mail an " +
+            "Den Newsletter senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Er nennt freitags die Artikel, die seit der letzten Ausgabe im Blog erschienen sind; gab es keine, kommt keine E-Mail. Ab und zu schreiben wir darin auch über neue Funktionen, Veranstaltungen, Wartung oder Ausfälle. Nach der Anmeldung schicken wir Ihnen eine E-Mail mit einem Bestätigungslink. Erst wenn Sie ihn nutzen, erhalten Sie den Newsletter (Double-Opt-in). Wir speichern Ihre E-Mail-Adresse, optional Ihren Namen, den Zeitpunkt der Anmeldung, wann die Bestätigungs-E-Mail verschickt wurde und wann Sie bestätigt haben, um die Einwilligung nachweisen zu können (Art. 7 Abs. 1 DSGVO). Jede Newsletter-E-Mail enthält einen Abmeldelink; die Abmeldung löscht Ihre Adresse aus der Liste. Abmelden können Sie sich auch per E-Mail an " +
               privacyMail +
               ". Nicht bestätigte Anmeldungen löschen wir nach 30 Tagen.",
           ),
@@ -228,7 +228,7 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_cookie_consent", "lokaler Speicher", "Ihre Entscheidung im Banner", "30 Tage"],
               ["preferred_language", "Cookie und lokaler Speicher", "von Ihnen gewählte Sprache", "1 Jahr bzw. bis Sie sie ändern"],
               ["country", "Cookie", "von Ihnen gewähltes Land für Währung, Datum und Zahlen", "1 Jahr"],
-              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…, panel_tour_2027", "lokaler Speicher", "Ihre Anordnung im Control Panel und bereits gesehene Hinweise", "bis Sie den Speicher löschen"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…, panel_tour_2027, panel_blog_seen", "lokaler Speicher", "Ihre Anordnung im Control Panel und bereits gesehene Hinweise", "bis Sie den Speicher löschen"],
               ["vectobeat_less_motion", "lokaler Speicher", "Ihre Wahl von weniger Bewegung", "bis Sie die Wahl zurücknehmen"],
               ["vectobeat_welcome_…", "lokaler Speicher", "Antworten bei der Einrichtung, falls Sie unterbrechen", "bis die Einrichtung fertig ist"],
               ["profile_question", "lokaler Speicher und Sitzungsspeicher", "dass Sie die Frage nach Ihrem Profil beantwortet oder geschlossen haben", "bis Sie den Speicher löschen bzw. den Tab schließen"],
@@ -507,7 +507,7 @@ export const privacy: LegalDocumentSet = {
             "We send service emails such as the welcome message, security warnings and ticket replies to perform the contract or to protect your account (Art. 6(1)(b) and (f) GDPR). All emails go out through our own mail server on the server named in section 3, without any further provider.",
           ),
           p(
-            "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). After you sign up we send you an email with a confirmation link. You only receive the newsletter once you use it (double opt-in). We store your email address, optionally your name, the time of sign-up, when the confirmation email was sent and when you confirmed, so we can prove your consent (Art. 7(1) GDPR). Every newsletter email contains an unsubscribe link; unsubscribing deletes your address from the list. You can also unsubscribe by email to " +
+            "We send the newsletter only with your consent (Art. 6(1)(a) GDPR). On Fridays it lists the articles that have appeared in the blog since the last issue; if there were none, no email is sent. From time to time we also use it to write about new features, events, maintenance or outages. After you sign up we send you an email with a confirmation link. You only receive the newsletter once you use it (double opt-in). We store your email address, optionally your name, the time of sign-up, when the confirmation email was sent and when you confirmed, so we can prove your consent (Art. 7(1) GDPR). Every newsletter email contains an unsubscribe link; unsubscribing deletes your address from the list. You can also unsubscribe by email to " +
               privacyMail +
               ". Unconfirmed sign-ups are deleted after 30 days.",
           ),
@@ -550,7 +550,7 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_cookie_consent", "Local storage", "Your choice in the banner", "30 days"],
               ["preferred_language", "Cookie and local storage", "Language you chose", "1 year or until you change it"],
               ["country", "Cookie", "Country you chose for currency, dates and numbers", "1 year"],
-              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…, panel_tour_2027", "Local storage", "Your arrangement of the Control Panel and hints you have already seen", "until you clear the storage"],
+              ["panel_sidebar_collapsed, panel_menu_…, panel_sound_seen_…, panel_first_song_…, panel_tour_2027, panel_blog_seen", "Local storage", "Your arrangement of the Control Panel and hints you have already seen", "until you clear the storage"],
               ["vectobeat_less_motion", "Local storage", "Your choice of less motion", "until you undo the choice"],
               ["vectobeat_welcome_…", "Local storage", "Answers from the setup in case you stop half-way", "until the setup is finished"],
               ["profile_question", "Local and session storage", "That you have answered or closed the question about your profile", "until you clear the storage or close the tab"],

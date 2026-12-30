@@ -1,5 +1,5 @@
 /** Lightest area of the panel that carries text in the accent colour. */
-const SURFACE = "#1d1824"
+const SURFACE = "#2a1848"
 const READABLE = 4.5
 const DARK = "#120a02"
 const LIGHT = "#ffffff"
@@ -29,7 +29,7 @@ export const readableAccent = (colour: string) => {
   if (!/^#[0-9a-f]{6}$/i.test(colour)) return null
   let accent = colour.toLowerCase()
   // Active items sit on a light tint of the accent itself.
-  const reads = () => [SURFACE, mix("#0b0a0d", accent, 0.15)].every((ground) => contrast(accent, ground) >= READABLE)
+  const reads = () => [SURFACE, mix("#10071e", accent, 0.15)].every((ground) => contrast(accent, ground) >= READABLE)
   for (let share = 0.05; !reads() && share <= 1; share += 0.05) accent = mix(colour.toLowerCase(), LIGHT, share)
   return { accent, ink: contrast(accent, DARK) >= contrast(accent, LIGHT) ? DARK : LIGHT }
 }

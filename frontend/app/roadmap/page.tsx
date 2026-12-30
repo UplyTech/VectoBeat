@@ -86,7 +86,7 @@ export default async function RoadmapPage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="road" form="split"
           title={text({ en: "What comes next", de: "Was als Nächstes kommt" })}
           intro={text({ en: "Here is what we are working on. Missing something? Say so, most ideas come from server owners.", de: "Daran arbeiten wir. Fehlt dir etwas? Sag es uns, die meisten Ideen kommen von Serverbesitzern." })}
           actions={
@@ -106,11 +106,11 @@ export default async function RoadmapPage() {
                 <span className={`size-2.5 rounded-full ${lane.dot}`} /> {lane.note}
               </p>
             </div>
-            <ul className="border-t border-border">
+            <ul className="space-y-4">
               {lane.items.map((item) => (
-                <li key={item.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border py-5">
+                <li key={item.title} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-card p-5 sm:p-7">
                   <div className="min-w-0 flex-1 basis-72">
-                    <h3 className="text-xl font-semibold">{item.title}</h3>
+                    <h3 className="font-display text-2xl font-extrabold">{item.title}</h3>
                     <p className="mt-1 text-lg text-foreground/70">{item.body}</p>
                   </div>
                   {item.issue && (

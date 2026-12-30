@@ -62,7 +62,7 @@ export default async function DeveloperPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="code"
+          scene="desk" form="split"
           title={text({ en: "Control the music from your code.", de: "Steuere die Musik aus deinem Code." })}
           intro={text({
             en: "Read the queue, add songs and get a message when something happens on your server. The API is part of Pro and Enterprise.",
@@ -158,7 +158,7 @@ export default async function DeveloperPage() {
                     <dt className="font-mono text-lg font-semibold">{error.status}</dt>
                     <dd>
                       <p className="text-foreground/80">{text(error.body)}</p>
-                      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
+                      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-base">
                         {error.codes.map((code) => (
                           <Code key={code}>{code}</Code>
                         ))}
@@ -172,8 +172,8 @@ export default async function DeveloperPage() {
             <Section {...webhooks}>
               <p className={paragraph}>
                 {text({
-                  en: "With a webhook you do not have to ask again and again. We send a POST request to your address when something happens. In the Control Panel under “Data and webhooks”, switch on “Send events” and enter your address and a secret. Under “Automation” you choose the events. If you choose none, you get all of them.",
-                  de: "Mit einem Webhook musst du nicht immer wieder nachfragen. Wir schicken eine POST-Anfrage an deine Adresse, wenn etwas passiert. Schalte dafür im Control Panel unter „Daten und Webhooks“ die Option „Ereignisse senden“ ein und trag deine Adresse und ein Geheimnis ein. Unter „Automatisierung“ wählst du die Ereignisse. Wählst du keins, bekommst du alle.",
+                  en: "With a webhook you do not have to ask again and again. We send a POST request to your address when something happens. In the Control Panel under “Data and events”, switch on “Send events” and enter your address and a secret. Under “Automation” you choose the events. If you choose none, you get all of them.",
+                  de: "Mit einem Webhook musst du nicht immer wieder nachfragen. Wir schicken eine POST-Anfrage an deine Adresse, wenn etwas passiert. Schalte dafür im Control Panel unter „Daten und Ereignisse“ die Option „Ereignisse senden“ ein und trag deine Adresse und ein Geheimnis ein. Unter „Automatisierung“ wählst du die Ereignisse. Wählst du keins, bekommst du alle.",
                 })}
               </p>
               <CodeBlock className="mt-6" title={text({ en: "What arrives", de: "Was ankommt" })} code={WEBHOOK_EXAMPLE} copy={false} />

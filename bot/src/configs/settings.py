@@ -589,6 +589,7 @@ _community = {
         "forum_channel_id": "COMMUNITY_FORUM_CHANNEL_ID",
         "ideas_channel_id": "COMMUNITY_IDEAS_CHANNEL_ID",
         "events_channel_id": "COMMUNITY_EVENTS_CHANNEL_ID",
+        "blog_channel_id": "COMMUNITY_BLOG_CHANNEL_ID",
     }.items()
     if (ids := _ids_from_env(variable))
 }

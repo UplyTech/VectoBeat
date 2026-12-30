@@ -25,12 +25,12 @@ export function SettingRow({ id, label, description, lockedBy, wide, children }:
           {label}
         </label>
         {description && (
-          <p id={`${id}-hint`} className="mt-0.5 max-w-[62ch] text-[15px] text-foreground/60">
+          <p id={`${id}-hint`} className="mt-0.5 max-w-[62ch] text-base text-foreground/60">
             {description}
           </p>
         )}
         {lockedBy && (
-          <Link href={lockedBy === "enterprise" ? "/enterprise" : `/pricing#${lockedBy}`} className="mt-1 inline-flex min-h-6 items-center gap-1.5 text-[15px] font-medium text-primary hover:underline">
+          <Link href={lockedBy === "enterprise" ? "/enterprise" : `/pricing#${lockedBy}`} className="mt-1 inline-flex min-h-6 items-center gap-1.5 text-base font-medium text-primary hover:underline">
             <Lock size={14} /> {text({ en: `With ${MEMBERSHIP_TIERS[lockedBy].name}`, de: `Mit ${MEMBERSHIP_TIERS[lockedBy].name}` })}
           </Link>
         )}
@@ -180,7 +180,7 @@ function Option({ option, settings, tier, onChange }: { option: ServerFeatureOpt
 /** One of several answers, next to each other. */
 export function Choice({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} className={cn("min-h-11 rounded-md border px-3.5 text-[15px] disabled:opacity-50 sm:min-h-9", on ? "border-primary bg-primary/15 text-primary" : "border-border text-foreground/75 hover:border-foreground/40")}>
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} className={cn("min-h-11 rounded-md border px-3.5 text-base disabled:opacity-50 sm:min-h-9", on ? "border-primary bg-primary/15 text-primary" : "border-border text-foreground/75 hover:border-foreground/40")}>
       {children}
     </button>
   )

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import { Coffee, Focus, Gamepad2, PartyPopper, type LucideIcon } from "lucide-react"
+import { BlogNote } from "./blog-note"
 import { BotAway } from "./bot-away"
 import { Ground } from "./ground"
 import { Cover } from "./cover"
@@ -39,6 +40,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
   return (
     <>
       <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
+      <BlogNote />
       <BotAway />
       {!server.team && <AccessNote guildId={server.id} onOpen={() => onOpen("help")} />}
       {!server.team && <LaunchGift guildId={server.id} />}
@@ -58,7 +60,7 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
 function NowLoading() {
   const text = useText()
   return (
-    <div role="status" className="flex items-center gap-6 rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-7">
+    <div role="status" className="flex items-center gap-6 rounded-2xl border border-border bg-[#21123a] p-5 sm:p-7">
       <span className="sr-only">{text({ en: "Loading", de: "Wird geladen" })}</span>
       <span className="size-20 shrink-0 rounded-xl bg-foreground/10 sm:size-32" />
       <span className="flex-1 space-y-3">
@@ -78,7 +80,7 @@ function Now({ onOpen }: { onOpen: () => void }) {
   const people = state?.listeners ?? []
   if (!song) return null
   return (
-    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative overflow-hidden rounded-2xl border border-border bg-[#150f1f] p-5 sm:p-7">
+    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className="relative overflow-hidden rounded-2xl border border-border bg-[#21123a] p-5 sm:p-7">
       <Ground colour={colour} />
       <div className="relative flex items-center gap-4 sm:gap-7">
         <Cover title={song.title} url={song.artworkUrl} className="size-20 rounded-xl sm:size-32" />
@@ -126,7 +128,7 @@ function Moods({ first }: { first: boolean }) {
     setStarting(null)
   }
   return (
-    <section aria-labelledby="moods" className={cn(!first && "mt-9", first && "relative overflow-hidden rounded-2xl bg-[#150f1f] p-5 sm:p-9")}>
+    <section aria-labelledby="moods" className={cn(!first && "mt-9", first && "relative overflow-hidden rounded-2xl bg-[#21123a] p-5 sm:p-9")}>
       {first && <Image src="/3d/record-04.webp" alt="" width={420} height={420} className="absolute -right-24 -top-28 opacity-80 max-xl:hidden" priority />}
       <div className="relative">
         <h2 id="moods" className={cn(first ? "max-w-[14ch] text-3xl font-extrabold sm:text-5xl" : "font-sans text-lg font-semibold tracking-normal")}>{first ? text({ en: "What kind of evening is it?", de: "Was wird das für ein Abend?" }) : text({ en: "Something different?", de: "Lust auf etwas anderes?" })}</h2>
@@ -138,7 +140,7 @@ function Moods({ first }: { first: boolean }) {
               <button key={id} type="button" disabled={starting !== null} aria-busy={starting === id} onClick={() => void start(id)} style={{ "--mood": colour } as React.CSSProperties} className={cn("group rounded-xl border border-(--mood)/35 bg-(--mood)/10 text-left backdrop-blur-sm transition-[transform,background-color] hover:bg-(--mood)/20 active:scale-[0.98] disabled:opacity-60", first ? "flex flex-col items-start p-4 sm:p-5" : "flex min-h-14 items-center gap-3 px-4 py-2.5")}>
                 <Icon aria-hidden size={first ? 30 : 22} className={cn("shrink-0 text-(--mood)", starting === id && "animate-pulse")} />
                 <span className={cn("block font-semibold", first && "mt-4 text-lg sm:text-xl")}>{starting === id ? text({ en: "Starting …", de: "Geht los …" }) : text(name)}</span>
-                {first && <span className="mt-1 block text-[15px] leading-snug text-foreground/70 max-sm:hidden">{text(note)}</span>}
+                {first && <span className="mt-1 block text-base leading-snug text-foreground/70 max-sm:hidden">{text(note)}</span>}
               </button>
             )
           })}
@@ -179,7 +181,7 @@ function ToDo({ server, history, ready, onOpen }: { server: PanelServer; history
           <li key={step.title} className="border-b border-border">
             <button type="button" onClick={() => onOpen(step.view)} className="group block w-full py-3.5 text-left">
               <span className="block font-semibold group-hover:text-primary">{step.title}</span>
-              <span className="block text-[15px] text-foreground/65">{step.body}</span>
+              <span className="block text-base text-foreground/65">{step.body}</span>
             </button>
           </li>
         ))}
@@ -216,7 +218,7 @@ function LastEvenings({ evenings, loading, onOpen }: { evenings: Evening[]; load
               <span aria-hidden className="relative mt-2 block h-2 rounded-full bg-foreground/8">
                 <span className="absolute inset-y-0 min-w-2 rounded-full bg-primary" style={{ left: `${share(evening.from)}%`, width: `${share(evening.to) - share(evening.from)}%` }} />
               </span>
-              <p className="mt-2 text-[15px] text-foreground/65">
+              <p className="mt-2 text-base text-foreground/65">
                 {evening.songs === 1 ? text({ en: "1 song", de: "1 Lied" }) : text({ en: `${evening.songs} songs`, de: `${evening.songs} Lieder` })}
                 {evening.people[0] && text({ en: `, most of them from ${evening.people[0]}`, de: `, die meisten von ${evening.people[0]}` })}
                 {text({ en: `. It began with “${evening.first.title}”.`, de: `. Los ging es mit „${evening.first.title}“.` })}

@@ -67,7 +67,7 @@ export function RightsView({ guildId, tier, state }: { guildId: string; tier: Me
               members:
                 state.settings.memberAccess === "none" ? null : (
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-                    <p className="min-w-0 flex-1 basis-56 text-[15px] text-foreground/65">{text({ en: "Pin this link in your Discord server.", de: "Pinne diesen Link auf deinem Discord-Server an." })}</p>
+                    <p className="min-w-0 flex-1 basis-56 text-base text-foreground/65">{text({ en: "Pin this link in your Discord server.", de: "Pinne diesen Link auf deinem Discord-Server an." })}</p>
                     <CopyLink path={`/s/${guildId}`} label={text({ en: "Copy link", de: "Link kopieren" })} />
                   </div>
                 ),

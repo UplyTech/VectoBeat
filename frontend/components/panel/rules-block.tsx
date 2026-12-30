@@ -168,7 +168,7 @@ function Sentence({ rule: stored, board, fresh = false, onChange, onDelete }: { 
           </button>
         </div>
       </div>
-      {hint && <p className="mt-1.5 max-w-[62ch] text-[15px] text-foreground/60">{hint}</p>}
+      {hint && <p className="mt-1.5 max-w-[62ch] text-base text-foreground/60">{hint}</p>}
     </li>
   )
 }

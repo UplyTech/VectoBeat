@@ -128,7 +128,7 @@ export function PanelShell({
 
   const arranged = room ? arrangeMenu(groups, prefs, active) : { pinned: [], groups }
   const sections = [...(arranged.pinned.length ? [{ label: text({ en: "Pinned", de: "Angepinnt" }), items: arranged.pinned }] : []), ...arranged.groups]
-  const row = (small: boolean) => cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left lg:min-h-10 text-[15px] font-medium transition-colors", small && "justify-center px-0")
+  const row = (small: boolean) => cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left lg:min-h-10 text-base font-medium transition-colors", small && "justify-center px-0")
 
   const menu = (small: boolean) => (
     <nav aria-label={text({ en: "Panel", de: "Panel" })} className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
@@ -213,7 +213,7 @@ export function PanelShell({
 
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-[#0b0a0d] transition-[width] duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[272px]")}>
+      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-[#10071e] transition-[width] duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[272px]")}>
         <div className={cn("flex h-16 items-center justify-between px-4", collapsed && "justify-center px-0")}>
           {brand(collapsed)}
           {!collapsed && (
@@ -242,7 +242,7 @@ export function PanelShell({
         {brand(true)}
       </header>
       {open && (
-        <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={text({ en: "Menu", de: "Menü" })} className="fixed outline-none inset-0 z-50 flex flex-col bg-[#0b0a0d] lg:hidden">
+        <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={text({ en: "Menu", de: "Menü" })} className="fixed outline-none inset-0 z-50 flex flex-col bg-[#10071e] lg:hidden">
           <div className="flex h-16 shrink-0 items-center justify-between px-4">
             {brand(false)}
             <button type="button" onClick={() => setOpen(false)} aria-label={text({ en: "Close menu", de: "Menü schließen" })} className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/6">
@@ -262,7 +262,7 @@ export function PanelShell({
         {room && (
           <div ref={dock} className="sticky bottom-0 z-40">
             {active !== "player" && <MiniPlayer onOpen={() => select("player")} />}
-            <nav aria-label={text({ en: "Quick menu", de: "Schnellmenü" })} className="grid grid-cols-4 border-t border-border bg-[#0b0a0d] pb-[env(safe-area-inset-bottom)] lg:hidden">
+            <nav aria-label={text({ en: "Quick menu", de: "Schnellmenü" })} className="grid grid-cols-4 border-t border-border bg-[#10071e] pb-[env(safe-area-inset-bottom)] lg:hidden">
               {BAR.map(({ id, label, Icon }) => (
                 <button key={id} type="button" aria-current={id === active ? "page" : undefined} onClick={() => select(id)} className={cn("flex h-16 flex-col items-center justify-center gap-1 text-sm font-medium", id === active ? "text-primary" : "text-foreground/70")}>
                   <Icon aria-hidden size={22} /> {text(label)}

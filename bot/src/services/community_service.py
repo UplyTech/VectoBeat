@@ -75,6 +75,7 @@ class CommunityService:
             "idea-votes": self._change_idea,
             "idea-done": self._idea_done,
             "event": self._event,
+            "article": self._article,
             "role": self._role,
             "removed": self._removed,
             "delete": self._delete,
@@ -259,6 +260,21 @@ class CommunityService:
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label=t("Take part", lang) if data["kind"] == "party" else t("More about it", lang), url=self._link(data)))
         message = await channel.send(embed=EmbedFactory(None, lang).primary(short(data["title"], 250), "\n\n".join(filter(None, lines))), view=view, allowed_mentions=QUIET)
+        return int(message.id)
+
+    async def _article(self, home: Any, data: Dict[str, Any]) -> Optional[int]:
+        """A new article of the blog, in the language of our server."""
+        channel = self._channel(home, self.config.blog_channel_id)
+        if channel is None:
+            return None
+        lang = guild_language(self.bot, home)
+        words = data["texts"].get(lang) or data["texts"]["en"]
+        embed = EmbedFactory(None, lang).primary(short(words["title"], 250), short(words["excerpt"], 1000))
+        embed.url = self._link(data)
+        embed.set_image(url=words["picture"])
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(label=t("Read the article", lang), url=self._link(data)))
+        message = await channel.send(embed=embed, view=view, allowed_mentions=QUIET)
         return int(message.id)
 
     async def _role(self, home: Any, data: Dict[str, Any]) -> None:

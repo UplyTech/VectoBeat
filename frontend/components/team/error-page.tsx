@@ -67,11 +67,11 @@ function Trace({ trace, cause }: { trace: ErrorDetail["traces"][number]; cause: 
   return (
     <section className="mb-9">
       {cause && <p className="mb-2 text-foreground/65">{text({ en: "Before that:", de: "Davor:" })}</p>}
-      <p className="break-words font-mono text-[15px]"><span className="font-semibold text-primary">{trace.type}</span>{trace.message && `: ${trace.message}`}</p>
+      <p className="break-words font-mono text-base"><span className="font-semibold text-primary">{trace.type}</span>{trace.message && `: ${trace.message}`}</p>
       <ol className="mt-4">
         {shown.map((frame, index) => (
           <li key={index} className="border-t border-border/70 py-3">
-            <p className="break-all font-mono text-[15px]">
+            <p className="break-all font-mono text-base">
               {frame.file}{frame.line !== null && <span className="text-primary">:{frame.line}</span>}
               {frame.call && <span className="text-foreground/60"> {frame.call}</span>}
             </p>

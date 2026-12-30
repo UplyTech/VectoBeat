@@ -44,7 +44,7 @@ function Fold({ title, note, children }: { title: string; note: string; children
       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="block text-lg font-semibold">{title}</span>
-          <span className="block text-[15px] text-foreground/60">{note}</span>
+          <span className="block text-base text-foreground/60">{note}</span>
         </span>
         <ChevronDown aria-hidden size={18} className="shrink-0 transition-transform group-open:rotate-180" />
       </summary>
@@ -104,7 +104,7 @@ function Branding({ guildId, state }: { guildId: string; state: ServerSettingsSt
         {settings.customDomain && !confirmed && (
           <div className="pt-4">
             <p className="max-w-[62ch] text-foreground/75">{text({ en: "Now create an entry of the type CNAME where you manage your domain:", de: "Leg jetzt dort, wo du deine Domain verwaltest, einen Eintrag vom Typ CNAME an:" })}</p>
-            <dl className="mt-3 grid gap-x-6 gap-y-1 font-mono text-[15px] sm:grid-cols-[80px_minmax(0,1fr)]">
+            <dl className="mt-3 grid gap-x-6 gap-y-1 font-mono text-base sm:grid-cols-[80px_minmax(0,1fr)]">
               <dt className="font-sans text-foreground/60">{text({ en: "Name", de: "Name" })}</dt>
               <dd className="break-all">{settings.customDomain}</dd>
               <dt className="font-sans text-foreground/60">{text({ en: "Target", de: "Ziel" })}</dt>

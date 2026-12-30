@@ -1,10 +1,10 @@
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { SceneTile } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
-import { GUIDE } from "@/lib/guide"
+import { GUIDE, GUIDE_SCENES } from "@/lib/guide"
 import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -27,8 +27,7 @@ export default async function GuidePage() {
       <Navigation />
       <main>
         <PageHeader
-          ground="violet"
-          object="lamp"
+          scene="night" form="poster"
           title={text({ en: "How to do it", de: "So geht's" })}
           intro={text({ en: "Short steps for every task. If this is your first time, start at the top.", de: "Kurze Schritte für jede Aufgabe. Bist du neu, fang oben an." })}
           actions={
@@ -38,19 +37,23 @@ export default async function GuidePage() {
           }
         />
         <div className="wrap">
-          <ul className="border-t border-border">
-            {GUIDE.map((article) => (
-              <li key={article.slug} className="border-b border-border">
-                <Link href={`/guide/${article.slug}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 py-6">
-                  <span>
-                    <span className="block text-2xl font-semibold transition-colors group-hover:text-primary">{text(article.title)}</span>
-                    <span className="mt-1 block max-w-[64ch] text-lg text-foreground/65">{text(article.intro)}</span>
-                    <span className="mt-1 block text-foreground/60">{text({ en: `${article.minutes} minutes`, de: `${article.minutes} Minuten` })}</span>
-                  </span>
-                  <ArrowRight className="text-foreground/60 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-                </Link>
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {GUIDE.map((article, i) => (
+              <li key={article.slug} className={i === 0 ? "sm:col-span-2" : undefined}>
+                <SceneTile
+                  href={`/guide/${article.slug}`}
+                  scene={GUIDE_SCENES[article.slug] ?? "night"}
+                  title={text(article.title)}
+                  body={text(article.intro)}
+                  note={text({ en: `${article.minutes} minutes`, de: `${article.minutes} Minuten` })}
+                  big={i === 0}
+                  className="h-full"
+                />
               </li>
             ))}
+            <li>
+              <SceneTile href="/support-desk" scene="mail" title={text({ en: "Something else?", de: "Etwas anderes?" })} body={text({ en: "Three questions, then you know where to go. A person reads what you write.", de: "Drei Fragen, dann weißt du, wohin. Was du schreibst, liest ein Mensch." })} className="h-full" />
+            </li>
           </ul>
           <div className="mt-14 flex flex-wrap items-center gap-3">
             <p className="mr-3 text-lg text-foreground/70">{text({ en: "Your question is not here?", de: "Deine Frage ist nicht dabei?" })}</p>

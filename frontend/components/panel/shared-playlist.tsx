@@ -25,6 +25,7 @@ export function SharedPlaylist({ code }: { code: string }) {
       <Navigation />
       <main id="main">
         <PageHeader
+          scene="gift" form="split"
           title={text({ en: "Somebody shares a playlist with you.", de: "Jemand teilt eine Playlist mit dir." })}
           intro={text({ en: "Choose your server in the Control Panel and open “Playlists”. The songs are waiting there, and you decide whether to take them over.", de: "Wähle im Control Panel deinen Server und öffne „Playlists“. Dort warten die Lieder, und du entscheidest, ob du sie übernimmst." })}
           actions={

@@ -33,7 +33,7 @@ function SaveEvening({ day, onSave }: { day: string; onSave: (_name: string) => 
           }}
         >
           <input autoFocus value={name} onChange={(event) => setName(event.target.value)} required maxLength={50} aria-label={text({ en: "Name of the playlist", de: "Name der Playlist" })} className="field" />
-          <p className="px-1 text-[15px] text-foreground/65">{text({ en: "Each song comes once, in the order it played.", de: "Jedes Lied kommt einmal, in der Reihenfolge des Abends." })}</p>
+          <p className="px-1 text-base text-foreground/65">{text({ en: "Each song comes once, in the order it played.", de: "Jedes Lied kommt einmal, in der Reihenfolge des Abends." })}</p>
           <button type="submit" disabled={busy || !name.trim()} className="btn btn-flow disabled:opacity-50">{busy ? text({ en: "Being saved …", de: "Wird gespeichert …" }) : text({ en: "Save", de: "Speichern" })}</button>
         </form>
       )}

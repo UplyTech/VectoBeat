@@ -34,7 +34,7 @@ export function BotStatus() {
   }[state]
 
   return (
-    <Link href="/status" className="inline-flex min-h-10 items-center gap-2.5 text-[15px] font-medium text-foreground/80 hover:text-foreground">
+    <Link href="/status" className="inline-flex min-h-10 items-center gap-2.5 text-base font-medium text-foreground/80 hover:text-foreground">
       <span className={`size-2.5 rounded-full ${state === "online" ? "bg-emerald-400" : state === "offline" ? "bg-red-400" : "bg-foreground/40"}`} />
       {label}
       {state === "online" && latency !== null && <span className="text-foreground/55">{latency} ms</span>}

@@ -83,6 +83,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/auth/discord/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
+  "app/api/blog/latest/route.ts": "public: address and title of the newest published article",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
   "app/api/contract-cancellation/route.ts": "§ 312k BGB cancellation button must work without sign-in; writes only the caller's declaration, reads no account data, 5 per IP in 10 minutes",

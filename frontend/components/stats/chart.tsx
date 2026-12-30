@@ -25,7 +25,7 @@ export function Choice<K extends string>({ label, options, value, onChange }: { 
           type="button"
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
-          className={cn("min-h-11 rounded-md px-3 text-[15px] font-semibold leading-tight transition-colors sm:px-4", value === option.id ? "bg-foreground/12 text-foreground" : "text-foreground/65 hover:text-foreground")}
+          className={cn("min-h-11 rounded-md px-3 text-base font-semibold leading-tight transition-colors sm:px-4", value === option.id ? "bg-foreground/12 text-foreground" : "text-foreground/65 hover:text-foreground")}
         >
           {option.name}
         </button>
@@ -36,7 +36,7 @@ export function Choice<K extends string>({ label, options, value, onChange }: { 
 
 export function ChartTip({ title, rows }: { title: string; rows: Array<{ value: string; name: string; color?: string }> }) {
   return (
-    <div className="rounded-lg border border-foreground/20 bg-[#121017] px-3.5 py-2.5 text-[15px]">
+    <div className="rounded-lg border border-foreground/20 bg-[#121017] px-3.5 py-2.5 text-base">
       <p className="text-foreground/70">{title}</p>
       {rows.map((row) => (
         <p key={row.name} className="mt-1 flex items-center gap-2">

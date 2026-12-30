@@ -37,6 +37,7 @@ export default async function IdeasPage() {
       <Navigation />
       <main>
         <PageHeader
+          scene="ideas" form="split"
           title={text({ en: "What is missing?", de: "Was fehlt dir?" })}
           intro={text({ en: "Say it here. Whatever gets many votes we look at first, and you can see what becomes of it.", de: "Sag es hier. Was viele wollen, sehen wir uns zuerst an, und du siehst, was daraus wird." })}
           actions={<a href="#suggest" className="btn btn-lg btn-flow">{text({ en: "Suggest something", de: "Etwas vorschlagen" })}</a>}
@@ -48,7 +49,7 @@ export default async function IdeasPage() {
         </section>
 
         {coming.length > 0 && (
-          <section className="bg-[#2a1156] py-16">
+          <section className="bg-[#251049] py-16">
             <div className="wrap">
               <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "We are on it", de: "Wir sind dran" })}</h2>
               <div className="mt-4">{rows(coming)}</div>
@@ -69,7 +70,7 @@ export default async function IdeasPage() {
         )}
 
         <section id="suggest" className="wrap scroll-mt-20 pb-24 pt-6">
-          <div className="panel p-6 sm:p-10">
+          <div className="bg-[#251049] p-6 sm:p-12">
             <div className="max-w-2xl">
               <WriteGate start={gateOf(viewer)} title={text({ en: "Suggest something", de: "Etwas vorschlagen" })} back="/ideas#suggest">
                 <IdeaForm mails={Boolean(viewer?.member.mailIdeas)} />

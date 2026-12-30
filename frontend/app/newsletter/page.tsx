@@ -62,11 +62,11 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
       <Navigation />
       <main>
         <PageHeader
-          object="cassette"
+          scene="mail" form="split"
           title="Newsletter"
-          intro={text({ en: "One mail when there is something worth reading. At most one a week.", de: "Eine Mail, wenn es etwas zu lesen gibt. Höchstens eine pro Woche." })}
+          intro={text({ en: "On Fridays one mail with the new articles. When there are none, no mail comes.", de: "Freitags eine Mail mit den neuen Artikeln. Gab es keine, kommt auch keine Mail." })}
         />
-        <div className="wrap">
+        <div className="wrap pb-10">
           {message ? (
             <p role="status" className="max-w-[60ch] text-xl">{text(message)}</p>
           ) : form ? (

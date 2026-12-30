@@ -18,7 +18,7 @@ export function LegalContents({ label, sections }: { label: string; sections: Ar
     <ol className="space-y-0.5">
       {sections.map(({ id, title }) => (
         <li key={id}>
-          <a href={`#${id}`} aria-current={here === id ? "location" : undefined} className={cn("block border-l-2 py-1.5 pl-4 text-[15px] leading-snug", here === id ? "border-primary text-foreground" : "border-border text-foreground/65 hover:text-foreground")}>{title}</a>
+          <a href={`#${id}`} aria-current={here === id ? "location" : undefined} className={cn("block border-l-2 py-1.5 pl-4 text-base leading-snug", here === id ? "border-primary text-foreground" : "border-border text-foreground/65 hover:text-foreground")}>{title}</a>
         </li>
       ))}
     </ol>

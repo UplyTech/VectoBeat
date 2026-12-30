@@ -2,6 +2,7 @@ import Image from "next/image"
 import { Download } from "lucide-react"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { Band, Head } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
 import { buildPageMetadata } from "@/lib/seo"
@@ -47,14 +48,13 @@ export default async function PressPage() {
       <Navigation />
       <main>
         <PageHeader
-          ground="violet"
-          object="badge"
+          scene="camera" form="split"
           title={text({ en: "For your article, video or list", de: "Für deinen Artikel, dein Video, deine Liste" })}
           intro={text({ en: "Use these pictures and texts freely when you write about VectoBeat. Please leave the logo as it is.", de: "Diese Bilder und Texte darfst du frei verwenden, wenn es um VectoBeat geht. Lass das Logo bitte, wie es ist." })}
         />
         <section className="wrap grid gap-5 sm:grid-cols-2">
           {FILES.map((entry) => (
-            <figure key={entry.file} className="overflow-hidden rounded-xl border border-border bg-card">
+            <figure key={entry.file} className="overflow-hidden bg-card">
               <div className="relative aspect-video">
                 <Image src={entry.file} alt={text(entry.name)} fill sizes="560px" className={entry.contain ? "object-contain p-6" : "object-cover object-top"} />
               </div>
@@ -78,13 +78,13 @@ export default async function PressPage() {
             ))}
           </ul>
         </section>
-        <section className="wrap pt-24">
-          <h2 className="text-4xl font-extrabold">{text({ en: "Texts to copy", de: "Texte zum Übernehmen" })}</h2>
-          <dl className="mt-6 border-t border-border">
+        <Band tone="paper" className="mt-24 -mb-24">
+          <Head title={text({ en: "Texts to copy", de: "Texte zum Übernehmen" })} />
+          <dl className="mt-8 space-y-8">
             {blurbs.map(([title, body]) => (
-              <div key={title} className="grid gap-x-10 gap-y-1 border-b border-border py-6 md:grid-cols-[220px_minmax(0,1fr)]">
-                <dt className="text-lg font-semibold">{title}</dt>
-                <dd className="max-w-[66ch] text-lg text-foreground/80">{body}</dd>
+              <div key={title} className="grid gap-x-10 gap-y-1 md:grid-cols-[220px_minmax(0,1fr)]">
+                <dt className="font-display text-2xl font-extrabold">{title}</dt>
+                <dd className="max-w-[62ch] text-xl">{body}</dd>
               </div>
             ))}
           </dl>
@@ -94,7 +94,7 @@ export default async function PressPage() {
               {SUPPORT_EMAIL}
             </a>
           </p>
-        </section>
+        </Band>
       </main>
       <Footer />
     </div>

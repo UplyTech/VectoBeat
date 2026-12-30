@@ -1,0 +1,9 @@
+{
+  "order": 87,
+  "category": "server",
+  "author": "skull",
+  "long": false,
+  "picture": "clock",
+  "music": "lofi",
+  "needs": "starter"
+}

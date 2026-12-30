@@ -8,6 +8,7 @@ export type Errand =
   | { kind: "idea-votes"; ideaId: string }
   | { kind: "idea-done"; ideaId: string }
   | { kind: "event"; eventId: string }
+  | { kind: "article"; slug: string }
   | { kind: "role"; userId: string; role: string; on: boolean }
   | { kind: "removed"; userId: string; title: string; reason: string }
   | { kind: "delete"; threadId: string; messageId: string }

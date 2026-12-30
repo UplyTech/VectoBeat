@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "VectoBeat",
     start_url: "/control-panel",
     display: "standalone",
-    background_color: "#000000",
-    theme_color: "#000000",
+    background_color: "#150a26",
+    theme_color: "#150a26",
     icons: [
       { src: "/app-192.png", sizes: "192x192", type: "image/png" },
       { src: "/app-512.png", sizes: "512x512", type: "image/png" },

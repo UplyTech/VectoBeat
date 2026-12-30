@@ -18,7 +18,7 @@ function Details({ command }: { command: BotCommand }) {
   const text = useText()
   const example = command.example && command.parameters[0] ? writeCommand(command, { [command.parameters[0].name]: command.example }) : null
   return (
-    <dl className="grid gap-x-6 gap-y-3 pb-3 pt-2 text-[15px] md:grid-cols-[auto_minmax(0,1fr)]">
+    <dl className="grid gap-x-6 gap-y-3 pb-3 pt-2 text-base md:grid-cols-[auto_minmax(0,1fr)]">
       {command.parameters.map((parameter) => (
         <div key={parameter.name} className="contents">
           <dt className="font-mono font-semibold">{parameter.name}</dt>
@@ -92,7 +92,7 @@ export function CommandBrowser({ commands }: { commands: BotCommand[] }) {
               type="button"
               aria-pressed={category === (name?.en ?? null)}
               onClick={() => setCategory(name?.en ?? null)}
-              className={cn("min-h-10 shrink-0 rounded-lg border px-3.5 text-[15px] font-medium transition-colors", category === (name?.en ?? null) ? "border-primary bg-primary/12 text-primary" : "border-border text-foreground/70 hover:text-foreground")}
+              className={cn("min-h-10 shrink-0 rounded-lg border px-3.5 text-base font-medium transition-colors", category === (name?.en ?? null) ? "border-primary bg-primary/12 text-primary" : "border-border text-foreground/70 hover:text-foreground")}
             >
               {name ? text(name) : text({ en: "All", de: "Alle" })}
             </button>

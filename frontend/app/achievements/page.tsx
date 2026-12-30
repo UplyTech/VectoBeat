@@ -25,6 +25,7 @@ export default async function AchievementsPage() {
       <Navigation />
       <main>
         <PageHeader
+          scene="shelf" form="poster"
           title={text({ en: "Something for the wall.", de: "Was für die Wand." })}
           intro={text({ en: "Records for the music, patches for your server, pins for people who join in, and a ticket for every special evening.", de: "Schallplatten für die Musik, Aufnäher für deinen Server, Anstecker für alle, die mitmachen, und eine Karte für jeden besonderen Abend." })}
         />

@@ -95,8 +95,9 @@ test("ticket, welcome, security, contact, blog and token mails escape user value
     await mails.sendContactReplyEmail({ to, name: bad, subject: bad, message: "Hello", language })
     sent.push(mails.apiTokenMail({ event: "revoked", label: bad, language }).html)
   }
-  await mails.sendBlogPostAnnouncement({ postTitle: bad, slug: "post", excerpt: bad })
-  await mails.sendBlogPostAnnouncement({ postTitle: bad, slug: "post" })
+  const news = [{ title: bad, slug: "post", excerpt: bad }]
+  await mails.sendWeeklyArticles({ en: news, de: news })
+  await mails.sendWeeklyArticles({ en: [...news, ...news], de: [...news, ...news] })
 
   assert.equal(sent.length, 16)
   for (const html of sent) {

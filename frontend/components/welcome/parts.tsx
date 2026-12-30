@@ -51,7 +51,7 @@ export function Choice({ name, type = "radio", checked, disabled, onChange, titl
       {art}
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{title}</span>
-        {note && <span className="mt-0.5 block text-[15px] text-foreground/65">{note}</span>}
+        {note && <span className="mt-0.5 block text-base text-foreground/65">{note}</span>}
       </span>
       <input type={type} name={name} checked={checked} disabled={disabled} onChange={onChange} className="size-5 shrink-0 [color-scheme:dark]" />
     </label>

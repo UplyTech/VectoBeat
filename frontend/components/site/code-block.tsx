@@ -22,7 +22,7 @@ export function CodeBlock({ code, title, copy = true, className }: { code: strin
 
   return (
     <figure className={cn("min-w-0 overflow-hidden rounded-lg border border-border bg-card", className)}>
-      <figcaption className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-1 pl-4 pr-1.5 text-[15px] text-foreground/70">
+      <figcaption className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-1 pl-4 pr-1.5 text-base text-foreground/70">
         <span className="min-w-0 break-words">{title}</span>
         {copy && (
           <button type="button" onClick={() => void onCopy()} aria-label={text({ en: `Copy: ${title}`, de: `Kopieren: ${title}` })} className="btn btn-sm btn-quiet shrink-0">

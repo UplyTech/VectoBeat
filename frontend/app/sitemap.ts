@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next"
-import { blogPosts as loadPosts, publicProfiles as loadProfiles } from "@/lib/public-data"
+import { publicArticles } from "@/lib/blog/public"
+import { publicProfiles as loadProfiles } from "@/lib/public-data"
+import { FUNCTIONS } from "@/lib/functions"
 import { GUIDE } from "@/lib/guide"
 import { siteUrl } from "@/lib/seo"
 
@@ -7,6 +9,10 @@ const STATIC_ROUTES = [
   "/",
   "/pricing",
   "/features",
+  ...FUNCTIONS.map((entry) => `/features/${entry.slug}`),
+  "/moods",
+  "/playlists",
+  "/glossary",
   "/blog",
   "/forum",
   "/ideas",
@@ -67,25 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     toEntry(path, now, path === "/" ? 1 : 0.8),
   )
 
-  const blogPosts = await loadPosts().catch((error) => {
-    console.error("[VectoBeat] Failed to build blog sitemap:", error)
-    return []
-  })
-
-  const blogEntries: MetadataRoute.Sitemap = blogPosts.flatMap((post) => {
-    const slug = post.slug || post.id
-    if (!slug) return []
-
-    const lastModified = post.publishedAt ? new Date(post.publishedAt) : now
-    return [
-      {
-        url: new URL(`/blog/${slug}`, siteUrl).toString(),
-        lastModified,
-        changeFrequency: "weekly",
-        priority: 0.7,
-      } satisfies MetadataRoute.Sitemap[number],
-    ]
-  })
+  const blogEntries = (await publicArticles("en")).map((article) => toEntry(`/blog/${encodeURIComponent(article.slug)}`, new Date(article.publishedAt), 0.7))
 
   const publicProfiles = await loadProfiles().catch((error) => {
     console.error("[VectoBeat] Failed to build profile sitemap:", error)

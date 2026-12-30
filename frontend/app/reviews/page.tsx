@@ -31,7 +31,7 @@ export default async function ReviewsPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="bubble"
+          scene="stars" form="split"
           title={text({ en: "Say it as it is.", de: "Sag, wie es ist." })}
           intro={text({ en: "Reviews from people who use VectoBeat. We read each one before it appears, but we do not change or remove criticism.", de: "Bewertungen von Leuten, die VectoBeat nutzen. Wir lesen jede, bevor sie erscheint, ändern oder löschen Kritik aber nicht." })}
         />
@@ -41,11 +41,11 @@ export default async function ReviewsPage() {
             {reviews.length === 0 && (
               <p className="max-w-[48ch] text-lg text-foreground/70">{text({ en: "There is no review here yet. We could have made some up. We would rather wait for yours.", de: "Hier steht noch keine Bewertung. Wir hätten welche erfinden können. Lieber warten wir auf deine." })}</p>
             )}
-            <ul className="border-t border-border empty:hidden">
+            <ul className="space-y-5 empty:hidden">
               {reviews.map((review) => (
-                <li key={review.id} className="border-b border-border py-6">
+                <li key={review.id} className="bg-[#251049] p-6 sm:p-7">
                   <Stars value={review.rating} label={text({ en: `${review.rating} of 5 stars`, de: `${review.rating} von 5 Sternen` })} />
-                  <blockquote className="mt-2.5 whitespace-pre-line break-words text-lg leading-relaxed">{review.message}</blockquote>
+                  <blockquote className="mt-2.5 whitespace-pre-line break-words text-xl leading-relaxed">{review.message}</blockquote>
                   <p className="mt-3 text-foreground/65">
                     {review.name}
                     {review.server && `, ${review.server}`}
@@ -66,9 +66,9 @@ export default async function ReviewsPage() {
             )}
           </section>
           {viewer ? <ReviewForm key={own?.status} name={viewer.name} own={own} /> : (
-            <div className="panel p-6 sm:p-8">
+            <div className="on-paper on-orange p-7 shadow-[0_22px_50px_rgba(8,2,20,.42)] sm:p-10">
               <h2 className="text-3xl font-extrabold">{text({ en: "How does it run for you?", de: "Wie läuft es bei dir?" })}</h2>
-              <p className="mt-3 text-lg text-foreground/75">{text({ en: "Sign in, so that we know there is a person behind it.", de: "Melde dich an, damit wir wissen, dass ein Mensch dahintersteht." })}</p>
+              <p className="mt-3 text-xl">{text({ en: "Sign in, so that we know there is a person behind it.", de: "Melde dich an, damit wir wissen, dass ein Mensch dahintersteht." })}</p>
               <Link href="/login?next=/reviews" className="btn btn-flow mt-6">{text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}</Link>
             </div>
           )}

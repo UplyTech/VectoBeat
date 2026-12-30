@@ -479,37 +479,27 @@ ${say({ en: "Do you have another question? Just reply to this mail.", de: "Hast 
   })
 }
 
-export const sendBlogPostAnnouncement = async ({
-  postTitle,
-  slug,
-  excerpt,
-}: {
-  postTitle: string
-  slug: string
-  excerpt?: string | null
-}) => {
-  const subscribers = await listConfirmedNewsletterSubscribers()
-  if (!subscribers.length) return { delivered: 0, targeted: 0 }
+type NewArticle = { slug: string; title: string; excerpt: string }
 
-  const postUrl = `${normalizedAppUrl}/blog/${slug}`
+/** Once a week: what is new in the blog, in the language of each reader. Returns the German subject for the log. */
+export const sendWeeklyArticles = async (articles: { en: NewArticle[]; de: NewArticle[] }) => {
+  const mail = (language: UiLanguage) => {
+    const say = speaker(language)
+    const list = language === "de" ? articles.de : articles.en
+    const [{ title }, ...more] = list
+    return {
+      subject: more.length
+        ? say({ en: `New on the blog: ${title}, and ${more.length} more`, de: `Neu im Blog: ${title} und ${more.length} mehr` })
+        : say({ en: `New on the blog: ${title}`, de: `Neu im Blog: ${title}` }),
+      markdown: list.map((article) => `**[${md(article.title)}](${normalizedAppUrl}/blog/${encodeURIComponent(article.slug)})**\n\n${md(article.excerpt)}`).join("\n\n"),
+    }
+  }
+  const subscribers = await listConfirmedNewsletterSubscribers()
   let delivered = 0
   for (const subscriber of subscribers) {
     const language = await recipientLanguage({ email: subscriber.email })
-    const say = speaker(language)
-    const result = await sendNewsletterEmail({
-      to: subscriber.email,
-      subject: say({ en: `New on the blog: ${postTitle}`, de: `Neu im Blog: ${postTitle}` }),
-      markdown: `${excerpt ? md(excerpt) : say({ en: `We have a new post for you: **${md(postTitle)}**`, de: `Wir haben einen neuen Beitrag für dich: **${md(postTitle)}**` })}
-
-[${say({ en: "Read the post", de: "Beitrag lesen" })}](${postUrl})`,
-      unsubscribeToken: subscriber.unsubscribeToken,
-      askedAt: subscriber.confirmedAt,
-      language,
-    })
-    if (result.delivered) {
-      delivered++
-    }
+    const result = await sendNewsletterEmail({ to: subscriber.email, ...mail(language), unsubscribeToken: subscriber.unsubscribeToken, askedAt: subscriber.confirmedAt, language })
+    if (result.delivered) delivered++
   }
-
-  return { delivered, targeted: subscribers.length }
+  return { subject: mail("de").subject, delivered, targeted: subscribers.length }
 }

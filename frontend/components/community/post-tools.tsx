@@ -40,7 +40,7 @@ export function PostTools({ threadId, postId, isQuestion, solution, mayMark, may
   })
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px]">
+    <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-base">
       {mayMark && !isQuestion && (
         <button type="button" disabled={busy} onClick={() => void mark()} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-primary hover:underline disabled:opacity-60">
           <Check size={17} aria-hidden /> {solution ? text({ en: "Not the best answer after all", de: "Doch nicht die beste Antwort" }) : text({ en: "This helped", de: "Das hat geholfen" })}

@@ -29,7 +29,7 @@ export default async function CommandsPage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="karaoke" form="split"
           title={total > 0 ? text({ en: `${total} commands. You need one.`, de: `${total} Befehle. Du brauchst einen.` }) : text({ en: "All commands", de: "Alle Befehle" })}
           intro={text({ en: "Start with /play. The rest is here for the evening it gets bigger. Tap a command to copy it.", de: "Fang mit /play an. Der Rest ist für den Abend, an dem es größer wird. Tippe auf einen Befehl, um ihn zu kopieren." })}
         />

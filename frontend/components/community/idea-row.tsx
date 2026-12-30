@@ -67,14 +67,14 @@ export function IdeaRow({ idea, signedIn, staff }: { idea: Idea; signedIn: boole
           <p className="mt-3 max-w-[68ch] text-lg"><strong className={cn("font-semibold", idea.status === "declined" ? "text-foreground" : "text-primary")}>{text(IDEA_WORDS[idea.status])}{idea.reason ? ": " : ""}</strong>{idea.reason}</p>
         )}
         {idea.waiting && <p className="mt-2 text-amber-300">{text({ en: "Waiting for a check, only you see it.", de: "Wartet auf Prüfung, nur du siehst sie." })}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-x-6 text-[15px] text-foreground/60">
+        <div className="mt-2 flex flex-wrap items-center gap-x-6 text-base text-foreground/60">
           {idea.author && <span className="inline-flex min-h-9 items-center">{text({ en: `from ${idea.author}`, de: `von ${idea.author}` })}</span>}
           {idea.mine && <button type="button" onBlur={() => setSure(false)} onClick={() => (sure ? void run(() => ask("/api/community/ideas", { method: "DELETE", data: { ideaId: idea.id } })) : setSure(true))} className="inline-flex min-h-9 items-center gap-1.5 hover:text-foreground"><Trash2 size={15} aria-hidden /> {sure ? text({ en: "Really delete?", de: "Wirklich löschen?" }) : text({ en: "Delete", de: "Löschen" })}</button>}
           {signedIn && !idea.mine && <ReportButton kind="idea" id={idea.id} />}
         </div>
         {staff && !idea.waiting && (
           <details className="mt-2">
-            <summary className="w-fit cursor-pointer text-[15px] text-foreground/70 hover:text-foreground">{text({ en: "Decide, only for the team", de: "Entscheiden, nur fürs Team" })}</summary>
+            <summary className="w-fit cursor-pointer text-base text-foreground/70 hover:text-foreground">{text({ en: "Decide, only for the team", de: "Entscheiden, nur fürs Team" })}</summary>
             <form onSubmit={decide} className="mt-3 flex max-w-2xl flex-wrap gap-3">
               <select name="status" defaultValue={idea.status} aria-label={text({ en: "State", de: "Stand" })} className="field w-auto">
                 {IDEA_STATES.map((state) => <option key={state} value={state}>{text(IDEA_WORDS[state])}</option>)}

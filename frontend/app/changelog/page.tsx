@@ -98,7 +98,7 @@ export default async function ChangelogPage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="tapes" form="split"
           title={text({ en: "What has changed", de: "Was sich geändert hat" })}
           intro={text({ en: "Every version, taken straight from GitHub.", de: "Jede Version, direkt von GitHub." })}
           actions={
@@ -113,7 +113,7 @@ export default async function ChangelogPage() {
             const lines = toLines(release.changes)
             const url = isSafeUrl(release.url)
             return (
-              <article key={release.id} className="grid gap-x-12 gap-y-5 border-t border-border py-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+              <article key={release.id} className="grid gap-x-12 gap-y-5 mb-5 bg-card p-6 sm:p-9 lg:grid-cols-[240px_minmax(0,1fr)]">
                 <div className="lg:sticky lg:top-24 lg:self-start">
                   <h2 className="wrap-break-word text-2xl font-extrabold sm:text-3xl">{release.title}</h2>
                   {release.publishedAt && <p className="mt-2 text-foreground/60">{dateOf(release.publishedAt)}</p>}

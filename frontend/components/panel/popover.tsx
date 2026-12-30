@@ -30,7 +30,7 @@ export function Popover({ label, button, buttonClass, title, disabled, align = "
           aria-label={label}
           tabIndex={-1}
           className={cn(
-            "fixed inset-x-3 bottom-[calc(var(--panel-dock,0px)+0.75rem)] z-[60] max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-[#1d1824] p-2 text-left text-base font-normal shadow-[0_18px_50px_rgba(0,0,0,0.65)] outline-none sm:absolute sm:inset-x-auto sm:w-72",
+            "fixed inset-x-3 bottom-[calc(var(--panel-dock,0px)+0.75rem)] z-[60] max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-[#2a1848] p-2 text-left text-base font-normal shadow-[0_18px_50px_rgba(0,0,0,0.65)] outline-none sm:absolute sm:inset-x-auto sm:w-72",
             up ? "sm:bottom-full sm:mb-2" : "sm:bottom-auto sm:top-full sm:mt-2",
             align === "right" ? "sm:right-0" : "sm:left-0",
           )}

@@ -3,6 +3,7 @@ import { changed } from "../site-cache"
 import { answerInTicket, openTicket } from "../support/customer"
 import { alarm } from "../team/alarm"
 import { countServer } from "../team/numbers"
+import { articleForDiscord } from "../blog/public"
 import { overlaysForBot } from "../translations"
 import { clean, community, CommunityError, isDiscordId, orEmpty, type Db } from "./core"
 import { closeWeek, dueParties, partyPlayed } from "./events"
@@ -40,6 +41,7 @@ const details = async (kind: string, payload: Payload, db: Db): Promise<Task> =>
     const event = await db.communityEvent.findUnique({ where: { id: payload.eventId } })
     return event && !event.cancelled ? { kind: event.kind, title: event.title, body: event.body, startsAt: event.startsAt.toISOString(), url: event.url, path: "/events" } : null
   }
+  if (kind === "article") return articleForDiscord(payload.slug, db)
   return payload
 }
 

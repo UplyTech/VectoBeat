@@ -26,6 +26,13 @@ type SessionData = {
 }
 
 const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
+/** One plan stands out, the others stay calm. */
+const PAPER = {
+  free: "bg-card",
+  starter: "bg-card",
+  pro: "on-orange bg-[#ff8a1e] text-[#1a0b02] [--border:#1a0b0250] [--foreground:#1a0b02] [--primary:#1a0b02] lg:-my-4 lg:py-10",
+  enterprise: "bg-card",
+} as const satisfies Record<MembershipTier, string>
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/
 
 const TERMS_NOTICE = {
@@ -73,7 +80,7 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
             type="button"
             aria-pressed={yearly === value}
             onClick={() => setYearly(value)}
-            className={cn("min-h-10 rounded-md px-4 text-[15px] font-semibold transition-colors", yearly === value ? "bg-foreground/12 text-foreground" : "text-foreground/60 hover:text-foreground")}
+            className={cn("min-h-10 rounded-md px-4 text-base font-semibold transition-colors", yearly === value ? "bg-foreground/12 text-foreground" : "text-foreground/60 hover:text-foreground")}
           >
             {value ? text({ en: "Yearly, 16% off", de: "Jährlich, 16 % günstiger" }) : text({ en: "Monthly", de: "Monatlich" })}
           </button>
@@ -86,17 +93,17 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
           const amount = yearly ? tier.yearlyPrice : tier.monthlyPrice
           const action = cn("btn w-full", tier.highlighted ? "btn-flow" : "btn-line")
           return (
-            <article key={id} id={id} className={cn("flex scroll-mt-24 flex-col rounded-xl border p-6", tier.highlighted ? "border-primary bg-[#1c1108]" : "border-border bg-card")}>
+            <article key={id} id={id} className={cn("flex scroll-mt-24 flex-col p-6 shadow-[0_18px_44px_rgba(8,2,20,.4)]", PAPER[id])}>
               <div className="flex min-h-7 items-center justify-between gap-2">
-                <h3 className="font-display text-2xl font-extrabold">{tier.name}</h3>
-                {tier.highlighted && <span className="rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">{text({ en: "Recommended", de: "Empfohlen" })}</span>}
+                <h3 className="font-display text-3xl font-extrabold">{tier.name}</h3>
+                {tier.highlighted && <span className="bg-[#1a0b02] px-2.5 py-1 text-sm font-bold text-white">{text({ en: "Recommended", de: "Empfohlen" })}</span>}
               </div>
               <p className="mt-4 min-h-[4.6rem]">
                 <span className={cn("block font-display font-extrabold leading-none", amount === null ? "pt-2.5 text-[1.7rem]" : "text-[2.6rem]")}>{amount === null ? <T>{PRICE_ON_REQUEST_LABEL}</T> : price(amount)}</span>
-                {Boolean(amount) && <span className="mt-1.5 block text-foreground/60">{yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}</span>}
+                {Boolean(amount) && <span className="mt-1.5 block text-foreground/80">{yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}</span>}
                 {Boolean(amount) && converted && <span className="block text-sm text-foreground/60">{text({ en: `Billed as ${euro(amount!)}`, de: `Abgerechnet werden ${euro(amount!)}` })}</span>}
               </p>
-              <p className="mt-1 min-h-12 text-[15px] text-foreground/70">
+              <p className="mt-1 min-h-12 text-base text-foreground/85">
                 <T>{tier.description}</T>
               </p>
               <div className="mt-5">
@@ -107,7 +114,7 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
                 ) : isSelfServiceTier(id) && !paymentsEnabled ? (
                   <>
                     <PlanNoticeButton className="w-full" />
-                    <p data-payments-soon className="mt-2 text-center text-[15px] text-foreground/65">
+                    <p data-payments-soon className="mt-2 text-center text-base text-foreground/80">
                       {text(PAYMENTS_SOON_COPY)}
                     </p>
                   </>
@@ -121,15 +128,15 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
                   </Link>
                 )}
               </div>
-              <ul className="mt-6 space-y-2.5 border-t border-border/70 pt-5 text-[15px]">
+              <ul className="mt-6 space-y-2.5 border-t border-border/70 pt-5 text-base">
                 {(compact ? tier.features.filter((feature) => feature.included).slice(0, 4) : tier.features).map((feature) => (
-                  <li key={feature.name} className={cn("flex gap-2.5", feature.included ? "text-foreground/85" : "text-foreground/55")}>
+                  <li key={feature.name} className={cn("flex gap-2.5", feature.included ? "text-foreground" : "text-foreground/70")}>
                     {feature.included ? <Check size={18} className="mt-0.5 shrink-0 text-primary" /> : <Minus size={18} className="mt-0.5 shrink-0" />}
                     <span>
                       {!feature.included && !("value" in feature && feature.value) && <span className="sr-only">{text({ en: "Not included: ", de: "Nicht enthalten: " })}</span>}
                       <T>{feature.name}</T>
                       {"value" in feature && feature.value && (
-                        <span className="block text-sm text-foreground/60">
+                        <span className="block text-sm text-foreground/75">
                           <T>{feature.value}</T>
                         </span>
                       )}
@@ -143,7 +150,7 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
       </div>
 
       {converted && date && (
-        <p className="mt-5 text-[15px] text-foreground/60">
+        <p className="mt-5 text-base text-foreground/60">
           {text({
             en: `Converted with the European Central Bank's rate of ${new Date(date).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" })}. You pay in euro, your bank may use a slightly different rate.`,
             de: `Umgerechnet mit dem Kurs der Europäischen Zentralbank vom ${new Date(date).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" })}. Bezahlt wird in Euro, deine Bank kann etwas anders umrechnen.`,
@@ -169,7 +176,7 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
           <DialogTitle className="font-display text-2xl font-extrabold">
             {plan.name}, {price(amount)} {yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}
           </DialogTitle>
-          <DialogDescription className="text-[15px]">
+          <DialogDescription className="text-base">
             {text({ en: "The plan belongs to one server.", de: "Der Plan gehört zu einem Server." })}
           </DialogDescription>
         </DialogHeader>
@@ -179,7 +186,7 @@ function OrderDialog({ tier, yearly, price, session, onClose }: { tier: Membersh
           </a>
         ) : guilds.length === 0 ? (
           <>
-            <p className="text-[15px] text-foreground/75">{text({ en: "You do not manage a Discord server yet. Add the bot to your server first, then come back.", de: "Du verwaltest noch keinen Discord-Server. Hol den Bot zuerst auf deinen Server und komm dann zurück." })}</p>
+            <p className="text-base text-foreground/75">{text({ en: "You do not manage a Discord server yet. Add the bot to your server first, then come back.", de: "Du verwaltest noch keinen Discord-Server. Hol den Bot zuerst auf deinen Server und komm dann zurück." })}</p>
             <a href={DISCORD_BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
               <T>Get it on my server</T>
             </a>
@@ -245,7 +252,7 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
 
   return (
     <div className="grid gap-4">
-      <label className="grid gap-1.5 text-[15px] font-medium">
+      <label className="grid gap-1.5 text-base font-medium">
         {text({ en: "Server", de: "Server" })}
         <select value={guildId} onChange={(event) => setGuildId(event.target.value)} className="field">
           {guilds.map((guild) => (
@@ -255,15 +262,15 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
           ))}
         </select>
       </label>
-      <label className="grid gap-1.5 text-[15px] font-medium">
+      <label className="grid gap-1.5 text-base font-medium">
         {text({ en: "Email for the invoice", de: "E-Mail für die Rechnung" })}
         <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field" />
       </label>
-      <label className="flex items-start gap-3 text-[15px]">
+      <label className="flex items-start gap-3 text-base">
         <input id="plan-age-confirmation" type="checkbox" checked={adult} onChange={(event) => setAdult(event.target.checked)} aria-describedby="plan-age-hint" className="mt-1 size-4 shrink-0 accent-primary" />
         <span>{age.label}</span>
       </label>
-      <label className="flex items-start gap-3 text-[15px]">
+      <label className="flex items-start gap-3 text-base">
         <input id="plan-early-start-confirmation" type="checkbox" checked={earlyStart} onChange={(event) => setEarlyStart(event.target.checked)} className="mt-1 size-4 shrink-0 accent-primary" />
         <span>{early.label}</span>
       </label>
@@ -278,7 +285,7 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
         </a>
       </p>
       {/* § 312j Abs. 2 BGB: what is ordered, price, term and cancellation right above the button. */}
-      <div data-order-summary className="rounded-lg border border-border bg-background p-4 text-[15px]">
+      <div data-order-summary className="rounded-lg border border-border bg-background p-4 text-base">
         <p className="font-semibold">
           VectoBeat {plan.name}, {price(amount)} {yearly ? text({ en: "a year", de: "im Jahr" }) : text({ en: "a month", de: "im Monat" })}
         </p>
@@ -294,7 +301,7 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
         </p>
       </div>
       {error && (
-        <p role="alert" className="text-[15px] font-medium text-red-400">
+        <p role="alert" className="text-base font-medium text-red-400">
           {error}
         </p>
       )}

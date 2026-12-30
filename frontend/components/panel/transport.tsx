@@ -109,9 +109,9 @@ export function Faces({ people, max = 5 }: { people: Listener[]; max?: number })
   return (
     <span className="flex -space-x-2.5">
       {people.slice(0, max).map((person) => (
-        <Face key={person.id} person={person} className="ring-2 ring-[#150f1f]" />
+        <Face key={person.id} person={person} className="ring-2 ring-[#21123a]" />
       ))}
-      {people.length > max && <span className="flex size-9 items-center justify-center rounded-full bg-[#2b2435] text-sm font-semibold ring-2 ring-[#150f1f]">+{people.length - max}</span>}
+      {people.length > max && <span className="flex size-9 items-center justify-center rounded-full bg-[#3d2960] text-sm font-semibold ring-2 ring-[#21123a]">+{people.length - max}</span>}
     </span>
   )
 }

@@ -2,6 +2,7 @@ import { CompareCheck } from "@/components/compare-check"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { ClosingCta } from "@/components/site/closing-cta"
+import { Band, Head, Photo, Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
@@ -38,28 +39,21 @@ export default async function ComparePage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="quiz" form="photo"
           title={text({ en: "Nine questions for any music bot", de: "Neun Fragen an jeden Musikbot" })}
           intro={text({ en: "Every bot says it is the best. Ask these questions instead. Two of our own answers are no.", de: "Jeder Bot nennt sich der beste. Stell lieber diese Fragen. Zwei unserer eigenen Antworten sind Nein." })}
         />
         <section className="wrap">
           <CompareCheck />
         </section>
-        <section className="wrap grid gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Switching without a break", de: "Umziehen ohne Pause" })}</h2>
-          <ol className="border-t border-border">
-            {move.map(([title, body], i) => (
-              <li key={title} className="grid grid-cols-[44px_minmax(0,1fr)] border-b border-border py-5">
-                <span className="font-display text-2xl font-extrabold text-primary">{i + 1}</span>
-                <span>
-                  <span className="block text-xl font-semibold">{title}</span>
-                  <span className="mt-1 block text-lg text-foreground/70">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <ClosingCta title={text({ en: "The best test takes two minutes.", de: "Der beste Test dauert zwei Minuten." })} object="cassette" ground="orange" />
+        <Band tone="violet" className="mt-28">
+          <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Head title={text({ en: "Switching without a break", de: "Umziehen ohne Pause" })} />
+            <Photo scene="move" tilt={1.4} />
+          </div>
+          <Slips numbered items={move} className="mt-14" />
+        </Band>
+        <ClosingCta title={text({ en: "The best test takes two minutes.", de: "Der beste Test dauert zwei Minuten." })} object="cassette" ground="orange" flush />
       </main>
       <Footer />
     </div>

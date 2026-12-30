@@ -56,7 +56,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogo
                     <span className="block truncate text-xl font-semibold group-hover:text-primary">{server.name}</span>
                     <span className="block text-foreground/60">{server.team ? text({ en: "You are in the team", de: "Du bist im Team" }) : server.plan}</span>
                     {playing[server.id] !== undefined && (
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[15px]">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-base">
                         {playing[server.id] ? (
                           <>
                             <Disc3 aria-hidden size={15} className="shrink-0 text-primary" />

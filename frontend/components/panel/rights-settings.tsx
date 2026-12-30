@@ -40,7 +40,7 @@ export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: S
             <p id={`right-${row.key}`} className="font-semibold">
               {text(row.label)}
             </p>
-            <p className="mt-0.5 text-[15px] text-foreground/60">{text(row.hint)}</p>
+            <p className="mt-0.5 text-base text-foreground/60">{text(row.hint)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {MODES.map((mode) => (
@@ -64,8 +64,8 @@ export function RightsSettings({ settings, hasDjRoles, onChange }: { settings: S
           </SettingRow>
         </div>
       )}
-      {(inForce[0] === "vote" || inForce[2] === "vote") && <p className="mt-4 text-[15px] text-foreground/65">{text({ en: "Votes on adding and sorting need more than half of the listeners. A DJ needs no vote.", de: "Abstimmungen übers Hinzufügen und Sortieren brauchen mehr als die Hälfte der Zuhörer. DJs brauchen keine Abstimmung." })}</p>}
-      {inForce.includes("dj") && hasDjRoles === false && <p className="mt-4 text-[15px] text-amber-300">{text({ en: "You have no DJ role yet. Until then only people who manage the server may do this.", de: "Du hast noch keine DJ-Rolle. Bis dahin dürfen das nur Leute, die den Server verwalten." })}</p>}
+      {(inForce[0] === "vote" || inForce[2] === "vote") && <p className="mt-4 text-base text-foreground/65">{text({ en: "Votes on adding and sorting need more than half of the listeners. A DJ needs no vote.", de: "Abstimmungen übers Hinzufügen und Sortieren brauchen mehr als die Hälfte der Zuhörer. DJs brauchen keine Abstimmung." })}</p>}
+      {inForce.includes("dj") && hasDjRoles === false && <p className="mt-4 text-base text-amber-300">{text({ en: "You have no DJ role yet. Until then only people who manage the server may do this.", de: "Du hast noch keine DJ-Rolle. Bis dahin dürfen das nur Leute, die den Server verwalten." })}</p>}
     </Block>
   )
 }

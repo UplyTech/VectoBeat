@@ -13,6 +13,9 @@ export type Subject = "blog" | "forum" | "ideas" | "reviews" | "numbers" | "prof
 /** Seconds after which an entry is read again even without a change. Articles can be scheduled, so they come sooner. */
 const LONGEST: Record<Subject, number> = { blog: 600, forum: 3600, ideas: 3600, reviews: 3600, numbers: 3600, profiles: 3600, community: 3600 }
 
+/** Jobs change things outside of a request, where Next.js cannot clear anything. They note the time here, and it is part of the key. */
+const noted = ((globalThis as { siteCacheNoted?: Partial<Record<Subject, number>> }).siteCacheNoted ??= {})
+
 const isNothing = (value: unknown) => value == null || (Array.isArray(value) && value.length === 0)
 
 class NotKept extends Error {
@@ -27,7 +30,7 @@ class NotKept extends Error {
  */
 export const remembered = <A extends unknown[], R>(subject: Subject, name: string, load: (...args: A) => Promise<R>, isEmpty: (value: R) => boolean = isNothing) => {
   const kept = unstable_cache(
-    async (...args: A) => {
+    async (_noted: number, ...args: A) => {
       const value = await load(...args)
       if (isEmpty(value)) throw new NotKept(value)
       return value
@@ -37,7 +40,7 @@ export const remembered = <A extends unknown[], R>(subject: Subject, name: strin
   )
   return async (...args: A): Promise<R> => {
     try {
-      return await kept(...args)
+      return await kept(noted[subject] ?? 0, ...args)
     } catch (error) {
       if (error instanceof NotKept) return error.value as R
       // Outside a request (jobs, tests) there is no store to ask.
@@ -53,7 +56,7 @@ export const changed = (...subjects: Subject[]) => {
     try {
       revalidateTag(subject, { expire: 0 })
     } catch {
-      // Outside a request there is nothing to clear.
+      noted[subject] = Date.now()
     }
   }
 }

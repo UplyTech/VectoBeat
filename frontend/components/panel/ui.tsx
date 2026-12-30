@@ -31,7 +31,7 @@ export function Block({ title, note, actions, children, className }: { title?: R
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             {title && <h2 className="font-sans text-lg font-semibold tracking-normal">{typeof title === "string" ? <T>{title}</T> : title}</h2>}
-            {note && <p className="mt-0.5 text-[15px] text-foreground/60">{typeof note === "string" ? <T>{note}</T> : note}</p>}
+            {note && <p className="mt-0.5 text-base text-foreground/60">{typeof note === "string" ? <T>{note}</T> : note}</p>}
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>

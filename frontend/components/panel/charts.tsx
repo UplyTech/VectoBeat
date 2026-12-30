@@ -62,7 +62,7 @@ export function Heat({ hours, days, longDays }: { hours: Hours; days: string[]; 
   const text = useText()
   const [at, setAt] = useState<[number, number] | null>(null)
   const most = Math.max(1, ...hours.flat())
-  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Song" : `${count} Songs` })
+  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Lied" : `${count} Lieder` })
   const slot = (day: number, hour: number) => text({ en: `${longDays[day]}, ${hour}:00 to ${(hour + 1) % 24}:00`, de: `${longDays[day]}, ${hour} bis ${(hour + 1) % 24} Uhr` })
   return (
     <div>

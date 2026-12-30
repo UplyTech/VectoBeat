@@ -5,8 +5,10 @@ import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { CopyCommand } from "@/components/blog/copy-command"
+import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
-import { GUIDE, findArticle } from "@/lib/guide"
+import { GUIDE, GUIDE_SCENES, findArticle } from "@/lib/guide"
 import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -42,22 +44,22 @@ export default async function GuideArticlePage({ params }: Props) {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <Navigation />
-      <main className="wrap grid gap-x-16 gap-y-12 pt-28 md:pt-36 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <main>
+        <PageHeader scene={GUIDE_SCENES[article.slug] ?? "night"} form="split" title={text(article.title)} intro={text(article.intro)} />
+        <div className="wrap grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_260px]">
         <article>
           <Link href="/guide" className="inline-flex items-center gap-2 text-foreground/65 hover:text-primary">
             <ArrowLeft size={18} aria-hidden /> {text(LINKS.guide.label)}
           </Link>
-          <h1 className="mt-4 max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text(article.title)}</h1>
-          <p className="mt-5 max-w-[56ch] text-xl text-foreground/75">{text(article.intro)}</p>
-          <ol className="mt-14 space-y-16">
+          <ol className="mt-10 space-y-16">
             {article.steps.map((step, i) => {
               const command = typeof step.command === "object" ? text(step.command) : step.command
               return (
                 <li key={step.title.en} className={step.picture ? "grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]" : undefined}>
                   <div>
-                    <h2 className="flex gap-4 text-2xl font-extrabold sm:text-3xl"><span className="text-primary">{i + 1}</span>{text(step.title)}</h2>
-                    <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-foreground/80">{text(step.body)}</p>
-                    {command && <code className="mt-4 inline-block rounded-lg border border-border bg-card px-4 py-2.5 font-mono text-lg text-primary">{command}</code>}
+                    <h2 className="flex gap-4 text-3xl font-extrabold sm:text-4xl"><span className="text-primary">{i + 1}</span>{text(step.title)}</h2>
+                    <p className="mt-3 max-w-[54ch] text-xl leading-relaxed text-foreground/85">{text(step.body)}</p>
+                    {command && <div className="mt-5 max-w-md"><CopyCommand command={command} /></div>}
                   </div>
                   {step.picture && <GuidePicture name={step.picture} command={command} />}
                   {step.image && <Shot name={step.image} alt="" className="mt-6 w-full rounded-lg border border-border" />}
@@ -92,6 +94,7 @@ export default async function GuideArticlePage({ params }: Props) {
             ))}
           </ul>
         </nav>
+        </div>
       </main>
       <Footer />
     </div>

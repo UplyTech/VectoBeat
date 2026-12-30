@@ -1,6 +1,7 @@
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { InquiryForm } from "@/components/forms/inquiry-form"
+import { Band, Head, Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { Spread } from "@/components/site/spread"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
@@ -35,26 +36,18 @@ export default async function ReferPage() {
       <Navigation />
       <main>
         <PageHeader
-          ground="orange"
-          object="headphones"
+          scene="megaphone" form="split"
           title={text({ en: "Bring a server, get Pro.", de: "Bring einen Server, bekomm Pro." })}
           intro={text({ en: "Whoever recommends VectoBeat should get something out of it. The programme is about to start, and you can already sign up.", de: "Wer VectoBeat empfiehlt, soll auch etwas davon haben. Das Programm startet bald, anmelden kannst du dich schon jetzt." })}
           actions={<a href="#join" className="btn btn-lg btn-flow">{text({ en: "Sign up", de: "Anmelden" })}</a>}
         />
         <section className="wrap">
-          <dl className="border-t border-border">
-            {ways.map(([title, body]) => (
-              <div key={title} className="grid gap-x-10 gap-y-1.5 border-b border-border py-6 md:grid-cols-[340px_minmax(0,1fr)]">
-                <dt className="text-2xl font-semibold">{title}</dt>
-                <dd className="text-lg text-foreground/70">{body}</dd>
-              </div>
-            ))}
-          </dl>
+          <Slips items={ways} />
         </section>
-        <section className="wrap pt-28">
-          <h2 className="mb-8 text-4xl font-extrabold sm:text-5xl">{text({ en: "Tell your friends today", de: "Sag es deinen Freunden schon heute" })}</h2>
+        <Band tone="violet" className="mt-24">
+          <Head title={text({ en: "Tell your friends today", de: "Sag es deinen Freunden schon heute" })} className="mb-10" />
           <Spread origin={siteUrl} />
-        </section>
+        </Band>
         <section id="join" className="wrap grid scroll-mt-20 gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
           <div>
             <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Count me in", de: "Ich bin dabei" })}</h2>

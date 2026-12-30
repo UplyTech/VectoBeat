@@ -16,5 +16,7 @@ Rule: whatever changes rarely is kept until it changes. Whatever has to be right
 
 Never kept: what is playing, the queue, sign-in, rights, plans and payments, personal data.
 
+Next.js cannot clear anything outside of a request. When a job changes something, `changed(...)` notes the time instead, and that time is part of the key. On other instances of the website it shows after ten minutes at the latest.
+
 A new public page reads with `remembered(...)` and calls `changed(...)` where the data is written.
 Empty results are not kept, so a short outage of the database does not stay on the page.

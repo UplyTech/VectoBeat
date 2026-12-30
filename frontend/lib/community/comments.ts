@@ -13,7 +13,7 @@ export const listComments = async (article: string, viewerId: string | null, db:
 export const addComment = async (article: string, person: { id: string; name: string }, input: unknown, db: Db = community()): Promise<{ comment: ArticleComment | null; held: boolean }> => {
   const body = clean(input, 2000)
   if (body.length < 2) throw new CommunityError("body_too_short")
-  const post = await db.blogPost.findFirst({ where: { OR: [{ slug: article }, { id: article }] } })
+  const post = (await db.blogPlan.findFirst({ where: { slug: article, state: "out" } })) ?? await db.blogPost.findFirst({ where: { OR: [{ slug: article }, { id: article }] } })
   if (!post) throw new CommunityError("text_missing", 404)
   const visibility = await visibilityFor([body], db)
   const row = await db.blogComment.create({ data: { postIdentifier: post.slug, authorId: person.id, author: clean(person.name, 120) || "Discord", body, visibility } })

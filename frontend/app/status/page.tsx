@@ -29,7 +29,7 @@ export default async function StatusPage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="clock" form="split"
           title={text({ en: "Is it running?", de: "Läuft er?" })}
           intro={text({ en: "This page asks the bot every 30 seconds. If it stays silent, you see it here before anyone writes a post about it.", de: "Diese Seite fragt den Bot alle 30 Sekunden. Schweigt er, siehst du es hier, bevor jemand einen Beitrag darüber schreibt." })}
         />

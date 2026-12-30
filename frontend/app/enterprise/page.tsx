@@ -1,6 +1,7 @@
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { InquiryForm } from "@/components/forms/inquiry-form"
+import { Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
 import { buildPageMetadata } from "@/lib/seo"
@@ -42,22 +43,14 @@ export default async function EnterprisePage() {
       <Navigation />
       <main>
         <PageHeader
-          ground="violet"
-          object="server"
+          scene="crowd" form="poster"
           title={text({ en: "For networks, not just servers.", de: "Für Netzwerke, nicht nur Server." })}
           intro={text({ en: "Several servers, large events or your own brand? Tell us what you need, and we name you a price for exactly that.", de: "Mehrere Server, große Events oder eine eigene Marke? Sag uns, was du brauchst, und wir nennen dir einen Preis genau dafür." })}
           actions={<a href="#inquiry" className="btn btn-lg btn-flow">{text({ en: "Ask for a price", de: "Preis anfragen" })}</a>}
         />
         <section className="wrap">
-          <dl className="grid gap-x-14 border-t border-border md:grid-cols-2">
-            {points.map(([title, body]) => (
-              <div key={title} className="border-b border-border py-6">
-                <dt className="text-xl font-semibold">{title}</dt>
-                <dd className="mt-1.5 text-lg text-foreground/70">{body}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-6 text-lg text-foreground/70">
+          <Slips items={points} />
+          <p className="mt-10 text-lg text-foreground/70">
             {text({ en: "One server only? ", de: "Nur ein Server? " })}
             <SmartLink link={LINKS.pricing} className="font-medium text-primary underline underline-offset-4">
               {text({ en: "Then Pro is cheaper for you.", de: "Dann ist Pro günstiger für dich." })}

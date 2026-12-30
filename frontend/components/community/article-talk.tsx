@@ -94,7 +94,7 @@ export function ArticleTalk({ article, signedIn, comments: given, counts: start,
             <p className="flex flex-wrap items-baseline gap-x-3"><strong className="font-semibold">{comment.author}</strong><time dateTime={comment.createdAt} className="text-foreground/60">{day.format(new Date(comment.createdAt))}</time></p>
             <p className="mt-1.5 whitespace-pre-line break-words text-lg text-foreground/85">{comment.body}</p>
             {signedIn && (
-              <div className="mt-2 text-[15px]">
+              <div className="mt-2 text-base">
                 {comment.mine ? <button type="button" disabled={busy} onClick={() => void remove(comment.id)} className="inline-flex min-h-9 items-center gap-1.5 text-foreground/60 hover:text-foreground"><Trash2 aria-hidden size={15} /> {text({ en: "Delete", de: "Löschen" })}</button> : <ReportButton kind="comment" id={comment.id} />}
               </div>
             )}

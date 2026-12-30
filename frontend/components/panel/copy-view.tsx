@@ -73,7 +73,7 @@ export function CopyView({ server, others }: { server: PanelServer; others: Pane
                 </Choice>
               ))}
             </div>
-            {parts.includes("team") && <p className="mt-3 text-[15px] text-foreground/65">{text({ en: "The people of this team are added to the other servers. Nobody is removed there.", de: "Die Leute aus diesem Team kommen auf den anderen Servern dazu. Niemand wird dort entfernt." })}</p>}
+            {parts.includes("team") && <p className="mt-3 text-base text-foreground/65">{text({ en: "The people of this team are added to the other servers. Nobody is removed there.", de: "Die Leute aus diesem Team kommen auf den anderen Servern dazu. Niemand wird dort entfernt." })}</p>}
           </fieldset>
           <fieldset className="mt-6">
             <legend className="mb-3 font-semibold">{text({ en: "Where?", de: "Wohin?" })}</legend>

@@ -35,6 +35,7 @@ export default async function TranslatePage({ searchParams }: { searchParams: Pr
       <Navigation />
       <main>
         <PageHeader
+          scene="globe" form="split"
           title={text({ en: "Say it in your language.", de: "Sag es in deiner Sprache." })}
           intro={text({ en: "You see an English sentence and write what you would say. We read every suggestion, and what fits is on the website or in the bot a little later.", de: "Du siehst einen englischen Satz und schreibst, wie du ihn sagen würdest. Wir lesen jeden Vorschlag, und was passt, steht kurz darauf auf der Website oder im Bot." })}
           actions={<a href={`${REPOSITORY_URL}/tree/main/frontend/lib/i18n/messages`} target="_blank" rel="noopener noreferrer" className="btn btn-lg btn-line">{text({ en: "I'd rather use GitHub", de: "Lieber über GitHub" })}</a>}

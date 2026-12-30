@@ -20,6 +20,9 @@ export async function register() {
   // One mail to everybody who asked for it, once PAYMENTS_ENABLED is on.
   const { startPlanNotices } = await import("./lib/plan-notice")
   startPlanNotices()
+  // The next article of the plan, every minute, and on Fridays the mail about the new ones.
+  const { startBlogPlan } = await import("./lib/blog/weekly")
+  startBlogPlan()
   const { startMeasuring } = await import("./lib/site-numbers")
   startMeasuring()
   // Answers to our support mails, every five minutes. Does nothing without SUPPORT_IMAP_*.

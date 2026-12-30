@@ -3,6 +3,7 @@ import Link from "next/link"
 import { TesterForm } from "@/components/community/tester-form"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { getBotGuildPresence } from "@/lib/bot-status"
 import { orEmpty } from "@/lib/community/core"
@@ -50,23 +51,20 @@ export default async function TestPage() {
       <Navigation />
       <main>
         <PageHeader
+          scene="workshop" form="photo"
           title={text({ en: "Break it before others do.", de: "Mach es kaputt, bevor es andere tun." })}
           intro={text({ en: "We are looking for servers that get new things first and say honestly what goes wrong.", de: "Wir suchen Server, die Neues zuerst bekommen und ehrlich sagen, was schiefgeht." })}
           actions={open && <a href="#join" className="btn btn-lg btn-flow">{own ? text({ en: "Look at your sign-up", de: "Deine Anmeldung ansehen" }) : text({ en: "I want to test", de: "Ich will testen" })}</a>}
         />
 
-        <section className="wrap grid gap-x-16 gap-y-12 pb-20 lg:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "What you do", de: "Was du machst" })}</h2>
-            <ul className="mt-5 space-y-4 text-lg text-foreground/80">{you.map((line) => <li key={line} className="max-w-[52ch]">{line}</li>)}</ul>
-          </div>
-          <div>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "What you get", de: "Was du bekommst" })}</h2>
-            <ul className="mt-5 space-y-4 text-lg text-foreground/80">{we.map((line) => <li key={line} className="max-w-[52ch]">{line}</li>)}</ul>
-          </div>
+        <section className="wrap grid gap-6 pb-20 md:grid-cols-2">
+          <Slips wide className="contents" items={[
+            [text({ en: "What you do", de: "Was du machst" }), <ul key="you" className="space-y-3">{you.map((line) => <li key={line}>{line}</li>)}</ul>],
+            [text({ en: "What you get", de: "Was du bekommst" }), <ul key="we" className="space-y-3">{we.map((line) => <li key={line}>{line}</li>)}</ul>],
+          ]} />
         </section>
 
-        <section id="join" className="scroll-mt-16 bg-[#2a1156] text-white">
+        <section id="join" className="scroll-mt-16 bg-[#251049] text-white">
           <div className="wrap grid items-end gap-x-14 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="py-16 sm:py-20">
               <h2 className="text-3xl font-extrabold sm:text-5xl">{open ? text({ en: "Sign up", de: "Anmelden" }) : text({ en: "This test is over", de: "Dieser Test ist vorbei" })}</h2>

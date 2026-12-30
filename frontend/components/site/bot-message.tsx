@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 /** A message from the bot as it looks in Discord. */
 export function BotMessage({ command, title, children, tint = "#ff8a1e", buttons, className }: { command?: string; title: string; children?: ReactNode; tint?: string; buttons?: string[]; className?: string }) {
   return (
-    <div className={cn("rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-[15px] shadow-xl shadow-black/50 sm:p-5", className)}>
+    <div className={cn("rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-base shadow-xl shadow-black/50 sm:p-5", className)}>
       {command && (
         <p className="mb-3 flex items-center gap-2 text-sm text-white/60">
           <span className="flex size-6 items-center justify-center rounded-full bg-primary text-sm font-bold text-black">M</span>

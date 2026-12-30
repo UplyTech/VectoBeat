@@ -50,6 +50,7 @@ export default async function EventsPage() {
       <Navigation />
       <main>
         <PageHeader
+          scene="crowd" form="split"
           title={text({ en: "Better together.", de: "Zusammen ist lauter." })}
           intro={text({ en: "A playlist everybody votes on, quiz evenings, and parties where many servers hear the same thing at the same second.", de: "Eine Playlist, über die alle abstimmen, Quizabende, und Partys, bei denen viele Server in derselben Sekunde dasselbe hören." })}
         />
@@ -80,7 +81,7 @@ export default async function EventsPage() {
           </ul>
         </section>
 
-        <section className="bg-[#2a1156] py-20 text-white">
+        <section className="bg-[#251049] py-20 text-white">
           <div className="wrap grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <div>
               <h2 className="text-3xl font-extrabold sm:text-5xl">{text({ en: "Playlist of the week", de: "Playlist der Woche" })}</h2>

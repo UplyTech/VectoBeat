@@ -41,7 +41,7 @@ export function ReportButton({ kind, id }: { kind: ReportKind; id: string }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-display text-2xl font-extrabold">{text({ en: "What is wrong with it?", de: "Was stimmt damit nicht?" })}</DialogTitle>
-            <DialogDescription className="text-[15px]">{text({ en: "Somebody from the team reads it. Whoever wrote the text does not learn who reported it.", de: "Jemand vom Team liest es. Wer den Text geschrieben hat, erfährt nicht, von wem die Meldung kommt." })}</DialogDescription>
+            <DialogDescription className="text-base">{text({ en: "Somebody from the team reads it. Whoever wrote the text does not learn who reported it.", de: "Jemand vom Team liest es. Wer den Text geschrieben hat, erfährt nicht, von wem die Meldung kommt." })}</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void send(event)} className="grid gap-3">
             {Object.entries(REPORT_WORDS).map(([reason, words], index) => (

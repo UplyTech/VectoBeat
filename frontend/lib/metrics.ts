@@ -13,7 +13,10 @@ import {
   type ForumEventRecord,
   getBotUsageTotals,
 } from "./db"
+import { publicArticles } from "./blog/public"
 import { getBotStatus } from "./bot-status"
+
+type CountedPost = Pick<BlogPost, "views" | "publishedAt" | "featured">
 
 type BaseTotals = {
   totalViews: number
@@ -32,7 +35,7 @@ type BaseTotals = {
 }
 
 type BaseMetrics = {
-  posts: BlogPost[]
+  posts: CountedPost[]
   totals: BaseTotals
   traffic: Awaited<ReturnType<typeof getSiteTrafficSummary>>
   activeVoiceConnections: Array<{ guildId: string; guildName?: string; channelId: string; channelName?: string; listeners: number }>
@@ -183,7 +186,7 @@ const normalizeNumber = (value: unknown): number =>
 
 const buildBaseMetrics = async (): Promise<BaseMetrics> => {
   const [postsResult, botStatusResult, trafficResult, forumStatsResult, forumEventsResult, usageTotalsResult] = await Promise.allSettled([
-    getBlogPosts(),
+    Promise.all([getBlogPosts(), publicArticles("en")]).then(([own, all]) => [...own, ...all.filter((article) => article.source === "plan").map((article) => ({ ...article, featured: false }))]),
     getBotStatus(),
     getSiteTrafficSummary(),
     getForumStats(),
@@ -383,7 +386,7 @@ const buildBaseMetrics = async (): Promise<BaseMetrics> => {
   }
 }
 
-const getMonthBuckets = (posts: BlogPost[]) => {
+const getMonthBuckets = (posts: CountedPost[]) => {
   const buckets = new Map<
     string,
     {

@@ -80,7 +80,7 @@ export function PlanNoticeProvider({ children }: { children: ReactNode }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-display text-2xl font-extrabold">{text({ en: "We tell you when it starts", de: "Wir sagen dir, wenn es losgeht" })}</DialogTitle>
-            <DialogDescription className="text-[15px]">{text({ en: "You get one mail when paid plans start. Then we delete your address.", de: "Du bekommst eine Mail, wenn die Bezahlpläne starten. Danach löschen wir deine Adresse." })}</DialogDescription>
+            <DialogDescription className="text-base">{text({ en: "You get one mail when paid plans start. Then we delete your address.", de: "Du bekommst eine Mail, wenn die Bezahlpläne starten. Danach löschen wir deine Adresse." })}</DialogDescription>
           </DialogHeader>
           <form onSubmit={(event) => void send(event)} className="grid gap-4">
             <label className="grid gap-1.5 font-medium">
@@ -110,7 +110,7 @@ export function PlanNoticeButton({ className }: { className?: string }) {
           <BellRing aria-hidden size={17} className="shrink-0" /> {text({ en: "Tell me when it starts", de: "Sag mir Bescheid, wenn es losgeht" })}
         </button>
       ) : (
-        <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-[15px]">
+        <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-base">
           <span className="flex items-center gap-2 font-medium">
             <Check aria-hidden size={18} className="shrink-0 text-emerald-400" /> {state === "on" ? text({ en: "You will get a mail.", de: "Du bekommst eine Mail." }) : text({ en: "Now confirm it in the mail we have sent you.", de: "Bestätige es jetzt in der Mail, die wir dir geschickt haben." })}
           </span>

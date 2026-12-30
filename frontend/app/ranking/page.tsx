@@ -23,6 +23,7 @@ export default async function RankingPage() {
       <Navigation />
       <main>
         <PageHeader
+          scene="podium" form="split"
           title={text({ en: "Who picks the music?", de: "Wer macht die Musik?" })}
           intro={text({ en: "The most songs added this month. Only people who want to be counted are in here.", de: "Die meisten hinzugefügten Lieder in diesem Monat. Hier stehen nur Leute, die gezählt werden wollen." })}
         />

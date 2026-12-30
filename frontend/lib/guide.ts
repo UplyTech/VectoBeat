@@ -1,7 +1,23 @@
+import type { SceneId } from "@/components/blog/scenes"
+
 type Words = { en: string; de: string }
 export type GuidePictureName = "invite" | "voice" | "play" | "queue" | "rights" | "dj" | "saved"
 export type GuideStep = { title: Words; body: Words; command?: string | Words; image?: string; picture?: GuidePictureName }
 export type GuideArticle = { slug: string; title: Words; intro: Words; minutes: number; steps: GuideStep[]; after?: Words }
+
+/** Picture on the overview and at the top of each article. */
+export const GUIDE_SCENES: Record<string, SceneId> = {
+  "first-song": "sofa",
+  "no-sound": "sound",
+  "dj-role": "locks",
+  playlists: "shelf",
+  "around-the-clock": "night",
+  "control-panel": "mixer",
+  "music-evening": "crowd",
+  "quiz-karaoke": "karaoke",
+  "groovy-rythm": "move",
+  plan: "coins",
+}
 
 /** Help articles. One task each, in the order in which a new server needs them. */
 export const GUIDE: GuideArticle[] = [
@@ -51,7 +67,7 @@ export const GUIDE: GuideArticle[] = [
     steps: [
       { title: { en: "Fill the queue", de: "Warteschlange füllen" }, body: { en: "Add songs one by one, or paste the link of a whole playlist.", de: "Füg Lieder einzeln hinzu oder den Link einer ganzen Playlist." }, command: "/play" },
       { title: { en: "Save it", de: "Speichern" }, body: { en: "Choose a short name, you will type it again.", de: "Nimm einen kurzen Namen, du tippst ihn noch öfter." }, command: "/playlist save friday", picture: "saved" },
-      { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "All songs are back in the queue.", de: "Alle Lieder sind wieder in der Warteschlange." }, command: "/playlist load friday" },
+      { title: { en: "Load it next time", de: "Beim nächsten Mal laden" }, body: { en: "First start any song with /play, so that the bot is in your channel. Then all saved songs come into the queue.", de: "Starte zuerst irgendein Lied mit /play, damit der Bot in deinem Kanal ist. Dann kommen alle gespeicherten Lieder in die Warteschlange." }, command: "/playlist load friday" },
       { title: { en: "Tidy up", de: "Aufräumen" }, body: { en: "This shows all playlists of your server.", de: "So siehst du alle Playlists deines Servers." }, command: "/playlist list" },
     ],
   },
@@ -62,7 +78,8 @@ export const GUIDE: GuideArticle[] = [
     minutes: 2,
     steps: [
       { title: { en: "Repeat the queue", de: "Warteschlange wiederholen" }, body: { en: "When the last song ends, the first one starts again.", de: "Nach dem letzten Lied beginnt wieder das erste." }, command: "/loop Queue" },
-      { title: { en: "Or let the bot carry on", de: "Oder den Bot weitermachen lassen" }, body: { en: "Autoplay adds songs by itself once the queue is empty.", de: "Autoplay legt selbst Lieder nach, sobald die Warteschlange leer ist." }, command: "/profile set-autoplay" },
+      { title: { en: "Or let the bot carry on", de: "Oder den Bot weitermachen lassen" }, body: { en: "From Pro on: Autoplay adds songs by itself once the queue is empty.", de: "Ab Pro: Autoplay legt selbst Lieder nach, sobald die Warteschlange leer ist." }, command: "/profile set-autoplay" },
+      { title: { en: "Keep the bot in an empty channel", de: "Den Bot im leeren Kanal behalten" }, body: { en: "From Starter on, switch on “Stay around the clock” in the Control Panel under “Sound and queue”. Otherwise the bot leaves when everybody has gone.", de: "Ab Starter schaltest du im Control Panel unter „Klang und Warteschlange“ „Rund um die Uhr bleiben“ ein. Sonst geht der Bot, wenn alle weg sind." } },
       { title: { en: "Set a pleasant volume", de: "Angenehme Lautstärke einstellen" }, body: { en: "It applies from the next start.", de: "Sie gilt ab dem nächsten Start." }, command: "/profile set-volume 40" },
     ],
   },
@@ -96,7 +113,7 @@ export const GUIDE: GuideArticle[] = [
     intro: { en: "Two games that need no preparation.", de: "Zwei Spiele, für die du nichts vorbereiten musst." },
     minutes: 3,
     steps: [
-      { title: { en: "Start the quiz", de: "Quiz starten" }, body: { en: "The bot plays songs, everybody guesses in the chat. You choose the mood and between 3 and 15 rounds.", de: "Der Bot spielt Lieder an, alle raten im Chat. Du wählst die Stimmung und zwischen 3 und 15 Runden." }, command: "/quiz start" },
+      { title: { en: "Start the quiz", de: "Quiz starten" }, body: { en: "The bot plays songs, everybody guesses with buttons. You choose the mood and between 3 and 15 rounds.", de: "Der Bot spielt Lieder an, alle raten per Knopf. Du wählst die Stimmung und zwischen 3 und 15 Runden." }, command: "/quiz start" },
       { title: { en: "Take your own songs", de: "Eigene Lieder nehmen" }, body: { en: "With the option “playlist” the quiz takes the songs of a playlist that is saved on your server.", de: "Mit der Angabe „playlist“ nimmt das Quiz die Lieder einer Playlist, die auf eurem Server gespeichert ist." }, command: "/quiz start playlist:friday" },
       { title: { en: "Sing along", de: "Mitsingen" }, body: { en: "While a song plays, the lyrics appear in the chat line by line. The same command ends it. Not every song has lyrics with times.", de: "Während ein Lied läuft, erscheint der Text Zeile für Zeile im Chat. Derselbe Befehl beendet es wieder. Nicht jedes Lied hat einen Text mit Zeiten." }, command: "/karaoke" },
     ],

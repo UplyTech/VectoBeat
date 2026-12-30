@@ -22,7 +22,7 @@ export const NEWSLETTER_COPY: Record<UiLanguage, NewsletterCopy> = {
   de: {
     label: "Newsletter",
     title: "Neues von VectoBeat per Mail",
-    description: "Neue Funktionen, Änderungen und Pläne für den Bot. Höchstens eine Mail pro Woche.",
+    description: "Freitags eine Mail mit den neuen Artikeln im Blog. Ab und zu schreiben wir dir, was am Bot neu ist.",
     nameLabel: "Name (freiwillig)",
     namePlaceholder: "Name (freiwillig)",
     emailLabel: "E-Mail-Adresse",
@@ -38,7 +38,7 @@ export const NEWSLETTER_COPY: Record<UiLanguage, NewsletterCopy> = {
   en: {
     label: "Newsletter",
     title: "VectoBeat news by email",
-    description: "New features, changes and plans for the bot. At most one email per week.",
+    description: "On Fridays one email with the new articles in the blog. Now and then we write to you about what is new in the bot.",
     nameLabel: "Name (optional)",
     namePlaceholder: "Name (optional)",
     emailLabel: "Email address",

@@ -53,7 +53,7 @@ export default function SecurityPatchesPage() {
       <Navigation />
       <main>
         <PageHeader
-          form="article"
+          scene="locks" form="photo"
           title={text({ en: "Security updates", de: "Sicherheitsupdates" })}
           intro={text({ en: "Which weak spots we have closed, and when. Found one yourself? Write to us before you tell others.", de: "Welche Schwachstellen wir geschlossen haben und wann. Selbst eine gefunden? Schreib uns, bevor du es anderen erzählst." })}
           actions={
@@ -74,7 +74,7 @@ export default function SecurityPatchesPage() {
           {loading && <p className="text-lg text-foreground/60">{text({ en: "Loading …", de: "Wird geladen …" })}</p>}
           {!loading && patches.length === 0 && <p className="text-lg text-foreground/70">{text({ en: "No security updates on record.", de: "Es sind keine Sicherheitsupdates verzeichnet." })}</p>}
           {patches.map((wave, index) => (
-            <article key={`${wave.title}-${index}`} className="grid gap-x-12 gap-y-5 border-t border-border py-9 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <article key={`${wave.title}-${index}`} className="grid gap-x-12 gap-y-5 mb-5 bg-card p-6 sm:p-9 lg:grid-cols-[240px_minmax(0,1fr)]">
               <div>
                 <h2 className="wrap-break-word text-2xl font-extrabold">{wave.title}</h2>
                 <p className="mt-2 text-foreground/60">{wave.date}</p>

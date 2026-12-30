@@ -26,7 +26,7 @@ export const AREA_GROUPS: Array<{ label: Words; areas: AreaInfo[] }> = [
       { id: "forum", label: { en: "Forum", de: "Forum" }, intro: { en: "Questions, answers and what happened there last.", de: "Fragen, Antworten und was dort zuletzt passiert ist." }, Icon: MessagesSquare },
       { id: "testers", label: { en: "Testers", de: "Tester" }, intro: { en: "Who tries new things first. Whoever is in has Pro on their server.", de: "Wer Neues zuerst probiert. Wer dabei ist, hat auf seinem Server Pro." }, Icon: FlaskConical },
       { id: "appeals", label: { en: "Bans", de: "Sperren" }, intro: { en: "Who is banned, and who objects to it.", de: "Wer gesperrt ist und wer sich dagegen wehrt." }, Icon: Gavel },
-      { id: "blog", label: { en: "Blog", de: "Blog" }, intro: { en: "Write and change articles.", de: "Artikel schreiben und ändern." }, Icon: Newspaper },
+      { id: "blog", label: { en: "Blog", de: "Blog" }, intro: { en: "When which article comes out, and articles of your own.", de: "Wann welcher Artikel erscheint, und eigene Artikel." }, Icon: Newspaper },
       { id: "newsletter", label: { en: "Newsletter", de: "Newsletter" }, intro: { en: "Write to everybody who has signed up.", de: "Allen schreiben, die sich eingetragen haben." }, Icon: Send },
     ],
   },

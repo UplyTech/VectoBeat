@@ -8,11 +8,11 @@ import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 /** Last band of a page. Every page brings its own sentence: what the reader has just learnt decides what fits. */
-export function ClosingCta({ title, body, object = "record", second = LINKS.guide, ground = "violet" }: { title: ReactNode; body?: ReactNode; object?: PropName; second?: SiteLink; ground?: "violet" | "orange" }) {
+export function ClosingCta({ title, body, object = "record", second = LINKS.guide, ground = "violet", flush }: { title: ReactNode; body?: ReactNode; object?: PropName; second?: SiteLink; ground?: "violet" | "orange"; flush?: boolean }) {
   const text = useText()
   const orange = ground === "orange"
   return (
-    <section className={cn("band relative mt-28 overflow-hidden", orange ? "bg-[#ff8a1e] text-[#1a0b02]" : "bg-[#2a1156] text-white")}>
+    <section className={cn("band relative overflow-hidden", !flush && "mt-28", orange ? "bg-[#ff8a1e] text-[#1a0b02]" : "bg-[#2c1258] text-white")}>
       <div className="wrap grid items-end gap-x-10 md:grid-cols-[minmax(0,1fr)_380px]">
         <div className="py-16 md:py-24">
           <h2 className="max-w-[15ch] text-4xl font-extrabold sm:text-6xl">{title}</h2>

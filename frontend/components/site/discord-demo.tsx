@@ -201,10 +201,10 @@ export function DiscordDemo({ className }: { className?: string }) {
     <div className={cn("overflow-hidden rounded-2xl border border-white/10 bg-[#1b1b20] text-left shadow-2xl shadow-black/70", className)}>
       <div className="grid sm:grid-cols-[190px_minmax(0,1fr)]">
         <div className="border-b border-black/50 bg-[#141418] p-3 sm:border-b-0 sm:border-r">
-          <p className="hidden items-center gap-2 rounded-md bg-white/8 px-2 py-1.5 text-[15px] font-medium text-white sm:flex">
+          <p className="hidden items-center gap-2 rounded-md bg-white/8 px-2 py-1.5 text-base font-medium text-white sm:flex">
             <Hash size={18} className="text-white/50" /> {text({ en: "music", de: "musik" })}
           </p>
-          <p className="flex items-center gap-2 px-2 py-1.5 text-[15px] font-medium text-white/80 sm:mt-2">
+          <p className="flex items-center gap-2 px-2 py-1.5 text-base font-medium text-white/80 sm:mt-2">
             <Volume2 size={18} className="text-white/50" /> {text({ en: "Living room", de: "Wohnzimmer" })}
           </p>
           <ul className="flex gap-2 pl-2 sm:block sm:space-y-1 sm:pl-8">
@@ -229,8 +229,8 @@ export function DiscordDemo({ className }: { className?: string }) {
               <div key={line.member.name} className="msg-in flex gap-3">
                 <Face member={line.member} />
                 <div className="min-w-0">
-                  <p className="text-[15px] font-semibold" style={{ color: line.colour }}>{line.member.name}</p>
-                  <p className="text-[15px] text-white/85">{text(line.words)}</p>
+                  <p className="text-base font-semibold" style={{ color: line.colour }}>{line.member.name}</p>
+                  <p className="text-base text-white/85">{text(line.words)}</p>
                 </div>
               </div>
             ))}
@@ -253,10 +253,10 @@ export function DiscordDemo({ className }: { className?: string }) {
                   <div key={entry.id} className="msg-in flex gap-3">
                     <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
                     <div className="min-w-0">
-                      <p className="text-[15px] font-semibold text-white">
+                      <p className="text-base font-semibold text-white">
                         VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-sm font-bold">APP</span>
                       </p>
-                      <p className="text-[15px] text-white/85">{text({ en: "Shall I play this on your server too? It costs nothing.", de: "Soll ich das auch auf deinem Server spielen? Kostet nichts." })}</p>
+                      <p className="text-base text-white/85">{text({ en: "Shall I play this on your server too? It costs nothing.", de: "Soll ich das auch auf deinem Server spielen? Kostet nichts." })}</p>
                       <SmartLink link={LINKS.invite} className="btn btn-flow mt-2.5">{text({ en: "Yes, come along", de: "Ja, komm mit" })}</SmartLink>
                     </div>
                   </div>
@@ -267,11 +267,11 @@ export function DiscordDemo({ className }: { className?: string }) {
                 <div key={entry.id} className="flex gap-3">
                   <Image src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-semibold text-white">
+                    <p className="text-base font-semibold text-white">
                       VectoBeat <span className="ml-1 rounded bg-[#5865f2] px-1 py-px align-middle text-sm font-bold">APP</span>
                     </p>
                     {entry.kind === "reply" ? (
-                      <p className="text-[15px] text-white/85">{entry.text}</p>
+                      <p className="text-base text-white/85">{entry.text}</p>
                     ) : (
                       <div className="mt-1.5 max-w-[430px] rounded-md border-l-4 bg-[#121215] p-3.5" style={{ borderColor: entry.song.tint }}>
                         <div className="flex items-start justify-between gap-3">

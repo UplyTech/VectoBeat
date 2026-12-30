@@ -27,8 +27,8 @@ export function StatsControlPanel({ data, online, measuredAt }: { data: Analytic
   return (
     <>
       <PageHeader
-        object="server"
-        title={text({ en: "The numbers", de: "Die Zahlen" })}
+          scene="sound" form="split"
+          title={text({ en: "The numbers", de: "Die Zahlen" })}
         intro={text({ en: "How many servers use VectoBeat, how fast it answers and what happens on this website. Straight from the running bot, nothing is rounded up.", de: "Wie viele Server VectoBeat nutzen, wie schnell es antwortet und was auf dieser Website passiert. Direkt vom laufenden Bot, nichts ist aufgerundet." })}
       >
         <p className="mt-6 min-h-6 text-foreground/70">{time && text({ en: `Measured at ${time}, again every hour`, de: `Gemessen um ${time}, jede Stunde neu` })}</p>

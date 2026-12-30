@@ -32,7 +32,7 @@ export function MessagePreview({ settings, tier }: { settings: ServerFeatureSett
   }[settings.playerMessage]
   return (
     <figure className="xl:sticky xl:top-8">
-      <div className="space-y-5 rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-[15px] text-white/85 sm:p-5">
+      <div className="space-y-5 rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-base text-white/85 sm:p-5">
         <Person name="Mila">{settings.prefixEnabled ? `${prefix}play Late Moon` : "/play Late Moon"}</Person>
         <Bot>
           <div className="rounded-md border-l-4 border-[#57f287] bg-[#121215] px-3.5 py-3">
@@ -51,7 +51,7 @@ export function MessagePreview({ settings, tier }: { settings: ServerFeatureSett
           <Player song={SONGS[settings.playerMessage === "per_song" ? 1 : 0]} tint={tint} next={settings.playerMessage === "per_song" ? null : "Late Moon"} />
         </Bot>
       </div>
-      <figcaption className="mt-3 text-[15px] text-foreground/65">{how}</figcaption>
+      <figcaption className="mt-3 text-base text-foreground/65">{how}</figcaption>
     </figure>
   )
 }

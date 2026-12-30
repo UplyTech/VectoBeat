@@ -49,7 +49,7 @@ export function MyStats({ onChange }: { onChange?: () => void }) {
           label={label}
         />
       </div>
-      <p className="mt-1.5 text-[15px] text-foreground/70">
+      <p className="mt-1.5 text-base text-foreground/70">
         {own?.on && own.since
           ? text({
               en: `Since ${new Date(own.since).toLocaleDateString(locale, { dateStyle: "long" })} you have added ${own.songs} songs on all your servers. Your name is in their statistics.`,

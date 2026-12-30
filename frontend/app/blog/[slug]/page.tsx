@@ -1,107 +1,97 @@
-import { ClosingCta } from "@/components/site/closing-cta"
-import { getText } from "@/lib/ui-language-server"
-import { blogPost, blogPosts } from "@/lib/public-data"
-import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
-import { buildBlogPostMetadata, defaultBlogPostMetadata } from "./metadata"
-import { sanitizeSlug, resolveParams } from "@/lib/utils"
+import { notFound } from "next/navigation"
+import { ArticleText, headingsOf } from "@/components/blog/article-text"
+import { ArticleSong, Contents } from "@/components/blog/margin"
+import { SCENES, sceneOf } from "@/components/blog/scenes"
+import { minutesOf, Story, StoryPicture } from "@/components/blog/story"
+import { AUTHOR_WORDS, CATEGORY_WORDS, MUSIC } from "@/components/blog/words"
+import { BlogViewTracker } from "@/components/blog-view-tracker"
 import { ArticleTalk } from "@/components/community/article-talk"
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { publicArticle, publicArticles } from "@/lib/blog/public"
 import { listComments } from "@/lib/community/comments"
 import { orEmpty } from "@/lib/community/core"
 import { getViewer } from "@/lib/community/viewer"
 import { getBlogReactionForUser, getBlogReactions } from "@/lib/db"
-import { readingTime } from "@/lib/reading-time"
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
-import rehypeRaw from "rehype-raw"
-import remarkBreaks from "remark-breaks"
-import { BlogViewTracker } from "@/components/blog-view-tracker"
+import { getText } from "@/lib/ui-language-server"
+import { sanitizeSlug } from "@/lib/utils"
+import { buildBlogPostMetadata, defaultBlogPostMetadata } from "./metadata"
 
-type BlogPageParams = { params: Promise<{ slug: string }> | { slug: string } }
+type Props = { params: Promise<{ slug: string }> }
 
-export async function generateMetadata({ params }: BlogPageParams) {
-  const { slug } = await resolveParams(params)
-  const sanitizedSlug = sanitizeSlug(slug)
+export const dynamic = "force-dynamic"
 
-  try {
-    const post = await blogPost(sanitizedSlug)
-
-    if (!post) {
-      return defaultBlogPostMetadata(sanitizedSlug)
-    }
-
-    return buildBlogPostMetadata({
-      title: post.title,
-      excerpt: post.excerpt,
-      slug: post.slug ?? post.id,
-      image: post.image ?? null,
-    })
-  } catch {
-    return defaultBlogPostMetadata(sanitizedSlug)
-  }
+export async function generateMetadata({ params }: Props) {
+  const slug = sanitizeSlug((await params).slug)
+  const article = await publicArticle(slug, (await getText()).language).catch(() => null)
+  return article ? buildBlogPostMetadata({ title: article.title, excerpt: article.excerpt, slug: article.slug, image: article.image ?? null }) : defaultBlogPostMetadata(slug)
 }
 
-export default async function BlogPostPage({ params }: BlogPageParams) {
-  const { slug } = await resolveParams(params)
-  const sanitizedSlug = sanitizeSlug(slug)
-  const post = await blogPost(sanitizedSlug)
-
-  if (!post) {
-    notFound()
-  }
-
-  const allPosts = await blogPosts()
-  const otherPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3)
-
+export default async function BlogPostPage({ params }: Props) {
+  const slug = sanitizeSlug((await params).slug)
   const [text, viewer] = await Promise.all([getText(), getViewer()])
-  const [comments, counts, vote] = await Promise.all([orEmpty((async () => listComments(post.slug, viewer?.id ?? null))(), []), getBlogReactions(post.slug), viewer ? getBlogReactionForUser(post.slug, viewer.id) : null])
-  const dateOf = (value: string | Date) => new Date(value).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
+  const article = await publicArticle(slug, text.language)
+  if (!article) notFound()
+
+  const [all, comments, counts, vote] = await Promise.all([
+    publicArticles(text.language),
+    orEmpty((async () => listComments(article.slug, viewer?.id ?? null))(), []),
+    getBlogReactions(article.slug),
+    viewer ? getBlogReactionForUser(article.slug, viewer.id) : null,
+  ])
+  const others = all.filter((entry) => entry.slug !== article.slug)
+  const next = [...others.filter((entry) => entry.category === article.category), ...others.filter((entry) => entry.category !== article.category)].slice(0, 3)
+  const wall = SCENES[sceneOf(article.picture)]
+  const headings = headingsOf(article.content)
+  const about = CATEGORY_WORDS[article.category]
+  const song = article.music ? MUSIC[article.music] : null
+  const date = new Date(article.publishedAt).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })
 
   return (
-    <div>
-      <BlogViewTracker identifier={post.id} />
+    <div className="overflow-x-clip">
+      <BlogViewTracker identifier={article.slug} />
       <Navigation />
-      <main className="wrap pt-28 md:pt-36">
-        <article className="mx-auto max-w-[760px]">
-          <Link href="/blog" className="text-foreground/60 hover:text-primary">
-            ← Blog
-          </Link>
-          <h1 className="mt-5 text-4xl font-extrabold sm:text-6xl">{post.title}</h1>
-          <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-foreground/60">
-            <span>{post.author}</span>
-            <span>{dateOf(post.publishedAt)}</span>
-            {post.readTime && <span>{readingTime(post.readTime, text)}</span>}
-            <span>{text({ en: `${(post.views ?? 0).toLocaleString(text.locale)} views`, de: `${(post.views ?? 0).toLocaleString(text.locale)} Aufrufe` })}</span>
-          </p>
-          {post.image && <Image src={post.image} alt="" className="mt-10 h-auto w-full rounded-xl" width={800} height={450} priority />}
-          <div className="prose prose-lg prose-invert mt-10 max-w-none prose-headings:font-display prose-headings:font-extrabold prose-a:text-primary prose-pre:border prose-pre:border-border prose-pre:bg-card">
-            <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[rehypeRaw]}>
-              {post.content}
-            </ReactMarkdown>
-          </div>
-        </article>
-        <ArticleTalk article={post.slug} signedIn={Boolean(viewer)} comments={comments} counts={counts} vote={vote} />
+      <main>
+        <header className="pt-16" style={{ background: wall.ground }}>
+          <StoryPicture article={article} priority sizes="100vw" className="max-h-[74svh] min-h-64 w-full object-[50%_40%] max-sm:aspect-[4/3] sm:aspect-video" />
+        </header>
 
-        {otherPosts.length > 0 && (
-          <aside className="mx-auto max-w-[760px] pt-20">
-            <h2 className="text-3xl font-extrabold">{text({ en: "Read on", de: "Weiterlesen" })}</h2>
-            <ul className="mt-5 border-t border-border">
-              {otherPosts.map((entry) => (
-                <li key={entry.id} className="border-b border-border">
-                  <Link href={`/blog/${entry.slug}`} className="group block py-4">
-                    <span className="block text-xl font-semibold group-hover:text-primary">{entry.title}</span>
-                    <span className="text-foreground/60">{dateOf(entry.publishedAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
+        <div className="on-paper">
+          <div className="wrap relative">
+            <div className="relative -mt-14 max-w-[58rem] bg-[#ff8a1e] p-6 shadow-[0_22px_50px_rgba(26,11,2,.3)] sm:-mt-28 sm:p-10 lg:-rotate-[0.7deg]">
+              <p className="font-medium"><Link href="/blog" className="underline underline-offset-4">{text({ en: "B-Side", de: "B-Seite" })}</Link>{about && `, ${text(about)}`}</p>
+              <h1 className="mt-3 text-[2.1rem] font-extrabold leading-[1.04] [overflow-wrap:anywhere] sm:text-6xl">{article.title}</h1>
+              <p className="mt-5 max-w-[56ch] text-xl leading-snug sm:text-2xl">{article.excerpt}</p>
+              <p className="mt-6 flex items-center gap-3 font-medium">
+                <Image src={article.author === "skull" ? "/og/skull.png" : "/logo.png"} alt="" width={56} height={56} className="size-12 rounded-full bg-[#2a1156] object-contain p-1" />
+                {text(AUTHOR_WORDS[article.author] ?? { en: article.author })}, {date}, {minutesOf(article.minutes, text)}
+              </p>
+            </div>
+
+            <div className="grid gap-x-16 gap-y-10 pb-20 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,44rem)_15rem] lg:justify-between lg:pb-28">
+              <div className="order-first space-y-9 lg:order-last">
+                <div className="space-y-9 lg:sticky lg:top-24">
+                  {song && <ArticleSong id={song} />}
+                  <div className="max-lg:hidden"><Contents headings={headings} /></div>
+                </div>
+              </div>
+              <article id="article-text" className="min-w-0"><ArticleText content={article.content} language={text.language} /></article>
+            </div>
+          </div>
+        </div>
+
+        {next.length > 0 && (
+          <section className="bg-[#2a1156] py-16 text-white sm:py-24">
+            <div className="wrap">
+              <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Turn the record over", de: "Dreh die Platte um" })}</h2>
+              <div className="mt-10 grid gap-x-9 gap-y-12 md:grid-cols-3">{next.map((entry) => <Story key={entry.slug} article={entry} text={text} />)}</div>
+            </div>
+          </section>
         )}
+        <div className="px-5 pb-24"><ArticleTalk article={article.slug} signedIn={Boolean(viewer)} comments={comments} counts={counts} vote={vote} /></div>
       </main>
-      <ClosingCta title={text({ en: "Read enough? Listen.", de: "Genug gelesen. Hör rein." })} object="headphones" />
       <Footer />
     </div>
   )

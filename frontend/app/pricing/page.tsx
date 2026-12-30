@@ -7,6 +7,7 @@ import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { Faq } from "@/components/site/faq"
+import { Band } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
 import { T } from "@/components/site/t"
 import { FAQ_GROUPS } from "@/lib/faq"
@@ -117,7 +118,7 @@ export default async function PricingPage() {
       <Navigation />
       <main>
         <PageHeader
-          object="badge"
+          scene="coins" form="split"
           title={text({ en: "Start free.", de: "Fang kostenlos an." })}
           intro={text({ en: "A plan belongs to one server. Upgrade when you miss something, cancel in the Control Panel when you no longer need it.", de: "Ein Plan gehört zu einem Server. Buch dazu, wenn dir etwas fehlt, und kündige im Control Panel, wenn du es nicht mehr brauchst." })}
         />
@@ -125,13 +126,13 @@ export default async function PricingPage() {
         <section className="wrap">
           <h2 className="sr-only">{text({ en: "Plans", de: "Pläne" })}</h2>
           <Plans paymentsEnabled={paymentsEnabled()} />
-          <p className="mt-5 text-[15px] text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
+          <p className="mt-5 text-base text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
         </section>
 
 
-        <section id="compare" className="wrap scroll-mt-16 pt-28">
-          <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Side by side", de: "Im Vergleich" })}</h2>
-          <table className="mt-8 hidden w-full table-fixed text-left md:table">
+        <Band tone="violet" id="compare" className="mt-24">
+          <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Side by side", de: "Im Vergleich" })}</h2>
+          <table className="mt-10 hidden w-full table-fixed text-left text-lg md:table">
             <thead>
               <tr className="border-b border-border">
                 <th scope="col" className="w-[30%] py-4 pr-4 font-medium text-foreground/60">{text({ en: "What you get", de: "Was du bekommst" })}</th>
@@ -149,7 +150,7 @@ export default async function PricingPage() {
                     <T>{row.feature}</T>
                   </th>
                   {TIERS.map((id) => (
-                    <td key={id} className={cn("px-4 py-4 text-foreground/75", id === "pro" && "bg-primary/6 text-foreground")}>
+                    <td key={id} className={cn("px-4 py-4 text-foreground/75", id === "pro" && "bg-black/25 font-medium text-foreground")}>
                       <Value value={row.tiers[id]} />
                     </td>
                   ))}
@@ -159,7 +160,7 @@ export default async function PricingPage() {
           </table>
           <div className="mt-6 space-y-3 md:hidden">
             {TIERS.map((id) => (
-              <details key={id} open={id === "pro"} className="group rounded-xl border border-border bg-card px-5">
+              <details key={id} open={id === "pro"} className="group bg-black/25 px-5">
                 <summary className="font-display flex min-h-14 cursor-pointer list-none items-center justify-between text-xl font-extrabold [&::-webkit-details-marker]:hidden">
                   {MEMBERSHIP_TIERS[id].name}
                   <span className="text-primary transition-transform group-open:rotate-180">▾</span>
@@ -179,9 +180,9 @@ export default async function PricingPage() {
               </details>
             ))}
           </div>
-        </section>
+        </Band>
 
-        <section className="wrap grid gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <section className="wrap grid gap-x-14 gap-y-8 pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
           <div>
             <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Before you pay", de: "Bevor du zahlst" })}</h2>
             <p className="mt-4 text-lg text-foreground/70">

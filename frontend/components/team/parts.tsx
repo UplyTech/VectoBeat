@@ -35,6 +35,7 @@ const PROBLEMS: Record<string, Words> = {
   does_not_want: { en: "This server does not want to be asked for a look.", de: "Dieser Server möchte nicht nach einem Einblick gefragt werden." },
   unknown_person: { en: "This person cannot be chosen.", de: "Diese Person lässt sich nicht auswählen." },
   not_accepted: { en: "The service does not accept that. Please check what you wrote.", de: "Der Dienst nimmt das so nicht an. Bitte prüf deine Eingabe." },
+  slug_taken: { en: "Another article already has this address.", de: "Diese Adresse hat schon ein anderer Artikel." },
   changed_meanwhile: { en: "Something has changed in the meantime. Please look at it again.", de: "In der Zwischenzeit hat sich etwas geändert. Bitte sieh es dir noch einmal an." },
 }
 const FALLBACK: Words = { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }
@@ -107,6 +108,15 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
     <Link href={href} className="mb-5 inline-flex min-h-9 items-center gap-2 text-foreground/70 hover:text-primary">
       <ArrowLeft aria-hidden size={17} /> {children}
     </Link>
+  )
+}
+
+/** The same for pages that open in their own place, without an address. */
+export function BackLinkButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="mb-5 flex min-h-9 items-center gap-2 text-foreground/70 hover:text-primary">
+      <ArrowLeft aria-hidden size={17} /> {children}
+    </button>
   )
 }
 
@@ -198,7 +208,7 @@ export function SetupHint({ names, children }: { names: Array<{ name: string; wh
       <dl className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]">
         {names.map(({ name, what }) => (
           <div key={name} className="contents">
-            <dt><code className="break-all font-mono text-[15px]">{name}</code></dt>
+            <dt><code className="break-all font-mono text-base">{name}</code></dt>
             <dd className="mb-2 text-foreground/70 sm:mb-0">{text(what)}</dd>
           </div>
         ))}

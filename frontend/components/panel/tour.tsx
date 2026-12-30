@@ -45,7 +45,7 @@ export function Tour({ view, onOpen }: { view: string; onOpen: (_view: string) =
     const last = at === STOPS.length - 1
     return (
       <section aria-live="polite" aria-label={text({ en: "Tour", de: "Rundgang" })} className="fixed inset-x-3 bottom-[calc(var(--panel-dock,0px)+0.75rem)] z-[60] rounded-2xl bg-[#2a1156] p-5 text-white shadow-[0_18px_50px_rgba(0,0,0,0.65)] sm:inset-x-auto sm:right-6 sm:w-96">
-        <p className="text-[15px] text-[#e4d8ff]">{text({ en: `${at + 1} of ${STOPS.length}`, de: `${at + 1} von ${STOPS.length}` })}</p>
+        <p className="text-base text-[#e4d8ff]">{text({ en: `${at + 1} of ${STOPS.length}`, de: `${at + 1} von ${STOPS.length}` })}</p>
         <h2 className="mt-1 text-xl font-extrabold">{text(stop.title)}</h2>
         <p className="mt-2 text-[#e4d8ff]">{text(stop.body)}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">

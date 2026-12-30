@@ -95,7 +95,7 @@ export default function Navigation() {
                   aria-controls={open ? `menu-${menu.id}` : undefined}
                   onClick={() => setOpenMenu(open ? null : menu.id)}
                   className={cn(
-                    "flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-[15px] font-medium transition-colors hover:text-foreground",
+                    "flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-base font-medium transition-colors hover:text-foreground",
                     open || active ? "text-foreground" : "text-foreground/75",
                   )}
                 >
@@ -112,7 +112,7 @@ export default function Navigation() {
                   >
                     {menu.links.map((link) => (
                       <SmartLink key={link.href} link={link} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setOpenMenu(null)} className="group rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/6">
-                        <span className="block text-[15px] font-semibold group-hover:text-primary">{text(link.label)}</span>
+                        <span className="block text-base font-semibold group-hover:text-primary">{text(link.label)}</span>
                         {link.hint && <span className="mt-0.5 block text-sm text-foreground/60">{text(link.hint)}</span>}
                       </SmartLink>
                     ))}
@@ -124,7 +124,7 @@ export default function Navigation() {
           <Link
             href="/pricing"
             aria-current={pathname === "/pricing" ? "page" : undefined}
-            className={cn("flex min-h-10 items-center rounded-lg px-3 text-[15px] font-medium transition-colors hover:text-foreground", pathname === "/pricing" ? "text-foreground" : "text-foreground/75")}
+            className={cn("flex min-h-10 items-center rounded-lg px-3 text-base font-medium transition-colors hover:text-foreground", pathname === "/pricing" ? "text-foreground" : "text-foreground/75")}
           >
             {text(LINKS.pricing.label)}
           </Link>
@@ -139,7 +139,7 @@ export default function Navigation() {
                 aria-expanded={openMenu === "account"}
                 aria-controls={openMenu === "account" ? "menu-account" : undefined}
                 onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
-                className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-[15px] font-semibold transition-colors hover:bg-foreground/6"
+                className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-base font-semibold transition-colors hover:bg-foreground/6"
               >
                 <Avatar url={user.avatarUrl} name={name} />
                 <span className="max-w-[12ch] truncate">{name}</span>
@@ -152,11 +152,11 @@ export default function Navigation() {
                     <RoleBadge role={user.role} />
                   </div>
                   {accountLinks.map(({ href, label, Icon }) => (
-                    <Link key={href} href={href} className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px] font-medium hover:bg-foreground/6 hover:text-primary">
+                    <Link key={href} href={href} className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-base font-medium hover:bg-foreground/6 hover:text-primary">
                       <Icon size={18} /> {label}
                     </Link>
                   ))}
-                  <button type="button" onClick={() => void handleLogout()} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium text-red-400 hover:bg-red-500/10">
+                  <button type="button" onClick={() => void handleLogout()} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-base font-medium text-red-400 hover:bg-red-500/10">
                     <LogOut size={18} /> {text({ en: "Sign out", de: "Abmelden" })}
                   </button>
                 </div>

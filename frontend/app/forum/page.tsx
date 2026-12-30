@@ -35,7 +35,7 @@ export default async function ForumPage() {
       />
       <main>
         <PageHeader
-          object="bubble"
+          scene="radio" form="photo"
           title={text({ en: "Somebody knows.", de: "Irgendwer weiß es." })}
           intro={text({ en: "Search first, maybe it is already solved. Everybody can read along here.", de: "Such zuerst, vielleicht ist es schon gelöst. Mitlesen können hier alle." })}
         >
@@ -67,7 +67,7 @@ export default async function ForumPage() {
         </div>
 
         <section id="ask" className="wrap scroll-mt-20 pb-24">
-          <div className="panel p-6 sm:p-10">
+          <div className="bg-[#251049] p-6 sm:p-12">
             <div className="max-w-2xl">
               <WriteGate start={gateOf(viewer)} title={text({ en: "Ask something", de: "Etwas fragen" })} back="/forum#ask">
                 <QuestionForm topics={topics.map((topic) => ({ slug: topic.slug, title: show(topicWords(topic).title) }))} mails={Boolean(viewer?.member.mailReplies)} />

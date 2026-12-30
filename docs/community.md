@@ -10,6 +10,7 @@ Everything lives in `frontend/lib/community` (rules and database), `frontend/com
 | `COMMUNITY_FORUM_CHANNEL_ID` | bot | Text or forum channel for new questions. Empty: none are posted. |
 | `COMMUNITY_IDEAS_CHANNEL_ID` | bot | Channel for ideas with a vote button. |
 | `COMMUNITY_EVENTS_CHANNEL_ID` | bot | Channel for quiz evenings and listening parties. |
+| `COMMUNITY_BLOG_CHANNEL_ID` | bot | Channel for new articles of the blog (`docs/blog.md`). |
 | `COMMUNITY_ROLES` | bot | `helper:<role id>,songs-gold:<role id>,solutions-gold:<role id>,tester:<role id>` |
 | `COMMUNITY_TRIAL_DAYS` | website | `1` lets people exchange points before plans are sold (`PAYMENTS_ENABLED`). |
 | `LAUNCH_AT` | website | Start of VectoBeat. From then on the first 100 servers can take a month of Pro in the Control Panel and get the achievement "There from the start". |

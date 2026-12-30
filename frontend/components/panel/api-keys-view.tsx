@@ -100,7 +100,7 @@ export function ApiKeysView({ guildId, locked, expiryDays, onExpiryDays }: { gui
           <section className="mb-5 rounded-xl border border-emerald-400/60 bg-card p-5 sm:p-6">
             <h2 className="font-sans text-lg font-semibold tracking-normal">{text({ en: `The key “${secret.label}”`, de: `Der Schlüssel „${secret.label}“` })}</h2>
             <p className="mt-1 text-foreground/70">{text({ en: "Copy it now. It is shown only this once.", de: "Kopiere ihn jetzt. Er wird nur dieses eine Mal gezeigt." })}</p>
-            <code className="mt-4 block select-all break-all font-mono text-[15px] text-emerald-300">{secret.value}</code>
+            <code className="mt-4 block select-all break-all font-mono text-base text-emerald-300">{secret.value}</code>
             <div className="mt-4 flex flex-wrap gap-2.5">
               <CopyLink content={secret.value} label={text({ en: "Copy key", de: "Schlüssel kopieren" })} />
               <button type="button" onClick={() => setSecret(null)} className="btn btn-sm btn-quiet">{text({ en: "I have it", de: "Ich habe ihn" })}</button>
@@ -131,7 +131,7 @@ export function ApiKeysView({ guildId, locked, expiryDays, onExpiryDays }: { gui
                   <input type="checkbox" checked={rights.includes(right.value)} onChange={(event) => setRights(event.target.checked ? [...rights, right.value] : rights.filter((entry) => entry !== right.value))} className="mt-1 size-4 accent-primary" />
                   <span>
                     <span className="block font-medium">{text(right.name)}</span>
-                    <span className="block text-[15px] text-foreground/60">{text(right.hint)}</span>
+                    <span className="block text-base text-foreground/60">{text(right.hint)}</span>
                   </span>
                 </label>
               ))}
@@ -199,17 +199,17 @@ function KeyRow({ entry, busy, onChange, onRemove }: { entry: Key; busy: boolean
           <span className="min-w-0 flex-1 basis-48">
             <span className="font-semibold group-hover:text-primary">{entry.label}</span>
             {!active && <span className="ml-3 text-amber-300">{entry.leakDetected ? text({ en: "Blocked, others may know it", de: "Gesperrt, andere könnten ihn kennen" }) : text({ en: "Switched off", de: "Abgeschaltet" })}</span>}
-            <span className="block text-[15px] text-foreground/60" suppressHydrationWarning>{used()}</span>
+            <span className="block text-base text-foreground/60" suppressHydrationWarning>{used()}</span>
           </span>
           <code className="font-mono text-sm text-foreground/60">…{entry.lastFour}</code>
           <ChevronDown aria-hidden size={17} className="text-foreground/50 transition-transform group-open:rotate-180" />
         </summary>
         <div className="grid gap-4 pb-5">
-          <p className="text-[15px] text-foreground/70">
+          <p className="text-base text-foreground/70">
             {text({ en: `Created on ${day(entry.createdAt)}. May: `, de: `Erstellt am ${day(entry.createdAt)}. Darf: ` })}
             {entry.scopes.map((scope) => { const right = RIGHTS.find((other) => other.value === scope); return right ? text(right.name) : scope }).join(", ")}.
           </p>
-          <label className="flex flex-wrap items-center gap-3 text-[15px]">
+          <label className="flex flex-wrap items-center gap-3 text-base">
             {text({ en: "Expires on", de: "Läuft ab am" })}
             <input type="date" min={today} disabled={busy} value={entry.expiresAt?.slice(0, 10) ?? ""} onChange={(event) => setEnd(event.target.value ? new Date(`${event.target.value}T23:59:59`).toISOString() : null)} className="field w-44" />
             {!entry.expiresAt && <span className="text-foreground/60">{text({ en: "never", de: "nie" })}</span>}

@@ -47,7 +47,7 @@ export function StatsView({ guildId, children }: { guildId: string; children?: R
   const [period, setPeriod] = useState<Period>("month")
   const { value: stats, loading, error, reload } = useBot<Summary>(guildId, "stats", { data: { period } })
   const long = weekdays(locale, "long")
-  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Song" : `${count} Songs` })
+  const songs = (count: number) => text({ en: count === 1 ? "1 song" : `${count} songs`, de: count === 1 ? "1 Lied" : `${count} Lieder` })
   const periods: Array<{ value: Period; name: string }> = [
     { value: "week", name: text({ en: "Week", de: "Woche" }) },
     { value: "month", name: text({ en: "Month", de: "Monat" }) },

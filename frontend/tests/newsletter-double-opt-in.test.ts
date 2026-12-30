@@ -133,12 +133,13 @@ test("every newsletter mail carries an unsubscribe link and List-Unsubscribe hea
   assert.equal(mail.headers?.["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 })
 
-test("the blog announcement goes to confirmed addresses only, each with its own link", async () => {
+test("the weekly mail about the blog goes to confirmed addresses only, each with its own link", async () => {
   tables.newsletterSubscriber = [
     { id: "a", email: "a@example.org", name: null, confirmedAt: new Date(), unsubscribeToken: "aaaaaaaaaaaaaaaaaaaaaaaa", subscribedAt: new Date() },
     { id: "b", email: "b@example.org", name: null, confirmedAt: null, unsubscribeToken: "bbbbbbbbbbbbbbbbbbbbbbbb", subscribedAt: new Date() },
   ]
-  const result = await notifications.sendBlogPostAnnouncement({ postTitle: "Hi", slug: "hi" })
+  const news = [{ title: "Hi", slug: "hi", excerpt: "Short" }]
+  const result = await notifications.sendWeeklyArticles({ en: news, de: news })
   assert.equal(result.targeted, 1)
   assert.deepEqual(sent.map((mail) => mail.to), ["a@example.org"])
   assert.match(sent[0].html, /token=aaaaaaaaaaaaaaaaaaaaaaaa/)

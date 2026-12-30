@@ -44,6 +44,7 @@ RUN npm ci --only=production && \
 # Copy built artifacts and necessary configuration
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/content ./content
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/plan-capabilities.json ./plan-capabilities.json

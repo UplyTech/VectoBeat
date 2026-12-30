@@ -19,13 +19,13 @@ export function DiscordInvite({ rights, words, className }: { rights: string[]; 
         <p className="mx-5 mt-1.5 rounded bg-[#1a1b1e] px-3 py-2.5 text-white/85">{words.pick}</p>
         <ul className="mt-4 space-y-2 border-y border-white/8 px-5 py-4">
           {rights.map((right) => (
-            <li key={right} className="flex items-center gap-2.5 text-[15px]">
+            <li key={right} className="flex items-center gap-2.5 text-base">
               <span className="grid size-5 shrink-0 place-items-center rounded bg-[#5865f2]"><Check size={14} strokeWidth={3} /></span>
               {right}
             </li>
           ))}
         </ul>
-        <div className="flex items-center justify-between bg-[#1e1f22] px-5 py-3.5 text-[15px]">
+        <div className="flex items-center justify-between bg-[#1e1f22] px-5 py-3.5 text-base">
           <span className="text-white/70">{words.back}</span>
           <span className="rounded bg-[#5865f2] px-5 py-2 font-semibold">{words.confirm}</span>
         </div>

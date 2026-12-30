@@ -97,7 +97,7 @@ function Values() {
             {found.map((entry) => (
               <li key={entry.key} className="border-t border-border/70">
                 <button type="button" onClick={() => setName(entry.key)} title={text({ en: "Enter a new value", de: "Neuen Wert eintragen" })} className="flex min-h-11 w-full items-center justify-between gap-4 text-left hover:text-primary">
-                  <span className="min-w-0 break-all font-mono text-[15px]">{entry.key}</span>
+                  <span className="min-w-0 break-all font-mono text-base">{entry.key}</span>
                   <span className={entry.set ? "shrink-0 text-foreground/60" : "shrink-0 text-amber-300"}>{entry.set ? text({ en: "entered", de: "eingetragen" }) : text({ en: "empty", de: "leer" })}</span>
                 </button>
               </li>

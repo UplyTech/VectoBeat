@@ -16,7 +16,7 @@ export default async function SupportDeskPage() {
       <Navigation />
 
       <main>
-        <PageHeader form="article" title={text({ en: "What is stuck?", de: "Wo klemmt es?" })} />
+        <PageHeader scene="mail" form="photo" title={text({ en: "What is stuck?", de: "Wo klemmt es?" })} />
         <section id="faq" className="wrap scroll-mt-20 pb-20">
           <AnswerFinder />
         </section>

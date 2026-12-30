@@ -47,6 +47,14 @@ export const weeklyPlaylists = async (viewerId: string | null, now = new Date(),
   return rows.map(({ authorId, ...playlist }) => ({ ...playlist, voted: vote?.playlistId === playlist.id, mine: Boolean(viewerId) && authorId === viewerId }))
 }
 
+export type GalleryPlaylist = { id: string; title: string; url: string; author: string | null; votes: number; week: string }
+/** Every playlist that was ever suggested and passed the check, the latest weeks first. The same address appears once. */
+export const loadGallery = async (db: Db = community()): Promise<GalleryPlaylist[]> => {
+  const rows: Array<Record<string, never>> = await db.weeklyPlaylist.findMany({ where: { visibility: "public" }, orderBy: [{ week: "desc" }, { votes: "desc" }], take: 200 })
+  return [...new Map(rows.toReversed().map((row) => [row.url as string, { id: row.id, title: row.title, url: row.url, author: row.authorName, votes: row.votes, week: row.week }])).values()].toReversed()
+}
+export const playlistGallery = remembered("community", "gallery", () => loadGallery())
+
 /** The playlist with the most votes. In a tie the one that was there first wins, without a vote nobody does. */
 export const winnerOf = async (week: string, db: Db = community()) => {
   const rows = await db.weeklyPlaylist.findMany({ where: { week, visibility: "public", votes: { gt: 0 } }, orderBy: [{ votes: "desc" }, { createdAt: "asc" }], take: 1 })
