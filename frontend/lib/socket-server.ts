@@ -4,9 +4,6 @@ import { Server as IOServer } from "socket.io"
 import { verifyControlPanelGuildAccess, type GuildAccessResult } from "@/lib/control-panel-auth"
 import { logError } from "./utils/error-handling"
 
-type SocketMeta = {
-}
-
 const SOCKET_PATH = "/api/socket"
 
 // The parts of a Socket.IO handshake the room check reads.

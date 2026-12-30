@@ -1373,9 +1373,14 @@ input[type="radio"] {
   --border: #1a0b0233;
   --primary: #a33c00;
   --ring: #a33c00;
+  --background: #fffaf0;
+  --card: #fffaf0;
+  --popover: #fffaf0;
+  --muted-foreground: #5c4630;
   background-color: #f6ead2;
   color: #1a0b02;
 }
+.on-paper .field { background-color: #fffaf0; border-color: #1a0b0280; }
 .taped::before {
   content: "";
   position: absolute;

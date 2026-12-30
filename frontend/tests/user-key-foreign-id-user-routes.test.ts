@@ -104,6 +104,8 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/legal/[document]/route.ts": "legal texts of the website as PDF",
   "app/api/share-picture/route.tsx": "picture for shared links; draws only words this site has signed (HMAC), everything else answers 404",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
+  "app/api/central/v1/[...path]/route.ts": "own check in lib/uplytech/central.ts: ES256 pass for one request and a right per address, 404 while it is off (uplytech-assertion.test.ts, uplytech-central.test.ts)",
+  "app/api/webhooks/uplytech/route.ts": "own check in lib/uplytech/webhook.ts: HMAC over time and body, 404 without a secret (uplytech-plans.test.ts)",
   "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
 }
 

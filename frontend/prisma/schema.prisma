@@ -1510,6 +1510,30 @@ model AlwaysOnRequest {
   @@map("always_on_requests")
 }
 
+/// Somebody has connected the UplyTech account on purpose. Never public, unlike UserLinkedAccount.
+model UplytechAccount {
+  discordId String   @id @map("discord_id") @db.VarChar(32)
+  accountId String   @map("account_id") @db.VarChar(64)
+  /// Name of the account over there, to recognise it.
+  name      String   @db.VarChar(120)
+  linkedAt  DateTime @default(now()) @map("linked_at")
+
+  @@map("uplytech_accounts")
+}
+
+/// Events for the UplyTech API. Apart from community_outbox, whose rows all go to the bot.
+model UplytechEvent {
+  id        String   @id @default(uuid())
+  event     String   @db.VarChar(32)
+  data      Json
+  tries     Int      @default(0)
+  nextAt    DateTime @default(now()) @map("next_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([nextAt], name: "uplytech_events_next_idx")
+  @@map("uplytech_events")
+}
+
 /// Servers that came and went, per day (Berlin). Only numbers.
 model TeamDay {
   day    String @id @db.VarChar(10)

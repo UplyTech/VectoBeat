@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import type { BoardRow } from "@/lib/community/boards"
+import { Slips } from "@/components/site/blocks"
 import { useAuth } from "@/lib/hooks/useAuth"
 import type { Words } from "@/lib/i18n/translate"
 import { useLocale, useText } from "@/lib/ui-language"
@@ -51,6 +52,14 @@ export function Rankings() {
   if (!isLoggedIn) {
     return (
       <div className="wrap pb-24">
+        <Slips
+          className="mb-12"
+          items={[
+            [text(KINDS[0][1]), text({ en: "Who has added the most songs this month, on each server that you are on.", de: "Wer diesen Monat die meisten Lieder hinzugefügt hat, auf jedem Server, auf dem du bist." })],
+            [text(KINDS[1][1]), text({ en: "The same among the people you have added as friends here. Bragging included.", de: "Dasselbe unter den Leuten, die du hier als Freunde hast. Angeben inbegriffen." })],
+            [text(KINDS[2][1]), text({ en: "Only for those who sign up for it. Nobody ends up here by accident.", de: "Nur für die, die sich dafür melden. Aus Versehen landet hier niemand." })],
+          ]}
+        />
         <p className="max-w-[56ch] text-lg text-foreground/80">{text({ en: "Rankings show names of people from your servers and of your friends. So you have to sign in for them.", de: "In den Ranglisten stehen Namen von Leuten auf deinen Servern und von deinen Freunden. Dafür musst du dich anmelden." })}</p>
         <Link href="/login?next=/ranking" className="btn btn-flow mt-6">{text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}</Link>
       </div>

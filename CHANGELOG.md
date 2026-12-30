@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Connection to the UplyTech API, off by default (`UPLYTECH_*`, `docs/uplytech-api.md`): licences from there count on servers that have no plan here, UplyTech gets an interface of its own with a log (`/api/central/v1`, `docs/central-api.openapi.json`), people can connect their UplyTech account, and the team area shows how it is going. VectoBeat keeps its own backend and its own data come first.
 - Blog: prepared articles in German and English (`frontend/content/blog`) come out by themselves every two days, from the moment the first one is published in the team area. There the order, the time and the texts can be changed, and the plan can be paused. New articles appear on our Discord server (`COMMUNITY_BLOG_CHANNEL_ID`), in the feed `/blog/feed.xml`, as a hint in the Control Panel and once a week in the newsletter, instead of one mail per article (`docs/blog.md`).
 - Rules in the Control Panel that read like a sentence: when somebody joins, the queue is empty, it is a certain time or a game starts, then a greeting, a playlist, a mood or less volume.
 - `/greeting`: up to five seconds of an own song when joining the voice channel, on servers that have switched it on. `/privacy games`: may the bot react to games (`BOT_PRESENCES`, off by default).

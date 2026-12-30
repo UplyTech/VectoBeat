@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getUserSubscriptions } from "./db"
+import { centralSales } from "./uplytech/company"
 
 /**
  * Server-side switch for selling paid plans (owner decision 19.11.2026,
@@ -8,9 +9,12 @@ import { getUserSubscriptions } from "./db"
  * Only `PAYMENTS_ENABLED=true` (or `1`) turns it on; anything else, also a
  * missing variable, keeps it off. Running subscriptions are not touched:
  * Stripe keeps billing them and their owners keep the customer portal.
+ * Only while the variable is empty and UPLYTECH_SALES is on does the
+ * UplyTech API decide (lib/uplytech/company.ts).
  */
 export const paymentsEnabled = (env: Record<string, string | undefined> = process.env) => {
   const value = env.PAYMENTS_ENABLED?.trim().toLowerCase()
+  if (!value) return centralSales(env)
   return value === "true" || value === "1"
 }
 

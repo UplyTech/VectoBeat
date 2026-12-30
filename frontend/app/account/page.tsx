@@ -9,6 +9,8 @@ import Link from "next/link"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { MyStats } from "@/components/panel/my-stats"
 import { MusicServices } from "@/components/account/music-services"
+import { UplytechAccount } from "@/components/account/uplytech-account"
+import { isGrant } from "@/lib/uplytech/grant-id"
 import { MyGreeting } from "@/components/account/my-greeting"
 import { PushSettings } from "@/components/account/push-settings"
 import { CopyLink } from "@/components/panel/copy-link"
@@ -31,7 +33,6 @@ import {
   SlidersHorizontal,
   Monitor,
   Smartphone,
-  Globe,
   LayoutDashboard,
 } from "lucide-react"
 import {
@@ -1045,7 +1046,7 @@ const profileShareUrl = profileShareSlug
       } catch {
         // storage blocked: the cookies are already cleared by the server
       }
-      window.location.href = "/"
+      window.location.assign("/")
     } catch (error) {
       logError("Failed to delete account", error)
       setDeleteError(`Your account could not be deleted. Please try again or write to ${PRIVACY_EMAIL}.`)
@@ -1431,9 +1432,9 @@ const profileShareUrl = profileShareSlug
             <Block
               title={text({ en: "Plans of your servers", de: "Pläne deiner Server" })}
               actions={
-                subscriptions.length > 0 && (
+                subscriptions.some((sub) => !isGrant(sub.id)) && (
                   <>
-                    <button type="button" onClick={() => void handleSubscriptionPayment(subscriptions[0])} disabled={renewingSubscriptionId !== null} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Payment method and invoices", de: "Zahlungsart und Rechnungen" })}</button>
+                    <button type="button" onClick={() => void handleSubscriptionPayment(subscriptions.find((sub) => !isGrant(sub.id)) ?? subscriptions[0])} disabled={renewingSubscriptionId !== null} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Payment method and invoices", de: "Zahlungsart und Rechnungen" })}</button>
                     <SmartLink link={LINKS.cancelContracts} className="btn btn-sm btn-line" />
                   </>
                 )
@@ -1453,10 +1454,12 @@ const profileShareUrl = profileShareSlug
                       <div className="min-w-0 flex-1 basis-64">
                         <p className="truncate text-lg font-semibold">{sub.name}</p>
                         <p className="text-foreground/70">
-                          {isMembershipTier(sub.tier) ? MEMBERSHIP_TIERS[sub.tier].name : sub.tier}, {text({ en: `${formatEuros(sub.pricePerMonth)} a month`, de: `${formatEuros(sub.pricePerMonth)} im Monat` })}
+                          {isMembershipTier(sub.tier) ? MEMBERSHIP_TIERS[sub.tier].name : sub.tier}, {isGrant(sub.id) ? text({ en: "a gift from UplyTech", de: "von UplyTech geschenkt" }) : text({ en: `${formatEuros(sub.pricePerMonth)} a month`, de: `${formatEuros(sub.pricePerMonth)} im Monat` })}
                         </p>
                         <p className={shouldShowRenewalPrompt(sub) && sub.status === "past_due" ? "text-amber-300" : "text-foreground/60"}>
-                          {sub.status === "past_due"
+                          {isGrant(sub.id)
+                            ? sub.status === "active" ? text({ en: `Runs until ${formatDate(sub.currentPeriodEnd)} and costs nothing.`, de: `Läuft bis ${formatDate(sub.currentPeriodEnd)} und kostet nichts.` }) : text({ en: "It has ended.", de: "Ist zu Ende." })
+                            : sub.status === "past_due"
                             ? text({ en: "The last payment did not work. Please check your payment method.", de: "Die letzte Zahlung hat nicht geklappt. Bitte prüfe deine Zahlungsart." })
                             : sub.status === "canceled"
                               ? text({ en: `Cancelled, runs until ${formatDate(sub.currentPeriodEnd)}.`, de: `Gekündigt, läuft bis ${formatDate(sub.currentPeriodEnd)}.` })
@@ -1464,7 +1467,7 @@ const profileShareUrl = profileShareSlug
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2.5">
-                        <a href={`/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`} className="btn btn-sm btn-line">{text({ en: "Invoice (PDF)", de: "Rechnung (PDF)" })}</a>
+                        {!isGrant(sub.id) && <a href={`/api/billing/invoice?subscriptionId=${encodeURIComponent(sub.id)}`} className="btn btn-sm btn-line">{text({ en: "Invoice (PDF)", de: "Rechnung (PDF)" })}</a>}
                         <Link href={buildGuildManageHref(sub.discordServerId)} className="btn btn-sm btn-line">{text({ en: "To the server", de: "Zum Server" })}</Link>
                       </div>
                     </li>
@@ -1640,6 +1643,7 @@ const profileShareUrl = profileShareSlug
           {activeTab === "linked" && (
             <>
               <MusicServices />
+              <UplytechAccount />
               <Block title={text({ en: "Your Discord account", de: "Dein Discord-Konto" })}>
                 <SettingRow id="discord-id" label={text({ en: "User ID", de: "Nutzer-ID" })} description={text({ en: "Our support asks for it sometimes.", de: "Danach fragt manchmal unser Support." })}>
                   <CopyLink content={formData.discordId ?? ""} label={text({ en: "Copy ID", de: "ID kopieren" })} />

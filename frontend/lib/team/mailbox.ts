@@ -1,5 +1,6 @@
 import DOMPurify from "isomorphic-dompurify"
 import type { ParsedMail } from "mailparser"
+import { tellUplytech } from "@/lib/uplytech/events"
 import { logError } from "@/lib/utils/error-handling"
 import { audited, type TeamActor } from "./audit"
 import { cleanText, TeamError } from "./errors"
@@ -284,6 +285,7 @@ const makeTicket = async (mail: Db, db: Db): Promise<string> => {
   })
   await db.contactMessageThread.create({ data: { ticketId: ticket.id, authorId: null, authorName: name, role: "member", body, createdAt: mail.receivedAt } })
   await db.supportMail.update({ where: { id: mail.id }, data: { ticketId: ticket.id, status: "done" } })
+  await tellUplytech("ticket.created", { ticket_id: ticket.id, source: "mail", priority: "normal" })
   return ticket.id
 }
 

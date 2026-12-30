@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Check, Minus } from "lucide-react"
+import { isGrant } from "@/lib/uplytech/grant-id"
 import { usePaymentsEnabled } from "./payments"
 import { Block, ViewHeader } from "./ui"
 import { useMusicList } from "./use-music"
@@ -16,7 +17,7 @@ import { usePrice } from "@/lib/money"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
-type Subscription = { tier: string; status: string; currentPeriodEnd: string; pricePerMonth: number }
+type Subscription = { id?: string; tier: string; status: string; currentPeriodEnd: string; pricePerMonth: number }
 
 /** The one thing that changes most with the next plan. */
 const NEXT: Partial<Record<MembershipTier, { plan: MembershipTier; adds: { en: string; de: string } }>> = {
@@ -52,6 +53,8 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
           <p className="mt-2 text-lg text-foreground/75">
             {tier === "free"
               ? text({ en: "Costs nothing and does not end.", de: "Kostet nichts und läuft nicht ab." })
+              : renewal && isGrant(subscription?.id)
+                ? text({ en: `From UplyTech, runs until ${renewal} and costs nothing.`, de: `Von UplyTech, läuft bis ${renewal} und kostet nichts.` })
               : renewal
                 ? text({ en: `Renews on ${renewal}.`, de: `Verlängert sich am ${renewal}.` })
                 : text({ en: "Active", de: "Aktiv" })}

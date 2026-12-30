@@ -76,6 +76,9 @@ services:
       # Healthcheck and Traefik label below expect the status API on 3061.
       STATUS_API_PORT: "3061"
       CONTROL_PANEL_API_BASE_URL: "http://frontend:3060"
+      # Only the website talks to the UplyTech API (docs/uplytech-api.md).
+      UPLYTECH_API_KEY: ""
+      UPLYTECH_WEBHOOK_SECRET: ""
     volumes:
       # A named volume, not a bind mount: the runner cleans its checkout on
       # every run and would delete the data with it.

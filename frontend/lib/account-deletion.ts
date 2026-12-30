@@ -12,6 +12,7 @@
 import { forgetCommunity } from "./community/own-data"
 import { getPrismaClient } from "./prisma"
 import { LIVE_SUBSCRIPTION_STATUSES } from "./retention"
+import { GRANT_PREFIX } from "./uplytech/grant-id"
 import { decryptJson, isEncryptionAvailable } from "./encryption"
 
 export const ACCOUNT_DELETION_CONFIRMATION = "DELETE"
@@ -21,7 +22,7 @@ export type AccountDeletionResult =
   | { ok: true; deleted: Record<string, number> }
   | { ok: false; reason: "no_database" | "active_subscription" }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 type DeletionClient = Record<string, any> | null | undefined
 
 type EncryptedProfile = { encryptedPayload?: string | null; iv?: string | null; authTag?: string | null } | null
@@ -57,9 +58,11 @@ export const deleteUserAccount = async (
   // Stripe webhook waits until the deletion is done (review N2).
   const blocked = await db.$transaction(async (tx: Record<string, any>) => {
     const live = await tx.subscription.count({
-      where: { discordId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
+      where: { discordId, status: { in: LIVE_SUBSCRIPTION_STATUSES }, NOT: { id: { startsWith: GRANT_PREFIX } } },
     })
     if (live > 0) return true
+    // A plan that UplyTech has given for nothing is no contract and goes with the account.
+    deleted.grantedPlan = count(await tx.subscription.deleteMany({ where: { discordId, id: { startsWith: GRANT_PREFIX } } }))
 
     // Newsletter sign-ups under the contact email and under the Discord
     // email of the account (security review S9); read before the deletes.
@@ -90,6 +93,7 @@ export const deleteUserAccount = async (
       "userProfile",
       "userConnection",
       "pushDevice",
+      "uplytechAccount",
     ]
     for (const model of byUser) {
       deleted[model] = count(await tx[model].deleteMany({ where: { discordId } }))
@@ -113,4 +117,4 @@ export const deleteUserAccount = async (
   if (blocked) return { ok: false, reason: "active_subscription" }
   return { ok: true, deleted }
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
+ 

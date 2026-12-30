@@ -31,6 +31,9 @@ export async function register() {
   // Push messages and the alarm for the team when the bot is away or back. Does nothing without PUSH_VAPID_* and TEAM_ALERT_*.
   const { startBotWatch } = await import("./lib/push/bot-watch")
   startBotWatch()
+  // Ends plans that UplyTech has given for a time. Events and company data only with UPLYTECH_ENABLED (docs/uplytech-api.md).
+  const { startUplytech } = await import("./lib/uplytech/start")
+  startUplytech()
 }
 
 /** Errors of pages and routes that nobody caught. Only the pattern of the route goes along, not the address. */
