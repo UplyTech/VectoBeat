@@ -12,8 +12,8 @@ import { getText } from "@/lib/ui-language-server"
 export async function generateMetadata() {
   const text = await getText()
   return buildPageMetadata({
-    title: text({ en: "Guide | VectoBeat, the Discord music bot", de: "Anleitung | VectoBeat, der Musikbot für Discord" }),
-    description: text({ en: "Step by step: invite the bot, play the first song, set up DJ roles, save playlists and find out why there is no sound.", de: "Schritt für Schritt: Bot einladen, erstes Lied spielen, DJ-Rollen einrichten, Playlists speichern und herausfinden, warum nichts zu hören ist." }),
+    title: text({ en: "Guides for music on Discord | VectoBeat", de: "Anleitungen für Musik auf Discord | VectoBeat" }),
+    description: text({ en: "Step by step: invite the bot, play the first song, set up DJ roles, plan a music evening, start a quiz and find out why there is no sound.", de: "Schritt für Schritt: Bot einladen, erstes Lied spielen, DJ-Rollen einrichten, einen Musikabend planen, ein Quiz starten und herausfinden, warum nichts zu hören ist." }),
     path: "/guide",
     keywords: ["discord music bot setup", "discord bot no sound", "how to add a music bot to discord"],
     language: text.language,

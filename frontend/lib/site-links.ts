@@ -35,6 +35,8 @@ export const LINKS = {
   discord: link(DISCORD_SERVER_URL, "Discord server", "Discord-Server", ["Talk to us and other admins", "Mit uns und anderen Admins reden"], { external: true }),
   refer: link("/refer", "Invite and earn", "Einladen und verdienen", ["Pro days for every server you bring", "Pro-Tage für jeden Server, den du bringst"]),
   reviews: link("/reviews", "Reviews", "Bewertungen", ["What people write", "Was Leute schreiben"]),
+  translate: link("/translate", "Translate", "Übersetzen", ["Help with your language", "Hilf mit deiner Sprache"]),
+  test: link("/test", "Test with us", "Mittesten", ["Try new things first", "Neues zuerst probieren"]),
   roadmap: link("/roadmap", "Roadmap", "Roadmap", ["What we are building next", "Woran wir gerade bauen"]),
   guide: link("/guide", "Guide", "Anleitung", ["From the invite to the first song", "Von der Einladung zum ersten Song"]),
   permissions: link("/permissions", "What the bot may do", "Was der Bot darf", ["Nine rights, each with a reason", "Neun Rechte, jedes mit Grund"]),
@@ -63,7 +65,7 @@ const L = LINKS
 
 export const MENUS: Array<{ id: string; label: Label; links: SiteLink[] }> = [
   { id: "product", label: { en: "Product", de: "Produkt" }, links: [L.features, L.commands, L.panel, L.gaming, L.study, L.creators, L.compare, L.enterprise] },
-  { id: "community", label: { en: "Community", de: "Community" }, links: [L.forum, L.ideas, L.achievements, L.events, L.ranking, L.discord, L.blog, L.reviews, L.refer, L.roadmap] },
+  { id: "community", label: { en: "Community", de: "Community" }, links: [L.forum, L.ideas, L.achievements, L.events, L.ranking, L.discord, L.blog, L.reviews, L.refer, L.translate, L.roadmap] },
   { id: "help", label: { en: "Help", de: "Hilfe" }, links: [L.guide, L.permissions, L.support, L.status, L.stats, L.developer] },
 ]
 
@@ -72,6 +74,6 @@ export const FOOTER_GROUPS: Array<{ label: Label; links: SiteLink[] }> = [
   { label: { en: "Made for", de: "Für wen" }, links: [L.gaming, L.study, L.creators] },
   { label: { en: "Community", de: "Community" }, links: [L.discord, L.forum, L.ideas, L.achievements, L.events, L.ranking, L.blog, L.reviews, L.refer, L.newsletter] },
   { label: { en: "Help", de: "Hilfe" }, links: [L.guide, L.permissions, L.support, L.status, L.stats, L.developer, L.docs] },
-  { label: { en: "Project", de: "Projekt" }, links: [L.about, L.roadmap, L.changelog, L.security, L.github, L.press] },
+  { label: { en: "Project", de: "Projekt" }, links: [L.about, L.roadmap, L.translate, L.test, L.changelog, L.security, L.github, L.press] },
   { label: { en: "Legal", de: "Rechtliches" }, links: [L.imprint, L.privacy, L.terms, L.withdrawal, L.technology] },
 ]

@@ -28,7 +28,7 @@ export default async function ComparePage() {
     ],
     de: [
       ["Lass den alten Bot, wo er ist", "Beide können auf dem Server sein. Sie brauchen nur verschiedene Sprachkanäle."],
-      ["Nimm deine Playlists mit", "Setz den Link einer Playlist hinter /play. Die Songs landen in der Warteschlange, mit Starter speicherst du sie."],
+      ["Nimm deine Playlists mit", "Setz den Link einer Playlist hinter /play. Die Lieder landen in der Warteschlange, mit Starter speicherst du sie."],
       ["Richte die DJ-Rolle ein", "/dj add-role mit der Rolle, die ihr schon habt. Niemand muss etwas neu lernen."],
       ["Entferne den alten nach einer Woche", "Nicht früher. Hör eine Woche lang, ob für dich alles passt."],
     ],
