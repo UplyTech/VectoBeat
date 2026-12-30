@@ -1,4 +1,5 @@
 import { AnswerFinder } from "@/components/site/answer-finder"
+import { HelpTree } from "@/components/site/help-tree"
 import { getText } from "@/lib/ui-language-server"
 import { PageHeader } from "@/components/site/page-header"
 import Navigation from "@/components/navigation"
@@ -19,6 +20,7 @@ export default async function SupportDeskPage() {
         <section id="faq" className="wrap scroll-mt-20 pb-20">
           <AnswerFinder />
         </section>
+        <div className="wrap pb-24"><HelpTree /></div>
         <ContactSections desk={<SupportDeskPanel />} />
       </main>
       <Footer />
