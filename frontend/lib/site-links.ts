@@ -38,7 +38,7 @@ export const LINKS = {
   translate: link("/translate", "Translate", "Übersetzen", ["Help with your language", "Hilf mit deiner Sprache"]),
   test: link("/test", "Test with us", "Mittesten", ["Try new things first", "Neues zuerst probieren"]),
   roadmap: link("/roadmap", "Roadmap", "Roadmap", ["What we are building next", "Woran wir gerade bauen"]),
-  guide: link("/guide", "Guide", "Anleitung", ["From the invite to the first song", "Von der Einladung zum ersten Song"]),
+  guide: link("/guide", "Guide", "Anleitung", ["From the invite to the first song", "Von der Einladung zum ersten Lied"]),
   permissions: link("/permissions", "What the bot may do", "Was der Bot darf", ["Nine rights, each with a reason", "Neun Rechte, jedes mit Grund"]),
   support: link("/support-desk", "Support", "Support", ["Tickets, contact and answers", "Tickets, Kontakt und Antworten"]),
   status: link("/status", "Status", "Status", ["Is everything running?", "Läuft alles?"]),

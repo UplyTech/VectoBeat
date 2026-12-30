@@ -25,7 +25,7 @@ export function ContactSections({ desk }: { desk: ReactNode }) {
     de: [
       ["Sofort", "Der Bot ist überall offline, Daten sind in Gefahr oder eine Zahlung ging schief."],
       ["Als Nächstes", "Musik bricht immer wieder ab, automatische Aktionen starten nicht, das Panel speichert nicht."],
-      ["Danach", "Etwas sieht seltsam aus, kleine Fehler, einzelne Songs, die nicht laufen."],
+      ["Danach", "Etwas sieht seltsam aus, kleine Fehler, einzelne Lieder, die nicht laufen."],
       ["Zwischendurch", "Wünsche, Fragen zur Anleitung, alles andere."],
     ],
   })

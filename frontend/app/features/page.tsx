@@ -44,9 +44,9 @@ export default async function FeaturesPage() {
         ],
         de: [
           ["Voller Klang", "Ab Pro behalten Lieder alle Höhen. In Free und Starter klingen sie etwas weicher."],
-          ["Sanfte Übergänge", "Ab Pro wird ein Song am Ende leiser und der nächste lauter."],
+          ["Sanfte Übergänge", "Ab Pro wird ein Lied am Ende leiser und das nächste lauter."],
           ["Mehrere Quellen", "YouTube, Spotify, SoundCloud und Deezer. Findet eine Suche nichts, fragt der Bot die nächste Quelle."],
-          ["Rund um die Uhr", "Ab Starter kann der Bot auch im leeren Sprachkanal bleiben. Ab Pro macht er mit passenden Songs weiter, wenn die Warteschlange leer ist."],
+          ["Rund um die Uhr", "Ab Starter kann der Bot auch im leeren Sprachkanal bleiben. Ab Pro macht er mit passenden Liedern weiter, wenn die Warteschlange leer ist."],
         ],
       }) as Array<[string, string]>,
     },
@@ -67,10 +67,10 @@ export default async function FeaturesPage() {
         de: [
           ["DJ-Rollen", "Gib denen eine Rolle, die stoppen, überspringen und sortieren dürfen. Jede Aktion steht im Protokoll."],
           ["Wer darf was", "Hinzufügen, überspringen und sortieren: für alle, per Abstimmung oder nur für DJs. Du wählst jedes einzeln."],
-          ["Grenzen", "Leg fest, wie lang ein Song sein darf und wie viele Songs eine Person warten lassen darf."],
+          ["Grenzen", "Leg fest, wie lang ein Lied sein darf und wie viele Lieder eine Person warten lassen darf."],
           ["Musik nach Zeitplan", "Ab Pro startet eine Playlist von selbst, an den Tagen und zu der Uhrzeit, die du wählst."],
-          ["Eine Seite für Mitglieder", "Leute von deinem Server sehen im Browser, was läuft, wünschen sich Songs und stimmen ab, wenn du das möchtest."],
-          ["Vorschläge", "Ab Pro macht der Bot mit passenden Songs weiter, wenn die Warteschlange leer ist."],
+          ["Eine Seite für Mitglieder", "Leute von deinem Server sehen im Browser, was läuft, wünschen sich Lieder und stimmen ab, wenn du das möchtest."],
+          ["Vorschläge", "Ab Pro macht der Bot mit passenden Liedern weiter, wenn die Warteschlange leer ist."],
         ],
       }) as Array<[string, string]>,
     },
@@ -87,7 +87,7 @@ export default async function FeaturesPage() {
         ],
         de: [
           ["Ein Team im Browser", "Mods benutzen Player und Playlists, ohne Rechte auf Discord zu bekommen."],
-          ["Statistik", "Sieh, was lief, von wem es kam und zu welcher Stunde die meisten Songs liefen."],
+          ["Statistik", "Sieh, was lief, von wem es kam und zu welcher Stunde die meisten Lieder liefen."],
           ["Protokoll", "Ab Pro stehen neben jeder geänderten Einstellung Name und Uhrzeit."],
         ],
       }) as Array<[string, string]>,
@@ -105,7 +105,7 @@ export default async function FeaturesPage() {
         ],
         de: [
           ["REST-API", "Warteschlangen lesen, Lieder hinzufügen und entfernen. Mit einem Schlüssel, den du jederzeit zurückziehst."],
-          ["Ereignisse", "Dein Programm bekommt eine signierte Nachricht, wenn ein Song startet, übersprungen wird oder die Warteschlange leer ist."],
+          ["Ereignisse", "Dein Programm bekommt eine signierte Nachricht, wenn ein Lied startet, übersprungen wird oder die Warteschlange leer ist."],
           ["Plugins", "Erweiterungen aus der Plugin-Liste im Control Panel hinzufügen."],
         ],
       }) as Array<[string, string]>,

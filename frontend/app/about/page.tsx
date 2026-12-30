@@ -52,7 +52,7 @@ export default async function AboutPage() {
     ],
     de: [
       ["Der Bot", "Python 3.11 mit discord.py. Mit der Zahl der Server teilt er sich selbst in Shards auf."],
-      ["Die Musik", "Lavalink v4 holt und spielt die Songs, mit Überblendung und automatischem Neuverbinden."],
+      ["Die Musik", "Lavalink v4 holt und spielt die Lieder, mit Überblendung und automatischem Neuverbinden."],
       ["Diese Website", "Next.js 16, React 19, TypeScript und Tailwind CSS."],
       ["Die Daten", "MySQL über Prisma, Redis für alles, was schnell gehen muss."],
       ["Die Bezahlung", "Stripe. Deine Karte sehen wir nie."],

@@ -52,7 +52,7 @@ export default async function DeveloperPage() {
     ],
     de: [
       ["queue.read", "Warteschlange und Verlauf lesen"],
-      ["queue.write", "Songs hinzufügen und entfernen, den Player steuern"],
+      ["queue.write", "Lieder hinzufügen und entfernen, den Player steuern"],
       ["integrations.manage", "Ein Testereignis an deinen Webhook schicken"],
     ],
   })

@@ -8,7 +8,8 @@ import { pick, type Words } from "@/lib/i18n/translate"
 import { PdfGenerator, formatPdfDate } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
 import { buildJsonExport } from "@/lib/account-export-json"
-import { readMusicStats } from "@/lib/personal-stats"
+import { readMusicStats, readPersonalAuto } from "@/lib/personal-stats"
+import { exportConnections } from "@/lib/connections/own-data"
 import { community, orEmpty } from "@/lib/community/core"
 import { exportCommunity } from "@/lib/community/own-data"
 
@@ -34,11 +35,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const [userData, storedProfile, music, communityData] = await Promise.all([
+  const [userData, storedProfile, music, communityData, connections, voice] = await Promise.all([
     getFullUserData(discordId),
     getStoredUserProfile(discordId),
     readMusicStats(discordId),
     orEmpty((async () => exportCommunity(discordId, community()))(), null),
+    orEmpty((async () => exportConnections(discordId, community()))(), null),
+    readPersonalAuto(discordId),
   ])
 
   if (!userData) {
@@ -48,7 +51,7 @@ export async function GET(request: NextRequest) {
   // Machine-readable copy for data portability (Art. 20 GDPR, review M3).
   if (request.nextUrl.searchParams.get("format") === "json") {
     await logExportRequest(discordId)
-    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later.", community: communityData ?? "The database could not be reached. Please export again later." }, null, 2)
+    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later.", community: communityData ?? "The database could not be reached. Please export again later.", connections: connections ?? "The database could not be reached. Please export again later.", voiceChannel: voice ? { greeting: voice.greeting, reactToGames: voice.games } : "The bot could not be reached. Please export again later." }, null, 2)
     return new NextResponse(body, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -200,10 +203,19 @@ export async function GET(request: NextRequest) {
   gen.drawSectionTitle(say("Music statistics", "Musik-Statistik"))
   if (music) {
     gen.drawKeyValue(say("Counted under your name", "Unter deinem Namen gezählt"), yesNo(music.on))
-    gen.drawKeyValue(say("Songs added", "Hinzugefügte Songs"), String(music.songs))
+    gen.drawKeyValue(say("Songs added", "Hinzugefügte Lieder"), String(music.songs))
   } else {
     gen.drawKeyValue(say("Status", "Status"), say("The bot could not be reached, please try again later", "Der Bot war nicht erreichbar, bitte versuch es später noch einmal"))
   }
+
+  // 6c2. Greeting, connections and devices
+  gen.drawSectionTitle(say("Voice channel and connections", "Sprachkanal und Verbindungen"))
+  if (voice) {
+    gen.drawKeyValue(say("Greeting song", "Begrüßungslied"), voice.greeting?.title ?? "-")
+    gen.drawKeyValue(say("React to games", "Auf Spiele reagieren"), yesNo(voice.games))
+  }
+  for (const entry of connections?.services ?? []) gen.drawKeyValue(entry.service, `${entry.username ?? "-"} (${formatDate(entry.createdAt)})`)
+  for (const device of connections?.pushDevices ?? []) gen.drawKeyValue(say("Messages on", "Mitteilungen auf"), `${device.label || "-"} (${formatDate(device.createdAt)})`)
 
   // 6d. Community
   if (communityData) {
