@@ -68,7 +68,7 @@ export const withdrawal: LegalDocumentSet = {
   },
   en: {
     title: "Withdrawal notice",
-    lead: "for consumers ordering paid plans. Translation; the German version prevails.",
+    lead: "for consumers ordering paid plans.",
     updated: LEGAL_UPDATED,
     sections: [
       {

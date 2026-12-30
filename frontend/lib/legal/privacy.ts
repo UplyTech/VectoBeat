@@ -100,6 +100,7 @@ export const privacy: LegalDocumentSet = {
             "Befehle und ihre Inhalte, zum Beispiel Suchbegriffe, dazu Warteschlangen und Wiedergabestatus;",
             "gespeicherte Playlists und Server-Einstellungen, darunter der gewählte Musik-Kanal, und die ID der Nachricht, die den laufenden Titel zeigt;",
             "Ihre Lieblingslieder, wenn Sie welche speichern (höchstens 500), zu Ihrer Discord-ID;",
+            "Ihr Begrüßungslied, wenn Sie mit /greeting set eines wählen, und Ihre Zustimmung, dass der Bot auf Ihren Spielstart reagieren darf, beides zu Ihrer Discord-ID;",
             "Fehler- und Betriebsprotokolle.",
           ),
           p(
@@ -109,6 +110,13 @@ export const privacy: LegalDocumentSet = {
             "Zweck: Musikwiedergabe und Bot-Funktionen.",
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO gegenüber Nutzern mit Vertrag; Art. 6 Abs. 1 lit. f DSGVO gegenüber anderen Server-Mitgliedern (den vom Server gewünschten Dienst erbringen).",
             "Speicherdauer: Warteschlangen bis zum automatischen Ablauf; Playlists und Server-Einstellungen, bis der Server-Betreiber sie löscht oder die Löschung verlangt; die ID der Player-Nachricht, bis der Bot sie ersetzt oder entfernt; Lieblingslieder, bis Sie sie löschen (/favorites clear oder /privacy stats delete) oder Ihr Konto löschen; Empfehlungsprotokoll 90 Tage; Bot-Protokolle 14 Tage.",
+          ),
+          p(
+            "Spiele: Ist diese Funktion eingeschaltet, schickt Discord dem Bot den Aktivitätsstatus der Mitglieder. Der Bot verwirft ihn sofort, außer Sie haben mit /privacy games oder im Konto zugestimmt (Art. 6 Abs. 1 lit. a DSGVO). Dann merkt er sich den Namen des Spiels nur im Arbeitsspeicher, solange Sie spielen. Gespeichert wird nur Ihre Zustimmung, bis Sie sie an denselben Stellen widerrufen. Das Begrüßungslied löschen Sie mit /greeting remove. Beides löscht auch /privacy stats delete und das Löschen des Kontos.",
+          ),
+          p("Spielt der Bot in mehreren Sprachkanälen zugleich, helfen weitere Bots von uns (VectoBeat 2, 3 …). Sie verarbeiten dieselben Daten zu demselben Zweck, lesen aber keine Nachrichten."),
+          p(
+            "Verbindungen zu anderen Diensten entstehen nur, wenn Sie sie selbst herstellen (Art. 6 Abs. 1 lit. a DSGVO). Verbinden Sie im Konto Last.fm oder ListenBrainz, senden wir Titel, Künstler, Länge und Zeitpunkt der Lieder dorthin, die Sie mit dem Bot mindestens zur Hälfte oder vier Minuten lang gehört haben. Dafür prüft der Bot, ob Sie im Sprachkanal sind. Verbindet ein Server-Betreiber Twitch, schreibt VectoBeat Titel und Künstler neuer Lieder in dessen Twitch-Chat. Erstellt er eine Einblendung für Streams, zeigt eine geheime Adresse das laufende Lied, ohne Namen von Mitgliedern. Wir speichern den Zugangsschlüssel verschlüsselt, den Kontonamen beim Dienst, Ihre Discord-ID sowie die Zeitpunkte von Verbindung und letzter Nutzung. Trennen können Sie jederzeit im Konto bzw. im Control Panel; der Schlüssel wird dann sofort gelöscht, ebenso mit dem Konto.",
           ),
           p("Für diese Verarbeitung sind wir selbst verantwortlich."),
         ],
@@ -181,6 +189,9 @@ export const privacy: LegalDocumentSet = {
             "Auf Wunsch schreiben wir Ihnen eine E-Mail, wenn jemand auf Ihre Frage im Forum antwortet oder eine Ihrer Ideen fertig ist. Beides ist aus, bis Sie es einschalten (Art. 6 Abs. 1 lit. a DSGVO). Wir speichern, seit wann es eingeschaltet ist. Ausschalten können Sie es im Profil oder über den Link in jeder dieser E-Mails.",
           ),
           p(
+            "Mitteilungen auf Ihr Gerät (Web Push) senden wir nur, wenn Sie sie im Konto einschalten und Ihr Browser es erlaubt (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG): Ihr Lied ist als Nächstes dran, ein geplanter Abend beginnt, der Bot ist offline oder wieder da, der Support hat geantwortet. Wir speichern je Gerät verschlüsselt die Adresse und die Schlüssel, die Ihr Browser dafür erzeugt, außerdem Browser und System, Sprache, Ihre Auswahl, die gewählten Server und den Zeitpunkt der letzten Mitteilung. Zugestellt wird über den Dienst Ihres Browsers (Google, Mozilla, Apple oder Microsoft). Er sieht, dass eine Mitteilung kommt, kann den verschlüsselten Inhalt aber nicht lesen. Schalten Sie alles aus, entfernen Sie das Gerät oder löschen Sie das Konto, löschen wir den Eintrag sofort; ebenso, wenn der Dienst meldet, dass es das Gerät nicht mehr gibt.",
+          ),
+          p(
             "Solange bezahlte Pläne noch nicht gekauft werden können, können Sie sich mit dem Knopf „Sag mir Bescheid, wenn es losgeht“ eintragen. Sie erhalten dann eine einzige E-Mail, sobald der Verkauf beginnt. Auch das geschieht nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sind Sie angemeldet, verwenden wir die von Discord bestätigte E-Mail-Adresse Ihres Kontos und speichern Ihre Discord-ID dazu; sonst gilt der Eintrag erst, wenn Sie den Link in unserer Bestätigungs-E-Mail nutzen. Wir speichern außerdem Ihre Sprache und die Zeitpunkte von Eintrag und Bestätigung. Abmelden können Sie sich über denselben Knopf, solange Sie angemeldet sind, per Link in der E-Mail oder per E-Mail an " +
               privacyMail +
               ". Nach dem Versand löschen wir den Eintrag, spätestens nach 12 Monaten; nicht bestätigte Einträge nach 30 Tagen.",
@@ -217,6 +228,8 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_less_motion", "lokaler Speicher", "Ihre Wahl von weniger Bewegung", "bis Sie die Wahl zurücknehmen"],
               ["vectobeat_welcome_…", "lokaler Speicher", "Antworten bei der Einrichtung, falls Sie unterbrechen", "bis die Einrichtung fertig ist"],
               ["profile_question", "lokaler Speicher und Sitzungsspeicher", "dass Sie die Frage nach Ihrem Profil beantwortet oder geschlossen haben", "bis Sie den Speicher löschen bzw. den Tab schließen"],
+              ["vb_connect", "Cookie", "Schutz beim Verbinden mit Last.fm oder Twitch", "10 Minuten"],
+              ["vectobeat-offline-1, Service Worker und Push-Anmeldung", "Zwischenspeicher des Browsers", "Mitteilungen und eine Seite für Momente ohne Internet, nur wenn Sie Mitteilungen einschalten", "bis Sie die Mitteilungen ausschalten oder den Speicher löschen"],
               ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Sitzungsspeicher", "letzter Stand des Players, angenommene Einladung und geteilte Playlist", "bis Sie den Tab schließen"],
             ],
           ),
@@ -252,6 +265,8 @@ export const privacy: LegalDocumentSet = {
             "Let's Encrypt (Internet Security Research Group, USA): Zertifikate, ohne Daten von Ihnen;",
             "GitHub, Inc., USA: nur wenn Sie dort selbst schreiben;",
             "Musikquellen (darunter YouTube), LRCLIB und Radio Browser: nur Suchbegriffe, Links, Titel und Künstler, ohne Ihre Kennung;",
+            "Last.fm (CBS Interactive Inc., USA), ListenBrainz (MetaBrainz Foundation, USA) und Twitch (Twitch Interactive, Inc., USA): nur wenn Sie bzw. der Server-Betreiber die Verbindung herstellen (siehe Abschnitt 6);",
+            "Google, Mozilla, Apple oder Microsoft, je nach Browser: Zustellung verschlüsselter Mitteilungen, nur wenn Sie sie einschalten (siehe Abschnitt 10);",
             "Behörden, wenn wir gesetzlich dazu verpflichtet sind.",
           ),
         ],
@@ -261,7 +276,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Übermittlung in Drittländer",
         blocks: [
           p(
-            "Discord, Stripe, Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO). Darauf stützen wir die Übermittlung: Discord, Inc., Stripe, LLC, Cloudflare, Inc. und GitHub, Inc. sind dort zertifiziert (Liste auf dataprivacyframework.gov, geprüft am 19.11.2026). Entfällt eine Zertifizierung, gelten die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die diese Anbieter in ihre Verträge zur Auftragsverarbeitung bzw. Datenübermittlung aufgenommen haben.",
+            "Discord, Stripe, Cloudflare und GitHub sitzen in den USA. Für die USA gilt der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO). Darauf stützen wir die Übermittlung: Discord, Inc., Stripe, LLC, Cloudflare, Inc. und GitHub, Inc. sind dort zertifiziert (Liste auf dataprivacyframework.gov, geprüft am 19.11.2026). Entfällt eine Zertifizierung, gelten die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die diese Anbieter in ihre Verträge zur Auftragsverarbeitung bzw. Datenübermittlung aufgenommen haben. Auch Last.fm, ListenBrainz, Twitch und die Mitteilungsdienste der Browser sitzen in den USA. An sie übermitteln wir nur etwas, wenn Sie die Verbindung oder die Mitteilungen selbst einschalten (Art. 49 Abs. 1 lit. a DSGVO).",
           ),
         ],
       },
@@ -402,6 +417,7 @@ export const privacy: LegalDocumentSet = {
             "commands and their content, for example search terms, plus queues and playback state;",
             "saved playlists and server settings, including the chosen music channel, and the ID of the message that shows the current track;",
             "your favourite songs, if you save any (500 at most), with your Discord ID;",
+            "your greeting song, if you choose one with /greeting set, and your consent that the bot may react when you start a game, both with your Discord ID;",
             "error and operating logs.",
           ),
           p(
@@ -411,6 +427,13 @@ export const privacy: LegalDocumentSet = {
             "Purpose: music playback and bot features.",
             "Legal basis: Art. 6(1)(b) GDPR towards users with a contract; Art. 6(1)(f) GDPR towards other server members (providing the service the server asked for).",
             "Retention: queues until they expire automatically; playlists and server settings until the server owner deletes them or asks for deletion; the ID of the player message until the bot replaces or removes it; favourite songs until you delete them (/favorites clear or /privacy stats delete) or delete your account; recommendation log 90 days; bot logs 14 days.",
+          ),
+          p(
+            "Games: if this feature is switched on, Discord sends the bot the activity status of members. The bot drops it at once unless you have agreed with /privacy games or in your account (Art. 6(1)(a) GDPR). It then keeps the name of the game in working memory only while you play. Only your consent is stored, until you withdraw it in the same places. You delete the greeting song with /greeting remove. /privacy stats delete and deleting the account remove both as well.",
+          ),
+          p("If the bot plays in several voice channels at once, further bots of ours help (VectoBeat 2, 3 …). They process the same data for the same purpose but read no messages."),
+          p(
+            "Connections to other services only exist if you make them yourself (Art. 6(1)(a) GDPR). If you connect Last.fm or ListenBrainz in your account, we send title, artist, length and time of the songs there that you have heard with the bot for at least half their length or four minutes. For this the bot checks whether you are in the voice channel. If a server owner connects Twitch, VectoBeat writes title and artist of new songs in their Twitch chat. If they create an overlay for streams, a secret address shows the current song, without names of members. We store the access key in encrypted form, the account name at the service, your Discord ID and the times of connection and last use. You can disconnect at any time in your account or in the Control Panel; the key is then deleted at once, and also together with the account.",
           ),
           p("We are the controller for this processing."),
         ],
@@ -483,6 +506,9 @@ export const privacy: LegalDocumentSet = {
             "If you want, we send you an email when somebody answers your question in the forum or when one of your ideas is done. Both are off until you switch them on (Art. 6(1)(a) GDPR). We store since when they are on. You can switch them off in your profile or with the link in each of these emails.",
           ),
           p(
+            "We only send messages to your device (web push) if you switch them on in your account and your browser allows it (Art. 6(1)(a) GDPR, Section 25(1) TDDDG): your song is next, a planned evening begins, the bot is offline or back, support has answered. For each device we store, in encrypted form, the address and keys your browser creates for this, and also browser and system, language, your choices, the chosen servers and the time of the last message. The service of your browser delivers them (Google, Mozilla, Apple or Microsoft). It sees that a message arrives but cannot read the encrypted content. If you switch everything off, remove the device or delete the account, we delete the entry at once; the same happens when the service reports that the device no longer exists.",
+          ),
+          p(
             "As long as paid plans cannot be bought yet, you can use the button \"Tell me when it starts\". You then get one single email once sales begin. This, too, happens only with your consent (Art. 6(1)(a) GDPR). If you are signed in, we use the email address of your account that Discord has verified and store your Discord ID with it; otherwise the entry only counts once you use the link in our confirmation email. We also store your language and the times of entry and confirmation. You can withdraw with the same button while signed in, with the link in the email, or by email to " +
               privacyMail +
               ". We delete the entry after the email has been sent, at the latest after 12 months; unconfirmed entries after 30 days.",
@@ -519,6 +545,8 @@ export const privacy: LegalDocumentSet = {
               ["vectobeat_less_motion", "Local storage", "Your choice of less motion", "until you undo the choice"],
               ["vectobeat_welcome_…", "Local storage", "Answers from the setup in case you stop half-way", "until the setup is finished"],
               ["profile_question", "Local and session storage", "That you have answered or closed the question about your profile", "until you clear the storage or close the tab"],
+              ["vb_connect", "Cookie", "Protection while connecting Last.fm or Twitch", "10 minutes"],
+              ["vectobeat-offline-1, service worker and push registration", "Browser cache", "Messages and a page for moments without internet, only if you switch messages on", "until you switch the messages off or clear the storage"],
               ["panel_state_…, team_invite_…, vectobeat-playlist-code", "Session storage", "Last state of the player, an accepted invitation and a shared playlist", "until you close the tab"],
             ],
           ),
@@ -554,6 +582,8 @@ export const privacy: LegalDocumentSet = {
             "Let's Encrypt (Internet Security Research Group, USA): certificates, without data about you;",
             "GitHub, Inc., USA: only if you post there yourself;",
             "music sources (including YouTube), LRCLIB and Radio Browser: only search terms, links, title and artist, without your identifier;",
+            "Last.fm (CBS Interactive Inc., USA), ListenBrainz (MetaBrainz Foundation, USA) and Twitch (Twitch Interactive, Inc., USA): only if you or the server owner make the connection (see section 6);",
+            "Google, Mozilla, Apple or Microsoft, depending on your browser: delivery of encrypted messages, only if you switch them on (see section 10);",
             "authorities, where we are legally obliged.",
           ),
         ],
@@ -563,7 +593,7 @@ export const privacy: LegalDocumentSet = {
         title: "16. Transfers to third countries",
         blocks: [
           p(
-            "Discord, Stripe, Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR). We base transfers on it: Discord, Inc., Stripe, LLC, Cloudflare, Inc. and GitHub, Inc. are certified there (list at dataprivacyframework.gov, checked on 19 November 2026). Should a certification lapse, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR), which these providers have included in their data processing or data transfer terms.",
+            "Discord, Stripe, Cloudflare and GitHub are based in the USA. For the USA the European Commission's adequacy decision on the EU-US Data Privacy Framework applies (Art. 45 GDPR). We base transfers on it: Discord, Inc., Stripe, LLC, Cloudflare, Inc. and GitHub, Inc. are certified there (list at dataprivacyframework.gov, checked on 19 November 2026). Should a certification lapse, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR), which these providers have included in their data processing or data transfer terms. Last.fm, ListenBrainz, Twitch and the message services of the browsers are based in the USA as well. We only transfer something to them if you switch on the connection or the messages yourself (Art. 49(1)(a) GDPR).",
           ),
         ],
       },

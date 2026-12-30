@@ -7,7 +7,7 @@
  * - hosting on a rented server at 24fire, mail via own mailcow (F5, F6).
  * Facts that are not settled yet stay as `[[OFFEN: …]]`.
  */
-export const LEGAL_UPDATED = "2026-11-19"
+export const LEGAL_UPDATED = "2026-12-30"
 
 export const PROVIDER = {
   name: "Tim Hauke",

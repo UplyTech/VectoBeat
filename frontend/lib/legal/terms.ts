@@ -53,7 +53,7 @@ export const terms: LegalDocumentSet = {
           p(
             "(3) Der Vertrag kommt zustande, wenn die Bestätigungsseite erscheint. Direkt danach erhalten Sie eine Vertragsbestätigung per E-Mail mit den Bestelldaten; diese AGB und die Widerrufsbelehrung mit Muster-Widerrufsformular liegen ihr als Textdateien in der Fassung bei, die bei Ihrer Bestellung galt.",
           ),
-          p("(4) Vertragssprachen sind Deutsch und Englisch. Bei Abweichungen gilt die deutsche Fassung."),
+          p("(4) Vertragssprachen sind Deutsch und Englisch. Beide Fassungen sind verbindlich. Weichen sie voneinander ab, gilt die für Sie günstigere."),
           p("(5) Wir speichern den Vertragstext: Ihre Bestelldaten liegen bei uns und bei Stripe. Plan, Preis und Laufzeit sehen Sie im Konto und im Kundenportal von Stripe, Rechnungen ebenfalls dort. Die AGB in der Fassung bei Vertragsschluss stellen wir im Konto nicht zum Abruf bereit; Sie erhalten sie mit der Bestätigung per E-Mail (Abs. 3). Speichern oder drucken Sie diese AGB bitte bei der Bestellung."),
         ],
       },
@@ -241,7 +241,7 @@ export const terms: LegalDocumentSet = {
           p(
             "(3) The contract is concluded when the confirmation page appears. Right after that you receive a contract confirmation by email with the order details; these terms and the withdrawal notice with the model withdrawal form are attached as text files in the version valid at the time of your order.",
           ),
-          p("(4) The contract languages are German and English. In case of differences the German version prevails."),
+          p("(4) The contract languages are German and English. Both versions are binding. If they differ, the one that is more favourable to you applies."),
           p("(5) We store the contract text: your order details are kept by us and by Stripe. You can see plan, price and term in your account and in the Stripe customer portal, invoices there as well. We do not provide the terms in the version valid at conclusion of the contract for retrieval in the account; you receive them with the confirmation by email (para. 3). Please save or print these terms when you order."),
         ],
       },

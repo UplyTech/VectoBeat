@@ -13,5 +13,5 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 export default async function WithdrawalPage({ searchParams }: PageProps) {
   const lang = resolveLegalLanguage((await searchParams).lang)
-  return <LegalDocumentPage documents={withdrawal} lang={lang} path="/widerrufsbelehrung" />
+  return <LegalDocumentPage documents={withdrawal} lang={lang} path="/widerrufsbelehrung" pdf="withdrawal" />
 }

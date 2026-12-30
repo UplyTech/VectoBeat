@@ -44,6 +44,7 @@ const PUBLIC_GETS = new Set([
   "app/api/bot/metrics/route.ts",
   "app/api/verify-session/route.ts",
   "app/api/reviews/route.ts",
+  "app/api/translate/route.ts",
 ])
 
 // Public writes that only use a verified caller's data; a foreign discordId
@@ -99,6 +100,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
   "app/api/security/headers/route.ts": "public description of the site's security headers",
   "app/api/security/patches/route.ts": "public security changelog",
+  "app/api/legal/[document]/route.ts": "legal texts of the website as PDF",
   "app/api/share-picture/route.tsx": "picture for shared links; draws only words this site has signed (HMAC), everything else answers 404",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
   "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
@@ -106,6 +108,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
 
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
+  "app/api/overlay/[secret]/route.ts GET": "overlay for a stream: the 192-bit secret in the address is the permission, answers only title, artist and cover (connections.test.ts)",
   "app/api/reviews/route.ts GET": "public list of reviews that staff have approved",
   "app/api/status-summary/route.ts GET": "public: whether the bot runs and how fast it answers, no per-guild data",
   "app/api/blog/route.ts GET": "public list of published blog posts",
@@ -119,6 +122,7 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/blog/[id]/route.ts GET": "public published post; a staff caller also sees scheduled posts",
   "app/api/blog/[id]/reactions/route.ts GET": "public reaction counts; a verified caller also gets their own reaction",
   "app/api/forum/threads/route.ts GET": "public forum threads",
+  "app/api/translate/route.ts GET": "public list of sentences to translate; a verified caller also sees their own suggestions",
   "app/api/donate/route.ts POST": "public donation checkout; a verified caller gets their saved billing name and address",
 }
 
