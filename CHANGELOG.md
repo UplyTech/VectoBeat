@@ -101,6 +101,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- While the bot restarts, servers no longer look as if it was missing there. The last answer counts for a day.
+- On phones the playlists and the commands in the Control Panel were a little wider than the screen.
+- The English name next to a German command is really the English one.
 - White label counted as switched on when it was stored as the word "false", so the bot left out its name on such servers.
 - Servers without a colour of their own got pink messages. Now they are orange.
 - Profiles had the title and description of the start page, and hidden ones did not tell search engines to stay out.

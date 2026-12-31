@@ -1,3 +1,4 @@
+import { PEOPLE, TINTS } from "@/lib/tints"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { contrast, readableAccent } from "@/components/panel/accent"
@@ -49,6 +50,10 @@ test("a dark accent is lightened until it can be read, a bright one stays", () =
     assert.ok(contrast(result.accent, result.ink) >= 4.5, colour)
   }
   assert.equal(readableAccent("red; background: url(x)"), null)
+})
+
+test("black letters can be read on every drawn colour", () => {
+  for (const colour of [...TINTS, ...Object.values(PEOPLE)]) assert.ok(contrast(colour, "#000000") >= 4.5, colour)
 })
 
 test("songs after midnight belong to the evening before", () => {

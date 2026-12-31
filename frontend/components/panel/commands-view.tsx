@@ -112,7 +112,7 @@ export function CommandsView({ accent }: { accent: string }) {
         {topics.map((topic) => (
           <div key={topic.name.en} role="group" aria-label={text(topic.name)} className="contents">
             <p className="font-semibold sm:pt-2.5">{text(topic.name)}</p>
-            <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-0 sm:flex-wrap sm:px-0">
+            <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:mb-0 sm:flex-wrap sm:px-0">
               {topic.commands.map((entry) => (
                 <button key={entry.name} type="button" aria-pressed={entry === command} onClick={() => pick(entry)} className={cn("min-h-11 shrink-0 rounded-lg border px-3.5 font-mono transition-colors", entry === command ? "border-primary bg-primary/15 text-primary" : "border-border hover:border-primary")}>
                   {commandName(`/${entry.name}`, language)}
@@ -145,7 +145,7 @@ export function CommandsView({ accent }: { accent: string }) {
                   </optgroup>
                 ))}
               </select>
-              <span className="font-normal text-foreground/65">{text(command.description)}{language !== "en" && commandName(command.name, language) !== command.name && text({ en: ` In English: /${command.name}`, de: ` Auf Englisch: /${command.name}` })}</span>
+              <span className="font-normal text-foreground/65">{text(command.description)}{language !== "en" && commandName(command.name, language) !== command.name && <> {text({ en: "In English:", de: "Auf Englisch:" })} <span lang="en">/{command.name}</span></>}</span>
             </label>
             {command.parameters.map((parameter) => (
               <ParameterField key={`${command.name} ${parameter.name}`} parameter={parameter} value={filled[parameter.name] ?? ""} onChange={(value) => { setName(command.name); setValues({ ...filled, [parameter.name]: value }) }} />

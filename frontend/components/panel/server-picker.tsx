@@ -78,7 +78,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogo
         <ul className="mt-5 border-t border-border">
           {missing.map((server) => (
             <li key={server.id} className="flex items-center gap-4 border-b border-border py-4">
-              <ServerIcon server={server} className="opacity-90" />
+              <ServerIcon server={server} />
               <span className="min-w-0 flex-1 truncate text-lg font-medium">{server.name}</span>
               <a href={inviteUrl(server.id)} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-flow">
                 <Plus size={16} /> {text({ en: "Add bot", de: "Bot holen" })}

@@ -126,7 +126,7 @@ export function PlaylistsView({ guildId, unlocked }: { guildId: string; unlocked
             </Empty>
           )}
           {open && (
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
               <ul aria-label={text({ en: "Saved playlists", de: "Gespeicherte Playlists" })} className={cn("divide-y divide-border/70 border-y border-border/70 lg:block", picked && "hidden")}>
                 {playlists.map((playlist) => (
                   <li key={playlist.name}>

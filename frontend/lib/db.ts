@@ -13,7 +13,7 @@ import { defaultServerFeatureSettings, withDefaults, type ServerFeatureSettings 
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
 import { truncateIp } from "./ip-truncate"
-import { getBotGuildPresence } from "./bot-status"
+import { getKnownBotGuilds } from "./bot-status"
 import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
 import type { AnalyticsOverview, HomeMetrics } from "./metrics"
@@ -2500,12 +2500,12 @@ export const getPublicProfileBySlug = async (slug: string) => {
   const settings = await ensureProfileSettings(targetDiscordId, base.username ?? undefined)
   const decrypted = await getDecryptedProfilePayload(targetDiscordId)
 
-  const botPresence = await getBotGuildPresence()
+  const botPresence = await getKnownBotGuilds()
 
   const rawGuilds = Array.isArray(decrypted?.guilds) ? decrypted.guilds : []
   const guilds = rawGuilds.map((guild) => ({
     ...guild,
-    hasBot: guild.id ? botPresence.has(guild.id) : false,
+    hasBot: guild.id && botPresence ? botPresence.has(guild.id) : Boolean(guild.hasBot),
   }))
 
   const adminFull = guilds.filter(

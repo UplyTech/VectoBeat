@@ -31,14 +31,6 @@ const FETCH_TIMEOUT_MS = 4_000
 const ALLOW_LOCAL_FALLBACKS =
   process.env.ALLOW_LOCAL_STATUS_FALLBACKS === "1" || process.env.NODE_ENV !== "production"
 
-let cachedBotGuilds: {
-  data: Set<string>
-  expires: number
-} = {
-  data: new Set(),
-  expires: 0,
-}
-
 let cachedBotStatus: {
   data: any
   expires: number
@@ -172,25 +164,33 @@ export const getBotStatus = async () => {
   return cachedBotStatus.data
 }
 
-export const getBotGuildPresence = async (): Promise<Set<string>> => {
-  const now = Date.now()
-  if (cachedBotGuilds.expires > now) {
-    return cachedBotGuilds.data
-  }
+const PRESENCE_KEY = "bot:guilds"
+const PRESENCE_SECONDS = 24 * 3600
+type PresenceStore = { get: (_key: string) => Promise<string | null>; set: (_key: string, _value: string, _mode: "EX", _seconds: number) => Promise<unknown> }
+const presenceStore = async (): Promise<PresenceStore> => (await import("./rate-limit")).sharedRedis
 
-  const status = await getBotStatus()
-
-  if (status) {
-    const guildIds = parseGuildIds(status)
-    cachedBotGuilds = {
-      data: new Set(guildIds),
-      expires: now + 30 * 1000,
+/**
+ * Servers the bot is on, or null while nobody knows. A bot that restarts must not make every server look as if
+ * the bot was missing there, so the last answer counts for a day, also after a restart of the website.
+ */
+export const createPresence = ({ status = getBotStatus, store = presenceStore, now = Date.now }: { status?: () => Promise<unknown>; store?: () => Promise<PresenceStore>; now?: () => number } = {}) => {
+  let known: { data: Set<string>; expires: number } | null = null
+  return async (): Promise<Set<string> | null> => {
+    if (known && known.expires > now()) return known.data
+    const answer = await status()
+    if (answer) {
+      known = { data: new Set(parseGuildIds(answer as Parameters<typeof parseGuildIds>[0])), expires: now() + 30_000 }
+      void store().then((redis) => redis.set(PRESENCE_KEY, JSON.stringify([...known!.data]), "EX", PRESENCE_SECONDS)).catch(() => undefined)
+    } else if (!known) {
+      const last = await store().then((redis) => redis.get(PRESENCE_KEY)).catch(() => null)
+      if (last) known = { data: new Set(JSON.parse(last) as string[]), expires: now() + 5_000 }
     }
-    return cachedBotGuilds.data
+    return known?.data ?? null
   }
-
-  return cachedBotGuilds.data
 }
+
+export const getKnownBotGuilds = createPresence()
+export const getBotGuildPresence = async (): Promise<Set<string>> => (await getKnownBotGuilds()) ?? new Set()
 
 const deriveControlEndpoint = (endpoint: string, path = "/reconcile-routing") => {
   const normalized = normalizeEndpoint(endpoint)

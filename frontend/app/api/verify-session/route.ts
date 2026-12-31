@@ -6,7 +6,7 @@ import { hashSessionToken } from "@/lib/session"
 import { getUserSubscriptions, getUserRole, getUserSecurity, getSessionByHash, type SubscriptionSummary } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
 import { apiClient } from "@/lib/api-client"
-import { getBotGuildPresence } from "@/lib/bot-status"
+import { getKnownBotGuilds } from "@/lib/bot-status"
 
 const resolveDiscordId = async (request: NextRequest) => {
   const cookieStore = await cookies()
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
 }
 
 // --------------------------------------------------------------------------- helpers
-const mapDiscordGuilds = (raw: any[], botGuilds: Set<string>): Array<{ id: string; name: string; hasBot: boolean; isAdmin: boolean }> => {
+const mapDiscordGuilds = (raw: any[], withBot: (_id: string) => boolean): Array<{ id: string; name: string; hasBot: boolean; isAdmin: boolean }> => {
   return raw
     .map((g) => {
       if (!g || typeof g.id !== "string" || typeof g.name !== "string") return null
@@ -92,7 +92,7 @@ const mapDiscordGuilds = (raw: any[], botGuilds: Set<string>): Array<{ id: strin
       return {
         id: g.id,
         name: g.name,
-        hasBot: botGuilds.has(g.id),
+        hasBot: withBot(g.id),
         isAdmin,
       }
     })
@@ -107,14 +107,15 @@ const resolveGuilds = async (verification: any): Promise<ResolvedGuild[]> => {
     : []
   const token = verification.token
 
-  // Get real-time bot presence
-  const botGuilds = await getBotGuildPresence()
+  // Without an answer of the bot, what was known last counts.
+  const botGuilds = await getKnownBotGuilds()
+  const withBot = (id: string) => (botGuilds ? botGuilds.has(id) : Boolean(existing.find((guild) => guild.id === id)?.hasBot))
 
   if (!token) {
     // If no token, we can still update hasBot on existing guilds based on real-time presence
     return existing.map(g => ({
       ...g,
-      hasBot: botGuilds.has(g.id)
+      hasBot: withBot(g.id)
     }))
   }
 
@@ -124,12 +125,12 @@ const resolveGuilds = async (verification: any): Promise<ResolvedGuild[]> => {
       cache: "no-store",
     })
     if (!Array.isArray(data)) return existing
-    const fresh = mapDiscordGuilds(data, botGuilds)
+    const fresh = mapDiscordGuilds(data, withBot)
     return fresh
   } catch {
     return existing.map(g => ({
       ...g,
-      hasBot: botGuilds.has(g.id)
+      hasBot: withBot(g.id)
     }))
   }
 }
