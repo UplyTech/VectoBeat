@@ -27,7 +27,7 @@ docker compose logs -f frontend bot
 
 ## Health & smoke checks
 - Frontend: `/` (healthcheck baked into Compose) and `/api/dashboard/overview` (auth required) once sessions are seeded.
-- Bot: `GET /status` (mapped to port `3051`) plus Grafana dashboards in `docs/grafana/`.
+- Bot: `GET /health` for the check of the container, `GET /status` with `STATUS_API_KEY` for everything else (mapped to port `3051`), plus Grafana dashboards in `docs/grafana/`.
 - After upgrades, run the smoke flow in `docs/troubleshooting.md#smoke-checklist` against a fresh compose stack to confirm parity with the marketing site.
 
 ## Stripe webhook

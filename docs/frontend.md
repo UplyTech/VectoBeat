@@ -40,7 +40,7 @@ People land here after adding the bot: five questions, one request at the end (`
 
 - The answers go to the bot (`setup-save` in `panel_service.py`: usual voice channel, DJ roles, start volume, autoplay, playlist `start`) and into the server settings (`skipMode`, `aiRecommendations`). Skipped questions change nothing.
 - The playlist needs Starter, autoplay needs Pro. On smaller plans the page says so.
-- The invite link carries `state=/welcome`. Discord returns to `<NEXT_PUBLIC_URL>/api/auth/discord/callback`, the same redirect URI as for signing in, and the callback goes on to `/welcome?guild=<id>`. That URI has to be registered in the Discord Developer Portal under OAuth2, Redirects; an unregistered one breaks inviting and signing in alike. `NEXT_PUBLIC_INVITE_TO_WELCOME=0` switches the return to `/welcome` off (build-time value).
+- Every link to add the bot starts at our own address `/api/auth/discord/login?invite=1`, because only there the browser gets the cookie that belongs to the sign-in. Discord returns to `<NEXT_PUBLIC_URL>/api/auth/discord/callback`, the same redirect URI as for signing in, and the callback goes on to `/welcome?guild=<id>`. That URI has to be registered in the Discord Developer Portal under OAuth2, Redirects; an unregistered one breaks inviting and signing in alike. `NEXT_PUBLIC_INVITE_TO_WELCOME=0` switches the return to `/welcome` off (build-time value).
 
 ## Public API v1
 Documented for customers on `/developer` (`app/developer/reference.ts`). Routes live in `app/api/v1`, the logic in `lib/api-v1.ts`, tests in `tests/api-v1.test.ts`.
