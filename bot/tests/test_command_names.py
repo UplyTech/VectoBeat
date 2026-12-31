@@ -36,7 +36,9 @@ def test_every_name_in_every_file_is_allowed_and_there_once(file):
     texts = json.loads(file.read_text("utf-8"))
     assert i18n.name_problems(texts) == []
     keys = i18n.collect_keys()
-    assert [text for text in texts if text != i18n.NAME_KEY and text not in keys] == []
+    # The drafts also hold texts of the website, whose own test looks after them.
+    mine = [text for text in texts if file.parent != DRAFTS or text[0] in "/!" or text.endswith(":") and " " not in text]
+    assert [text for text in mine if text != i18n.NAME_KEY and text not in keys] == []
     assert [found for key, value in texts.items() if value and keys.get(key) == i18n.COMMAND_TEXT for found in i18n.text_problems(key, value, keys[key])] == []
 
 
