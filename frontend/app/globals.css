@@ -133,6 +133,10 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* A grid without its own columns must not get wider than its page because of one long word or a link that cannot wrap. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   h1,
   h2 {
     font-family: var(--font-display);
@@ -1170,6 +1174,10 @@ body {
   }
   .panel {
     @apply rounded-xl border border-border/70 bg-card/70;
+  }
+  /* The small clock and calendar in a field are drawn by the browser, black on black without this. */
+  input, select, textarea {
+    color-scheme: dark;
   }
   .field {
     @apply w-full min-h-11 rounded-lg border border-border bg-background/80 px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-foreground/55 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40;

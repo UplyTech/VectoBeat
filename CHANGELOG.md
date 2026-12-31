@@ -65,6 +65,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Phones: the links at the end of a page fold by topic, plans stand side by side, functions and guide are compact lists, words in the glossary and older versions in the changelog open on demand. Nothing is wider than the page any more.
+- Control Panel: music comes first in the overview, notes after it. The bar on phones names the server. The month of Pro for the first hundred servers is only offered to servers without Pro.
+- The status page shows times in the clock of the reader.
+- Addresses in the newsletter list without a confirmation are deleted with the move to the new database steps.
 - Drawn covers, initials and charts share one family of orange and violet (`frontend/lib/tints.ts`). The 3D scenes and all pictures of the product are made anew in these colours.
 - Declined translators, and those the team removed, are deleted 90 days after the decision. The privacy policy names the sign-up as a translator.
 - Account, orders, second step and Control Panel tell search engines to stay out. Legal pages are no longer blocked in `robots.txt`, so that their "noindex" is seen.

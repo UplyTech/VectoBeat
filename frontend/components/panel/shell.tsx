@@ -37,6 +37,7 @@ export function PanelShell({
   links,
   children,
   contentId,
+  place,
 }: {
   groups: PanelGroup[]
   active: string
@@ -48,6 +49,8 @@ export function PanelShell({
   links?: Array<{ href: string; label: string; Icon: LucideIcon }>
   children: ReactNode
   contentId: string
+  /** What the bar on phones says when the page already carries its own name as a heading, for example the server. */
+  place?: string
 }) {
   const text = useText()
   const tr = useTr()
@@ -237,7 +240,7 @@ export function PanelShell({
           <Menu size={24} />
         </button>
         <span className="min-w-0 flex-1 truncate text-lg font-semibold">
-          <T>{current?.label ?? "Control Panel"}</T>
+          {place ?? <T>{current?.label ?? "Control Panel"}</T>}
         </span>
         {brand(true)}
       </header>

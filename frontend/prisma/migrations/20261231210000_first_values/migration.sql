@@ -87,3 +87,7 @@ SELECT `first`.`word` FROM (
   UNION ALL SELECT 'sieg heil'
 ) AS `first`
 WHERE NOT EXISTS (SELECT 1 FROM `filter_words`);
+
+-- Newsletter sign-ups from before double opt-in were never confirmed and may not get any mail (owner decision of
+-- 31 December 2026). Every later sign-up has `confirmation_sent_at`; open ones end with the 30-day job.
+DELETE FROM `newsletter_subscribers` WHERE `confirmed_at` IS NULL AND `confirmation_sent_at` IS NULL;

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { Heart, Mail } from "lucide-react"
+import { ChevronDown, Heart, Mail } from "lucide-react"
 import { FaLinkedin } from "react-icons/fa"
 import {
   SiGithub,
@@ -26,6 +26,7 @@ import { openConsentSettings } from "@/lib/consent"
 import { COMPANY_WEBSITE, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/legal/company"
 import { FOOTER_GROUPS, LINKS } from "@/lib/site-links"
 import { useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
 
 const COPY = {
   de: {
@@ -99,6 +100,8 @@ export default function Footer() {
   const [donationAmount, setDonationAmount] = useState("5")
   const [donationEmail, setDonationEmail] = useState("")
   const [donationName, setDonationName] = useState("")
+  /** On phones the links are folded away by topic, otherwise the end of every page would be four screens long. */
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
 
   useEffect(() => {
     const checkLoginStatus = async () => {
@@ -188,7 +191,7 @@ export default function Footer() {
 
   return (
     <footer className="relative mt-24 bg-[#220f45]">
-      <div className="wrap grid gap-12 py-16 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
+      <div className="wrap grid gap-10 py-12 sm:gap-12 sm:py-16 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
         <div className="space-y-6">
           <Link href="/" className="inline-flex items-center gap-3" aria-label="VectoBeat">
             <Image src="/logo.png" alt="" width={64} height={64} className="size-16" />
@@ -216,26 +219,31 @@ export default function Footer() {
           </ul>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
+        <div className="grid gap-x-6 max-sm:border-t max-sm:border-white/10 sm:grid-cols-3 sm:gap-y-10">
           {FOOTER_GROUPS.map((group) => (
-            <div key={group.label.en}>
-              <h2 className="mb-3 font-sans text-base font-semibold tracking-normal">{text(group.label)}</h2>
-              <ul>
+            <div key={group.label.en} className="max-sm:border-b max-sm:border-white/10">
+              <h2 className="font-sans text-base font-semibold tracking-normal sm:mb-3">
+                <span className="max-sm:hidden">{text(group.label)}</span>
+                <button type="button" aria-expanded={openGroup === group.label.en} onClick={() => setOpenGroup(openGroup === group.label.en ? null : group.label.en)} className="flex min-h-13 w-full items-center justify-between text-left text-lg sm:hidden">
+                  {text(group.label)} <ChevronDown aria-hidden size={20} className={cn("text-foreground/60 transition-transform", openGroup === group.label.en && "rotate-180")} />
+                </button>
+              </h2>
+              <ul className={cn("max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-5 max-sm:pb-4", openGroup !== group.label.en && "max-sm:hidden")}>
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <SmartLink link={link} className="inline-flex min-h-9 items-center text-base text-foreground/65 transition-colors hover:text-primary" />
+                    <SmartLink link={link} className="inline-flex min-h-11 items-center sm:min-h-9 text-base text-foreground/65 transition-colors hover:text-primary" />
                   </li>
                 ))}
                 {group.label.en === "Legal" && (
                   <li>
-                    <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-flex min-h-9 items-center break-all text-base text-foreground/65 transition-colors hover:text-primary">
+                    <a href={`mailto:${PRIVACY_EMAIL}`} className="inline-flex min-h-11 items-center sm:min-h-9 break-all text-base text-foreground/65 transition-colors hover:text-primary">
                       {PRIVACY_EMAIL}
                     </a>
                   </li>
                 )}
                 {group.label.en === "Legal" && (
                   <li>
-                    <button type="button" onClick={openConsentSettings} className="inline-flex min-h-9 items-center text-left text-base text-foreground/65 transition-colors hover:text-primary">
+                    <button type="button" onClick={openConsentSettings} className="inline-flex min-h-11 items-center sm:min-h-9 text-left text-base text-foreground/65 transition-colors hover:text-primary">
                       {t.consentSettings}
                     </button>
                   </li>

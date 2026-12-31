@@ -15,6 +15,8 @@ const ROUTE = "/api/team/blog"
 type Article = TeamPlan["articles"][number]
 type Act = (_step: string, _fields: Record<string, unknown>, _done?: string) => Promise<boolean>
 const ZONE = "Europe/Berlin"
+/** So many waiting articles are listed at first. The next weeks matter, the rest is one tap away. */
+const FIRST = 12
 
 /** The series of articles: when the next one comes, and in which order. */
 export function BlogPlan({ plan, onChange, reload, onOpen }: { plan: TeamPlan; onChange: (_plan: TeamPlan) => void; reload: () => Promise<void>; onOpen: (_slug: string) => void }) {
@@ -22,6 +24,7 @@ export function BlogPlan({ plan, onChange, reload, onOpen }: { plan: TeamPlan; o
   const language = useUiLanguage()
   const { run, busy } = useTeamAction()
   const [note, setNote] = useState("")
+  const [all, setAll] = useState(false)
   const act: Act = async (step, fields, done) => {
     const answer = await run(ROUTE, "POST", { step, ...fields }, done)
     // Also after a refusal: then something has changed that is not on this page yet.
@@ -55,7 +58,7 @@ export function BlogPlan({ plan, onChange, reload, onOpen }: { plan: TeamPlan; o
           <p className="mb-3 text-foreground/65">{text({ en: "Drag an article to another place to change the order.", de: "Zieh einen Artikel an eine andere Stelle, um die Reihenfolge zu ändern." })}</p>
           <p role="status" className="sr-only">{note}</p>
           <ol ref={list}>
-            {waiting.map((article, i) => (
+            {(all ? waiting : waiting.slice(0, FIRST)).map((article, i) => (
               <li key={article.slug} data-row={i} onPointerDown={start} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 py-3", mark(i))}>
                 <span data-handle className="flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-foreground/45 active:cursor-grabbing"><GripVertical aria-hidden size={18} /></span>
                 <span className="min-w-0 flex-1 basis-56">
@@ -72,6 +75,7 @@ export function BlogPlan({ plan, onChange, reload, onOpen }: { plan: TeamPlan; o
               </li>
             ))}
           </ol>
+          {!all && waiting.length > FIRST && <button type="button" onClick={() => setAll(true)} className="btn btn-line mt-5">{text({ en: `Show all ${waiting.length} articles`, de: `Alle ${waiting.length} Artikel zeigen` })}</button>}
         </>
       )}
       {skipped.length > 0 && (

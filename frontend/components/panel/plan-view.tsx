@@ -96,11 +96,11 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
               return (
                 <li key={feature.name} className={cn("flex flex-wrap items-baseline gap-x-3 border-b border-border/70 py-3 last:border-0", !feature.included && "text-foreground/55")}>
                   {feature.included ? <Check aria-hidden size={18} className="shrink-0 translate-y-0.5 text-primary" /> : <Minus aria-hidden size={18} className="shrink-0 translate-y-0.5" />}
-                  <span className="min-w-0 flex-1 font-medium">
+                  <span className="min-w-0 flex-1 basis-44 font-medium">
                     <T>{feature.name}</T>
                     {!feature.included && <span className="font-normal">{text({ en: ", not included", de: ", nicht enthalten" })}</span>}
                   </span>
-                  {value && <span className="pl-8 text-foreground/70 sm:pl-0">{value}</span>}
+                  {value && <span className="pl-[30px] text-foreground/70 sm:pl-0">{value}</span>}
                 </li>
               )
             })}

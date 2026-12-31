@@ -299,7 +299,7 @@ function HoursSetting({ row, value, disabled, onCommit }: { row: { id: string; l
                 disabled={disabled}
                 onChange={(event) => event.target.value && setHours(side === 0 ? [event.target.value, hours[1]] : [hours[0], event.target.value])}
                 onBlur={() => store(hours)}
-                className="field w-32 disabled:opacity-50"
+                className="field w-36 disabled:opacity-50"
               />
             </label>
           ))}

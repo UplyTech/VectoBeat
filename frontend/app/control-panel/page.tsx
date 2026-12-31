@@ -518,6 +518,7 @@ export default function ControlPanelPage() {
         contentId={MAIN_CONTENT_ID}
         groups={menu}
         active={shown}
+        place={shown === "start" || shown === "player" ? undefined : server.name}
         onSelect={(id) => open(id, server.id)}
         top={(collapsed) => <ServerSwitch server={server} collapsed={collapsed} onOpen={() => go(null, "start")} />}
         user={{ name: user?.discordUsername, avatarUrl: user?.avatar }}

@@ -50,14 +50,15 @@ export function Slips({ items, className, numbered, wide, level: Title = "h3" }:
 /** A picture you can click, with its words below. */
 export function SceneTile({ href, scene, title, body, note, big, className }: { href: string; scene: SceneId; title: ReactNode; body?: ReactNode; note?: ReactNode; big?: boolean; className?: string }) {
   return (
-    <Link href={href} className={cn("group flex flex-col overflow-hidden bg-card text-foreground", className)}>
-      <span className={cn("block overflow-hidden", big && "min-h-0 flex-1")}>
-        <Scene id={scene} sizes={big ? "(min-width: 1024px) 760px, 100vw" : "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"} className={cn("w-full transition-transform duration-500 group-hover:scale-[1.04]", big ? "h-full min-h-full object-[50%_35%] max-lg:aspect-video" : "aspect-video")} />
+    <Link href={href} className={cn("group flex overflow-hidden bg-card text-foreground sm:flex-col", big && "flex-col", className)}>
+      {/* On phones only the first one keeps its picture in full, the others show what is next to the skull. */}
+      <span className={cn("block shrink-0 overflow-hidden sm:shrink", big ? "min-h-0 sm:flex-1" : "w-28 sm:w-auto")}>
+        <Scene id={scene} sizes={big ? "(min-width: 1024px) 760px, 100vw" : "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"} className={cn("w-full transition-transform duration-500 group-hover:scale-[1.04]", big ? "h-full min-h-full object-[50%_35%] max-lg:aspect-video" : "h-full object-[82%_50%] sm:aspect-video sm:h-auto sm:object-center")} />
       </span>
-      <span className={cn("flex flex-col p-5 sm:p-6", big ? "sm:p-8" : "flex-1")}>
+      <span className={cn("flex flex-col p-5 sm:p-6", big ? "sm:p-8" : "min-w-0 flex-1 max-sm:py-4")}>
         <span className={cn("font-display font-extrabold leading-[1.08] decoration-2 underline-offset-4 group-hover:underline", big ? "text-3xl sm:text-5xl" : "text-2xl")}>{title}</span>
         {body && <span className={cn("mt-2 block leading-snug", big ? "text-xl" : "text-lg")}>{body}</span>}
-        {note && <span className="mt-auto block pt-4 font-semibold">{note}</span>}
+        {note && <span className="mt-auto block pt-2 font-semibold sm:pt-4">{note}</span>}
       </span>
     </Link>
   )

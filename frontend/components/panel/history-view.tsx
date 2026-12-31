@@ -79,8 +79,8 @@ export function HistoryView({ guildId, playlists = false }: { guildId: string; /
       {!loading && !error && evenings.length === 0 && <Empty title={filter ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing played yet", de: "Noch nichts gespielt" })} mood={filter ? "search" : "sleep"}>{filter ? text({ en: "Not in the last 500 songs. Try fewer letters.", de: "In den letzten 500 Liedern steckt es nicht. Versuch es mit weniger Buchstaben." }) : text({ en: "Once the first song has played, it stands here.", de: "Sobald das erste Lied gelaufen ist, steht es hier." })}</Empty>}
       {evenings.map(([day, tracks]) => (
         <section key={day} className="mb-9">
-          <div className="mb-2 flex min-h-11 items-center justify-between gap-4">
-            <h2 className="font-sans text-xl font-semibold tracking-normal">{day}</h2>
+          <div className="mb-2 flex min-h-11 items-center justify-between gap-4 max-lg:sticky max-lg:top-16 max-lg:z-10 max-sm:-mx-3 max-lg:bg-background max-sm:px-3 max-lg:py-2">
+            <h2 className="font-sans text-xl font-semibold tracking-normal">{day.replace(/(\d\.?) /, "$1\u00a0")}</h2>
             {playlists && !needle && <SaveEvening day={day} onSave={(name) => save(name, tracks)} />}
           </div>
           <ol className="border-t border-border">

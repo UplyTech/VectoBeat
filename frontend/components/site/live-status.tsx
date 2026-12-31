@@ -29,6 +29,9 @@ export function LiveStatus({ initial, history }: { initial: Status; history: His
     }
   }, [])
 
+  // Times are in the clock of the reader, which the server does not know.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   useEffect(() => {
     const timer = window.setInterval(() => void check(), 30_000)
     return () => window.clearInterval(timer)
@@ -49,8 +52,8 @@ export function LiveStatus({ initial, history }: { initial: Status; history: His
           {status.online && reachable ? text({ en: "Everything is running.", de: "Alles läuft." }) : text({ en: "Something is stuck.", de: "Da hakt etwas." })}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-lg text-foreground/75">
-          <span suppressHydrationWarning>
-            {text({ en: "Checked at", de: "Geprüft um" })} {new Date(status.checkedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
+          <span>
+            {text({ en: "Checked at", de: "Geprüft um" })} {mounted ? new Date(status.checkedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "…"}
           </span>
           <button type="button" onClick={() => void check()} disabled={busy} className="btn btn-sm btn-line">
             <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> {text({ en: "Check again", de: "Noch einmal prüfen" })}
@@ -88,8 +91,8 @@ export function LiveStatus({ initial, history }: { initial: Status; history: His
         <figure className="mt-14">
           <figcaption className="text-xl font-semibold">{text({ en: "Response time, latest measurements", de: "Antwortzeit, letzte Messungen" })}</figcaption>
           <div className="mt-5 flex h-36 items-end gap-[3px]">
-            {history.map((point) => (
-              <span key={point.at} title={`${new Date(point.at).toLocaleString()} · ${Math.round(point.ms)} ms`} className={cn("min-w-0 flex-1 rounded-t-sm", point.ms > 500 ? "bg-amber-400" : "bg-primary")} style={{ height: `${Math.max(4, (point.ms / top) * 100)}%` }} />
+            {history.map((point, index) => (
+              <span key={index} title={mounted ? `${new Date(point.at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}, ${Math.round(point.ms)} ms` : undefined} className={cn("min-w-0 flex-1 rounded-t-sm", point.ms > 500 ? "bg-amber-400" : "bg-primary")} style={{ height: `${Math.max(4, (point.ms / top) * 100)}%` }} />
             ))}
           </div>
           <p className="mt-2 text-foreground/60">{text({ en: `Highest value: ${Math.round(top)} ms`, de: `Höchster Wert: ${Math.round(top)} ms` })}</p>

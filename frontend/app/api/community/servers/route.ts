@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
   const access = await verifyControlPanelGuildAccess(request, query.get("discordId") ?? "", query.get("guildId") ?? "")
   if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })
   return answer(async () => {
-    const places = await launchPlaces()
+    // A server that has Pro already gains nothing from a free month, so it is not offered one.
+    const places = access.tier === "free" || access.tier === "starter" ? await launchPlaces() : null
     return { places, taken: places !== null && (await hasLaunchMonth(access.subscription.discordServerId)) }
   })
 }

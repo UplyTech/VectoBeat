@@ -35,15 +35,15 @@ export function ContactSections({ desk }: { desk: ReactNode }) {
       <section className="wrap">
         <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Three ways to us", de: "Drei Wege zu uns" })}</h2>
         <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr_1fr]">
-          <a href={DISCORD_SERVER_URL} target="_blank" rel="noopener noreferrer" className="group flex min-h-60 flex-col justify-between rounded-2xl bg-[#5865f2] p-7 text-white">
+          <a href={DISCORD_SERVER_URL} target="_blank" rel="noopener noreferrer" className="group flex flex-col justify-between gap-3 rounded-2xl sm:min-h-60 bg-[#5865f2] p-7 text-white">
             <span className="font-display text-4xl font-extrabold">Discord</span>
             <span className="text-lg">{text({ en: "The quickest way. Other server owners read along and often know the answer.", de: "Der schnellste Weg. Andere Serverbesitzer lesen mit und wissen oft die Antwort." })}</span>
           </a>
-          <a href="#write" className="flex min-h-60 flex-col justify-between rounded-2xl border border-border bg-card p-7 hover:border-primary">
+          <a href="#write" className="flex flex-col justify-between gap-3 rounded-2xl sm:min-h-60 border border-border bg-card p-7 hover:border-primary">
             <span className="font-display text-4xl font-extrabold">{text({ en: "Mail", de: "Mail" })}</span>
             <span className="text-lg text-foreground/75">{text({ en: "For invoices, attachments and everything personal. No account needed.", de: "Für Rechnungen, Anhänge und alles Persönliche. Ohne Konto." })}</span>
           </a>
-          <button type="button" aria-expanded={open} aria-controls="ticket" onClick={() => setOpen(!open)} className="flex min-h-60 flex-col justify-between rounded-2xl border border-border bg-card p-7 text-left hover:border-primary">
+          <button type="button" aria-expanded={open} aria-controls="ticket" onClick={() => setOpen(!open)} className="flex flex-col justify-between gap-3 rounded-2xl sm:min-h-60 border border-border bg-card p-7 text-left hover:border-primary">
             <span className="font-display text-4xl font-extrabold">{text({ en: "Ticket", de: "Ticket" })}</span>
             <span className="text-lg text-foreground/75">{text({ en: "For longer cases you want to follow. You sign in with Discord.", de: "Für längere Fälle, die du verfolgen willst. Du meldest dich mit Discord an." })}</span>
           </button>

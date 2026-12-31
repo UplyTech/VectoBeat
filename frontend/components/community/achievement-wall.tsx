@@ -85,7 +85,7 @@ export function AchievementWall({ redeeming }: { redeeming: "plan" | "trial" | n
           </div>
         )}
         {/* The records stand on a board. */}
-        {list("music", "grid gap-x-10 gap-y-12 sm:grid-cols-3 [&_[data-art]]:border-b-[10px] [&_[data-art]]:border-[#4a2d18] [&_[data-art]]:pb-1", "w-44 sm:w-full sm:max-w-60")}
+        {list("music", "grid grid-cols-3 gap-x-4 gap-y-12 sm:gap-x-10 max-sm:[&_h3]:text-base max-sm:[&_h3]:leading-tight max-sm:[&_p]:text-sm [&_[data-art]]:border-b-[10px] [&_[data-art]]:border-[#4a2d18] [&_[data-art]]:pb-1", "w-full sm:max-w-60")}
       </section>
 
       <section className="bg-[#2a1156] py-20 text-white [background-image:repeating-linear-gradient(38deg,rgba(0,0,0,.13)_0_1.5px,transparent_1.5px_5px)]">
@@ -112,7 +112,7 @@ export function AchievementWall({ redeeming }: { redeeming: "plan" | "trial" | n
       <section className="band bg-[#33166b] py-20 text-white">
         <div className="wrap">
           {heading("evening", text({ en: "One ticket per evening that was different.", de: "Eine Karte für jeden Abend, der anders war." }))}
-          {list("evening", "grid gap-x-10 gap-y-12 sm:grid-cols-2", "w-60 sm:w-72")}
+          {list("evening", "grid gap-x-10 gap-y-6 sm:grid-cols-2 sm:gap-y-12 max-sm:[&>li]:flex max-sm:[&>li]:items-center max-sm:[&>li]:gap-5 max-sm:[&_h3]:mt-0", "w-36 sm:w-72")}
         </div>
       </section>
     </>
@@ -131,9 +131,10 @@ function Item({ entry, level, count, tilt, size }: { entry: Achievement; /** nul
   const title = hidden ? text({ en: "Secret", de: "Geheim" }) : text(entry.title)
   return (
     <li>
-      <div data-art className="flex min-h-28 items-end">
+      <div data-art className="flex shrink-0 items-end sm:min-h-28">
         <Emblem shape={CATEGORIES[entry.category].shape} motif={entry.motif} metal={look} secret={hidden} className={cn(size, tilt)} />
       </div>
+      <div className="min-w-0">
       <h3 className="mt-5 text-xl font-semibold">{title}</h3>
       <p className="mt-0.5 opacity-80">
         {hidden ? text({ en: "You find out when it happens.", de: "Das merkst du, wenn es passiert." }) : fillStep(text(taskOf(entry, next)), step, locale)}
@@ -145,6 +146,7 @@ function Item({ entry, level, count, tilt, size }: { entry: Achievement; /** nul
           {text(LEVELS[level - 1].title)}
         </p>
       )}
+      </div>
     </li>
   )
 }

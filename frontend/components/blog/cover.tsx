@@ -2,8 +2,8 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 const INKS = [
-  ["#ff8a1e", "#2a1156", "#f8e6c6"], ["#2a1156", "#ff8a1e", "#a874ff"], ["#f8e6c6", "#c23a12", "#2a1156"], ["#14705a", "#f8e6c6", "#ff8a1e"],
-  ["#c23a12", "#f8e6c6", "#2a1156"], ["#8f5be0", "#170a2e", "#ffb04a"], ["#170a2e", "#8f5be0", "#ff8a1e"], ["#5a1240", "#ffb04a", "#f8e6c6"],
+  ["#ff8a1e", "#2a1156", "#f8e6c6"], ["#2a1156", "#ff8a1e", "#a874ff"], ["#f8e6c6", "#6d3bd1", "#2a1156"], ["#4a2494", "#f8e6c6", "#ff8a1e"],
+  ["#6d3bd1", "#f8e6c6", "#2a1156"], ["#8f5bff", "#170a2e", "#ffc48a"], ["#170a2e", "#8f5bff", "#ff8a1e"], ["#ff6b3d", "#ffc48a", "#f8e6c6"],
 ] as const
 
 /** The same number for the same words, on the server and in the browser. */

@@ -123,7 +123,7 @@ export function Columns({ data, unit }: { data: Array<{ key: string; name: strin
       </div>
       <div aria-hidden className="mt-1.5 flex gap-0.5 text-sm text-foreground/65 sm:gap-1">
         {data.map((entry, i) => (
-          <span key={entry.key} className="flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap">{(data.length - 1 - i) % step === 0 ? entry.short : ""}</span>
+          <span key={entry.key} className="flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap last:justify-end">{(data.length - 1 - i) % step === 0 ? entry.short : ""}</span>
         ))}
       </div>
       <Numbers head={[text({ en: "Time", de: "Zeit" }), unit]} rows={data.map((entry) => [entry.name, entry.value])} />

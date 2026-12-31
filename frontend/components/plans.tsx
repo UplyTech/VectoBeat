@@ -87,13 +87,14 @@ export function Plans({ compact = false, paymentsEnabled = false }: { compact?: 
         ))}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* On phones side by side, the next one looks in from the right. */}
+      <div className="relative -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:p-0 lg:grid-cols-4">
         {TIERS.map((id, index) => {
           const tier = MEMBERSHIP_TIERS[id]
           const amount = yearly ? tier.yearlyPrice : tier.monthlyPrice
           const action = cn("btn w-full", tier.highlighted ? "btn-flow" : "btn-line")
           return (
-            <article key={id} id={id} className={cn("flex scroll-mt-24 flex-col p-6 shadow-[0_18px_44px_rgba(8,2,20,.4)]", PAPER[id])}>
+            <article key={id} id={id} className={cn("flex w-[80vw] max-w-[340px] shrink-0 scroll-mt-24 snap-start flex-col p-6 sm:w-auto sm:max-w-none shadow-[0_18px_44px_rgba(8,2,20,.4)]", PAPER[id])}>
               <div className="flex min-h-7 items-center justify-between gap-2">
                 <h3 className="font-display text-3xl font-extrabold">{tier.name}</h3>
                 {tier.highlighted && <span className="bg-[#1a0b02] px-2.5 py-1 text-sm font-bold text-white">{text({ en: "Recommended", de: "Empfohlen" })}</span>}

@@ -39,15 +39,18 @@ export function StartView({ server, onOpen }: { server: PanelServer; onOpen: (_v
   return (
     <>
       <h1 className="mb-6 text-3xl font-extrabold sm:text-4xl">{server.name}</h1>
-      <BlogNote />
       <BotAway />
-      {!server.team && <AccessNote guildId={server.id} onOpen={() => onOpen("help")} />}
-      {!server.team && <LaunchGift guildId={server.id} />}
+      {/* The music comes first, everything we would like to say comes after it. */}
       <fieldset hidden={!loading && !state} disabled={away} className={cn("min-w-0", away && "opacity-60 grayscale")}>
         {loading ? <NowLoading /> : song ? <Now onOpen={() => onOpen("player")} /> : null}
         <Moods first={!loading && !song} />
         <div className="mt-4 lg:max-w-2xl"><SongSearch /></div>
       </fieldset>
+      <div className="mt-8 empty:hidden">
+        <BlogNote />
+        {!server.team && <AccessNote guildId={server.id} onOpen={() => onOpen("help")} />}
+        {!server.team && <LaunchGift guildId={server.id} />}
+      </div>
       <div className="mt-14 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <ToDo server={server} history={history} ready={!loading && !historyLoading && !away} onOpen={onOpen} />
         <LastEvenings evenings={evenings} loading={historyLoading} onOpen={() => onOpen("history")} />

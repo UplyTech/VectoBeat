@@ -2,7 +2,7 @@ import type { RecordId } from "@/lib/community/achievements"
 import { RECORDS } from "@/lib/community/achievements"
 import type { ShelfSong } from "@/lib/community/profile-words"
 
-const SLEEVES = [["#e8740c", "#2a1156"], ["#2a1156", "#ffb07a"], ["#f1e4cf", "#c0392b"], ["#0f6b66", "#f6d9a8"], ["#8c1f3d", "#ffb9a0"], ["#20345f", "#ff9a3c"], ["#d9a520", "#3a1505"], ["#4b2a86", "#8ff0d0"]]
+const SLEEVES = [["#e8740c", "#2a1156"], ["#2a1156", "#ffb07a"], ["#f8e6c6", "#6d3bd1"], ["#4a2494", "#ffc48a"], ["#ff6b3d", "#2a1156"], ["#170a2e", "#8f5bff"], ["#ffc48a", "#4a2494"], ["#6d3bd1", "#f8e6c6"]]
 const sum = (text: string) => [...text].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 9973, 7)
 
 /** A front for every song, drawn from its title. Real covers would tell their source who looks at this page. */

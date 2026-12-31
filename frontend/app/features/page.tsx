@@ -73,7 +73,7 @@ export default async function FeaturesPage() {
           const inside = (
             <>
               <Head title={text(group.title)} />
-              <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <ul className="mt-8 grid gap-3 sm:mt-10 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {[first, ...rest].map((one, at) => {
                   // One picture is always the big one. It changes sides from chapter to chapter and fills up what the row has left.
                   const big = at === 0

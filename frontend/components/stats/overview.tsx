@@ -50,7 +50,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
           <div className={cn("mt-7 overflow-hidden rounded-2xl", GROUND)}>
             <dl className="grid grid-cols-2 gap-px border-b border-border bg-border lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
               {now.map((entry, i) => (
-                <div key={entry.id} className={cn("flex flex-col-reverse justify-end bg-[#120e19] px-4 py-6 sm:px-8 sm:py-9", now.length % 2 === 1 && i === now.length - 1 && "col-span-2 lg:col-span-1")}>
+                <div key={entry.id} className={cn("flex flex-col-reverse justify-end bg-card px-4 py-6 sm:px-8 sm:py-9", now.length % 2 === 1 && i === now.length - 1 && "col-span-2 lg:col-span-1")}>
                   <dt className="mt-2 text-foreground/70 sm:text-lg">{entry.label}</dt>
                   <dd className="font-display whitespace-nowrap text-[2.1rem] font-extrabold leading-none sm:text-[3.4rem]">{entry.value}</dd>
                 </div>

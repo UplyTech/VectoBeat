@@ -2,9 +2,10 @@
 
 import { useDeferredValue, useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Search } from "lucide-react"
+import { ArrowRight, ChevronDown, Search } from "lucide-react"
 import type { Term } from "@/lib/glossary"
 import { useLocale, useText } from "@/lib/ui-language"
+import { cn } from "@/lib/utils"
 
 const GROUPS = [
   { id: "discord", name: { en: "Discord", de: "Discord" } },
@@ -18,6 +19,8 @@ export function Dictionary({ terms }: { terms: Term[] }) {
   const locale = useLocale()
   const [words, setWords] = useState("")
   const [group, setGroup] = useState<string | null>(null)
+  /** Words that are open on a phone. On a larger screen everything is there anyway. */
+  const [open, setOpen] = useState<string[]>([])
   const wanted = useDeferredValue(words).trim().toLocaleLowerCase(locale)
   const names = new Map(terms.map((term) => [term.id, text(term.term)]))
   const hits = terms
@@ -32,6 +35,7 @@ export function Dictionary({ terms }: { terms: Term[] }) {
       if (!terms.some((term) => term.id === id)) return
       setWords("")
       setGroup(null)
+      setOpen((ids) => [...ids, id])
       window.setTimeout(() => document.getElementById(id)?.scrollIntoView(), 60)
     }
     show()
@@ -63,12 +67,17 @@ export function Dictionary({ terms }: { terms: Term[] }) {
           <p aria-hidden className="font-display text-7xl font-extrabold leading-none text-[#ff8a1e] md:text-8xl">{letter}</p>
           <dl className="gap-x-12 lg:columns-2">
             {hits.filter((term) => first(names.get(term.id)!) === letter).map((term) => (
-              <div key={term.id} id={term.id} className="mb-9 scroll-mt-28 break-inside-avoid target:bg-[#4a2494] target:outline-8 target:outline-[#4a2494]">
+              <div key={term.id} id={term.id} className="mb-5 scroll-mt-28 sm:mb-9 break-inside-avoid target:bg-[#4a2494] target:outline-8 target:outline-[#4a2494]">
                 <dt className="font-display text-2xl font-extrabold sm:text-3xl">{names.get(term.id)}</dt>
                 <dd className="mt-1.5 text-lg leading-relaxed">
                   <p>{text(term.short)}</p>
-                  {term.more && <p className="mt-2">{text(term.more)}</p>}
-                  <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {term.more && <p className={cn("mt-2", !open.includes(term.id) && "max-sm:hidden")}>{text(term.more)}</p>}
+                  {!open.includes(term.id) && (
+                    <button type="button" onClick={() => setOpen((ids) => [...ids, term.id])} aria-label={text({ en: `More about ${names.get(term.id)}`, de: `Mehr zu ${names.get(term.id)}` })} className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary sm:hidden">
+                      {text({ en: "More", de: "Mehr" })} <ChevronDown aria-hidden size={18} />
+                    </button>
+                  )}
+                  <p className={cn("mt-2 flex flex-wrap gap-x-5 gap-y-1", !open.includes(term.id) && "max-sm:hidden")}>
                     {term.see.filter((id) => names.has(id)).map((id) => <a key={id} href={`#${id}`} className="font-semibold text-primary underline underline-offset-4">{names.get(id)}</a>)}
                     {term.link && <Link href={term.link} className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-4">{text({ en: "Show me", de: "Zeig es mir" })} <ArrowRight aria-hidden size={17} /></Link>}
                   </p>

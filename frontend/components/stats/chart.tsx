@@ -9,7 +9,7 @@ export const GRID = "rgb(255 255 255 / 0.1)"
 export const ORANGE = "#ff8a1e"
 export const VIOLET = "#a874ff"
 /** Opaque, so that the drawn level bars of the page background never stand behind a real chart. */
-export const GROUND = "border border-border bg-[#0d0a12]"
+export const GROUND = "border border-border bg-card"
 
 const subscribe = () => () => undefined
 /** Times depend on the reader's time zone, so they appear once the page runs in the browser. */

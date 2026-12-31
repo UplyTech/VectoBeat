@@ -22,6 +22,7 @@ export function TeamFrame({ person, children }: { person: TeamSession; children:
     <UndoProvider>
       <PanelShell
         contentId="team-content"
+        place={text({ en: "Team area", de: "Team-Bereich" })}
         groups={groups}
         active={active}
         onSelect={(id) => router.push(areaPath(id as Parameters<typeof areaPath>[0]))}

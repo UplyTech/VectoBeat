@@ -71,8 +71,8 @@ test("the data steps decided earlier are part of what production runs", () => {
     /SET `data_sharing` = false/,
   ])
     assert.match(flat, step)
-  // Needs the word of a lawyer first (prisma/history/README.md).
-  assert.doesNotMatch(flat, /newsletter_subscribers/)
+  // Never everybody: only who has not confirmed and was never asked to.
+  assert.match(flat, /DELETE FROM `newsletter_subscribers` WHERE `confirmed_at` IS NULL AND `confirmation_sent_at` IS NULL;/)
   // MySQL drops a backslash in a text, so the patterns have none.
   for (const [, pattern] of flat.matchAll(/REGEXP '([^']*)'/g)) assert.doesNotMatch(pattern, /\\/)
 })

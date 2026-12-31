@@ -40,7 +40,7 @@ export function PlaylistGallery({ playlists }: { playlists: GalleryPlaylist[] })
               <a href={entry.url} target="_blank" rel="noopener noreferrer nofollow" className="absolute bottom-2.5 left-4 inline-flex min-h-8 items-center gap-1 font-semibold text-white hover:text-primary">{sourceOf(entry.url)} <ArrowUpRight aria-hidden size={17} /></a>
               {entry.votes > 0 && <span className="absolute bottom-3 right-4 text-white/80">{entry.votes === 1 ? text({ en: "1 vote", de: "1 Stimme" }) : text({ en: `${entry.votes} votes`, de: `${entry.votes} Stimmen` })}</span>}
             </div>
-            <CopyCommand command={`/play query:${entry.url}`} />
+            <CopyCommand short command={`/play query:${entry.url}`} />
           </li>
         ))}
       </ul>

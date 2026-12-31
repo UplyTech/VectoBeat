@@ -184,7 +184,7 @@ function Sentence({ rule: stored, board, fresh = false, onChange, onDelete }: { 
 function Clock({ label, value, onCommit }: { label: string; value: string; onCommit: (_value: string) => void }) {
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
-  return <input type="time" aria-label={label} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => (draft ? draft !== value && onCommit(draft) : setDraft(value))} className={cn(inline, "w-32")} />
+  return <input type="time" aria-label={label} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => (draft ? draft !== value && onCommit(draft) : setDraft(value))} className={cn(inline, "w-36")} />
 }
 
 function Words({ label, value, placeholder, onCommit }: { label: string; value: string; placeholder: string; onCommit: (_value: string) => void }) {
