@@ -167,7 +167,11 @@ export const getBotStatus = async () => {
 const PRESENCE_KEY = "bot:guilds"
 const PRESENCE_SECONDS = 24 * 3600
 type PresenceStore = { get: (_key: string) => Promise<string | null>; set: (_key: string, _value: string, _mode: "EX", _seconds: number) => Promise<unknown> }
-const presenceStore = async (): Promise<PresenceStore> => (await import("./rate-limit")).sharedRedis
+const presenceStore = async (): Promise<PresenceStore> => {
+  // The open connection would keep a test process alive for ever.
+  if (process.env.NODE_ENV === "test") throw new Error("no shared store in tests")
+  return (await import("./rate-limit")).sharedRedis
+}
 
 /**
  * Servers the bot is on, or null while nobody knows. A bot that restarts must not make every server look as if
