@@ -17,6 +17,6 @@ export default defineConfig({
   projects: [
     { name: "computer", use: { ...browser, viewport: { width: 1280, height: 900 } } },
     // Only the checks that depend on the width.
-    { name: "phone", use: { ...browser, viewport: { width: 390, height: 844 }, hasTouch: true }, testMatch: /accessibility|layout/ },
+    { name: "phone", use: { ...browser, viewport: { width: 390, height: 844 }, hasTouch: true }, testMatch: /accessibility|layout|finding/ },
   ],
 })

@@ -1312,6 +1312,7 @@ const profileShareUrl = profileShareSlug
   return (
     <>
       <PanelShell
+        place={text({ en: "Your account", de: "Dein Konto" })}
         contentId="account-main"
         groups={ACCOUNT_VIEWS}
         active={activeTab}

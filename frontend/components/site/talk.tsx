@@ -1,12 +1,14 @@
 import { PEOPLE } from "@/lib/tints"
 import Image from "next/image"
+import { commandLine } from "@/lib/command-names"
 import type { Line } from "@/lib/functions/types"
+import type { UiLanguage } from "@/lib/i18n/languages"
 import type { Words } from "@/lib/i18n/translate"
 
 const FACES: Record<string, string> = PEOPLE
 
 /** A short scene from a text channel: people write, the bot answers. */
-export function Talk({ lines, text, className }: { lines: Line[]; text: (_words: Words) => string; className?: string }) {
+export function Talk({ lines, text, className }: { lines: Line[]; text: ((_words: Words) => string) & { language: UiLanguage }; className?: string }) {
   return (
     <ol className={className}>
       {lines.map((line, i) =>
@@ -27,7 +29,7 @@ export function Talk({ lines, text, className }: { lines: Line[]; text: (_words:
             <div className="min-w-0">
               <p className="font-semibold" style={{ color: FACES[line.who] ?? "#ff8a1e" }}>{line.who}</p>
               {line.says && <p className="text-white/90">{text(line.says)}</p>}
-              {line.command && <p className="mt-0.5 w-fit rounded bg-[#5865f2]/30 px-2 py-0.5 font-medium text-[#d5d9ff] [overflow-wrap:anywhere]">{line.command}</p>}
+              {line.command && <p className="mt-0.5 w-fit rounded bg-[#5865f2]/30 px-2 py-0.5 font-medium text-[#d5d9ff] [overflow-wrap:anywhere]">{commandLine(line.command, text.language)}</p>}
             </div>
           </li>
         ),

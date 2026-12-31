@@ -131,10 +131,10 @@ export function PanelShell({
 
   const arranged = room ? arrangeMenu(groups, prefs, active) : { pinned: [], groups }
   const sections = [...(arranged.pinned.length ? [{ label: text({ en: "Pinned", de: "Angepinnt" }), items: arranged.pinned }] : []), ...arranged.groups]
-  const row = (small: boolean) => cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left lg:min-h-10 text-base font-medium transition-colors", small && "justify-center px-0")
+  const row = (small: boolean) => cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left lg:min-h-10 lg:gap-2.5 lg:px-2.5 text-base font-medium transition-colors", small && "justify-center px-0")
 
   const menu = (small: boolean) => (
-    <nav aria-label={text({ en: "Panel", de: "Panel" })} className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
+    <nav aria-label={text({ en: "Panel", de: "Panel" })} className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin] lg:px-2.5">
       {sections.map((group) => (
         <div key={group.label} role="group" aria-label={tr(group.label)}>
           {small ? <span className="mx-3 mb-2 block border-t border-border" /> : <p className="mb-1 px-3 text-sm text-foreground/55"><T>{group.label}</T></p>}

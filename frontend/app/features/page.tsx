@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { FunctionFinder } from "@/components/site/function-finder"
 import { Shot } from "@/components/site/shot"
 import Link from "next/link"
 import Footer from "@/components/footer"
@@ -65,6 +66,11 @@ export default async function FeaturesPage() {
             <figcaption className="px-1 py-4 text-foreground/75">{text({ en: "In Discord: the same queue, one command away.", de: "In Discord: dieselbe Warteschlange, einen Befehl entfernt." })}</figcaption>
           </figure>
         </section>
+
+        <FunctionFinder
+          chapters={FUNCTION_GROUPS.map((group) => ({ id: group.id, title: text(group.title) }))}
+          entries={FUNCTIONS.map((one) => ({ slug: one.slug, name: text(one.name), tile: text(one.tile), words: [one.name.en, one.name.de, text(one.tile), ...one.steps.map((step) => text(step.title))].join(" ") }))}
+        />
 
         {FUNCTION_GROUPS.map((group, i) => {
           const pages = FUNCTIONS.filter((one) => one.group === group.id)

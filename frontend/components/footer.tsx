@@ -208,10 +208,10 @@ export default function Footer() {
           <div className="flex flex-wrap gap-3">
             <SmartLink link={LINKS.invite} className="btn btn-line" />
           </div>
-          <ul className="-ml-2.5 flex flex-wrap">
+          <ul className="-ml-2.5 flex flex-wrap lg:-mr-3 lg:flex-nowrap">
             {SOCIALS.map(({ Icon, href, label }) => (
               <li key={href}>
-                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex size-10 items-center justify-center rounded-lg text-foreground/70 transition-colors hover:text-primary">
+                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex size-10 items-center justify-center rounded-lg text-foreground/70 transition-colors hover:text-primary lg:w-9">
                   <Icon size={20} aria-hidden />
                 </a>
               </li>

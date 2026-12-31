@@ -42,6 +42,7 @@ export function Workspace({ languages, start, reward, named: startNamed, servers
 
   return (
     <PanelShell
+      place={text({ en: "Translating", de: "Übersetzen" })}
       contentId="translate-content"
       groups={[
         { label: text({ en: "Translate", de: "Übersetzen" }), items: [{ id: "overview", label: text({ en: "Overview", de: "Übersicht" }), Icon: LayoutDashboard }, { id: "mine", label: text({ en: "Your suggestions", de: "Deine Vorschläge" }), Icon: MessageSquareText }] },
