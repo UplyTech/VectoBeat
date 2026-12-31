@@ -38,7 +38,7 @@
     "dotenv": "^18.0.10",
     "file-type": "^22.4.0",
     "imapflow": "^2.15.2",
-    "ioredis": "^5.11.1",
+    "ioredis": "^6.2.0",
     "isomorphic-dompurify": "^4.11.0",
     "lean-qr": "^2.7.4",
     "lucide-react": "^1.98.0",
