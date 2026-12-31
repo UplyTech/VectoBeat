@@ -16,6 +16,8 @@ const seed = async () => {
   await persistUserProfile({
     id: PERSON.id, username: PERSON.name, displayName: PERSON.name, email: "mila@example.com", avatarUrl: null,
     guilds: Object.values(SERVERS).map((server) => ({ ...server, hasBot: server !== SERVERS.withoutBot, isAdmin: true })),
+    // Nobody asks Discord during the tests: these rights stay fresh.
+    guildsAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
   } as Parameters<typeof persistUserProfile>[0])
   // The question whether the profile may be seen lies over the page until it is answered.
   await getPrismaClient()!.communityMember.upsert({ where: { discordId: PERSON.id }, create: { discordId: PERSON.id, profileChoiceAt: new Date() }, update: { profileChoiceAt: new Date() } })

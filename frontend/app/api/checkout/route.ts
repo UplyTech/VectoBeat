@@ -11,6 +11,7 @@ import { logError } from "@/lib/utils/error-handling"
 import { checkoutSubmitNotice } from "@/lib/legal/checkout"
 import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 import { setting } from "@/lib/settings"
+import { paidPlanOf } from "@/lib/stripe-tier"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -28,6 +29,7 @@ type CheckoutDeps = {
   verifyUser?: typeof verifyRequestForUser
   ensureCustomer?: typeof ensureStripeCustomerForUser
   paymentsOn?: () => boolean
+  paidPlan?: typeof paidPlanOf
 }
 
 export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
@@ -93,6 +95,11 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       const ownGuild = (auth.user?.guilds ?? []).find((guild) => guild.id === guildId)
       if (!ownGuild?.isAdmin) {
         return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
+      }
+      // A second subscription would be charged on top of the first. Plans are changed in the customer portal (terms § 5).
+      const running = await (deps.paidPlan ?? paidPlanOf)(guildId)
+      if (running) {
+        return NextResponse.json({ error: running.discordId === discordId ? "plan_exists" : "plan_of_someone_else", tier: running.tier }, { status: 409 })
       }
     }
 

@@ -13,7 +13,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
-import { installDiscordStub } from "./discord-stub"
+import { installDiscordStub, returnFromDiscord } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
@@ -57,7 +57,7 @@ test("2FA on without a secret counts as off and asks for a new setup", async () 
 })
 
 test("the Discord login gives such an account a usable session instead of a challenge it cannot pass", async () => {
-  const res = await callback.GET(new NextRequest(new Request("https://vectobeat.example/api/auth/discord/callback?code=abc")))
+  const res = await callback.GET(returnFromDiscord())
   assert.ok(res.status >= 300 && res.status < 400)
   assert.ok(!String(res.headers.get("location")).includes("/two-factor"), "sent to a challenge without a secret")
   assert.equal(await db.resolveSessionState(OWNER, hashSessionToken("owner-token")), "active")

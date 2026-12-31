@@ -16,7 +16,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
-import { installDiscordStub } from "./discord-stub"
+import { installDiscordStub, returnFromDiscord } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
@@ -59,7 +59,7 @@ test.afterEach(() => {
 test("the callback puts the session token only into an HttpOnly cookie, not into the redirect URL", async () => {
   for (const twoFactor of [false, true]) {
     tables.userSecurity = twoFactor ? [{ discordId: OWNER, twoFactorEnabled: true, twoFactorSecret: "JBSWY3DPEHPK3PXP", loginAlerts: true }] : []
-    const res = await callback.GET(new NextRequest(new Request("https://vectobeat.example/api/auth/discord/callback?code=abc")))
+    const res = await callback.GET(returnFromDiscord())
     const location = String(res.headers.get("location"))
     assert.ok(location.startsWith("https://"), location)
     assert.ok(!location.includes(TOKEN), "the session token is in the redirect URL")

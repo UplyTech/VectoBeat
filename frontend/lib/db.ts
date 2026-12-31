@@ -1,3 +1,4 @@
+import { SESSION_DAYS } from "./session"
 import crypto from "crypto"
 import { changed } from "./site-cache"
 import { proDaysUntil } from "./community/pro-days"
@@ -166,6 +167,8 @@ interface UserProfilePayload {
     isAdmin?: boolean
     hasBot?: boolean
   }>
+  /** When Discord last said which servers these are and with which rights. */
+  guildsAt?: string
   apiKey?: string
 }
 
@@ -343,6 +346,20 @@ export type StoredUserProfile = {
   createdAt: string | null
   lastSeen: string | null
   guilds: Array<{ id: string; name: string; hasBot?: boolean; isAdmin?: boolean }>
+  /** When Discord last confirmed them. lib/guild-rights.ts asks again when this is old. */
+  guildsAt?: string | null
+}
+
+/** Servers and rights as Discord has them now. Everything else of the profile stays. */
+export const saveUserGuilds = async (discordId: string, guilds: UserProfilePayload["guilds"]) => {
+  const db = getPool()
+  const payload = await getDecryptedProfilePayload(discordId)
+  const encrypted = db && payload && encryptJson({ ...payload, guilds, guildsAt: new Date().toISOString() })
+  if (!encrypted) return
+  await db.userProfile.update({
+    where: { discordId },
+    data: { encryptedPayload: encrypted.payload, iv: encrypted.iv, authTag: encrypted.tag, guildCount: guilds?.length ?? 0 },
+  })
 }
 
 export const getStoredUserProfile = async (discordId: string): Promise<StoredUserProfile | null> => {
@@ -382,6 +399,7 @@ export const getStoredUserProfile = async (discordId: string): Promise<StoredUse
       createdAt: null,
       lastSeen: profileRow?.lastSeen ? profileRow.lastSeen.toISOString() : null,
       guilds: normalizedGuilds,
+      guildsAt: payload?.guildsAt ?? null,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load stored user profile:", error)
@@ -1383,6 +1401,7 @@ export const recordLoginSession = async (rawParams: RecordSessionParams): Promis
           ipAddress: params.ipAddress || null,
           location: params.location || null,
           lastActive: new Date(),
+          createdAt: new Date(),
           twoFactorPending: Boolean(params.twoFactorPending),
         },
       })
@@ -1425,7 +1444,7 @@ export const getActiveSessions = async (discordId: string): Promise<ActiveSessio
       orderBy: { lastActive: "desc" },
     })
 
-    return sessions.map((session) =>
+    return sessions.filter((session) => !sessionIsOver(session.createdAt)).map((session) =>
       mapSessionRow({
         id: session.id,
         sessionHash: session.sessionHash,
@@ -1449,7 +1468,7 @@ export const countActiveSessions = async (discordId: string) => {
     if (!db) return 0
 
     return db.userSession.count({
-      where: { discordId, revokedAt: null },
+      where: { discordId, revokedAt: null, createdAt: { gt: new Date(Date.now() - SESSION_DAYS * 86_400_000) } },
     })
   } catch (error) {
     logDbError("[VectoBeat] Failed to count active sessions:", error)
@@ -1541,6 +1560,8 @@ type SessionMetadata = { ipAddress?: string | null; userAgent?: string | null; l
  */
 export type SessionState = "active" | "pending" | null
 
+const sessionIsOver = (createdAt: Date | null | undefined) => Boolean(createdAt) && createdAt!.getTime() < Date.now() - SESSION_DAYS * 86_400_000
+
 export const resolveSessionState = async (discordId: string, sessionHash: string, metadata?: SessionMetadata): Promise<SessionState> => {
   try {
     const db = getPool()
@@ -1554,10 +1575,11 @@ export const resolveSessionState = async (discordId: string, sessionHash: string
         sessionHash,
         revokedAt: null,
       },
-      select: { id: true, lastActive: true, ipAddress: true, userAgent: true, twoFactorPending: true },
+      select: { id: true, createdAt: true, lastActive: true, ipAddress: true, userAgent: true, twoFactorPending: true },
     })
 
-    if (!session) return null
+    // The cookie ends after a week, and so does the session, however often somebody uses a copy of it.
+    if (!session || sessionIsOver(session.createdAt)) return null
 
     // Update metadata if it has changed or if it's been more than 5 minutes since last update to avoid excessive writes
     const now = Date.now()
@@ -1609,10 +1631,10 @@ export const getSessionByHash = async (sessionHash: string) => {
         sessionHash,
         revokedAt: null,
       },
-      select: { discordId: true },
+      select: { discordId: true, createdAt: true },
     })
 
-    return session?.discordId || null
+    return session && !sessionIsOver(session.createdAt) ? session.discordId : null
   } catch (error) {
     logDbError("[VectoBeat] Failed to lookup session by hash:", error)
     return null

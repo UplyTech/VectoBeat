@@ -5,7 +5,6 @@ import { verifyRequestForUser } from "@/lib/auth"
 import { hashSessionToken } from "@/lib/session"
 import { getUserSubscriptions, getUserRole, getUserSecurity, getSessionByHash, type SubscriptionSummary } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
-import { apiClient } from "@/lib/api-client"
 import { getKnownBotGuilds } from "@/lib/bot-status"
 
 const resolveDiscordId = async (request: NextRequest) => {
@@ -34,7 +33,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false })
   }
 
-  const verification = await verifyRequestForUser(request, discordId, {}, { allowTwoFactorPending: true })
+  const verification = await verifyRequestForUser(request, discordId, {}, { allowTwoFactorPending: true, guildsNotOlderThan: 30_000 })
   if (!verification.valid) {
     return NextResponse.json({ authenticated: false })
   }
@@ -82,55 +81,10 @@ export async function GET(request: NextRequest) {
   })
 }
 
-// --------------------------------------------------------------------------- helpers
-const mapDiscordGuilds = (raw: any[], withBot: (_id: string) => boolean): Array<{ id: string; name: string; hasBot: boolean; isAdmin: boolean }> => {
-  return raw
-    .map((g) => {
-      if (!g || typeof g.id !== "string" || typeof g.name !== "string") return null
-      const perms = typeof g.permissions === "string" ? Number(g.permissions) : 0
-      const isAdmin = Boolean(g.owner) || (Number.isFinite(perms) && (perms & 0x20 || perms & 0x8))
-      return {
-        id: g.id,
-        name: g.name,
-        hasBot: withBot(g.id),
-        isAdmin,
-      }
-    })
-    .filter(Boolean) as Array<{ id: string; name: string; hasBot: boolean; isAdmin: boolean }>
-}
+type ResolvedGuild = { id: string; name: string; hasBot?: boolean; isAdmin?: boolean }
 
-type ResolvedGuild = { id: string; name: string; hasBot: boolean; isAdmin: boolean }
-
-const resolveGuilds = async (verification: any): Promise<ResolvedGuild[]> => {
-  const existing = Array.isArray(verification.user?.guilds)
-    ? (verification.user.guilds as ResolvedGuild[])
-    : []
-  const token = verification.token
-
-  // Without an answer of the bot, what was known last counts.
+/** The servers of the profile, and where the bot is now. Without an answer of the bot, what was known last counts. */
+const resolveGuilds = async (verification: Awaited<ReturnType<typeof verifyRequestForUser>>): Promise<ResolvedGuild[]> => {
   const botGuilds = await getKnownBotGuilds()
-  const withBot = (id: string) => (botGuilds ? botGuilds.has(id) : Boolean(existing.find((guild) => guild.id === id)?.hasBot))
-
-  if (!token) {
-    // If no token, we can still update hasBot on existing guilds based on real-time presence
-    return existing.map(g => ({
-      ...g,
-      hasBot: withBot(g.id)
-    }))
-  }
-
-  try {
-    const data = await apiClient<any>("https://discord.com/api/users/@me/guilds", {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    })
-    if (!Array.isArray(data)) return existing
-    const fresh = mapDiscordGuilds(data, withBot)
-    return fresh
-  } catch {
-    return existing.map(g => ({
-      ...g,
-      hasBot: withBot(g.id)
-    }))
-  }
+  return (verification.user?.guilds ?? []).map((guild) => ({ ...guild, hasBot: botGuilds ? botGuilds.has(guild.id) : Boolean(guild.hasBot) }))
 }

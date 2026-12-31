@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
-import { validateSessionHash, resolveSessionState, getStoredUserProfile, verifyUserApiKey, type StoredUserProfile } from "./db"
+import { validateSessionHash, resolveSessionState, getStoredUserProfile, saveUserGuilds, verifyUserApiKey, type StoredUserProfile } from "./db"
+import { withCurrentGuilds } from "./guild-rights"
 import { hashSessionToken } from "./session"
 import { resolveClientIp, resolveClientLocation } from "./request-metadata"
 import { apiAuthBypassEnabled } from "./api-auth"
@@ -41,6 +42,8 @@ type VerifyOptions = {
    * itself and the session check that sends the browser there set this.
    */
   allowTwoFactorPending?: boolean
+  /** How old the list of servers may be, in milliseconds. Five minutes if not given. */
+  guildsNotOlderThan?: number
 }
 
 export type VerifyResult = {
@@ -102,7 +105,10 @@ export const verifyRequestForUser = async (
     return refused(true)
   }
 
-  const profile = await loadProfile(discordId)
+  const stored = await loadProfile(discordId)
+  // Rights on servers come from Discord and can end at any time. Without an answer of a sign-in nobody is let in.
+  const profile = stored?.guildsAt === undefined || state === "pending" ? stored : await withCurrentGuilds(stored, token, { save: saveUserGuilds }, options.guildsNotOlderThan)
+  if (stored && !profile) return refused()
   return {
     valid: true,
     token,

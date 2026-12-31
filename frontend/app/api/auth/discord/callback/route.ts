@@ -1,58 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { DEFAULT_DISCORD_REDIRECT_URI, DISCORD_CLIENT_ID, DISCORD_LOGIN_SCOPE_STRING } from "@/lib/config"
+import { DEFAULT_DISCORD_REDIRECT_URI, DISCORD_CLIENT_ID } from "@/lib/config"
 import { getUserSecurity, persistUserProfile, recordLoginSession } from "@/lib/db"
-import { resolveClientLocation } from "@/lib/request-metadata"
+import { resolveClientIp, resolveClientLocation } from "@/lib/request-metadata"
 import { recordUserLogin } from "@/lib/login-events"
-import { hashSessionToken } from "@/lib/session"
+import { hashSessionToken, SESSION_DAYS } from "@/lib/session"
 import { apiClient } from "@/lib/api-client"
 import { verifiedDiscordEmail } from "@/lib/discord-email"
-
-const CODE_VERIFIER_COOKIE = "discord_pkce_verifier"
-const REDIRECT_COOKIE = "discord_pkce_redirect"
-
-type EncodedStatePayload = {
-  v?: string
-  r?: string
-  u?: string
-}
+import { readGuilds } from "@/lib/guild-rights"
+import { decodeState, VERIFIER_COOKIE, verifierFor } from "@/lib/login-state"
 
 const clearPkceCookie = (response: NextResponse) => {
-  response.cookies.set(CODE_VERIFIER_COOKIE, "", {
+  response.cookies.set(VERIFIER_COOKIE, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 0,
     path: "/",
   })
-  response.cookies.set(REDIRECT_COOKIE, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-    path: "/",
-  })
-}
-
-const base64UrlDecode = (value: string) => {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/")
-  const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4))
-  return Buffer.from(normalized + padding, "base64").toString("utf-8")
-}
-
-const decodeStatePayload = (value: string | null): EncodedStatePayload | null => {
-  if (!value) {
-    return null
-  }
-  try {
-    const json = base64UrlDecode(value)
-    const parsed = JSON.parse(json)
-    if (parsed && typeof parsed === "object") {
-      return parsed as EncodedStatePayload
-    }
-  } catch {
-    return null
-  }
-  return null
 }
 
 const resolvePreferredOrigin = (request: NextRequest) => {
@@ -75,20 +39,7 @@ const resolvePreferredOrigin = (request: NextRequest) => {
   return request.nextUrl.origin
 }
 
-const resolveStateRedirect = (
-  request: NextRequest,
-  override?: string | null,
-  allowFallback: boolean = true,
-): URL | null => {
-
-  let stateValue: string | null
-  if (override !== undefined) {
-    stateValue = override
-  } else if (allowFallback) {
-    stateValue = request.nextUrl.searchParams.get("state")
-  } else {
-    stateValue = null
-  }
+const resolveStateRedirect = (request: NextRequest, stateValue: string | null): URL | null => {
   if (!stateValue) {
     return null
   }
@@ -163,8 +114,7 @@ const sanitizeRedirect = (value: string | null | undefined, fallback: string) =>
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const code = searchParams.get("code")
-  const rawStateToken = searchParams.get("state")
-  const decodedState = decodeStatePayload(rawStateToken)
+  const state = decodeState(searchParams.get("state"))
 
   if (!code) {
     const response = NextResponse.redirect(new URL("/?error=no_code", request.url))
@@ -172,33 +122,37 @@ export async function GET(request: NextRequest) {
     return response
   }
 
+  const verifier = verifierFor(request.cookies.get(VERIFIER_COOKIE)?.value, state)
+  if (!verifier) {
+    // Too slow, another browser, or an invite link from somewhere else: the bot may be there now, but nobody
+    // is signed in with a code this browser did not ask for.
+    const again = new URL("/login", resolvePreferredOrigin(request))
+    const guild = searchParams.get("guild_id") ?? ""
+    const next = resolveStateRedirect(request, state?.u ?? (state ? null : searchParams.get("state")))
+    if (/^\d{1,20}$/.test(guild)) again.searchParams.set("next", `/welcome?guild=${guild}`)
+    else if (next?.origin === again.origin) again.searchParams.set("next", `${next.pathname}${next.search}`)
+    again.searchParams.set("again", "1")
+    return NextResponse.redirect(again)
+  }
+
   try {
     const fallbackOrigin = resolvePreferredOrigin(request)
     const fallbackRedirect = `${fallbackOrigin.replace(/\/$/, "")}/api/auth/discord/callback`
-    const redirectCookie = request.cookies.get(REDIRECT_COOKIE)?.value
-    const redirectTarget = sanitizeRedirect(decodedState?.r || redirectCookie, fallbackRedirect)
-    const pkceVerifier =
-      decodedState?.v ?? request.cookies.get(CODE_VERIFIER_COOKIE)?.value ?? null
+    const redirectTarget = sanitizeRedirect(state?.r, fallbackRedirect)
 
     const tokenData = await apiClient<any>("https://discord.com/api/oauth2/token", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: (() => {
-        const payload = new URLSearchParams({
+      body: new URLSearchParams({
           client_id: DISCORD_CLIENT_ID,
           client_secret: process.env.DISCORD_CLIENT_SECRET || "",
           code,
           grant_type: "authorization_code",
           redirect_uri: redirectTarget,
-          scope: DISCORD_LOGIN_SCOPE_STRING,
-        })
-        if (pkceVerifier) {
-          payload.set("code_verifier", pkceVerifier)
-        }
-        return payload
-      })(),
+          code_verifier: verifier,
+        }),
     })
 
     const userData = await apiClient<any>("https://discord.com/api/users/@me", {
@@ -207,32 +161,18 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    const guilds = await apiClient<any>("https://discord.com/api/users/@me/guilds", {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-      },
-    })
+    const guilds = readGuilds(
+      await apiClient<unknown>("https://discord.com/api/users/@me/guilds", {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+        },
+      }),
+    )
 
     // Only a Discord-verified email is stored or passed on.
     const email = verifiedDiscordEmail(userData)
 
     // Persist user profile and guilds
-    const mappedGuilds = Array.isArray(guilds)
-      ? guilds.map((g: any) => {
-        const perms = typeof g.permissions === "string" ? Number(g.permissions) : 0
-        const isAdmin = Boolean(g.owner) || (Number.isFinite(perms) && ((perms & 0x20) !== 0 || (perms & 0x8) !== 0))
-        return {
-          id: g.id,
-          name: g.name,
-          icon: g.icon,
-          owner: g.owner,
-          permissions: g.permissions,
-          isAdmin,
-          hasBot: false, // Assume false initially; actual presence checked via bot status/subscriptions
-        }
-      })
-      : []
-
     await persistUserProfile({
       id: userData.id,
       username: userData.username,
@@ -244,13 +184,13 @@ export async function GET(request: NextRequest) {
       avatarUrl: userData.avatar
         ? `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.${userData.avatar.startsWith("a_") ? "gif" : "png"}`
         : null,
-      guilds: mappedGuilds,
+      guilds,
+      guildsAt: new Date().toISOString(),
     })
 
     const security = await getUserSecurity(userData.id)
     const redirectPath = security.twoFactorEnabled ? "/two-factor?context=login" : "/control-panel"
-    const stateOverride = decodedState ? decodedState.u ?? null : undefined
-    const wanted = resolveStateRedirect(request, stateOverride, decodedState ? false : true)
+    const wanted = resolveStateRedirect(request, state?.u ?? null)
     // Discord names the server the bot was just added to; /welcome sets it up.
     const invitedGuild = searchParams.get("guild_id") ?? ""
     if (wanted?.pathname === "/welcome" && /^\d{1,20}$/.test(invitedGuild)) wanted.searchParams.set("guild", invitedGuild)
@@ -270,7 +210,7 @@ export async function GET(request: NextRequest) {
 
     const sessionHash = hashSessionToken(tokenData.access_token)
     const userAgent = request.headers.get("user-agent")
-    const ipAddress = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null
+    const ipAddress = resolveClientIp(request)
     const location = resolveClientLocation(request)
     await recordLoginSession({
       discordId: userData.id,
@@ -291,27 +231,27 @@ export async function GET(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: SESSION_DAYS * 86_400,
     })
 
     response.cookies.set("discord_user_id", userData.id, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: SESSION_DAYS * 86_400,
     })
     // Backwards-compatible cookie names used by some API routes.
     response.cookies.set("discord_id", userData.id, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: SESSION_DAYS * 86_400,
     })
     response.cookies.set("discordId", userData.id, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: SESSION_DAYS * 86_400,
     })
 
     clearPkceCookie(response)

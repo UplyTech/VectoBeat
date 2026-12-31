@@ -212,6 +212,8 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
   const [earlyStart, setEarlyStart] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** This server has a plan already; a second one would be charged on top. */
+  const [taken, setTaken] = useState(false)
   const plan = MEMBERSHIP_TIERS[tier]
   const amount = (yearly ? plan.yearlyPrice : plan.monthlyPrice) ?? 0
 
@@ -246,6 +248,14 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
       window.location.href = url
     } catch (failure) {
       console.error("[VectoBeat] Checkout failed:", failure)
+      if (failure instanceof Error && failure.message === "plan_exists") {
+        setBusy(false)
+        return setTaken(true)
+      }
+      if (failure instanceof Error && failure.message === "plan_of_someone_else") {
+        setBusy(false)
+        return setError(text({ en: "Somebody else already pays a plan for this server. Only that person can change it.", de: "Für diesen Server zahlt schon jemand anderes einen Plan. Nur diese Person kann ihn ändern." }))
+      }
       setError(failure instanceof Error && failure.message !== "No checkout address" ? failure.message : text({ en: "The payment page did not open. Please try again.", de: "Die Bezahlseite hat sich nicht geöffnet. Bitte versuch es noch einmal." }))
       setBusy(false)
     }
@@ -255,7 +265,7 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
     <div className="grid gap-4">
       <label className="grid gap-1.5 text-base font-medium">
         {text({ en: "Server", de: "Server" })}
-        <select value={guildId} onChange={(event) => setGuildId(event.target.value)} className="field">
+        <select value={guildId} onChange={(event) => { setGuildId(event.target.value); setTaken(false) }} className="field">
           {guilds.map((guild) => (
             <option key={guild.id} value={guild.id}>
               {guild.name}
@@ -301,6 +311,13 @@ export function OrderForm({ tier, yearly, price, session, guilds }: { tier: Memb
           {text(TERMS_NOTICE[yearly ? "yearly" : "monthly"])}
         </p>
       </div>
+      {taken && (
+        <p role="alert" className="border-l-2 border-primary pl-4 text-base">
+          {text({ en: "This server already has a plan. ", de: "Dieser Server hat schon einen Plan. " })}
+          <Link href="/account#billing" className="text-primary underline underline-offset-4">{text({ en: "Change it in your account", de: "Wechsle ihn in deinem Konto" })}</Link>
+          {text({ en: ", there you see the new price before you confirm.", de: ", dort siehst du vor der Bestätigung den neuen Preis." })}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-base font-medium text-red-400">
           {error}

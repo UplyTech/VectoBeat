@@ -388,13 +388,7 @@ export default function ControlPanelPage() {
   const nextRenewalDate = overviewNextRenewal ? new Date(overviewNextRenewal) : null
   const renewSoon = nextRenewalDate ? nextRenewalDate.getTime() - Date.now() < 3 * 24 * 60 * 60 * 1000 : false
   const showPayNowButton = Boolean(nextRenewalDate && renewSoon)
-  const buildGuildInviteUrl = (guildId: string) => {
-    if (!DISCORD_BOT_INVITE_URL.includes("client_id")) {
-      return DISCORD_BOT_INVITE_URL
-    }
-    const separator = DISCORD_BOT_INVITE_URL.includes("?") ? "&" : "?"
-    return `${DISCORD_BOT_INVITE_URL}${separator}guild_id=${encodeURIComponent(guildId)}&disable_guild_select=true`
-  }
+  const buildGuildInviteUrl = (guildId: string) => (DISCORD_BOT_INVITE_URL.startsWith("/") ? `${DISCORD_BOT_INVITE_URL}&guild_id=${encodeURIComponent(guildId)}` : DISCORD_BOT_INVITE_URL)
 
   const servers: PanelServer[] = [
     ...adminGuilds.map((guild) => ({

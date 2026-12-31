@@ -1,10 +1,7 @@
-import { BOT_PERMISSION_VALUE } from "./bot-permissions"
-
 const FALLBACK_DISCORD_CLIENT_ID = "1435859299028172901"
 const FALLBACK_DISCORD_INVITE = "https://discord.com/developers/applications"
-const DISCORD_LOGIN_SCOPES = "identify%20guilds%20email"
 export const DISCORD_LOGIN_SCOPE_STRING = "identify guilds email"
-const DISCORD_BOT_SCOPE = `${DISCORD_LOGIN_SCOPES}%20bot%20applications.commands`
+export const DISCORD_BOT_SCOPE_STRING = `${DISCORD_LOGIN_SCOPE_STRING} bot applications.commands`
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -16,23 +13,13 @@ export const DEFAULT_DISCORD_REDIRECT_URI = redirectUri
 export const DISCORD_CLIENT_ID =
   process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID || process.env.DISCORD_CLIENT_ID || FALLBACK_DISCORD_CLIENT_ID
 
-const baseAuthUrl = DISCORD_CLIENT_ID
-  ? `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(
-      redirectUri,
-    )}`
-  : FALLBACK_DISCORD_INVITE
+const loginEntryPath = "/api/auth/discord/login"
 
 /**
- * After inviting, Discord returns to the login address above, as it always did; `state` only
- * tells our callback to go on to /welcome. No new address has to be registered with Discord.
+ * Adds the bot to a server and signs in on the way. It begins on our own address, so that the way back
+ * can be told from a foreign one (lib/login-state.ts), and ends on /welcome.
  */
-const inviteState = process.env.NEXT_PUBLIC_INVITE_TO_WELCOME === "0" ? "" : `&state=${encodeURIComponent("/welcome")}`
-
-export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID
-  ? `${baseAuthUrl}&permissions=${BOT_PERMISSION_VALUE}&scope=${DISCORD_BOT_SCOPE}${inviteState}`
-  : FALLBACK_DISCORD_INVITE
-
-const loginEntryPath = "/api/auth/discord/login"
+export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID ? `${loginEntryPath}?invite=1` : FALLBACK_DISCORD_INVITE
 
 export const buildDiscordLoginUrl = (customRedirectUri?: string) => {
   if (!DISCORD_CLIENT_ID) {

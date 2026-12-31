@@ -7,6 +7,7 @@ import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
 import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
 import { setting } from "@/lib/settings"
 import { periodEnd, periodStart } from "@/lib/stripe-period"
+import { tierOfSubscription } from "@/lib/stripe-tier"
 import { alarm } from "@/lib/team/alarm"
 
 /**
@@ -37,7 +38,7 @@ const handleSubscriptionUpsert = async (subscription: Stripe.Subscription) => {
   const price = item?.price
 
   const monthlyPrice = centsToMonthly(price?.unit_amount, price?.recurring?.interval)
-  const tierId = metadata.tierId || metadata.tier || price?.nickname || price?.id || "starter"
+  const tierId = tierOfSubscription(subscription as Parameters<typeof tierOfSubscription>[0])
   const stripeCustomerId =
     typeof subscription.customer === "string"
       ? subscription.customer
@@ -98,19 +99,19 @@ const handleSubscriptionUpsert = async (subscription: Stripe.Subscription) => {
   }
 }
 
-const ensureSubscriptionRecord = async (subscriptionId?: string | null) => {
-  if (!subscriptionId || typeof subscriptionId !== "string") {
-    return
-  }
-  try {
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-      expand: ["items.data.price.product"],
-    })
-    await handleSubscriptionUpsert(subscription)
-  } catch (error) {
-    console.error("[VectoBeat] Failed to synchronize subscription:", subscriptionId, error)
-  }
+/**
+ * Asks Stripe for the present state. Messages arrive late and out of order: an old "updated" after the
+ * end of a plan would bring it back. If Stripe does not answer, the message fails and comes again.
+ */
+const syncSubscription = async (subscriptionId?: string | null) => {
+  if (!subscriptionId) return
+  await handleSubscriptionUpsert(await stripe.subscriptions.retrieve(subscriptionId, { expand: ["items.data.price.product"] }))
 }
+
+const idOf = (value: unknown): string | null => (typeof value === "string" ? value : value && typeof value === "object" && "id" in value ? String(value.id) : null)
+/** Since API version 2025-03 an invoice names its subscription under `parent`. */
+const subscriptionOfInvoice = (invoice: Stripe.Invoice) =>
+  idOf(invoice.parent?.subscription_details?.subscription) ?? idOf((invoice as { subscription?: unknown }).subscription)
 
 export async function POST(request: NextRequest) {
   const webhookSecret = setting("STRIPE_WEBHOOK_SECRET")
@@ -135,8 +136,7 @@ export async function POST(request: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        const subscription = event.data.object
-        await handleSubscriptionUpsert(subscription)
+        await syncSubscription(event.data.object.id)
         break
       }
 
@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
       case "checkout.session.async_payment_succeeded":
       case "checkout.session.async_payment_failed": {
         const checkoutSession = event.data.object as Stripe.Checkout.Session
-        await ensureSubscriptionRecord(checkoutSession.subscription as string | null)
+        await syncSubscription(idOf(checkoutSession.subscription))
         if (event.type === "checkout.session.completed" && checkoutSession.mode === "subscription") {
           await runCheckoutDuties(checkoutSession, stripe)
         }
@@ -153,14 +153,14 @@ export async function POST(request: NextRequest) {
 
       case "invoice.paid":
       case "invoice.payment_succeeded": {
-        const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
-        await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)
+        const invoice = event.data.object as Stripe.Invoice
+        await syncSubscription(subscriptionOfInvoice(invoice))
         break
       }
 
       case "invoice.payment_failed": {
-        const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
-        await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)
+        const invoice = event.data.object as Stripe.Invoice
+        await syncSubscription(subscriptionOfInvoice(invoice))
         void alarm("payment", { key: invoice.id ?? "" })
         break
       }

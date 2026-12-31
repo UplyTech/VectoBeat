@@ -12,7 +12,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
-import { installDiscordStub } from "./discord-stub"
+import { installDiscordStub, returnFromDiscord } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
@@ -75,7 +75,7 @@ test("getUserSecurity throws on a database error instead of reporting 2FA as off
 
 test("the Discord callback creates no usable session while the 2FA state cannot be read", async () => {
   failSecurityRead = true
-  const res = await callback.GET(new NextRequest(new Request("https://vectobeat.example/api/auth/discord/callback?code=abc")))
+  const res = await callback.GET(returnFromDiscord())
   assert.ok(res.status >= 300 && res.status < 400)
   assert.ok(!res.headers.get("set-cookie")?.includes("discord_token=owner-access-token"), "session cookie set")
   failSecurityRead = false

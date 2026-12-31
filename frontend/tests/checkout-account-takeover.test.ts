@@ -113,7 +113,7 @@ const verifyUser = async (request: NextRequest, discordId: string) => {
 }
 
 const checkout = (body: Record<string, unknown>, session = true) =>
-  createCheckoutHandlers({ verifyUser }).POST(
+  createCheckoutHandlers({ verifyUser, paidPlan: async () => null }).POST(
     new NextRequest(
       new Request("https://vectobeat.example/api/checkout", {
         method: "POST",

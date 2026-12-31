@@ -1,3 +1,4 @@
+import { tierOfSubscription } from "@/lib/stripe-tier"
 import { periodEnd, periodStart } from "@/lib/stripe-period"
 import { type NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
@@ -56,7 +57,7 @@ export const syncSubscriptionsFromStripe = async (discordId: string) => {
       const price = item?.price
       const metadata = subscription.metadata || {}
       const monthlyPrice = centsToMonthly(price?.unit_amount, price?.recurring?.interval)
-      const tierId = metadata.tierId || metadata.tier || price?.nickname || price?.id || "starter"
+      const tierId = tierOfSubscription(subscription)
       const guildId = metadata.guildId || metadata.guild_id || discordId
       const guildName = metadata.guildName || metadata.guild_name || price?.nickname || null
 

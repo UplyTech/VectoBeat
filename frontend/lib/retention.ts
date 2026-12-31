@@ -7,6 +7,7 @@
  * one deleteMany per table, errors are logged and do not stop the others.
  */
 import { getPrismaClient } from "./prisma"
+import { SESSION_DAYS } from "./session"
 import { logError } from "./utils/error-handling"
 
 export const RETENTION = {
@@ -59,7 +60,7 @@ export const RETENTION = {
  * A session that was not revoked has ended at the latest 7 days after its
  * last activity; the 90 days start then.
  */
-export const SESSION_COOKIE_DAYS = 7
+export const SESSION_COOKIE_DAYS = SESSION_DAYS
 
 /**
  * Criterion for the 3-year period: a ticket or contact message concerns a

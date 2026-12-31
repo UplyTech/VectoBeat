@@ -1,16 +1,17 @@
 import type { NextRequest } from "next/server"
+import { resolveRateLimitIp } from "./client-ip"
 
 const sanitizeHeaderValue = (value?: string | null) =>
   value && value !== "undefined" && value !== "null" ? value : null
 
 export const resolveClientIp = (request: NextRequest & { ip?: string | null }) => {
   const headers = request.headers
-  const forwardedFor = headers.get("x-forwarded-for")
-  const chain = forwardedFor?.split(",")[0]?.trim()
+  // What our own proxy has seen. The front of X-Forwarded-For is whatever the visitor claims to be.
+  const seen = resolveRateLimitIp(headers)
   const candidates = [
     request.ip,
+    seen === "unknown" ? null : seen,
     headers.get("x-real-ip"),
-    chain,
     headers.get("cf-connecting-ip"),
     headers.get("true-client-ip"),
     headers.get("fastly-client-ip"),
