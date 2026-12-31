@@ -4,10 +4,17 @@
  */
 type Tags = { area?: string; route?: string }
 type Reporter = (_error: Error, _tags: Tags) => void
+type Listener = (_error: unknown) => void
 
 // One place for all bundles of the server, Next.js loads this file more than once.
-const store = globalThis as typeof globalThis & { vectobeatReporter?: Reporter | null; vectobeatReports?: { since: number; count: number } }
+const store = globalThis as typeof globalThis & { vectobeatDatabaseError?: Listener; vectobeatReporter?: Reporter | null; vectobeatReports?: { since: number; count: number } }
 const PER_MINUTE = 30
+
+/** lib/prisma.ts opens a new connection after some errors. It says so itself, or the database would end up in the code for the browser. */
+export const setDatabaseListener = (listener: Listener) => {
+  store.vectobeatDatabaseError = listener
+}
+export const tellDatabase = (error: unknown) => store.vectobeatDatabaseError?.(error)
 
 export const setReporter = (reporter: Reporter | null) => {
   store.vectobeatReporter = reporter

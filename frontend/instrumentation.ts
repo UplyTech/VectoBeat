@@ -12,10 +12,15 @@ export async function register() {
   // Before anything reads a setting (docs/settings.md).
   const { startSettings } = await import("./lib/settings/sync")
   await startSettings()
+  const { reportShortKeys } = await import("./lib/key-check")
+  reportShortKeys()
   if (process.env.RETENTION_JOBS_DISABLED === "true") return
   // First of all, so that errors of everything below are reported. Does nothing without SENTRY_DSN.
   const { startErrorReports } = await import("./lib/error-sentry")
   await startErrorReports().catch((error) => console.error("[VectoBeat] Error reports not started:", error))
+  // Once per start, for accounts that have not signed in since the form or the key changed.
+  const { startTwoFactorReseal } = await import("./lib/two-factor-reseal")
+  startTwoFactorReseal()
   const { startRetentionScheduler } = await import("./lib/retention")
   startRetentionScheduler()
   // Hourly support digest of cancellations without single copy (review N1).

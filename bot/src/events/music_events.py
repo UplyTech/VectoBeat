@@ -18,6 +18,7 @@ from src.services.autoplay_service import AutoplayError
 from src.services.bot_options import may_note, option
 from src.services.lavalink_service import VectoPlayer
 from src.services.server_settings_service import GuildSettingsState
+from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
 from src.utils.tone import say
@@ -364,7 +365,7 @@ class MusicEvents(commands.Cog):
             if await option(self.bot, player.guild_id, "playerMessage") != "on_request":
                 message = f"🎶 **{t('Now playing', lang)}:** {track.title} — `{track.author}`"
                 try:
-                    await channel.send(message, silent=True, suppress_embeds=True, allowed_mentions=discord.AllowedMentions.none())
+                    await channel.send(view=plain(message), silent=True, allowed_mentions=discord.AllowedMentions.none())
                 except Exception as exc:
                     logger.error("Failed to send minimal now playing message: %s", exc)
 
@@ -443,10 +444,10 @@ class MusicEvents(commands.Cog):
                     lang, factory = self._language_and_factory(channel)
                     try:
                         await channel.send(
-                            embed=factory.warning(
+                            view=card(factory.warning(
                                 t("Autoplay is part of the Pro plan", lang),
                                 t("You can change the plan of this server in the Control Panel.", lang),
-                            ),
+                            )),
                             silent=True,
                         )
                     except Exception as exc:
@@ -543,10 +544,10 @@ class MusicEvents(commands.Cog):
                         if not await self._one_message(player) and await may_note(self.bot, player.guild_id):
                             try:
                                 await channel.send(
-                                    embed=factory.primary(
+                                    view=card(factory.primary(
                                         t("Autoplay goes on with", lang),
                                         f"**{recommendation.title}** — `{recommendation.author}`",
-                                    ),
+                                    )),
                                     silent=True,
                                 )
                             except Exception as exc:
@@ -567,7 +568,7 @@ class MusicEvents(commands.Cog):
             title = say(self.bot, player.guild_id, "That was the last song", lang)
             fades: Dict[str, Any] = {"delete_after": LAST_SONG_SECONDS} if await self._one_message(player) else {}
             try:
-                await channel.send(embed=factory.primary(title, t("Add more with `/play`.", lang)), silent=True, **fades)
+                await channel.send(view=card(factory.primary(title, t("Add more with `/play`.", lang))), silent=True, **fades)
             except Exception as exc:
                 logger.error("Failed to send queue finished message: %s", exc)
         await self._emit_queue_event(

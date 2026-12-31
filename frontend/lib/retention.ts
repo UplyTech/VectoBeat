@@ -44,6 +44,8 @@ export const RETENTION = {
   spamMailDays: 30,
   /** Translations from /translate that the team declined. */
   declinedTranslationMonths: 12,
+  /** Translators the team did not accept or removed, counted from that decision. */
+  declinedTranslatorDays: 90,
   /** Newsletter sign-ups whose confirmation link was never clicked. */
   unconfirmedNewsletterDays: 30,
   /** Entries for "Tell me when it starts": deleted after the mail, at the latest after this time. */
@@ -115,6 +117,7 @@ export type RetentionResult = {
   supportMails: number
   teamAudit: number
   translationSuggestions: number
+  translators: number
   supportAccess: number
   alwaysOnRequests: number
   uplytechEvents: number
@@ -152,6 +155,7 @@ export const purgeExpiredPersonalData = async (
     supportMails: 0,
     teamAudit: 0,
     translationSuggestions: 0,
+    translators: 0,
     supportAccess: 0,
     alwaysOnRequests: 0,
     uplytechEvents: 0,
@@ -340,6 +344,10 @@ export const purgeExpiredPersonalData = async (
     count(await db.translationSuggestion.deleteMany({ where: { status: "declined", updatedAt: { lt: monthsBefore(now, RETENTION.declinedTranslationMonths) } } })),
   )
 
+  await step("translators", async () =>
+    count(await db.translator.deleteMany({ where: { state: "out", decidedAt: { lt: daysBefore(now, RETENTION.declinedTranslatorDays) } } })),
+  )
+
   // "never" is a wish of the server and holds until somebody takes it back.
   await step("supportAccess", async () =>
     count(await db.supportAccess.deleteMany({ where: { NOT: { state: "never" }, createdAt: { lt: monthsBefore(now, RETENTION.supportMonths) } } })),
@@ -408,5 +416,5 @@ export const startRetentionScheduler = (deps: SchedulerDeps = {}) => {
   const timer = schedule(tick, RETENTION_INTERVAL_MS)
   // Do not keep a process alive just for this job (tests, shutdown).
   ;(timer as { unref?: () => void }).unref?.()
-  return () => cancel(timer)
+  return () => cancel(timer as NodeJS.Timeout)
 }

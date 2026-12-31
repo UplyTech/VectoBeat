@@ -57,7 +57,7 @@ async def test_an_error_is_public_short_and_goes_away():
     inter = interaction(bot_with())
     await short_answer(inter, NOTHING)
     call = inter.response.send_message.await_args
-    assert call.args == (NOTHING,)  # the language of the server, because everybody reads it
+    assert call.kwargs["view"].text == NOTHING  # the language of the server, because everybody reads it
     assert call.kwargs["delete_after"] == ERROR_SECONDS == 10
     assert "ephemeral" not in call.kwargs and call.kwargs["allowed_mentions"].roles is False
 

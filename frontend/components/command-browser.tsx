@@ -123,8 +123,9 @@ export function CommandBrowser({ commands }: { commands: BotCommand[] }) {
               const more = command.parameters.length > 0 || command.chatNames.length > 0 || command.needs.length > 0
               return (
                 <li key={command.name} className="grid items-start gap-x-6 border-b border-border py-3 md:grid-cols-[290px_minmax(0,1fr)]">
-                  <button type="button" onClick={() => void copy(name)} className="group flex min-h-9 items-center gap-2.5 justify-self-start text-left font-mono max-md:mb-1.5 text-[17px] font-semibold text-primary" aria-label={text({ en: `Copy ${name}`, de: `${name} kopieren` })}>
+                  <button type="button" onClick={() => void copy(name)} className="group flex min-h-9 items-center gap-2.5 justify-self-start text-left font-mono max-md:mb-1.5 text-[17px] font-semibold text-primary">
                     <span className="min-w-0 break-words">{name}{name !== `/${command.name}` && <span lang="en" className="block text-sm font-normal text-foreground/60">/{command.name}</span>}</span>
+                    <span className="sr-only">{text({ en: "Copy", de: "Kopieren" })}</span>
                     {copied === name ? <Check size={16} className="shrink-0 text-emerald-400" /> : <Copy size={15} className="shrink-0 text-foreground/35 transition-colors group-hover:text-foreground" />}
                   </button>
                   {more ? (

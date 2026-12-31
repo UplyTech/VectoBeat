@@ -1,12 +1,9 @@
 generator client {
-  provider      = "prisma-client-js"
-  engineType    = "library"
-  binaryTargets = ["native"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
 }
 
 enum BlogReactionType {
@@ -55,7 +52,7 @@ model SitePageView {
   referrerPath String? @map("referrer_path") @db.VarChar(191)
   country   String?
   ipHash    String?  @map("ip_hash")
-  userAgent String?  @map("user_agent")
+  userAgent String?  @map("user_agent") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([path, createdAt], name: "site_page_views_path_created_idx")
@@ -122,7 +119,7 @@ model AutomationAction {
   shardId     Int?     @map("shard_id")
   action      String
   category    String?
-  description String?
+  description String? @db.Text
   metadata    Json?
   createdAt   DateTime @default(now()) @map("created_at")
 
@@ -135,8 +132,8 @@ model ConciergeRequest {
   id          String   @id @default(uuid())
   guildId     String   @map("guild_id")
   tier        String?
-  contact     String?
-  summary     String
+  contact     String? @db.Text
+  summary     String @db.Text
   hours       Int      @default(1)
   slaMinutes  Int?     @map("sla_minutes")
   status      String   @default("open")
@@ -168,7 +165,7 @@ model SuccessPodRequest {
   guildId        String            @map("guild_id")
   guildName      String?           @map("guild_name")
   tier           String?
-  contact        String?
+  contact        String? @db.Text
   summary        String            @db.Text
   status         String            @default("submitted")
   assignedTo     String?           @map("assigned_to")
@@ -178,7 +175,7 @@ model SuccessPodRequest {
   scheduledAt    DateTime?         @map("scheduled_at")
   scheduledFor   DateTime?         @map("scheduled_for")
   resolvedAt     DateTime?         @map("resolved_at")
-  resolutionNote String?           @map("resolution_note")
+  resolutionNote String?           @map("resolution_note") @db.Text
   createdBy      String?           @map("created_by")
   updatedAt      DateTime          @updatedAt @map("updated_at")
   timelineEntries SuccessPodEvent[]
@@ -238,9 +235,9 @@ model Subscription {
 model BotCommand {
   id          String   @id @default(uuid())
   name        String
-  description String?
+  description String? @db.Text
   category    String
-  usage       String?
+  usage       String? @db.Text
   /// Order in the list of the bot
   place       Int      @default(0)
   /// The entry as the bot sent it: parameters, translations and so on
@@ -372,7 +369,7 @@ model UserSession {
   id         String   @id @default(uuid())
   discordId  String   @map("discord_id")
   sessionHash String  @map("session_hash")
-  userAgent  String?  @map("user_agent")
+  userAgent  String?  @map("user_agent") @db.Text
   ipAddress  String?  @map("ip_address")
   location   String?
   createdAt  DateTime @default(now()) @map("created_at")
@@ -393,7 +390,7 @@ model UserLoginEvent {
   discordId String   @map("discord_id")
   sessionId String?  @map("session_id")
   ipAddress String?  @map("ip_address")
-  userAgent String?  @map("user_agent")
+  userAgent String?  @map("user_agent") @db.Text
   location  String?
   notified  Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
@@ -422,7 +419,7 @@ model BlogPost {
   id          String   @id @default(uuid())
   slug        String   @unique
   title       String
-  excerpt     String?
+  excerpt     String? @db.Text
   content     String   @db.LongText
   author      String
   category    String?
@@ -498,7 +495,7 @@ model BlogComment {
   postIdentifier String   @map("post_identifier")
   authorId       String   @map("author_id")
   author         String
-  body           String
+  body           String @db.Text
   /// public, held or hidden
   visibility     String   @default("public") @db.VarChar(12)
   createdAt      DateTime @default(now()) @map("created_at")
@@ -547,7 +544,7 @@ model PlanNotice {
 model NewsletterCampaign {
   id             String   @id @default(uuid())
   subject        String
-  body           String
+  body           String @db.LongText
   sentBy         String?  @map("sent_by")
   sentAt         DateTime? @map("sent_at")
   recipientCount Int      @default(0) @map("recipient_count")
@@ -852,7 +849,7 @@ model DataExportRequest {
   id        String   @id @default(uuid())
   discordId String   @map("discord_id")
   status    String   @default("pending") // pending, processing, completed, failed
-  downloadUrl String? @map("download_url")
+  downloadUrl String? @map("download_url") @db.Text
   expiresAt DateTime? @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -1565,6 +1562,21 @@ model UplytechEvent {
 
   @@index([nextAt], name: "uplytech_events_next_idx")
   @@map("uplytech_events")
+}
+
+/// Second copy of playlists, schedules, rules and options of servers (bot/src/services/storage.py). Redis is where the bot works.
+model BotRecord {
+  /// SHA-256 of the key: names of playlists may be long and differ only in accents.
+  id        String   @id @db.VarChar(64)
+  key       String   @db.Text
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  kind      String   @db.VarChar(8)
+  value     String   @db.LongText
+  digest    String   @db.VarChar(64)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([guildId], name: "bot_records_guild_idx")
+  @@map("bot_records")
 }
 
 /// One value of the Control Panel (docs/settings.md), encrypted with the name of the setting as additional data.

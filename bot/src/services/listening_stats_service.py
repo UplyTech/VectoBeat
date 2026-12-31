@@ -12,7 +12,7 @@ import logging
 import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import discord
 from redis import WatchError
@@ -31,6 +31,8 @@ KEEP_DAYS = 65 * DAY_SECONDS
 KEEP_PEOPLE = 400 * DAY_SECONDS
 KEEP_AFTER_LEAVING = 30 * DAY_SECONDS
 KEPT_TITLES = 200
+# That long the history says who added a song. After that only of people who have agreed.
+NAMED_FOR = timedelta(hours=24)
 # Longer than this counts as a radio stream that somebody left running.
 LONGEST_SONG_MS = 6 * 3600 * 1000
 PERIODS = ("week", "month", "year", "all")
@@ -307,16 +309,22 @@ class ListeningStats:
         await self._redis.delete(favorites_key(user_id), greeting_key(user_id))
         await self._redis.hdel(GAME_CONSENT, str(user_id))
         async for key in self._redis.scan_iter("panel:history:*", count=500):
-            await self._anonymise(key, str(user_id))
+            await self._anonymise(key, lambda entry: str(entry["requester"]) == str(user_id))
         return await self.person(data)
 
-    async def _anonymise(self, key: str, user_id: str) -> None:
+    async def forget_requesters(self, guild_id: int, now: datetime, keep: timedelta = NAMED_FOR) -> None:
+        """Take everyone out of older songs in the history who has not agreed to statistics about them."""
+        until = (now - keep).isoformat()
+        agreed = set(await self._redis.hkeys(CONSENT))
+        await self._anonymise(f"panel:history:{guild_id}", lambda entry: entry["playedAt"] <= until and str(entry["requester"]) not in agreed)
+
+    async def _anonymise(self, key: str, goes: Callable[[Dict[str, Any]], bool]) -> None:
         async with self._redis.pipeline(transaction=True) as pipe:
             for _attempt in range(20):
                 await pipe.watch(key)
                 rows = await pipe.lrange(key, 0, -1)
                 entries = [json.loads(row) for row in rows]
-                places = [place for place, entry in enumerate(entries) if str(entry.get("requester") or "") == user_id]
+                places = [place for place, entry in enumerate(entries) if entry.get("requester") and goes(entry)]
                 if not places:
                     return
                 pipe.multi()
@@ -350,6 +358,7 @@ class ListeningStats:
     async def server_left(self, guild_id: int) -> None:
         """Delete everything 30 days after the bot has left, in case it was a mistake."""
         self._running.pop(guild_id, None)
+        await self.forget_requesters(guild_id, datetime.now(timezone.utc), timedelta())
         async for key in self._redis.scan_iter(f"panel:stats:{guild_id}:*", count=500):
             await self._redis.expire(key, KEEP_AFTER_LEAVING)
         await self._redis.expire(f"panel:history:{guild_id}", KEEP_AFTER_LEAVING)

@@ -1,6 +1,6 @@
 # Community
 
-Everything lives in `frontend/lib/community` (rules and database), `frontend/components/community` (pages) and `bot/src/services/community_service.py` (Discord). Migration: `20261227120000_community`.
+Everything lives in `frontend/lib/community` (rules and database), `frontend/components/community` (pages) and `bot/src/services/community_service.py` (Discord). Migration: `frontend/prisma/history/20261227120000_community`.
 
 ## Settings
 
@@ -16,7 +16,7 @@ Everything lives in `frontend/lib/community` (rules and database), `frontend/com
 | `LAUNCH_AT` | website | Start of VectoBeat. From then on the first 100 servers can take a month of Pro in the Control Panel and get the achievement "There from the start". |
 | `TEST_PHASE_ENDS` | website | End of the test on `/test`. Testers have Pro until then, or for 60 days without a date. |
 | `OWNER_NOTE` | bot | Name of an occasion, e.g. `new-look`. Everybody who already owned a server with the bot gets one private message about it, one every 20 seconds. Take it out again afterwards. |
-| `TRUSTPILOT_URL`, `TOPGG_URL` | website | Links on `/reviews`, hidden without an address. |
+| `TRUSTPILOT_URL`, `TOPGG_URL`, `GRIDINSOFT_URL` | website | Links on `/reviews`. Only an address at that very service counts, without one the link stays hidden. They are plain links: no script and no picture of these services is loaded. |
 
 The bot also needs `CONTROL_PANEL_API_ENABLED`, `CONTROL_PANEL_API_BASE_URL` and `CONTROL_PANEL_API_KEY`, and the Message Content Intent for answers from threads. On our server it needs the rights to send messages, create public threads, manage threads, add reactions and, for roles, `Manage Roles` with its own role above the ones it gives out.
 

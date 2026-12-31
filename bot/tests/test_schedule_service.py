@@ -104,7 +104,7 @@ async def test_the_reminder_comes_once_before_the_start():
     channel.send.assert_awaited_once()
     message = channel.send.await_args.kwargs
     moment = int(utc(2026, 7, 3, 18).timestamp())
-    assert message["content"] == f"**friday** starts <t:{moment}:R> in <#11>, at <t:{moment}:t>."
+    assert message["view"].text == f"**friday** starts <t:{moment}:R> in <#11>, at <t:{moment}:t>."
     assert message["allowed_mentions"].everyone is False
     assert player.queue == []
 

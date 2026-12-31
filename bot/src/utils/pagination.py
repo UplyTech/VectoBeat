@@ -3,11 +3,12 @@
 import math
 import discord
 from typing import List, Optional
+from .cards import CardView, card
 from .embeds import EmbedFactory
 from .i18n import ENGLISH
 
 
-class EmbedPaginator(discord.ui.View):
+class EmbedPaginator(CardView):
     def __init__(
         self,
         entries: List[str],
@@ -44,21 +45,21 @@ class EmbedPaginator(discord.ui.View):
     @discord.ui.button(label="⏮", style=discord.ButtonStyle.secondary)
     async def first(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.page = 1
-        await interaction.response.edit_message(embed=self.make_embed(), view=self)
+        await interaction.response.edit_message(view=card(self.make_embed(), self))
 
     @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary)
     async def prev(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         if self.page > 1:
             self.page -= 1
-        await interaction.response.edit_message(embed=self.make_embed(), view=self)
+        await interaction.response.edit_message(view=card(self.make_embed(), self))
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary)
     async def next(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         if self.page < self.pages:
             self.page += 1
-        await interaction.response.edit_message(embed=self.make_embed(), view=self)
+        await interaction.response.edit_message(view=card(self.make_embed(), self))
 
     @discord.ui.button(label="⏭", style=discord.ButtonStyle.secondary)
     async def last(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.page = self.pages
-        await interaction.response.edit_message(embed=self.make_embed(), view=self)
+        await interaction.response.edit_message(view=card(self.make_embed(), self))

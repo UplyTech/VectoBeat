@@ -6,6 +6,7 @@ import {
   SERVER_FEATURE_GROUPS,
   TIER_SEQUENCE,
   defaultServerFeatureSettings,
+  OLD_STANDARD_COLOUR,
   type ServerFeatureOption,
   type ServerFeatureSettings,
 } from "@/lib/server-settings"
@@ -214,8 +215,8 @@ export const sanitizeSettingsForTier = (
         break
       }
       case "color": {
-        const fallback = (defaultServerFeatureSettings[key] as string) || "#FF4D6D"
-        const normalized = typeof value === "string" && HEX_COLOR.test(value) ? value.toUpperCase() : fallback
+        const fallback = defaultServerFeatureSettings[key] as string
+        const normalized = typeof value === "string" && HEX_COLOR.test(value) && value.toUpperCase() !== OLD_STANDARD_COLOUR ? value.toUpperCase() : fallback
         target[key] = normalized
         break
       }

@@ -112,7 +112,7 @@ test("review R2: a flood of blocked rows does not push real declarations out of 
   assert.ok(tables.contractCancellation.find((row) => row.id === real.id)!.supportNotifiedAt instanceof Date)
   const schema = fs.readFileSync(path.join(__dirname, "..", "prisma", "schema.prisma"), "utf8")
   assert.match(schema, /@@index\(\[supportNotifiedAt, clientLimited, receivedAt\]/)
-  const migration = fs.readFileSync(path.join(__dirname, "..", "prisma", "migrations", "20261120020000_cancellation-digest-index", "migration.sql"), "utf8")
+  const migration = fs.readFileSync(path.join(__dirname, "..", "prisma", "history", "20261120020000_cancellation-digest-index", "migration.sql"), "utf8")
   assert.match(migration, /CREATE INDEX `contract_cancellations_support_digest_idx` ON `contract_cancellations` \(`support_notified_at`, `client_limited`, `received_at`\)/)
 })
 

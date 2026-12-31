@@ -13,6 +13,7 @@ from typing import Any, Dict
 import discord
 
 from src.services.bot_options import option
+from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t, tn
 from src.utils.time import ms_to_clock
@@ -65,11 +66,11 @@ class Evenings:
         tidy = {"delete_after": TIDY_SECONDS} if self.bot.session.messages.is_music_channel(guild, channel) else {}
         try:
             if choice == "goodbye":
-                await channel.send(say(self.bot, guild.id, "That's it for today. See you next time!", lang), silent=True, **tidy)
+                await channel.send(view=plain(say(self.bot, guild.id, "That's it for today. See you next time!", lang)), silent=True, **tidy)
                 return
             embed = self._summary(guild, evening, lang)
             view = EveningView(evening["from"], int(time.time()), lang)
-            await channel.send(embed=embed, view=view, silent=True, allowed_mentions=discord.AllowedMentions.none(), **tidy)
+            await channel.send(view=card(embed, view), silent=True, allowed_mentions=discord.AllowedMentions.none(), **tidy)
         except discord.HTTPException as exc:
             logger.warning("Summary not sent in guild %s: %s", guild.id, exc)
 

@@ -9,7 +9,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
-import { authenticator } from "otplib"
+import { authenticator } from "./authenticator"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
 globalThis.fetch = (async () => {

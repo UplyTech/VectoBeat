@@ -8,6 +8,7 @@ from typing import Any
 import discord
 
 from src.services.bot_options import option
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, t
 from src.utils.permissions import permission_label
 
@@ -65,6 +66,6 @@ class ChannelStatus:
         channel = self.bot.session.messages.channel_for(player)
         if channel:
             try:
-                await channel.send(text, silent=True)
+                await channel.send(view=plain(text), silent=True)
             except discord.HTTPException as exc:
                 logger.debug("Hint about the status not sent: %s", exc)

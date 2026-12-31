@@ -41,6 +41,8 @@ import {
 import { RoleBadge } from "@/components/role-badge"
 import { profileAvatarPath } from "@/lib/avatar-proxy"
 
+export { generateMetadata } from "./metadata"
+
 const providerMap: Record<
   string,
   {

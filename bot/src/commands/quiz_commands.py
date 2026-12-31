@@ -13,6 +13,7 @@ from discord.ext import commands
 from src.commands.discover_commands import MOOD_CHOICES, mood_songs
 from src.services.playlist_service import PlaylistStorageError
 from src.services.quiz_service import CHOICES, Quiz, playable
+from src.utils.cards import plain
 from src.utils.command_info import FUN, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import send_short, short_answer
@@ -67,7 +68,7 @@ class QuizCommands(commands.Cog):
         lang = language_for(inter, public=True)
         game = Quiz(self.bot, player, inter.channel, songs, rounds=rounds, lang=lang)
         player.store("quiz", game)
-        await inter.followup.send(t("The quiz begins. Listen and press the right title.", lang))
+        await inter.followup.send(view=plain(t("The quiz begins. Listen and press the right title.", lang)))
         task = asyncio.create_task(self._run(game))
         self._running.add(task)
         task.add_done_callback(self._running.discard)
@@ -100,28 +101,28 @@ class QuizCommands(commands.Cog):
             await send_short(inter, error)
             return
         game.end()
-        await inter.response.send_message(t("The quiz is over", language_for(inter)), ephemeral=True)
+        await inter.response.send_message(view=plain(t("The quiz is over", language_for(inter))), ephemeral=True)
 
     @app_commands.command(name="karaoke", description="Show the lyrics line by line while the song plays.",
                           extras=about(topic=FUN, place=3, words="lyrics sing text songtext liedtext singen"))
     async def karaoke(self, inter: discord.Interaction) -> None:
         """Start, or stop if it is running."""
         if inter.guild is None:
-            await inter.response.send_message(t("This command only works on a server.", language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", language_for(inter))), ephemeral=True)
             return
         player = self._player(inter)
         lang = language_for(inter, public=True)
         if await self.bot.karaoke.stop(inter.guild.id):
-            await inter.response.send_message(t("Karaoke is off.", language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t("Karaoke is off.", language_for(inter))), ephemeral=True)
             return
         if not player or not player.current or player.fetch("quiz"):
             await short_answer(inter, "Nothing is playing right now.")
             return
         await inter.response.defer(ephemeral=True)
         if await self.bot.karaoke.start(player, inter.channel, lang):
-            await inter.followup.send(t("Karaoke is on. `/karaoke` ends it again.", language_for(inter)), ephemeral=True)
+            await inter.followup.send(view=plain(t("Karaoke is on. `/karaoke` ends it again.", language_for(inter))), ephemeral=True)
             return
-        await inter.followup.send(t("I found no lyrics with times for this song.", language_for(inter)), ephemeral=True)
+        await inter.followup.send(view=plain(t("I found no lyrics with times for this song.", language_for(inter))), ephemeral=True)
 
 
 async def setup(bot: Any) -> None:

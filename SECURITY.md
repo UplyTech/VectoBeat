@@ -44,7 +44,7 @@
   <li><strong>Contact the security desk:</strong>
     <ul>
       <li>Email: <a href="mailto:security@uplytech.de">security@uplytech.de</a></li>
-      <li>GitHub: a private security advisory in <code>UplyTech/VectoBeat</code> (repository members)</li>
+      <li>GitHub: <a href="https://github.com/UplyTech/VectoBeat/security/advisories/new">Security, Report a vulnerability</a>. Only the maintainers see it.</li>
       <li>Discord: DM any maintainer in <a href="https://discord.gg/RkZWWHW9hk">VectoBeat Support</a></li>
     </ul>
   </li>
@@ -140,7 +140,7 @@
   <li>The <code>security.yml</code> workflow runs gitleaks over the full history, <code>npm audit</code> and <code>pip-audit</code> on every push to <code>main</code> and weekly. OpenSSF Scorecard runs weekly (<code>scorecard.yml</code>).</li>
   <li>Checks for pull requests and for <code>main</code> run on GitHub-hosted runners, without access to secrets. Only releases and the deployment use our own server.</li>
   <li>Releases are signed: image digests, <code>SHA256SUMS</code> and the SLSA provenance carry signatures that verify against <code>release-signing.pub</code> (see README).</li>
-  <li>When adding new dependencies, run <code>pip install --upgrade -r requirements.txt</code>, regenerate lock files if applicable, and capture the reasoning in your PR.</li>
+  <li>When adding new dependencies, add it to <code>bot/requirements.in</code>, run <code>bash scripts/lock_bot.sh</code> (exact versions with checksums), and capture the reasoning in your PR.</li>
 </ul>
 
 <hr />

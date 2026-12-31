@@ -94,7 +94,7 @@ class Chat:
         self.state = self.bot.server_settings._state_from_payload({"tier": tier, "settings": settings})
 
     async def _send(self, content=None, **parts):
-        answer = SimpleNamespace(id=100 + len(self.sent), content=content, parts=parts, edit=AsyncMock(), delete=AsyncMock())
+        answer = SimpleNamespace(id=100 + len(self.sent), content=parts["view"].text, parts=parts, edit=AsyncMock(), delete=AsyncMock())
         self.sent.append(answer)
         return answer
 
@@ -113,7 +113,7 @@ class Chat:
     @staticmethod
     def text(answers):
         """Return everything the user can read in the last answer."""
-        embed = answers[-1].parts.get("embed")
+        embed = answers[-1].parts["view"].embed
         fields = [f"{field.name} {field.value}" for field in embed.fields] if embed else []
         return "\n".join(filter(None, (answers[-1].content, embed and embed.title, embed and embed.description, *fields)))
 
@@ -401,7 +401,7 @@ async def test_slash_help_leaves_the_prefix_out_when_it_is_off(chat):
     cog = chat.bot.get_cog("HelpCommands")
     await cog.help.callback(cog, inter)
     answer = inter.response.send_message.await_args.kwargs
-    assert "`!" not in answer["embed"].description
+    assert "`!" not in answer["view"].embed.description
     assert all("**!" not in page.description for page in answer["view"].pages)
 
 
@@ -453,7 +453,7 @@ async def test_an_updated_private_answer_starts_its_time_again(chat, monkeypatch
 async def test_missing_rights_in_the_channel(chat):
     chat.rights = discord.Permissions(send_messages=True)
     answers = await chat.write("!skip")
-    assert "Embed Links" in answers[0].content and "embed" not in answers[0].parts
+    assert "Embed Links" in answers[0].content and answers[0].parts["view"].embed is None
     chat.rights = discord.Permissions.none()
     assert await chat.write("!skip") == []
     chat.player.skip.assert_not_awaited()

@@ -62,7 +62,7 @@ async def test_a_new_command_appears_and_leaves_by_itself(bot):
     help_cog = bot.get_cog("HelpCommands")
     inter = SimpleNamespace(client=SimpleNamespace(), guild=None, locale="en-US", guild_locale="en-US", response=SimpleNamespace(send_message=AsyncMock()))
     await help_cog.help.callback(help_cog, inter, "ring")
-    page = inter.response.send_message.await_args.kwargs["embed"]
+    page = inter.response.send_message.await_args.kwargs["view"].embed
     assert "How often" in str(page.to_dict()) and "1 to 5" in str(page.to_dict()) and "High, Low" in str(page.to_dict())
     assert "ring" in [entry.name for entry in help_cog.search("klingeln", "de")]
 

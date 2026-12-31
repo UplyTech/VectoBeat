@@ -1,4 +1,4 @@
-"""Centralised helpers for building branded Discord embeds."""
+"""What is on a message: title, text, fields and colour."""
 
 import discord
 from typing import Optional, Iterable, Callable, Dict, Any
@@ -14,15 +14,20 @@ def set_branding_resolver(resolver: Callable[[Optional[int]], Optional[Dict[str,
     _branding_resolver = resolver
 
 
+def is_on(value: Any) -> bool:
+    """Read a switch, also one that arrives as text. ``"false"`` is off."""
+    return value.strip().lower() in ("true", "1", "yes", "on") if isinstance(value, str) else bool(value)
+
+
 class EmbedFactory:
-    """Centralized, branded embed factory for VectoBeat."""
+    """Describes what is on a message, in the colours of VectoBeat or of the server. src/utils/cards.py draws it."""
     def __init__(self, guild_id: Optional[int] = None, lang: str = ENGLISH) -> None:
         self.theme = CONFIG.theme
         self.lang = lang
         self.guild_id = str(guild_id) if guild_id else None
         branding = self._resolve_branding()
         self._accent_color = branding.get("accent")
-        self._white_label = branding.get("white_label", False)
+        self._white_label = is_on(branding.get("white_label"))
         self._embed_accent = branding.get("embed_accent")
         self._embed_logo = branding.get("embed_logo")
         self._embed_cta_label = branding.get("embed_cta_label")

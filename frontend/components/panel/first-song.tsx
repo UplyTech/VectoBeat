@@ -8,7 +8,7 @@ import { Skull } from "@/components/site/skull"
 import { useText } from "@/lib/ui-language"
 
 export const firstSongKey = (guildId: string) => `panel_first_song_${guildId}`
-const COLOURS = ["#ff8a1e", "#a874ff", "#f3e3c8", "#5ec8b8"]
+const COLOURS = ["#ff8a1e", "#a874ff", "#ffc48a", "#c9a7ff"]
 /** Paper strips, always the same ones, so that nothing has to be drawn by chance while React renders. */
 const STRIPS = Array.from({ length: 36 }, (_, i) => ({
   left: (i * 37 + 9) % 100,

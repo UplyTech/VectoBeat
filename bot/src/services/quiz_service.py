@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import discord
 
+from src.utils.cards import card, CardView, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
 
@@ -98,7 +99,7 @@ class Quiz:
                 player.queue[:] = [*queue, *wishes]
             await self._music_back(track if self._restore else None, position, paused)
         if self.points or not self._over.is_set():
-            await self._send(embed=self._ranking())
+            await self._send(view=card(self._ranking()))
 
     async def _music_back(self, track: Any, position: int, paused: bool) -> None:
         player = self.player
@@ -146,7 +147,7 @@ class Quiz:
         title = t("Round {number} of {count}", self.lang, number=number, count=self.rounds)
         question = tn("Which song is this? You have {count} second.", "Which song is this? You have {count} seconds.", int(ANSWER_SECONDS), self.lang)
         view = QuizView(self)
-        message = await self._send(embed=factory.primary(title, question), view=view)
+        message = await self._send(view=card(factory.primary(title, question), view))
         self.answer_id = number
         await self._wait(ANSWER_SECONDS)
         self.answer_id = None
@@ -162,7 +163,7 @@ class Quiz:
         text = f"{t('That was **{song}** by {artist}.', self.lang, song=name, artist=discord.utils.escape_markdown(str(song.author)))}\n{who}"
         if message:
             try:
-                await self.channel.get_partial_message(message.id).edit(embed=factory.primary(title, text), view=None)
+                await self.channel.get_partial_message(message.id).edit(view=card(factory.primary(title, text)))
             except discord.HTTPException as exc:
                 logger.debug("Answer of a quiz not shown: %s", exc)
 
@@ -183,7 +184,7 @@ class Quiz:
         return factory.success(t("The quiz is over", self.lang), "\n".join(lines) or t("Nobody has points this time.", self.lang))
 
 
-class QuizView(discord.ui.View):
+class QuizView(CardView):
     """The titles to choose from. What somebody picks stays private until the end of the round."""
 
     def __init__(self, quiz: Quiz) -> None:
@@ -205,4 +206,4 @@ class QuizButton(discord.ui.Button[Any]):
             "again": t("You have already answered. The first answer counts.", lang),
             "late": t("Too late, this round is over.", lang),
         }[result]
-        await interaction.response.send_message(text, ephemeral=True)
+        await interaction.response.send_message(view=plain(text), ephemeral=True)

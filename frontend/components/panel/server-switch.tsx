@@ -3,10 +3,10 @@
 import { ChevronsUpDown } from "lucide-react"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
+import { TINTS } from "@/lib/tints"
 
 export type PanelServer = { id: string; name: string; icon?: string | null; /** null until it is known */ plan: string | null; hasBot: boolean; team?: boolean }
 
-const TINTS = ["#ff8a1e", "#8f5bff", "#5ec8b8", "#ff5f7a", "#f3c13a", "#5aa2ff"]
 
 export function ServerIcon({ server, className }: { server: Pick<PanelServer, "id" | "name" | "icon">; className?: string }) {
   if (server.icon) {

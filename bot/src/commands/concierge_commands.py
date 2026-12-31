@@ -9,6 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.concierge_service import ConciergeService
+from src.utils.cards import card, plain
 from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
@@ -46,7 +47,7 @@ class ConciergeCommands(commands.Cog):
             tier = "free"
         if tier.lower() not in CONCIERGE_TIERS:
             await inter.response.send_message(
-                t("The Concierge is part of the **Enterprise** plan.", language_for(inter)),
+                view=plain(t("The Concierge is part of the **Enterprise** plan.", language_for(inter))),
                 ephemeral=True,
             )
             return False
@@ -83,7 +84,7 @@ class ConciergeCommands(commands.Cog):
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         result = await service.create_request(
@@ -97,7 +98,7 @@ class ConciergeCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not result:
-            await inter.followup.send(t("I couldn't send your request. Please try again later.", lang), ephemeral=True)
+            await inter.followup.send(view=plain(t("I couldn't send your request. Please try again later.", lang)), ephemeral=True)
             return
         usage = result.get("usage")
         embed = factory.success(
@@ -113,7 +114,7 @@ class ConciergeCommands(commands.Cog):
             remaining = usage.get("remaining")
             if remaining is not None:
                 embed.add_field(name=t("Hours left", lang), value=str(remaining), inline=False)
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log(inter, action="request", metadata={"hours": int(hours)})
 
     @concierge.command(name="usage", description="Show how many hours of help are left this month.")
@@ -123,7 +124,7 @@ class ConciergeCommands(commands.Cog):
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         usage = await service.fetch_usage(inter.guild.id if inter.guild else 0)
@@ -132,7 +133,7 @@ class ConciergeCommands(commands.Cog):
             embed = factory.warning(
                 t("No hours used yet", lang), t("Once you send a request, you see it here.", lang)
             )
-            await inter.followup.send(embed=embed, ephemeral=True)
+            await inter.followup.send(view=card(embed), ephemeral=True)
             self._log(inter, action="usage_empty")
             return
         remaining = usage.get("remaining")
@@ -142,7 +143,7 @@ class ConciergeCommands(commands.Cog):
         embed.add_field(name=t("Hours left", lang), value=str(remaining if remaining is not None else "∞"), inline=True)
         if total is not None:
             embed.add_field(name=t("Hours per month", lang), value=str(total), inline=True)
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log(inter, action="usage_view", metadata={"remaining": remaining})
 
     @concierge.command(name="resolve", description="Team only: mark a request as done.",
@@ -154,11 +155,11 @@ class ConciergeCommands(commands.Cog):
     async def resolve(self, inter: discord.Interaction, request_id: str, note: Optional[str] = None) -> None:
         lang = language_for(inter)
         if not self._is_staff(inter):
-            await inter.response.send_message(t("Only our team can do this.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("Only our team can do this.", lang)), ephemeral=True)
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         result = await service.close_request(
@@ -170,10 +171,10 @@ class ConciergeCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not result:
-            await inter.followup.send(t("I couldn't change this request. Please check the number.", lang), ephemeral=True)
+            await inter.followup.send(view=plain(t("I couldn't change this request. Please check the number.", lang)), ephemeral=True)
             return
         embed = factory.success(t("Request done", lang), f"`{request_id}`")
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log(inter, action="resolve", metadata={"requestId": request_id})
 
 

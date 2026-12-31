@@ -5,7 +5,7 @@ Two kinds of articles appear on `/blog` as one list:
 - **The plan**: prepared articles in `frontend/content/blog`, German and English. After the first one is published, the next follows every two days.
 - **Own articles**: written under Team, Blog, stored in `blog_posts`, in one language, right away or on a date.
 
-Code: `frontend/lib/blog`. `articles.ts` reads the files, `plan.ts` decides what comes when, `public.ts` is what the pages read, `weekly.ts` holds the job and the mail. Migration: `20261230220000_blog_plan` (only adds).
+Code: `frontend/lib/blog`. `articles.ts` reads the files, `plan.ts` decides what comes when, `public.ts` is what the pages read, `weekly.ts` holds the job and the mail. Migration: `frontend/prisma/history/20261230220000_blog_plan` (only adds).
 
 ## An article of the plan
 

@@ -69,6 +69,7 @@ from src.services.initiative_service import Initiative
 from src.services.karaoke_service import Karaoke
 from src.services.radio_service import RadioService
 from src.services.session_service import SessionService
+from src.services.storage import Records
 from src.services.translation_service import TranslationService
 from src.services.watch_service import Watch
 from src.services.trouble_service import Troubles
@@ -140,6 +141,7 @@ class VectoBeat(commands.AutoShardedBot):
         self.lavalink_manager = LavalinkManager(bot_cast, CONFIG.lavalink_nodes)
         self.profile_manager = GuildProfileManager()
         self.playlist_service = PlaylistService(CONFIG.redis)
+        self.records = Records(self.playlist_service._redis, CONFIG.control_panel_api)
         self.autoplay_service = AutoplayService(CONFIG.redis)
         self.lyrics_service = LyricsService()
         self.dj_permissions = DJPermissionManager()
@@ -252,6 +254,8 @@ class VectoBeat(commands.AutoShardedBot):
         if hasattr(self, "panel"):
             await self.panel.close()
 
+        if hasattr(self, "records"):
+            await self.records.close()
         if hasattr(self, "playlist_service"):
             await self.playlist_service.close()
 
@@ -332,6 +336,13 @@ class VectoBeat(commands.AutoShardedBot):
                 "Only slash commands work: BOT_MESSAGE_CONTENT is off, or the Message Content Intent "
                 "is not allowed in the Discord Developer Portal."
             )
+
+        # Before anything reads from Redis.
+        try:
+            await self.playlist_service._redis.prepare()
+        except Exception as exc:
+            self.logger.warning("Redis is not reachable: %s", type(exc).__name__)
+        await self.records.start()
 
         # Without this, the language and the other settings of a server are lost on a restart.
         await self.profile_manager.start()

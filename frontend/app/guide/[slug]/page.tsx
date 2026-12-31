@@ -9,6 +9,7 @@ import { CopyCommand } from "@/components/blog/copy-command"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
 import { GUIDE, GUIDE_SCENES, findArticle } from "@/lib/guide"
+import { breadcrumbs, jsonLd } from "@/lib/json-ld"
 import { buildPageMetadata } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -32,7 +33,7 @@ export default async function GuideArticlePage({ params }: Props) {
   if (!article) notFound()
   const text = await getText()
   const next = GUIDE[GUIDE.indexOf(article) + 1]
-  const structuredData = {
+  const howTo = {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: text(article.title),
@@ -42,7 +43,7 @@ export default async function GuideArticlePage({ params }: Props) {
 
   return (
     <div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([howTo, breadcrumbs(text.language, [["VectoBeat", "/"], [text(LINKS.guide.label), "/guide"], [text(article.title), `/guide/${article.slug}`]])])} />
       <Navigation />
       <main>
         <PageHeader scene={GUIDE_SCENES[article.slug] ?? "night"} form="split" title={text(article.title)} intro={text(article.intro)} />

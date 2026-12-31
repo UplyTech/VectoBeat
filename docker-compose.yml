@@ -21,6 +21,11 @@ services:
       args:
         # Build-time only, see .env.example.
         CSP_IMG_SOURCES: ${CSP_IMG_SOURCES:-}
+        NEXT_PUBLIC_URL: ${NEXT_PUBLIC_URL:-https://vectobeat.uplytech.de}
+        NEXT_PUBLIC_DISCORD_CLIENT_ID: ${NEXT_PUBLIC_DISCORD_CLIENT_ID:-}
+        NEXT_PUBLIC_DISCORD_SERVER_ID: ${NEXT_PUBLIC_DISCORD_SERVER_ID:-}
+        NEXT_PUBLIC_INVITE_TO_WELCOME: ${NEXT_PUBLIC_INVITE_TO_WELCOME:-}
+        NEXT_PUBLIC_PRICING_CURRENCY: ${NEXT_PUBLIC_PRICING_CURRENCY:-}
     image: vectobeat-frontend:${VECTOBEAT_TAG:-current}
     env_file:
       - ./.env

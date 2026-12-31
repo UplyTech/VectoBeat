@@ -288,7 +288,7 @@
    "/profile set-volume": "lautstärke",
    "/profile set-autoplay": "autoplay",
    "/profile set-announcement": "lied-nachricht",
-   "/profile set-mastering": "gleich-laut",
+   "/profile set-mastering": "klarer-klang",
    "/profile set-compliance": "protokoll",
    "/playlist": "playlist",
    "/queue": "warteschlange",

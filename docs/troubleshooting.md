@@ -15,7 +15,7 @@ Common failures and how to resolve them quickly.
 - **Socket events missing**: Check that `QUEUE_SYNC_ENDPOINT`/`QUEUE_SYNC_API_KEY` are set and that workers share the same durable store.
 
 ## Database & migrations
-- **Migrations failing**: Run `npx prisma migrate deploy` inside the frontend container and inspect `DATABASE_URL` in `.env`. Ensure the MySQL user has `ALTER` privileges.
+- **The website does not start, "Database not migrated"**: the lines above it in `docker compose logs frontend` name the step. `docker compose run --rm frontend node scripts/migrate.mjs --check` shows what is due. The database user needs `CREATE`, `ALTER`, `INDEX`, `DROP` and `REFERENCES`. More in `docs/operations.md`.
 - **Ops audit logs empty**: Confirm `CONTROL_PANEL_API_ENABLED=true` and that subscription tiers are seeded; the integration tests cover auth drift, but production still depends on correct database bootstrap.
 
 ## Smoke checklist (post-release)

@@ -1,6 +1,8 @@
 import { AnswerFinder } from "@/components/site/answer-finder"
 import { HelpTree } from "@/components/site/help-tree"
-import { getText } from "@/lib/ui-language-server"
+import { FAQ_GROUPS } from "@/lib/faq"
+import { jsonLd, questionPage } from "@/lib/json-ld"
+import { getText, getTr } from "@/lib/ui-language-server"
 import { PageHeader } from "@/components/site/page-header"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
@@ -10,9 +12,11 @@ import { SupportDeskPanel } from "@/components/support-desk"
 export { generateMetadata } from "./metadata"
 
 export default async function SupportDeskPage() {
-  const text = await getText()
+  const [text, tr] = await Promise.all([getText(), getTr()])
+  const questions = FAQ_GROUPS.flatMap((group) => group.items).map(({ question, answer }) => ({ question: tr(question), answer: tr(answer) }))
   return (
     <div className="min-h-screen">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(questionPage(questions))} />
       <Navigation />
 
       <main>

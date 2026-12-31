@@ -105,7 +105,8 @@ async def run(world, name, *arguments, **options):
     cog = MusicChannelCommands(world.bot)
     await getattr(cog, name).callback(cog, inter, *arguments)
     send = inter.followup.send if inter.followup.send.await_count else inter.response.send_message
-    return str(send.await_args.args[0] if send.await_args.args else send.await_args.kwargs["embed"].description)
+    view = send.await_args.kwargs["view"]
+    return str(view.embed.description if view.embed else view.text)
 
 
 @pytest.mark.asyncio
@@ -167,7 +168,7 @@ async def test_only_who_invited_the_bot_gets_a_message(world, may_look):
     told, silent = (admin, owner) if may_look else (owner, admin)
     silent.send.assert_not_awaited()
     message = told.send.await_args.kwargs
-    assert "/play" in message["embed"].description and "Friday Lounge" in message["embed"].description
+    assert "/play" in message["view"].embed.description and "Friday Lounge" in message["view"].embed.description
     assert message["view"].children[0].url == "https://vectobeat.uplytech.de/welcome?guild=1"
     assert world.text.messages == world.music.messages == {}
 

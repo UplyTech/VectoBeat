@@ -68,7 +68,7 @@ async def test_only_djs_add_songs(tmp_path):
 async def test_the_listeners_vote_on_a_new_song(tmp_path):
     server = Music(tmp_path, 1, 2, 3, found=[song("New")], addMode="vote")
     answer = await server.play(1)
-    assert "New" in answer["embed"].description and "1 more vote is needed." in answer["embed"].description
+    assert "New" in answer["view"].embed.description and "1 more vote is needed." in answer["view"].embed.description
     assert server.titles == []
     await answer["view"].agree.callback(server.interaction(2))
     assert server.titles == ["New"]

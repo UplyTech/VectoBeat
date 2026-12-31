@@ -1,9 +1,9 @@
 /** The four sample tunes. scripts/make-tunes.py writes them; tempo and length have to be the same there. */
 export const TUNES = [
-  { id: "low-tide", title: "Low Tide", style: { en: "Lo-fi", de: "Lo-Fi" }, bpm: 78, bars: 8, tint: "#5ec8b8" },
+  { id: "low-tide", title: "Low Tide", style: { en: "Lo-fi", de: "Lo-Fi" }, bpm: 78, bars: 8, tint: "#c9a7ff" },
   { id: "last-train", title: "Last Train Home", style: { en: "Synthwave", de: "Synthwave" }, bpm: 104, bars: 8, tint: "#a874ff" },
   { id: "rooftop", title: "Rooftop Static", style: { en: "House", de: "House" }, bpm: 122, bars: 8, tint: "#ff8a1e" },
-  { id: "loose-cable", title: "Loose Cable", style: { en: "Rock", de: "Rock" }, bpm: 132, bars: 8, tint: "#ff5f7a" },
+  { id: "loose-cable", title: "Loose Cable", style: { en: "Rock", de: "Rock" }, bpm: 132, bars: 8, tint: "#ff6b3d" },
 ] as const
 
 export type Tune = (typeof TUNES)[number]

@@ -49,10 +49,11 @@ export const settleReview = async (id: unknown, publish: boolean, reason: unknow
   changed("reviews")
 }
 
-const address = (value: string | undefined) => {
+/** Only a page at that very service: a wrong address would lend its name to somebody else. */
+const address = (value: string | undefined, host: string) => {
   try {
     const url = new URL(value ?? "")
-    return url.protocol === "https:" ? url.toString() : null
+    return url.protocol === "https:" && (url.hostname === host || url.hostname.endsWith(`.${host}`)) && url.pathname !== "/" ? url.toString() : null
   } catch {
     return null
   }
@@ -61,6 +62,9 @@ const address = (value: string | undefined) => {
 /** Other places for reviews. They only appear once their address is set. */
 export const reviewPlaces = (env: Record<string, string | undefined> = settingsEnv()) =>
   [
-    { name: "Trustpilot", url: address(env.TRUSTPILOT_URL) },
-    { name: "top.gg", url: address(env.TOPGG_URL) },
+    { name: "Trustpilot", url: address(env.TRUSTPILOT_URL, "trustpilot.com") },
+    { name: "top.gg", url: address(env.TOPGG_URL, "top.gg") },
   ].filter((place): place is { name: string; url: string } => Boolean(place.url))
+
+/** What Gridinsoft says about our domain. Only a link: nothing of it is loaded into our page. */
+export const domainCheck = (env: Record<string, string | undefined> = settingsEnv()) => address(env.GRIDINSOFT_URL, "gridinsoft.com")

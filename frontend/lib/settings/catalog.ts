@@ -104,6 +104,7 @@ export const SETTINGS: Setting[] = [
   { key: "COMMUNITY_TRIAL_DAYS", area: "community", type: "switch", standard: "false", readBy: WEB, name: { en: "Exchange points for Pro days early", de: "Punkte schon jetzt gegen Pro-Tage tauschen" }, help: { en: "Counts only until plans are sold.", de: "Gilt nur, bis Pläne verkauft werden." } },
   { key: "TRUSTPILOT_URL", area: "community", type: "url", readBy: WEB, name: { en: "Our page at Trustpilot", de: "Unsere Seite bei Trustpilot" }, help: { en: "Empty hides the link under Reviews.", de: "Leer blendet den Link bei den Bewertungen aus." } },
   { key: "TOPGG_URL", area: "community", type: "url", readBy: WEB, name: { en: "Our page at top.gg", de: "Unsere Seite bei top.gg" }, help: { en: "Empty hides the link under Reviews.", de: "Leer blendet den Link bei den Bewertungen aus." } },
+  { key: "GRIDINSOFT_URL", area: "community", type: "url", readBy: WEB, name: { en: "Our domain at Gridinsoft", de: "Unsere Domain bei Gridinsoft" }, help: { en: "The page with the result for our domain. Empty hides the link under Reviews. Enter it only once that result really exists.", de: "Die Seite mit dem Ergebnis zu unserer Domain. Leer blendet den Link bei den Bewertungen aus. Nur eintragen, wenn es das Ergebnis wirklich gibt." } },
 
   // ------------------------------------------------------------------ music
   { key: "YOUTUBE_ENABLED", area: "music", type: "switch", standard: "false", readBy: BOT, name: { en: "Music from YouTube", de: "Musik von YouTube" }, help: { en: "Off, the bot neither searches nor plays on YouTube and takes SoundCloud instead. Playlists and queues stay as they are.", de: "Ist das aus, sucht und spielt der Bot nicht über YouTube und nimmt stattdessen SoundCloud. Playlists und Warteschlangen bleiben, wie sie sind." }, ask: { en: "YouTube does not allow bots to play its music. Google can demand that you stop, and Discord can block the bot. Other music bots have already been shut down for this.", de: "YouTube erlaubt Bots nicht, seine Musik abzuspielen. Google kann verlangen, dass du aufhörst, und Discord kann den Bot sperren. Andere Musikbots mussten deshalb schon schließen." } },
@@ -226,7 +227,7 @@ export type FixedReason = keyof typeof FIXED_REASONS
 export type Fixed = { key: string; reason: FixedReason }
 
 const FIXED_KEYS: Record<FixedReason, string[]> = {
-  storage: ["DATABASE_URL", "REDIS_HOST", "REDIS_PORT", "REDIS_PASSWORD", "REDIS_DB", "REDIS_URL", "REDIS_CA_PATH", "CACHE_URL", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_WS_URL"],
+  storage: ["DATABASE_URL", "REDIS_HOST", "REDIS_PORT", "REDIS_USERNAME", "REDIS_PASSWORD", "REDIS_DB", "REDIS_URL", "REDIS_CA_PATH", "CACHE_URL", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_WS_URL"],
   key: ["DATA_ENCRYPTION_KEY", "TWO_FACTOR_ENCRYPTION_KEY", "NEXTAUTH_SECRET", "AUTH_SECRET", "SECRET_KEY", "PAGEVIEW_IP_HMAC_SECRET", "SHARE_PICTURE_SECRET", "ANALYTICS_HASH_SALT"],
   service: [
     "CONTROL_PANEL_API_KEY", "CONTROL_PANEL_API_ENABLED", "CONTROL_PANEL_API_TIMEOUT", "CONTROL_PANEL_API_CACHE_TTL", "SERVER_SETTINGS_API_KEY", "SERVER_SETTINGS_BOT_ACTOR_ID", "STATUS_API_KEY", "BOT_STATUS_API_KEY",

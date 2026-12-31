@@ -7,5 +7,5 @@ export async function generateMetadata({ params }: { params: Promise<{ thema: st
   const { thread: id } = await params
   const [text, thread] = await Promise.all([getText(), orEmpty(threadFor(decodeURIComponent(id), null), null)])
   if (!thread) return buildPageMetadata({ title: "Forum | VectoBeat", description: "", path: "/forum", noindex: true })
-  return buildPageMetadata({ title: `${thread.title} | VectoBeat Forum`, description: (thread.question?.body ?? thread.title).replace(/\s+/g, " ").slice(0, 160), path: `/forum/${thread.slug}/${thread.id}`, language: text.language })
+  return buildPageMetadata({ title: `${thread.title} | VectoBeat Forum`, description: (thread.question?.body ?? thread.title).replace(/\s+/g, " ").slice(0, 160), path: `/forum/${thread.slug}/${thread.id}`, language: text.language, oneLanguage: true })
 }

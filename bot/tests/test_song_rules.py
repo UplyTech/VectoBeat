@@ -107,11 +107,11 @@ async def test_the_button_adds_the_song_once_enough_agree(tmp_path):
     inter = server.interaction(1)
     await song_rules.ask_listeners(server.bot, inter, server.player, "add", "**Song**", run)
     answer = inter.response.send_message.await_args.kwargs
-    assert "1 more vote is needed." in answer["embed"].description
+    assert "1 more vote is needed." in answer["view"].embed.description
     voter = server.interaction(2)
     await answer["view"].agree.callback(voter)
     run.assert_awaited_once()
-    assert voter.response.edit_message.await_args.kwargs["view"] is None
+    assert voter.response.edit_message.await_args.kwargs["view"].children == []
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ async def test_only_listeners_may_vote_and_someone_alone_decides(tmp_path):
     run = AsyncMock()
     outside = server.interaction(5)
     await song_rules.ask_listeners(server.bot, outside, server.player, "sort", "x", run)
-    assert outside.response.send_message.await_args.args == ("Join my voice channel to vote.",)
+    assert outside.response.send_message.await_args.kwargs["view"].text == "Join my voice channel to vote."
     run.assert_not_awaited()
     await song_rules.ask_listeners(server.bot, server.interaction(1), server.player, "sort", "x", run)
     run.assert_awaited_once()

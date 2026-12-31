@@ -279,7 +279,7 @@ function ListenerMenu() {
   if (!people.length) return <p className="text-foreground/65">{state.listeners ? text({ en: "Nobody is listening", de: "Niemand hört zu" }) : null}</p>
   const label = people.length === 1 ? text({ en: "1 person is listening", de: "1 Person hört zu" }) : text({ en: `${people.length} people are listening`, de: `${people.length} Leute hören zu` })
   return (
-    <Popover label={label} buttonClass="flex min-h-11 items-center gap-3 rounded-full pr-2 text-foreground/75 hover:text-foreground" button={<><Faces people={people} /> <span className="max-sm:hidden">{label}</span></>}>
+    <Popover label={label} buttonClass="flex min-h-11 items-center gap-3 rounded-full pr-2 text-foreground/75 hover:text-foreground" named button={<><Faces people={people} /> <span className="max-sm:sr-only">{label}</span></>}>
       {() => (
         <>
           <p className="px-3 pb-1 pt-2 text-sm text-foreground/60">{label}</p>

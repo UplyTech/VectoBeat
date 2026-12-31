@@ -24,7 +24,7 @@ import fs from "node:fs"
 import https from "node:https"
 import http from "node:http"
 import { NextRequest } from "next/server"
-import { authenticator } from "otplib"
+import { authenticator } from "./authenticator"
 
 const blocked = () => {
   throw new Error("network access is disabled in this test")

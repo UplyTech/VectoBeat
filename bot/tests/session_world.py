@@ -67,7 +67,9 @@ class TextChannel:
         return self.rights
 
     async def send(self, content=None, **parts):
-        kind = "layout" if isinstance(parts.get("view"), discord.ui.LayoutView) else "embed" if parts.get("embed") else "text"
+        view = parts.get("view")
+        kind = "layout" if isinstance(view, discord.ui.LayoutView) else "embed" if getattr(view, "embed", None) else "text"
+        content = content or getattr(view, "text", None)
         if error := self.fail.get(kind):
             raise error
         self.last_message_id = number = (self.last_message_id or 100) + 1
@@ -82,7 +84,7 @@ class TextChannel:
                 raise error
             if number not in self.messages:
                 raise http_error(discord.NotFound, 404)
-            self.messages[number].update(parts)
+            self.messages[number].update(parts, content=getattr(parts.get("view"), "text", None))
 
         async def delete(**_options):
             self.calls.append(("delete", number))
@@ -92,8 +94,8 @@ class TextChannel:
     def text(self, number=None):
         """Everything one can read in a message, the last one by default."""
         message = self.messages[number or max(self.messages)]
-        found = [message.get("content") or ""]
-        if embed := message.get("embed"):
+        found = [getattr(message.get("view"), "text", None) or ""]
+        if embed := getattr(message.get("view"), "embed", None):
             found += [embed.title or "", embed.description or "", *(f"{field.name} {field.value}" for field in embed.fields)]
         if isinstance(message.get("view"), discord.ui.LayoutView):
             found += [item.content for item in message["view"].walk_children() if isinstance(item, discord.ui.TextDisplay)]

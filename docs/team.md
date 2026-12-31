@@ -1,6 +1,6 @@
 # The area of the VectoBeat team
 
-`/control-panel/admin` is for the people who run VectoBeat, not for customers. Code: `frontend/lib/team` and `frontend/lib/support`, `frontend/components/team`, `frontend/app/api/team`. Migrations: `20261227150000_team_area`, `20261230210000_support_ways`.
+`/control-panel/admin` is for the people who run VectoBeat, not for customers. Code: `frontend/lib/team` and `frontend/lib/support`, `frontend/components/team`, `frontend/app/api/team`. Migrations: `frontend/prisma/history/20261227150000_team_area`, `frontend/prisma/history/20261230210000_support_ways`.
 
 ## Roles
 

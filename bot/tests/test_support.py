@@ -41,7 +41,7 @@ async def test_a_topic_shows_the_article_and_says_what_goes_along():
     interaction = inter(bot)
     await TopicView("en").show(interaction, TOPICS[1])
     call = interaction.response.edit_message.call_args.kwargs
-    assert "No titles and no names" in call["embed"].description
+    assert "No titles and no names" in call["view"].embed.description
     links = [child.url for child in call["view"].children if getattr(child, "url", None)]
     assert links and links[0].endswith(f"/guide/{TOPICS[1].article}")
     assert sum(1 for child in call["view"].children if not getattr(child, "url", None)) == 2
@@ -60,7 +60,7 @@ async def test_a_ticket_goes_to_the_website(answer, words):
     await modal.on_submit(interaction)
     assert service.ask.call_args.args == ("ticket-open",)
     assert service.ask.call_args.kwargs == {"userId": "42", "name": "Kaya", "topic": TOPICS[1].id, "message": "No sound", "withState": True, "guildId": "1", "guildName": "Friday Lounge"}
-    assert words in interaction.followup.send.call_args.args[0]
+    assert words in interaction.followup.send.call_args.kwargs["view"].text
     assert interaction.followup.send.call_args.kwargs["ephemeral"] is True
 
 
@@ -70,7 +70,7 @@ async def test_an_answer_arrives_as_a_private_message_with_a_button_to_reply():
     service, bot, _home, _channels, user, sent = community({"poll": {"errands": [errand]}})
     await service.poll()
     call = user.send.call_args.kwargs
-    assert "Try /permissions" in call["embed"].description
+    assert "Try /permissions" in call["view"].embed.description
     button = next(child for child in call["view"].children if isinstance(child, ReplyTicket))
     assert button.item.custom_id == f"vb:ticket:{TICKET}"
     interaction = inter(bot, guild=False)
@@ -99,7 +99,7 @@ async def test_notes_name_the_server_and_link_to_the_panel(note):
     service, _bot, _home, _channels, user, _sent = community({"poll": {"errands": [errand]}})
     await service.poll()
     call = user.send.call_args.kwargs
-    assert "Friday Lounge" in call["embed"].description
+    assert "Friday Lounge" in call["view"].embed.description
     assert call["view"].children[0].url.endswith("/control-panel?guild=1")
 
 

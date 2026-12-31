@@ -88,7 +88,7 @@ class Server:
 def shown(send):
     """Return what was sent. A short sentence for everybody has a ``text`` and goes away by itself."""
     call = send.await_args
-    return {**call.kwargs, "text": call.args[0] if call.args else None}
+    return {**call.kwargs, "text": call.kwargs["view"].text}
 
 
 @pytest.mark.asyncio
@@ -107,9 +107,9 @@ async def test_reply_is_public_and_shows_the_missing_votes(tmp_path):
     server = Server(tmp_path, 1, 2, 3, 4)
     answer = await server.vote(1)
     assert not answer.get("ephemeral")
-    assert "2 more votes are needed." in answer["embed"].description
+    assert "2 more votes are needed." in answer["view"].embed.description
     assert answer["view"].skip_too.label == "Skip too"
-    assert "1 more vote is needed." in (await server.vote(2))["embed"].description
+    assert "1 more vote is needed." in (await server.vote(2))["view"].embed.description
 
 
 @pytest.mark.asyncio
@@ -118,11 +118,11 @@ async def test_button_counts_and_skips(tmp_path):
     view = (await server.vote(1))["view"]
 
     inter = await server.press(view, 2)
-    assert "1 more vote is needed." in inter.response.edit_message.await_args.kwargs["embed"].description
+    assert "1 more vote is needed." in inter.response.edit_message.await_args.kwargs["view"].embed.description
     inter = await server.press(view, 3)
     assert server.player.skips == 1
     answer = inter.response.edit_message.await_args.kwargs
-    assert answer["embed"].title == "Skipped" and answer["view"] is None
+    assert answer["view"].embed.title == "Skipped" and not answer["view"].children
 
 
 @pytest.mark.asyncio
@@ -131,7 +131,7 @@ async def test_nobody_votes_twice(tmp_path):
     view = (await server.vote(1))["view"]
     answer = await server.vote(1, locale="de")
     assert answer["ephemeral"] is True
-    assert "Du hast schon abgestimmt." in answer["embed"].description
+    assert "Du hast schon abgestimmt." in answer["view"].embed.description
     inter = await server.press(view, 1)
     assert inter.response.send_message.await_args.kwargs["ephemeral"] is True
     assert server.player.skips == 0
@@ -143,7 +143,7 @@ async def test_votes_count_for_the_current_song_only(tmp_path):
     view = (await server.vote(1))["view"]
     await server.player.skip()
     inter = await server.press(view, 2)
-    assert inter.response.edit_message.await_args.kwargs == {"view": None}
+    assert inter.response.edit_message.await_args.kwargs["view"].children == []
     assert inter.followup.send.await_args.kwargs["ephemeral"] is True
     await server.vote(2)
     assert server.player.skips == 1  # only the one above
@@ -210,7 +210,7 @@ async def test_unknown_accounts_are_looked_up_once(tmp_path):
 async def test_failed_lookup_counts_everyone_as_a_listener(tmp_path):
     server = Server(tmp_path, 1, 2, bots=(BOT_ID, 98))
     server.guild.query_members.side_effect = TimeoutError
-    assert "1 more vote is needed." in (await server.vote(1))["embed"].description
+    assert "1 more vote is needed." in (await server.vote(1))["view"].embed.description
 
 
 @pytest.mark.asyncio

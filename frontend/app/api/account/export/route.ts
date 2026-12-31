@@ -259,7 +259,7 @@ export async function GET(request: NextRequest) {
 
   // 9. Bot Settings
   if (userData.botSettings) {
-    gen.drawSectionTitle(say("Bot settings", "Bot-Einstellungen"))
+    gen.drawSectionTitle(say("Old bot settings, no longer used", "Alte Bot-Einstellungen, nicht mehr in Gebrauch"))
     gen.drawKeyValue(say("Default volume", "Standardlautstärke"), userData.botSettings.defaultVolume?.toString())
     gen.drawKeyValue(say("Auto join voice", "Auto-Beitritt"), yesNo(userData.botSettings.autoJoinVoice))
     gen.drawKeyValue(say("DJ mode", "DJ-Modus"), yesNo(userData.botSettings.djMode))

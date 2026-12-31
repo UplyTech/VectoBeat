@@ -12,6 +12,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.configs.settings import CONFIG
 from src.utils.command_info import (
     CommandInfo,
     CommandLinks,
@@ -22,6 +23,7 @@ from src.utils.command_info import (
     usable,
 )
 from src.utils import command_names
+from src.utils.cards import card, CardView, plain
 from src.utils.i18n import ENGLISH, language_for, mark, names_of, t, tn
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons, legal_footer
 from src.utils.permissions import permission_label
@@ -33,7 +35,8 @@ logger = logging.getLogger("VectoBeat.Help")
 GUIDE_URL = f"{WEBSITE_URL}/guide"
 # Discord wants an answer within three seconds.
 LOOKUP_SECONDS = 1.0
-MAX_PAGE = 3800
+# A message holds 4000 characters, with title and footer.
+MAX_PAGE = 3500
 # A menu holds 25 entries, a row five buttons.
 MAX_OPTIONS = 25
 MAX_BUTTONS = 5
@@ -55,7 +58,7 @@ def permission_names(names: Sequence[str], lang: str) -> str:
     return ", ".join(permission_label(name, lang) for name in names)
 
 
-class HelpView(discord.ui.View):
+class HelpView(CardView):
     """A button for each topic, the areas, a search and links."""
 
     def __init__(self, cog: HelpCommands, entries: Sequence[CommandInfo], pages: Sequence[discord.Embed], lang: str) -> None:
@@ -85,7 +88,7 @@ class TopicButton(discord.ui.Button[HelpView]):
         assert self.view is not None
         found = sorted((entry for entry in self.view.entries if entry.topic == self.topic), key=lambda entry: entry.place)
         embed = self.view.cog.results_page(str(self.label), found, self.view.lang)
-        await interaction.response.edit_message(embed=embed, view=self.view)
+        await interaction.response.edit_message(view=card(embed, self.view))
 
 
 class AreaSelect(discord.ui.Select[HelpView]):
@@ -95,7 +98,7 @@ class AreaSelect(discord.ui.Select[HelpView]):
 
     async def callback(self, interaction: discord.Interaction) -> None:
         assert self.view is not None
-        await interaction.response.edit_message(embed=self.view.pages[int(self.values[0])], view=self.view)
+        await interaction.response.edit_message(view=card(self.view.pages[int(self.values[0])], self.view))
 
 
 class SearchButton(discord.ui.Button[HelpView]):
@@ -119,7 +122,7 @@ class SearchModal(discord.ui.Modal):
         cog, lang = self.page.cog, self.page.lang
         wish = str(self.wish.value)
         embed = cog.results_page(discord.utils.escape_markdown(wish), cog.search(wish, lang, self.page.entries), lang)
-        await interaction.response.edit_message(embed=embed, view=self.page)
+        await interaction.response.edit_message(view=card(embed, self.page))
 
 
 class HelpCommands(commands.Cog):
@@ -160,7 +163,7 @@ class HelpCommands(commands.Cog):
     def results_page(self, title: str, entries: Sequence[CommandInfo], lang: str) -> discord.Embed:
         """Show a few commands."""
         text = "\n\n".join(self._line(entry, lang) for entry in entries)
-        embed = discord.Embed(title=title[:256], color=discord.Color.blurple(),
+        embed = discord.Embed(title=title[:256], color=CONFIG.theme.color_primary,
                               description=text or t("I found nothing for that. Try another word, or choose a topic below.", lang))
         embed.set_footer(text=legal_footer(lang))
         return embed
@@ -169,7 +172,7 @@ class HelpCommands(commands.Cog):
         text = t("Join a voice channel and type `/play` with the name of a song. The buttons show you the rest.", lang)
         if prefix:
             text += " " + t("Music also works as a chat message, for example `{prefix}play`.", lang, prefix=prefix)
-        embed = discord.Embed(title=t("What do you want to do?", lang), description=text, color=discord.Color.blurple())
+        embed = discord.Embed(title=t("What do you want to do?", lang), description=text, color=CONFIG.theme.color_primary)
         embed.set_footer(text=legal_footer(lang))
         return embed
 
@@ -191,7 +194,7 @@ class HelpCommands(commands.Cog):
 
     def _prefix_page(self, prefix: str, lang: str) -> discord.Embed:
         """List the commands that also work as a chat message, with their short forms."""
-        embed = discord.Embed(title=t("As a chat message", lang), color=discord.Color.blurple())
+        embed = discord.Embed(title=t("As a chat message", lang), color=CONFIG.theme.color_primary)
         intro = t("Write them like any other message. You can also mention me instead of `{prefix}`.", lang, prefix=prefix)
         lines, count = [intro], 0
         for name in PREFIX_COMMANDS:
@@ -218,7 +221,7 @@ class HelpCommands(commands.Cog):
             count = tn("{count} command", "{count} commands", len(members), lang)
             for number, text in enumerate(texts, 1):
                 title = t(area, lang) + (f" ({number})" if len(texts) > 1 else "")
-                embed = discord.Embed(title=title, description=text, color=discord.Color.blurple())
+                embed = discord.Embed(title=title, description=text, color=CONFIG.theme.color_primary)
                 embed.set_footer(text=f"{count} · {legal_footer(lang)}")
                 pages.append(embed)
         if prefix:
@@ -244,7 +247,7 @@ class HelpCommands(commands.Cog):
         return f"`{names_of(lang).get(f'{parameter.name}:', parameter.name)}`" + (f" – {text}" if text else "") + (f" ({'; '.join(details)})" if details else "")
 
     def _details(self, entry: CommandInfo, lang: str, prefix: Optional[str]) -> discord.Embed:
-        embed = discord.Embed(title=entry.usage_in(lang)[:256], description=self._line(entry, lang), color=discord.Color.blurple())
+        embed = discord.Embed(title=entry.usage_in(lang)[:256], description=self._line(entry, lang), color=CONFIG.theme.color_primary)
         lines = [self._parameter_line(parameter, lang) for parameter in entry.parameters]
         embed.add_field(name=t("You can add", lang), value="\n".join(lines)[:1024] or t("Nothing, just send the command.", lang), inline=False)
         if entry.example:
@@ -271,13 +274,13 @@ class HelpCommands(commands.Cog):
                 text = t("There is no command called `{command}`.", lang, command=command)
                 if near:
                     text += "\n" + t("Did you mean {command}?", lang, command=self.links.show(near[0], lang))
-                await interaction.response.send_message(text, ephemeral=True)
+                await interaction.response.send_message(view=plain(text), ephemeral=True)
                 return
-            await interaction.response.send_message(embed=self._details(found, lang, prefix), ephemeral=True)
+            await interaction.response.send_message(view=card(self._details(found, lang, prefix)), ephemeral=True)
             return
         entries = self.entries(interaction)
         pages = self._build_pages(entries, lang, prefix)
-        await interaction.response.send_message(embed=self._start_page(lang, prefix), view=HelpView(self, entries, pages, lang), ephemeral=True)
+        await interaction.response.send_message(view=card(self._start_page(lang, prefix), HelpView(self, entries, pages, lang)), ephemeral=True)
 
     @help.autocomplete("command")
     async def help_autocomplete(self, interaction: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:

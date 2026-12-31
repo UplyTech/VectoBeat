@@ -94,7 +94,7 @@ async def test_radio_plays_the_station(world):
     world.bot.radio.find.side_effect = OSError
     inter = interaction(world)
     await cog.radio.callback(cog, inter, "jazz")
-    assert "radio stations" in inter.followup.send.await_args.args[0]
+    assert "radio stations" in inter.followup.send.await_args.kwargs["view"].text
 
 
 # ------------------------------------------------------------------ files
@@ -120,7 +120,7 @@ async def test_a_file_without_tags_is_called_like_the_file(world):
     assert world.controls.add_songs.await_args.args[2][0].title == "mix tape"
     inter = interaction(world)
     await cog.playfile.callback(cog, inter, attachment("a.png"))
-    assert "sound files" in inter.response.send_message.await_args.args[0]
+    assert "sound files" in inter.response.send_message.await_args.kwargs["view"].text
     assert world.controls.add_songs.await_count == 1
 
 
@@ -130,13 +130,13 @@ async def test_favourites_commands(world):
     cog = FavoritesCommands(world.bot)
     inter = interaction(world)
     await cog.show.callback(cog, inter)
-    assert "no favorites yet" in inter.response.send_message.await_args.args[0]
+    assert "no favorites yet" in inter.response.send_message.await_args.kwargs["view"].text
     for title in ("One", "Two"):
         await world.bot.favorites.toggle(7, song(title))
     inter = interaction(world)
     await cog.show.callback(cog, inter)
     answer = inter.response.send_message.await_args.kwargs
-    assert answer["ephemeral"] is True and "**Two**" in answer["embed"].description and answer["embed"].title == "Your favorites"
+    assert answer["ephemeral"] is True and "**Two**" in answer["view"].embed.description and answer["view"].embed.title == "Your favorites"
     await cog.play.callback(cog, interaction(world), None)
     assert [track.title for track in world.controls.add_songs.await_args.args[2]] == ["Two", "One"]
     [choice] = await cog.songs(interaction(world), "one")
@@ -171,7 +171,7 @@ async def test_a_quiz_counts_points_and_puts_the_music_back(quiz):
             while game.answer_id is None:
                 await asyncio.sleep(0)
             world.answer = game.choices.index(game.song.title)
-            assert game.song.title not in str(world.text.messages[max(world.text.messages)]["embed"].description)
+            assert game.song.title not in str(world.text.messages[max(world.text.messages)]["view"].embed.description)
             assert await game.guess(7, world.answer) == "counted"
             assert await game.guess(7, world.answer) == "again"
             assert await game.guess(8, world.answer) == "counted"
@@ -220,11 +220,11 @@ async def test_a_quiz_needs_songs_and_only_runs_once(quiz):
     world.bot.panel._starter_songs = AsyncMock(return_value=[song("A"), song("A"), song("B")])
     inter = interaction(world)
     await cog.start.callback(cog, inter, "party", None, 3)
-    assert "not enough" in inter.followup.send.await_args.args[0].lower()
+    assert "not enough" in inter.followup.send.await_args.kwargs["view"].text.lower()
     world.player.store("quiz", object())
     inter = interaction(world)
     await cog.start.callback(cog, inter, "party", None, 3)
-    assert "already" in inter.response.send_message.await_args.args[0]
+    assert "already" in inter.response.send_message.await_args.kwargs["view"].text
 
 
 @pytest.mark.parametrize("title, short", [("Song (Official Video)", "Song"), ("Song [HD] ft. X", "Song ft. X"), ("(Intro)", "(Intro)")])

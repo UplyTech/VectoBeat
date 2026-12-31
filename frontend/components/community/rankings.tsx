@@ -53,6 +53,7 @@ export function Rankings() {
     return (
       <div className="wrap pb-24">
         <Slips
+          level="h2"
           className="mb-12"
           items={[
             [text(KINDS[0][1]), text({ en: "Who has added the most songs this month, on each server that you are on.", de: "Wer diesen Monat die meisten Lieder hinzugefügt hat, auf jedem Server, auf dem du bist." })],

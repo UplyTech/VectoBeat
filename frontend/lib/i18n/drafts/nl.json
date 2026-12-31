@@ -63,7 +63,7 @@
   "/profile set-announcement": "aankondiging",
   "/profile set-autoplay": "autoplay",
   "/profile set-compliance": "logboek",
-  "/profile set-mastering": "gelijk-volume",
+  "/profile set-mastering": "helder-geluid",
   "/profile set-volume": "volume",
   "/profile show": "tonen",
   "/queue": "wachtrij",

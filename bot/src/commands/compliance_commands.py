@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, cast
 if TYPE_CHECKING:
     from src.main import VectoBeat
 
+from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
@@ -67,27 +68,27 @@ class ComplianceCommands(commands.Cog):
     async def export(self, inter: discord.Interaction, include_historic: bool = True) -> None:
         lang = language_for(inter)
         if not self._is_admin(inter):
-            await inter.response.send_message(t(MSG_ADMIN_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_ADMIN_ONLY, lang)), ephemeral=True)
             return
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
         service = _service(self.bot)
         if not getattr(service, "settings", None):
             await inter.response.send_message(
-                t("Exports are not available right now. Please try again later.", lang), ephemeral=True
+                view=plain(t("Exports are not available right now. Please try again later.", lang)), ephemeral=True
             )
             return
         await inter.response.defer(ephemeral=True)
         payload = await service.export_snapshot(inter.guild.id, include_historic=include_historic)
         if payload is None:
             await inter.followup.send(
-                t("Exports come with the Pro plan and higher.", lang),
+                view=plain(t("Exports come with the Pro plan and higher.", lang)),
                 ephemeral=True,
             )
             return
         if not payload:
-            await inter.followup.send(t("The activity log is empty.", lang), ephemeral=True)
+            await inter.followup.send(view=plain(t("The activity log is empty.", lang)), ephemeral=True)
             self._log(inter, action="export_empty")
             return
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -97,7 +98,7 @@ class ComplianceCommands(commands.Cog):
         embed = EmbedFactory(inter.guild.id, lang).success(
             t("Your export is ready", lang), t("The attached file has one entry per line (JSONL).", lang)
         )
-        await inter.followup.send(embed=embed, file=file, ephemeral=True)
+        await inter.followup.send(view=card(embed, files=[file]), file=file, ephemeral=True)
         self._log(inter, action="export", metadata={"bytes": len(payload)})
 
     @compliance.command(name="delete", description="Delete the activity log of this server for good (GDPR).")
@@ -105,14 +106,14 @@ class ComplianceCommands(commands.Cog):
     async def delete(self, inter: discord.Interaction, confirm: str) -> None:
         lang = language_for(inter)
         if not self._is_admin(inter):
-            await inter.response.send_message(t(MSG_ADMIN_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_ADMIN_ONLY, lang)), ephemeral=True)
             return
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
         if confirm != "CONFIRM":
             await inter.response.send_message(
-                t("Nothing was deleted. Type `CONFIRM` to delete the activity log.", lang), ephemeral=True
+                view=plain(t("Nothing was deleted. Type `CONFIRM` to delete the activity log.", lang)), ephemeral=True
             )
             return
 
@@ -122,14 +123,14 @@ class ComplianceCommands(commands.Cog):
         embed = EmbedFactory(inter.guild.id, lang).success(
             t("Activity log deleted", lang), t("All entries and exports are gone.", lang)
         )
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         self._log(inter, action="delete_data")
 
     @compliance.command(name="status", description="Show whether the activity log is on and can be exported.")
     async def status(self, inter: discord.Interaction) -> None:
         lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         # Check Profile
@@ -149,7 +150,7 @@ class ComplianceCommands(commands.Cog):
         embed.add_field(name=t("Export", lang), value=export, inline=True)
         embed.add_field(name=t("Plan", lang), value=tier.title(), inline=True)
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

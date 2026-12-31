@@ -14,13 +14,16 @@ docker compose logs -f frontend bot
 ```
 - Compose automatically loads the root `.env`, mounts `bot/config.yml`, and maps `bot/data` for persistence. Both images use the repo root as context so `plan-capabilities.json`, assets, and Prisma schema are available; `frontend/Dockerfile` runs `npm ci`, `prisma generate`, and `next build` automatically.
 - Use an override file (e.g. `docker-compose.override.yml`) to tune CPU/memory reservations without touching the base file.
-- Regenerate Prisma migrations before the first boot if you change the schema: `cd frontend && npx prisma migrate dev`.
+- If you change the schema, write a migration: `cd frontend && npm run db:migrate:dev`. The container applies it at its start (`docs/operations.md`).
 
 ## Production
 - Build/push images from CI with the same Dockerfiles referenced by `docker-compose.yml`; avoid per-env Dockerfiles to reduce drift.
 - Provide a production `.env` through your orchestrator/secret store; it must hold the first two sections of `.env.example`. The third is only read at the first start.
 - For high-availability setups, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
 - Enable `METRICS_ENABLED=true` for the bot and scrape `:3052/metrics`; pipe frontend metrics/logs into your APM of choice.
+
+- `NEXT_PUBLIC_URL`, `NEXT_PUBLIC_DISCORD_CLIENT_ID`, `NEXT_PUBLIC_DISCORD_SERVER_ID`, `NEXT_PUBLIC_INVITE_TO_WELCOME`, `NEXT_PUBLIC_PRICING_CURRENCY` and `CSP_IMG_SOURCES` are written into the pages when the image is built. Compose takes them from `.env`, `release.yml` from the variables of the repository. A change needs a new image.
+- `TRUSTED_PROXY_HOPS` is the number of proxies that add to `X-Forwarded-For`. Traefik alone: `1`. With the proxy of Cloudflare in front of it, keep `1` and set `TRUST_CLOUDFLARE=true`: the address of the visitor then comes from `CF-Connecting-IP`, but only if the address Traefik saw belongs to Cloudflare. To check it, sign in from a phone without Wi-Fi: under Account, Security the entry must show the shortened address of the phone and not one of Cloudflare or `172.x`.
 
 ## Health & smoke checks
 - Frontend: `/` (healthcheck baked into Compose) and `/api/dashboard/overview` (auth required) once sessions are seeded.

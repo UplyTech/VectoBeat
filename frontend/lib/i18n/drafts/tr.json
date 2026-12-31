@@ -63,7 +63,7 @@
   "/profile set-announcement": "duyuru",
   "/profile set-autoplay": "otomatik-çalma",
   "/profile set-compliance": "kayıtlar",
-  "/profile set-mastering": "eşit-ses",
+  "/profile set-mastering": "net-ses",
   "/profile set-volume": "ses",
   "/profile show": "göster",
   "/queue": "sıra",

@@ -1,13 +1,15 @@
 import { getPrismaClient } from "../prisma"
 import type { Db } from "../team/tickets"
 import { logError } from "../utils/error-handling"
+import { KEY_PREFIX } from "../redis-options"
 import { SETTINGS } from "./catalog"
 import { snapshot, takeSnapshot, type Env } from "./index"
 import { canSeal } from "./seal"
 import { loadValues, takeOver } from "./store"
 
 /** Keeps the settings of this process up to date: at the start, after "Apply" through Redis, and once a minute in any case. */
-const CHANNEL = "vectobeat:settings"
+// Channels do not get the key prefix by themselves.
+const CHANNEL = `${KEY_PREFIX}settings`
 const EVERY_MS = 60_000
 const RETRY_MS = 5_000
 const START_MS = 15_000

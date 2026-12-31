@@ -11,6 +11,7 @@ from discord.ext import commands
 from redis import RedisError
 
 from src.services.greeting_service import LONGEST_SECONDS
+from src.utils.cards import plain
 from src.utils.command_info import FUN, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
@@ -56,7 +57,7 @@ class GreetingCommands(commands.Cog):
             return
         text = t("**{title}** greets you from {start} on, for {seconds} s. It plays on every server that has switched greetings on.", lang,
                  title=discord.utils.escape_markdown(chosen["title"])[:200], start=ms_to_clock(chosen["start"] * 1000), seconds=chosen["seconds"])
-        await inter.followup.send(text, ephemeral=True)
+        await inter.followup.send(view=plain(text), ephemeral=True)
 
     @greeting.command(name="show", description="Which song greets you?")
     async def show(self, inter: discord.Interaction) -> None:
@@ -64,12 +65,12 @@ class GreetingCommands(commands.Cog):
         chosen = await self._greetings.get(inter.user.id)
         text = t("**{title}**, from {start} on, for {seconds} s.", lang, title=discord.utils.escape_markdown(chosen["title"])[:200],
                  start=ms_to_clock(chosen["start"] * 1000), seconds=chosen["seconds"]) if chosen else t("You have no greeting yet. `/greeting set` chooses a song.", lang)
-        await inter.response.send_message(text, ephemeral=True)
+        await inter.response.send_message(view=plain(text), ephemeral=True)
 
     @greeting.command(name="remove", description="No longer greet me with a song.")
     async def remove(self, inter: discord.Interaction) -> None:
         await self._greetings.clear(inter.user.id)
-        await inter.response.send_message(t("Done, your greeting is deleted.", language_for(inter)), ephemeral=True)
+        await inter.response.send_message(view=plain(t("Done, your greeting is deleted.", language_for(inter))), ephemeral=True)
 
 
 async def setup(bot: Any) -> None:

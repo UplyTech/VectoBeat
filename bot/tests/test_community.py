@@ -56,9 +56,9 @@ async def test_a_question_becomes_a_thread_that_says_what_happens_with_answers()
     service, _bot, _home, channels, _user, sent = community({"poll": {"errands": [errand]}})
     await service.poll()
     send = channels[FORUM].send
-    assert "/forum/a/b" in send.call_args.args[0] and send.call_args.kwargs["allowed_mentions"].everyone is False
+    assert "/forum/a/b" in send.call_args.kwargs["view"].text and send.call_args.kwargs["allowed_mentions"].everyone is False
     thread = send.return_value.create_thread.return_value
-    assert "without your name" in thread.send.call_args.args[0]
+    assert "without your name" in thread.send.call_args.kwargs["view"].text
     assert [item.item.custom_id for item in thread.send.call_args.kwargs["view"].children if isinstance(item, ForumChoice)] == ["vb:forum:name", "vb:forum:anonymous", "vb:forum:none"]
     assert sent[-1] == ("done", {"id": "e1", "messageId": "9000"})
 
@@ -86,9 +86,9 @@ async def test_an_article_is_shown_in_the_language_of_the_server():
     bot.profile_manager.get.return_value.language = "de"
     await service.poll()
     parts = send.call_args.kwargs
-    assert (parts["embed"].title, parts["embed"].image.url) == ("Quizabend", "https://x/de.png")
-    assert (parts["view"].children[0].label, parts["view"].children[0].url) == ("Artikel lesen", parts["embed"].url)
-    assert parts["embed"].url.endswith("/blog/music-quiz") and parts["allowed_mentions"].everyone is False
+    assert (parts["view"].embed.title, parts["view"].embed.image.url) == ("Quizabend", "https://x/de.png")
+    assert (parts["view"].children[0].label, parts["view"].children[0].url) == ("Artikel lesen", parts["view"].embed.url)
+    assert parts["view"].embed.url.endswith("/blog/music-quiz") and parts["allowed_mentions"].everyone is False
 
 
 @pytest.mark.asyncio
@@ -108,12 +108,14 @@ async def test_buttons_store_the_choice_and_the_vote():
     interaction = MagicMock(client=bot, locale="en-US", guild_locale="en-US", user=SimpleNamespace(id=42))
     interaction.response.defer = interaction.followup.send = interaction.edit_original_response = AsyncMock()
     interaction.guild = None
+    # The message was sent before the bot used Components V2, so its embed becomes part of the new one.
+    interaction.message = SimpleNamespace(embeds=[discord.Embed(title="Dark mode")], components=[], content="")
     await ForumChoice("name", "en").callback(interaction)
     idea = "0" * 8 + "-0000-0000-0000-" + "0" * 12
     await IdeaVote(idea, 3, "en").callback(interaction)
     assert sent == [("choice", {"userId": "42", "replies": "name"}), ("vote", {"userId": "42", "ideaId": idea})]
-    views = [call.kwargs["view"] for call in interaction.edit_original_response.call_args_list if "view" in call.kwargs]
-    assert views[0].children[0].item.label == "I want that (4)"
+    views = [call.kwargs["view"] for call in interaction.edit_original_response.call_args_list if "view" in call.kwargs and call.kwargs["view"].children]
+    assert views[0].children[0].item.label == "I want that (4)" and views[0].embed.title == "Dark mode"
 
 
 @pytest.mark.asyncio
@@ -188,7 +190,7 @@ async def test_the_server_decides_where_achievements_are_told(notice, private):
     assert user.send.await_count == private
     if private:
         assert [call.args[0] for call in bot.fetch_user.await_args_list] == [42, 77]
-        assert "**On the decks** (Bronze)" in user.send.await_args_list[0].kwargs["embed"].description
+        assert "**On the decks** (Bronze)" in user.send.await_args_list[0].kwargs["view"].embed.description
         # Only the person can say that enough is enough, the owner has the setting of the server.
         assert [len(call.kwargs["view"].children) for call in user.send.await_args_list] == [2, 1]
 

@@ -279,3 +279,17 @@ test("staff audit entries on accounts are deleted after 90 days; guild automatio
   assert.deepEqual(ids(tables.automationAction), ["guild-old", "staff-new"])
   assert.equal(result.staffAuditEntries, 1)
 })
+
+test("translators: declined and removed ones go 90 days after the decision, all others stay", async () => {
+  const tables: Record<string, Row[]> = {
+    translator: [
+      { id: "declined-old", state: "out", decidedAt: daysAgo(91) },
+      { id: "declined-new", state: "out", decidedAt: daysAgo(89) },
+      { id: "waiting", state: "waiting", decidedAt: null },
+      { id: "in", state: "in", decidedAt: daysAgo(400) },
+    ],
+  }
+  const result = await purgeExpiredPersonalData(NOW, createFakePrisma(tables))
+  assert.deepEqual(ids(tables.translator), ["declined-new", "in", "waiting"])
+  assert.equal(result.translators, 1)
+})

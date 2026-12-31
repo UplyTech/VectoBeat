@@ -9,7 +9,7 @@ import { generateBackupCode, hashBackupCode, normalizeBackupCode, sameBackupCode
 import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString, type UserRole as NormalizedRole } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
-import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./server-settings"
+import { defaultServerFeatureSettings, withDefaults, type ServerFeatureSettings } from "./server-settings"
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
 import { truncateIp } from "./ip-truncate"
@@ -4129,8 +4129,7 @@ export const getServerSettings = async (guildId: string): Promise<ServerFeatureS
       return { ...defaultServerFeatureSettings }
     }
 
-    const settings = asJsonObject<ServerFeatureSettings>(record.settings) || {}
-    return { ...defaultServerFeatureSettings, ...settings }
+    return withDefaults(asJsonObject<ServerFeatureSettings>(record.settings))
   } catch (error) {
     logDbError("[VectoBeat] Failed to load server settings:", error)
     return { ...defaultServerFeatureSettings }
@@ -4164,10 +4163,7 @@ export const listGuildServerSettings = async (): Promise<GuildServerSettingsReco
       guildId: record.guildId,
       discordId: record.discordId,
       updatedAt: record.updatedAt.toISOString(),
-      settings: {
-        ...defaultServerFeatureSettings,
-        ...(asJsonObject<ServerFeatureSettings>(record.settings) || {}),
-      },
+      settings: withDefaults(asJsonObject<ServerFeatureSettings>(record.settings)),
     }))
   } catch (error) {
     logDbError("[VectoBeat] Failed to list server settings:", error)

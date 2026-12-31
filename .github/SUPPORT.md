@@ -21,24 +21,29 @@
     <tr>
       <th>Channel</th>
       <th>Use For</th>
-      <th>SLA (Business Hours)</th>
+      <th>Answer</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td><a href="https://discord.gg/RkZWWHW9hk">Discord Support</a></td>
-      <td>Live troubleshooting, roadmap Q&amp;A, architecture coaching</td>
-      <td>Typical response &lt; 2h</td>
+      <td>Live troubleshooting, roadmap Q&amp;A, help with running it</td>
+      <td>Whoever is there. No promise of a time.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/UplyTech/VectoBeat/discussions">GitHub Discussions</a></td>
+      <td>Questions and answers that others should find as well</td>
+      <td>Whoever is there</td>
     </tr>
     <tr>
       <td>GitHub Issues</td>
       <td>Bugs, feature requests, and documentation gaps (use templates)</td>
-      <td>Initial triage &lt; 48h</td>
+      <td>Usually within 2 working days</td>
     </tr>
     <tr>
-      <td>timhauke@uplytech.de</td>
+      <td><a href="mailto:security@uplytech.de">security@uplytech.de</a></td>
       <td>Confidential vulnerability disclosure (see <code>SECURITY.md</code>)</td>
-      <td>Acknowledgement &lt; 24h</td>
+      <td>See <code>SECURITY.md</code></td>
     </tr>
   </tbody>
 </table>

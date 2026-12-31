@@ -64,10 +64,10 @@ test("the Discord login gives such an account a usable session instead of a chal
 })
 
 test("a migration turns 2FA off where the secret is missing, marks the account and releases its pending sessions", () => {
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const sql = fs
     .readdirSync(dir)
-    .filter((name) => name > "20261118120000")
+    .filter((name) => /^\d{14}_/.test(name) && name > "20261118120000")
     .map((name) => fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8"))
     .join("\n")
   const flat = sql.replace(/\s+/g, " ")

@@ -58,7 +58,9 @@ test("songs after midnight belong to the evening before", () => {
   assert.equal(evenings.length, 2)
   assert.deepEqual([evenings[0].songs, evenings[0].first.title, evenings[0].last.title, evenings[0].from, evenings[0].to], [3, "B", "D", 20, 25.55])
   assert.equal(evenings[0].day.getDate(), 12)
-  assert.deepEqual(evenings[0].people, ["Mila", "Jonas"])
+  assert.equal(evenings[0].most, "Mila")
+  // Half of the songs without a name: nobody is called the most active one.
+  assert.equal(groupEvenings([song("B", at(12, 22), "Mila"), song("A", at(12, 20))], 5)[0].most, null)
   assert.deepEqual(groupEvenings([], 5), [])
 })
 

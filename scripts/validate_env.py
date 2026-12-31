@@ -48,6 +48,8 @@ REQUIRED_KEYS = {
 FIRST_START_KEYS = ["DISCORD_TOKEN", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"]
 
 SHORTEST_BOT_KEY = 16
+# As in frontend/lib/key-check.ts.
+SHORTEST_MAIN_KEY = 32
 # Stands in bot/config.yml, so everybody knows it.
 PUBLIC_BOT_KEYS = {"dev_control_panel_api_key"}
 
@@ -142,6 +144,16 @@ def check_bot_key(env: Dict[str, str]) -> List[str]:
     return []
 
 
+def check_main_keys(env: Dict[str, str]) -> List[str]:
+    """Keys that encrypt stored data. Never prints a value."""
+    names = ("DATA_ENCRYPTION_KEY", "TWO_FACTOR_ENCRYPTION_KEY")
+    return [
+        f"{name} needs at least {SHORTEST_MAIN_KEY} characters, e.g. openssl rand -hex 32 (changing it: docs/settings.md)"
+        for name in names
+        if env.get(name, "").strip() and len(env[name].strip()) < SHORTEST_MAIN_KEY
+    ]
+
+
 def first_start_notes(env: Dict[str, str]) -> List[str]:
     """Names of values that are entered in the Control Panel if the first start does not find them here."""
     missing, insecure, errors = check_lavalink(env)
@@ -169,7 +181,7 @@ def main() -> int:
                 target = missing if not value else insecure
                 target[group].append(key)
 
-    key_errors = check_bot_key(env)
+    key_errors = check_bot_key(env) + check_main_keys(env)
     notes = first_start_notes(env)
     if notes:
         print("Not in .env, or not usable. That is fine if they are in the Control Panel under Team, Settings:")

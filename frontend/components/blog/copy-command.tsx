@@ -16,7 +16,7 @@ export function CopyCommand({ command }: { command: string }) {
       window.setTimeout(() => setDone(false), 2000)
     }, () => undefined)
   return (
-    <button type="button" onClick={copy} aria-label={text({ en: `Copy ${line}`, de: `${line} kopieren` })} className="group flex min-h-14 w-full items-center justify-between gap-4 rounded-lg bg-[#232428] px-5 py-3 text-left text-white">
+    <button type="button" onClick={copy} className="group flex min-h-14 w-full items-center justify-between gap-4 rounded-lg bg-[#232428] px-5 py-3 text-left text-white">
       <span className="min-w-0">
         <code className="block font-mono text-[1.02rem] [overflow-wrap:anywhere]">{line}</code>
         {line !== command && <code lang="en" className="block font-mono text-sm text-white/65 [overflow-wrap:anywhere]">{command}</code>}

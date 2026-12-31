@@ -9,6 +9,7 @@ import Link from "next/link"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { MyStats } from "@/components/panel/my-stats"
 import { useTranslatorLink } from "@/components/translate/use-translator-link"
+import { CodeForm } from "@/components/account/code-form"
 import { MusicServices } from "@/components/account/music-services"
 import { UplytechAccount } from "@/components/account/uplytech-account"
 import { hasNoEnd, isGrant } from "@/lib/uplytech/grant-id"
@@ -354,7 +355,7 @@ function Account() {
   const [security, setSecurity] = useState<SecurityState>(() => ({ ...SECURITY_DEFAULTS }))
   const [securityLoading, setSecurityLoading] = useState(true)
   const [turningOff, setTurningOff] = useState(false)
-  const [offCode, setOffCode] = useState("")
+  const [renewingCodes, setRenewingCodes] = useState(false)
   const [securitySaving, setSecuritySaving] = useState(false)
   const [securityError, setSecurityError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<ActiveSessionState[]>([])
@@ -980,7 +981,6 @@ const profileShareUrl = profileShareSlug
       logError("Failed to turn off 2FA", error)
       setSecurityError(error instanceof Error ? error.message : "Failed to turn off 2FA")
     } finally {
-      setOffCode("")
       setSecuritySaving(false)
     }
   }
@@ -1057,16 +1057,9 @@ const profileShareUrl = profileShareSlug
     }
   }, [formData.discordId, deleteConfirmText, authToken])
 
-  const handleRegenerateBackupCodes = useCallback(async () => {
+  const handleRegenerateBackupCodes = useCallback(async (code: string) => {
     if (!formData.discordId) {
       setBackupCodesError("Unable to regenerate backup codes right now.")
-      return
-    }
-    if (!window.confirm(tr("Generate new backup codes? Existing codes will immediately stop working."))) {
-      return
-    }
-    const code = window.prompt("Enter the current 6-digit code from your authenticator app to generate new backup codes.")
-    if (!code || !code.trim()) {
       return
     }
     setBackupCodesLoading(true)
@@ -1090,6 +1083,7 @@ const profileShareUrl = profileShareSlug
       }
       const data = await response.json()
       setBackupCodes(Array.isArray(data.codes) ? data.codes : [])
+      setRenewingCodes(false)
       fetchSecurity(formData.discordId)
     } catch (error) {
       logError("Failed to regenerate backup codes", error)
@@ -1500,26 +1494,23 @@ const profileShareUrl = profileShareSlug
                     </SettingRow>
                     {security.twoFactorSetupRequired && !security.twoFactorEnabled && <p className="text-amber-300">{text({ en: "It was switched off because the setup was not finished. Please set it up again.", de: "Er wurde ausgeschaltet, weil die Einrichtung nicht fertig war. Bitte richte ihn noch einmal ein." })}</p>}
                     {security.twoFactorEnabled && turningOff && (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-                          void handleTwoFactorOff(offCode)
-                        }}
-                        className="flex flex-wrap items-end gap-3 border-b border-border/70 pb-4"
-                      >
-                        <label className="grid gap-1.5 font-medium">
-                          {text({ en: "Current code from your app", de: "Aktueller Code aus deiner App" })}
-                          <input value={offCode} onChange={(event) => setOffCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" required className="field w-44" />
-                        </label>
-                        <button type="submit" disabled={securitySaving} className="btn btn-line disabled:opacity-60">{text({ en: "Switch off now", de: "Jetzt ausschalten" })}</button>
-                      </form>
+                      <CodeForm button={text({ en: "Switch off now", de: "Jetzt ausschalten" })} busy={securitySaving} onCode={(code) => void handleTwoFactorOff(code)} onCancel={() => setTurningOff(false)} />
                     )}
                     <SettingRow id="backup-codes" label={text({ en: "Spare codes", de: "Ersatzcodes" })} description={text({ en: `${security.backupCodesRemaining} left. They help when you do not have your phone.`, de: `Noch ${security.backupCodesRemaining} übrig. Sie helfen, wenn du dein Handy nicht hast.` })}>
                       <span className="flex flex-wrap gap-2">
                         {backupCodes.length > 0 && <button type="button" onClick={handleDownloadBackupCodes} className="btn btn-sm btn-line">{text({ en: "Save as a file", de: "Als Datei sichern" })}</button>}
-                        <button id="backup-codes" type="button" onClick={() => void handleRegenerateBackupCodes()} disabled={backupCodesLoading} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Create new ones", de: "Neue erstellen" })}</button>
+                        <button id="backup-codes" type="button" onClick={() => setRenewingCodes((open) => !open)} aria-expanded={renewingCodes} disabled={backupCodesLoading} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Create new ones", de: "Neue erstellen" })}</button>
                       </span>
                     </SettingRow>
+                    {renewingCodes && (
+                      <CodeForm
+                        hint={text({ en: "The spare codes you have now stop working at once.", de: "Deine jetzigen Ersatzcodes gelten dann sofort nicht mehr." })}
+                        button={text({ en: "Create new codes", de: "Neue Codes erstellen" })}
+                        busy={backupCodesLoading}
+                        onCode={(code) => void handleRegenerateBackupCodes(code)}
+                        onCancel={() => setRenewingCodes(false)}
+                      />
+                    )}
                     {backupCodesError && <p role="alert" className="mt-3 text-amber-300"><T>{backupCodesError}</T></p>}
                     {backupCodes.length > 0 && (
                       <div role="status" className="mt-4">

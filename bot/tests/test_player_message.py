@@ -42,10 +42,10 @@ async def test_without_components_v2_the_embed_is_sent(world):
     world.text.fail["layout"] = http_error()
     await start(world)
     message = world.text.messages[101]
-    assert message["embed"].title == "Song" and len(world.text.buttons()) == 8
+    assert message["view"].embed.title == "Song" and len(world.text.buttons()) == 8
     world.player.paused = True
     await world.session.messages.refresh(1)
-    assert "embed" in world.text.messages[101] and world.text.calls[-1] == ("edit", 101)
+    assert world.text.messages[101]["view"].embed and world.text.calls[-1] == ("edit", 101)
 
 
 @pytest.mark.asyncio

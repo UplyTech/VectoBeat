@@ -17,6 +17,7 @@ import discord
 from lavalink.errors import RequestError
 
 from src.services.bot_options import may_note
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, mark, t
 from src.utils.youtube import MIRRORED, SONG_LEFT_OUT, YOUTUBE, youtube_enabled
 
@@ -170,9 +171,9 @@ class Troubles:
         quiet = discord.AllowedMentions.none()
         try:
             if last and last.channel == channel and last.until > time.monotonic() + 3:
-                await channel.get_partial_message(last.message_id).edit(content=sentence, allowed_mentions=quiet)
+                await channel.get_partial_message(last.message_id).edit(view=plain(sentence), allowed_mentions=quiet)
                 return
-            message = await channel.send(sentence, silent=True, delete_after=NOTE_SECONDS, allowed_mentions=quiet)
+            message = await channel.send(view=plain(sentence), silent=True, delete_after=NOTE_SECONDS, allowed_mentions=quiet)
             self._notes[key] = _Note(channel, message.id, time.monotonic() + NOTE_SECONDS)
         except discord.HTTPException as exc:
             logger.debug("Note not written: %s", exc)

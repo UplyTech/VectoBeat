@@ -9,6 +9,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.cards import card, plain
 from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
@@ -78,7 +79,7 @@ class SuccessPodCommands(commands.Cog):
     async def _ensure_success_pod_plan(self, inter: discord.Interaction) -> bool:
         lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message(t("This command only works on a server.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", lang)), ephemeral=True)
             return False
         settings = getattr(self.bot, "server_settings", None)
         if not settings:
@@ -89,7 +90,7 @@ class SuccessPodCommands(commands.Cog):
             tier = "free"
         if tier.lower() != "enterprise":
             await inter.response.send_message(
-                t("Requests to the developer are part of the **Enterprise** plan.", lang),
+                view=plain(t("Requests to the developer are part of the **Enterprise** plan.", lang)),
                 ephemeral=True,
             )
             return False
@@ -121,7 +122,7 @@ class SuccessPodCommands(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not getattr(service, "enabled", False):
             await inter.response.send_message(
-                t(MSG_UNAVAILABLE, lang),
+                view=plain(t(MSG_UNAVAILABLE, lang)),
                 ephemeral=True,
             )
             return
@@ -136,7 +137,7 @@ class SuccessPodCommands(commands.Cog):
         )
         if not result:
             await inter.followup.send(
-                t("I couldn't send your request. Please try again later.", lang),
+                view=plain(t("I couldn't send your request. Please try again later.", lang)),
                 ephemeral=True,
             )
             return
@@ -144,7 +145,7 @@ class SuccessPodCommands(commands.Cog):
             t("Request sent", lang),
             t("We usually reply within 2 working days. Request number: `{id}`", lang, id=result.get("id")),
         )
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(
             inter,
             action="request",
@@ -160,7 +161,7 @@ class SuccessPodCommands(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not getattr(service, "enabled", False):
             await inter.response.send_message(
-                t(MSG_UNAVAILABLE, lang),
+                view=plain(t(MSG_UNAVAILABLE, lang)),
                 ephemeral=True,
             )
             return
@@ -169,7 +170,7 @@ class SuccessPodCommands(commands.Cog):
         embed = factory.primary(t("Your requests", lang))
         if not requests:
             embed.description = t("There are no requests yet. You can send one with `/success request`.", lang)
-            await inter.followup.send(embed=embed, ephemeral=True)
+            await inter.followup.send(view=card(embed), ephemeral=True)
             self._log_action(inter, action="status_empty")
             return
         for request in requests[:2]:
@@ -201,7 +202,7 @@ class SuccessPodCommands(commands.Cog):
                 value=block[:1024],
                 inline=False,
             )
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(inter, action="status_view", metadata={"count": len(requests)})
 
     @success.command(name="contact", description="Show your contact person and how to reach them.")
@@ -212,7 +213,7 @@ class SuccessPodCommands(commands.Cog):
         service = _contact_service(self.bot)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         contact = await service.fetch_contact(inter.guild.id if inter.guild else 0)
@@ -221,7 +222,7 @@ class SuccessPodCommands(commands.Cog):
                 t("No contact person yet", lang),
                 t("Your requests reach the developer with `/success request`.", lang),
             )
-            await inter.followup.send(embed=embed, ephemeral=True)
+            await inter.followup.send(view=card(embed), ephemeral=True)
             self._log_action(inter, action="contact_missing")
             return
         lines = []
@@ -237,7 +238,7 @@ class SuccessPodCommands(commands.Cog):
             lines.append(contact["escalationNotes"])
         description = "\n".join(lines) or t("Your requests reach the developer with `/success request`.", lang)
         embed = factory.primary(t("Your contact person", lang), description[:4000])
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(inter, action="contact_view")
 
     @success.command(name="acknowledge", description="Team only: confirm a request.",
@@ -258,11 +259,11 @@ class SuccessPodCommands(commands.Cog):
     ) -> None:
         lang = language_for(inter)
         if not self._is_staff(inter):
-            await inter.response.send_message(t(MSG_TEAM_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_TEAM_ONLY, lang)), ephemeral=True)
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         result = await service.acknowledge_request(
@@ -276,10 +277,10 @@ class SuccessPodCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not result:
-            await inter.followup.send(t(MSG_NOT_CHANGED, lang), ephemeral=True)
+            await inter.followup.send(view=plain(t(MSG_NOT_CHANGED, lang)), ephemeral=True)
             return
         embed = factory.success(t("Request confirmed", lang), f"`{request_id}`")
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(
             inter,
             action="acknowledge",
@@ -306,18 +307,18 @@ class SuccessPodCommands(commands.Cog):
     ) -> None:
         lang = language_for(inter)
         if not self._is_staff(inter):
-            await inter.response.send_message(t(MSG_TEAM_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_TEAM_ONLY, lang)), ephemeral=True)
             return
         parsed = self._parse_iso_timestamp(scheduled_for)
         if not parsed:
             await inter.response.send_message(
-                t("Please write the date like this: `2027-05-12T14:30Z`.", lang),
+                view=plain(t("Please write the date like this: `2027-05-12T14:30Z`.", lang)),
                 ephemeral=True,
             )
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         result = await service.schedule_request(
@@ -332,13 +333,13 @@ class SuccessPodCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not result:
-            await inter.followup.send(t(MSG_NOT_CHANGED, lang), ephemeral=True)
+            await inter.followup.send(view=plain(t(MSG_NOT_CHANGED, lang)), ephemeral=True)
             return
         embed = factory.success(
             t("Appointment set", lang),
             f"`{request_id}` — {_format_timestamp(parsed)}",
         )
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(
             inter,
             action="schedule",
@@ -354,11 +355,11 @@ class SuccessPodCommands(commands.Cog):
     async def resolve(self, inter: discord.Interaction, request_id: str, note: str) -> None:
         lang = language_for(inter)
         if not self._is_staff(inter):
-            await inter.response.send_message(t(MSG_TEAM_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_TEAM_ONLY, lang)), ephemeral=True)
             return
         service = _service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         result = await service.resolve_request(
@@ -370,10 +371,10 @@ class SuccessPodCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not result:
-            await inter.followup.send(t(MSG_NOT_CHANGED, lang), ephemeral=True)
+            await inter.followup.send(view=plain(t(MSG_NOT_CHANGED, lang)), ephemeral=True)
             return
         embed = factory.success(t("Request done", lang), f"`{request_id}`")
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(
             inter,
             action="resolve",
@@ -400,11 +401,11 @@ class SuccessPodCommands(commands.Cog):
     ) -> None:
         lang = language_for(inter)
         if not self._is_staff(inter):
-            await inter.response.send_message(t(MSG_TEAM_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_TEAM_ONLY, lang)), ephemeral=True)
             return
         service = _contact_service(self.bot)
         if not getattr(service, "enabled", False):
-            await inter.response.send_message(t(MSG_UNAVAILABLE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_UNAVAILABLE, lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True)
         contact = await service.update_contact(
@@ -417,12 +418,12 @@ class SuccessPodCommands(commands.Cog):
         )
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not contact:
-            await inter.followup.send(t("I couldn't save this. Please try again later.", lang), ephemeral=True)
+            await inter.followup.send(view=plain(t("I couldn't save this. Please try again later.", lang)), ephemeral=True)
             return
         embed = factory.success(
             t("Contact person saved", lang), t("The customer sees the new details from now on.", lang)
         )
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
         self._log_action(
             inter,
             action="update_contact",

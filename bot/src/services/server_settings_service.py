@@ -17,6 +17,7 @@ from src.configs.schema import ControlPanelAPIConfig
 from src.services.bot_options import BOT_DEFAULTS
 from src.services.song_filter import check
 from src.services.song_rules import MINUTE, PLAN_SONG_MS, SongRules
+from src.utils.embeds import is_on
 from src.utils.plan_capabilities import get_plan_capabilities, normalize_tier
 from src.utils.tracks import source_name
 
@@ -24,6 +25,17 @@ if TYPE_CHECKING:
     import lavalink
 
 SettingValue = Union[str, int, bool, List[str], None]
+
+# The orange of VectoBeat. Until it became the standard, every server got a pink that nobody had chosen.
+BRAND_COLOR = "#FF8A1E"
+OLD_STANDARD_COLOR = "#FF4D6D"
+
+
+def accent_of(settings: Dict[str, Any]) -> str:
+    """Return the colour of a server. The old standard counts as none."""
+    chosen = str(settings.get("brandingAccentColor") or "").strip()
+    return BRAND_COLOR if not chosen or chosen.upper() == OLD_STANDARD_COLOR else chosen
+
 
 DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "multiSourceStreaming": False,
@@ -53,7 +65,7 @@ DEFAULT_SERVER_SETTINGS: Dict[str, SettingValue] = {
     "compliancePack": False,
     "prefixEnabled": True,
     "customPrefix": "!",
-    "brandingAccentColor": "#FF4D6D",
+    "brandingAccentColor": BRAND_COLOR,
     "apiTokens": [],
     "customDomain": "",
     "customDomainStatus": "unconfigured",
@@ -152,7 +164,6 @@ class ServerSettingsService:
         self._locks: Dict[int, asyncio.Lock] = {}
         self._endpoint = "/api/bot/server-settings"
         self.default_prefix = default_prefix or "!"
-        self._default_brand_color = DEFAULT_SERVER_SETTINGS["brandingAccentColor"]
         self._global_defaults: Dict[str, SettingValue] = {}
         self._defaults_path = Path("data/bot_defaults.json")
         self._restore_global_defaults()
@@ -448,9 +459,9 @@ class ServerSettingsService:
         allowed_automation = str(plan_settings.get("maxAutomationLevel") or "off").lower()
         automation_mode = self._clamp_by_order(raw_automation, allowed_automation, ("off", "smart", "full"))
 
-        branding_accent = str(state.settings.get("brandingAccentColor") or self._default_brand_color)
+        branding_accent = accent_of(state.settings)
         prefix = self._prefix(state)
-        white_label = bool(state.settings.get("whiteLabelBranding"))
+        white_label = is_on(state.settings.get("whiteLabelBranding"))
 
         return PanelParitySnapshot(
             guild_id=guild_id,
@@ -563,9 +574,9 @@ class ServerSettingsService:
         except (TypeError, ValueError):
             resolved = None
         state = self.cached_state(resolved)
-        accent = str(state.settings.get("brandingAccentColor") or self._default_brand_color)
+        accent = accent_of(state.settings)
         prefix = self._prefix(state)
-        white_label_bool = bool(state.settings.get("whiteLabelBranding"))
+        white_label_bool = is_on(state.settings.get("whiteLabelBranding"))
         white_label = "true" if white_label_bool else "false"
         custom_domain = str(state.settings.get("customDomain") or "")
         asset_pack = str(state.settings.get("assetPackUrl") or "")

@@ -1,4 +1,5 @@
 import { callGuildAction } from "../bot-status"
+import { coverPath } from "../cover-path"
 import { guildOfOverlay } from "./store"
 
 /** What a stream shows: the song and nothing about the people on the server. */
@@ -17,7 +18,7 @@ export const createOverlayReader = ({ guildOf = guildOfOverlay, call = callGuild
     const state = status === 200 ? (body.result as any) : null
     const song = state?.nowPlaying
     if (!song) return null
-    const cover = typeof song.artworkUrl === "string" && song.artworkUrl.startsWith("https://") ? song.artworkUrl : null
+    const cover = typeof song.artworkUrl === "string" ? coverPath(song.artworkUrl) : null
     return { title: String(song.title), author: String(song.author ?? ""), cover, position: Number(state.position) || 0, duration: Number(song.duration) || 0, paused: Boolean(state.paused) }
   }
 

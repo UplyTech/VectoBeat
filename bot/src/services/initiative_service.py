@@ -12,6 +12,7 @@ from src.services import seats
 from src.services.bot_options import option
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.listening_stats_service import evening_of
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, tn
 from src.utils.moods import mood_for
 from src.views.offer_view import OfferView
@@ -52,7 +53,7 @@ class Initiative:
         text = tn("{count} person is in {channel}. Shall I play something?", "{count} people are in {channel}. Shall I play something?",
                   people, lang, channel=f"<#{channel.id}>")
         try:
-            await place.send(text, view=OfferView(mood_for(now.astimezone(zone)), lang), silent=True, delete_after=OFFER_SECONDS,
+            await place.send(view=plain(text, OfferView(mood_for(now.astimezone(zone)), lang)), silent=True, delete_after=OFFER_SECONDS,
                              allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException as exc:
             logger.warning("Could not ask in guild %s: %s", guild.id, exc)

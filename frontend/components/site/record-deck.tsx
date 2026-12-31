@@ -64,9 +64,9 @@ export function SleeveArt({ tune, className }: { tune: Tune; className?: string 
     <svg viewBox="0 0 64 64" aria-hidden className={className}>
       {tune.id === "low-tide" && (
         <>
-          <rect width="64" height="64" fill="#12363a" />
+          <rect width="64" height="64" fill="#2a1560" />
           <circle cx="45" cy="19" r="9" fill="#ffd9a8" />
-          {[34, 42, 50, 58].map((y, i) => <path key={y} d={`M-4 ${y} q9 -6 18 0 t18 0 t18 0 t18 0`} fill="none" stroke="#5ec8b8" strokeOpacity={0.45 + i * 0.18} strokeWidth="3" />)}
+          {[34, 42, 50, 58].map((y, i) => <path key={y} d={`M-4 ${y} q9 -6 18 0 t18 0 t18 0 t18 0`} fill="none" stroke="#a874ff" strokeOpacity={0.45 + i * 0.18} strokeWidth="3" />)}
         </>
       )}
       {tune.id === "last-train" && (
@@ -85,9 +85,9 @@ export function SleeveArt({ tune, className }: { tune: Tune; className?: string 
       )}
       {tune.id === "loose-cable" && (
         <>
-          <rect width="64" height="64" fill="#f3e3c8" />
+          <rect width="64" height="64" fill="#c9a7ff" />
           <path d="M-3 50 C14 62 20 38 12 28 S24 6 34 18 S30 44 44 40" fill="none" stroke="#1a0b02" strokeWidth="4.5" />
-          <path d="M43 34 h8 v12 h-8 z M51 37 h8 M51 43 h8" fill="#ff3f5e" stroke="#ff3f5e" strokeWidth="3" />
+          <path d="M43 34 h8 v12 h-8 z M51 37 h8 M51 43 h8" fill="#ff6b3d" stroke="#ff6b3d" strokeWidth="3" />
         </>
       )}
     </svg>

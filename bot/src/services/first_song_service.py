@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 import discord
 
 from src.services.listening_stats_service import ListeningStats
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, t
 
 logger = logging.getLogger("VectoBeat.FirstSong")
@@ -72,6 +73,6 @@ class FirstSong:
         )
         tidy = {"delete_after": TIDY_SECONDS} if messages.is_music_channel(guild, channel) else {}
         try:
-            await channel.send(text, silent=True, allowed_mentions=discord.AllowedMentions.none(), **tidy)
+            await channel.send(view=plain(text), silent=True, allowed_mentions=discord.AllowedMentions.none(), **tidy)
         except discord.HTTPException as exc:
             logger.info("First song not celebrated in guild %s: %s", guild_id, exc)

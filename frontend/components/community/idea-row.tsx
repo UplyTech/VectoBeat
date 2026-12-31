@@ -59,9 +59,9 @@ export function IdeaRow({ idea, signedIn, staff }: { idea: Idea; signedIn: boole
       {over ? (
         <span className={cn(box, "text-foreground/65")}>{number}{words}</span>
       ) : signedIn ? (
-        <button type="button" aria-pressed={votes.mine} onClick={() => void vote()} aria-label={text({ en: `Vote for “${title}”, ${votes.count} so far`, de: `Für „${title}“ stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 transition-colors", votes.mine ? "border-primary bg-primary text-primary-foreground" : "border-foreground/25 hover:border-primary hover:text-primary")}>{number}{words}</button>
+        <button type="button" aria-pressed={votes.mine} onClick={() => void vote()} className={cn(box, "border-2 transition-colors", votes.mine ? "border-primary bg-primary text-primary-foreground" : "border-foreground/25 hover:border-primary hover:text-primary")}>{number} {words}<span className="sr-only">{text({ en: `Vote for “${title}”`, de: `Für „${title}“ stimmen` })}</span></button>
       ) : (
-        <Link href="/login?next=/ideas" aria-label={text({ en: `Sign in to vote for “${title}”, ${votes.count} so far`, de: `Anmelden, um für „${title}“ zu stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 border-foreground/25 transition-colors hover:border-primary hover:text-primary")}>{number}{words}</Link>
+        <Link href="/login?next=/ideas" className={cn(box, "border-2 border-foreground/25 transition-colors hover:border-primary hover:text-primary")}>{number} {words}<span className="sr-only">{text({ en: `Sign in to vote for “${title}”`, de: `Anmelden, um für „${title}“ zu stimmen` })}</span></Link>
       )}
       <div className="min-w-0">
         <h3 className="break-words text-xl font-semibold sm:text-2xl">{title}</h3>

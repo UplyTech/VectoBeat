@@ -74,6 +74,12 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 - [`docs/errors.md`](./errors.md): Error reports to Sentry and what is left out of them.
 - [`docs/statistics_and_privacy.md`](./statistics_and_privacy.md): What the bot counts, for how long, and how personal statistics work.
 - [`docs/performance.md`](./performance.md): Load-testing notes and tuning levers.
+- [`docs/testing.md`](./testing.md): All tests, in the browser and under load, and how to run them.
+- [`docs/releasing.md`](./releasing.md): A new version from the changelog to the check of its signature.
+- [`docs/seo.md`](./seo.md): Languages, sitemap, structured data, `llms.txt`, caching and measuring.
+- [`docs/accessibility.md`](./accessibility.md): State, rules for new parts, and the template of the statement.
+- [`docs/security/openssf.md`](./security/openssf.md): Scorecard point by point and prepared answers for the Best Practices badge.
+- [`docs/launch/README.md`](./launch/README.md): Texts for the start, for posts and for GitHub Discussions.
 
 ### Troubleshooting
 - [`docs/troubleshooting.md`](./troubleshooting.md): Fast triage for invite/authentication issues, Lavalink connectivity, queue-sync drift, and database migration failures.

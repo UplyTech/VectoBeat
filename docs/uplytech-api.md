@@ -4,7 +4,7 @@ VectoBeat keeps its own backend: sign-in, sessions, plans, Stripe, invoices, API
 
 If the two disagree, VectoBeat is right. What UplyTech changes through the central interface is written into VectoBeat's own tables.
 
-Code: `frontend/lib/uplytech`. Migration: `20261231100000_uplytech`. State: `/control-panel/admin/uplytech` (owner and operations).
+Code: `frontend/lib/uplytech`. Migration: `frontend/prisma/history/20261231100000_uplytech`. State: `/control-panel/admin/uplytech` (owner and operations).
 
 ## Switching it on
 
@@ -28,7 +28,7 @@ All values are entered in the team area under Settings, UplyTech (`docs/settings
 | `UPLYTECH_COMPANY_DATA` | `true` reads the company data |
 | `UPLYTECH_SALES` | `true` lets UplyTech decide about the sale of plans while `PAYMENTS_ENABLED` is empty |
 
-Before switching on `UPLYTECH_CENTRAL_ACCESS`, `UPLYTECH_ACCOUNT_LINK` or `UPLYTECH_EVENTS_PATH`, the privacy policy has to name the exchange of data. It does not do so yet.
+Before switching on `UPLYTECH_CENTRAL_ACCESS`, `UPLYTECH_ACCOUNT_LINK` or `UPLYTECH_EVENTS_PATH`, have the privacy policy looked over: section 4 names the exchange of data, as something that happens only while it is switched on. Whoever sends more than it says has to change it first.
 
 ## Licences
 

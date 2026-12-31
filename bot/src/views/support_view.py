@@ -7,6 +7,8 @@ from typing import Any
 
 import discord
 
+from src.configs.settings import CONFIG
+from src.utils.cards import card, CardView, plain
 from src.utils.i18n import language_for, mark, t
 from src.utils.legal_links import PRIVACY_URL, WEBSITE_URL
 from src.utils.support_topics import TOPICS, SupportTopic
@@ -29,7 +31,7 @@ class TopicSelect(discord.ui.Select[Any]):
         await self.view.show(interaction, TOPICS[int(self.values[0])])
 
 
-class TopicView(discord.ui.View):
+class TopicView(CardView):
     def __init__(self, lang: str) -> None:
         super().__init__(timeout=600)
         self.lang = lang
@@ -45,8 +47,8 @@ class TopicView(discord.ui.View):
             lines.append(t(
                 "If you like, I send along how I am doing on this server: whether I am connected and playing, the volume, "
                 "and how many people and songs there are. No titles and no names.", self.lang))
-        embed = discord.Embed(title=t(topic.name, self.lang), description="\n\n".join(lines) or None, color=discord.Color.blurple())
-        await interaction.response.edit_message(embed=embed, view=WriteView(topic, self.lang, server=server))
+        embed = discord.Embed(title=t(topic.name, self.lang), description="\n\n".join(lines) or None, color=CONFIG.theme.color_primary)
+        await interaction.response.edit_message(view=card(embed, WriteView(topic, self.lang, server=server)))
 
 
 class WriteButton(discord.ui.Button[Any]):
@@ -58,7 +60,7 @@ class WriteButton(discord.ui.Button[Any]):
         await interaction.response.send_modal(TicketModal(self.topic, self.lang, with_state=self.with_state))
 
 
-class WriteView(discord.ui.View):
+class WriteView(CardView):
     def __init__(self, topic: SupportTopic, lang: str, *, server: bool) -> None:
         super().__init__(timeout=600)
         if topic.article:
@@ -82,7 +84,7 @@ class _Words(discord.ui.Modal):
         await interaction.response.defer(ephemeral=True, thinking=True)
         answer = await interaction.client.community.ask(
             action, userId=str(interaction.user.id), name=interaction.user.display_name, message=str(self.words.value), **data)
-        await interaction.followup.send(_failed(self.lang) if answer is None else t(SENT, self.lang), ephemeral=True)
+        await interaction.followup.send(view=plain(_failed(self.lang) if answer is None else t(SENT, self.lang)), ephemeral=True)
 
 
 class TicketModal(_Words):
@@ -120,7 +122,7 @@ class ReplyTicket(discord.ui.DynamicItem[discord.ui.Button[Any]], template=r"vb:
         await interaction.response.send_modal(ReplyModal(self.ticket, language_for(interaction)))
 
 
-class AnswerView(discord.ui.View):
+class AnswerView(CardView):
     def __init__(self, ticket: str, lang: str) -> None:
         super().__init__(timeout=None)
         self.add_item(ReplyTicket(ticket, lang))
@@ -134,4 +136,4 @@ class SupportButton(discord.ui.Button[Any]):
         self.lang = lang
 
     async def callback(self, interaction: Any) -> None:
-        await interaction.response.send_message(t("Choose what it is about. Often there is an answer already.", self.lang), view=TopicView(self.lang), ephemeral=True)
+        await interaction.response.send_message(view=plain(t("Choose what it is about. Often there is an answer already.", self.lang), TopicView(self.lang)), ephemeral=True)

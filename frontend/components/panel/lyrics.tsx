@@ -68,7 +68,7 @@ export function LyricsPane({ className }: { className?: string }) {
         <ol className="py-[18%]">
           {lines.map((entry, i) => (
             <li key={`${entry.at}-${i}`} data-line={i}>
-              <button type="button" tabIndex={-1} aria-current={i === line ? "true" : undefined} onClick={() => { touched.current = 0; void act("seek", { position: entry.at }, { guess: { position: entry.at } }) }} className={cn("block w-full py-1.5 text-left text-xl font-semibold leading-snug transition-colors duration-300", i === line ? "text-foreground" : i < line ? "text-foreground/40 hover:text-foreground/80" : "text-foreground/60 hover:text-foreground/80")}>
+              <button type="button" tabIndex={-1} aria-current={i === line ? "true" : undefined} onClick={() => { touched.current = 0; void act("seek", { position: entry.at }, { guess: { position: entry.at } }) }} className={cn("block w-full py-1.5 text-left text-xl font-semibold leading-snug transition-colors duration-300", i === line ? "text-foreground" : i < line ? "text-foreground/60 hover:text-foreground/80" : "text-foreground/60 hover:text-foreground/80")}>
                 {entry.text}
               </button>
             </li>

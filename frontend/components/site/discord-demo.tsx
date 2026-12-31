@@ -17,7 +17,7 @@ import { calm } from "@/lib/motion"
 const MEMBERS = [
   { name: "Mila", tint: "#ff8a1e" },
   { name: "Kaya", tint: "#a874ff" },
-  { name: "Jonas", tint: "#5ec8b8" },
+  { name: "Jonas", tint: "#c9a7ff" },
 ]
 
 const CHAT = [

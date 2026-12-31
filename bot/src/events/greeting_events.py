@@ -9,6 +9,7 @@ from typing import Any, Optional
 import discord
 from discord.ext import commands
 
+from src.utils.cards import card, CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
 from src.utils.legal_links import WEBSITE_URL
@@ -54,10 +55,10 @@ class GreetingEvents(commands.Cog):
                 lang, server=discord.utils.escape_markdown(guild.name),
             ),
         )
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Set up the server", lang), url=f"{WEBSITE_URL}/welcome?guild={guild.id}"))
         try:
-            await person.send(embed=embed, view=view)
+            await person.send(view=card(embed, view))
         except discord.HTTPException as exc:
             logger.info("Greeting not delivered: %s", exc)  # private messages are closed
 

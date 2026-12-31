@@ -3,9 +3,9 @@
 The Discord bot is built on `discord.py` with Lavalink for audio transport. It shares the root `.env` with the control panel and is containerised via `bot/Dockerfile` (root build context).
 
 ## Stack
-- Python 3.12, `discord.py` AutoShardedBot
+- Python 3.14, `discord.py` AutoShardedBot
 - Lavalink v4 for playback (WebSocket + REST)
-- Redis for queue snapshots/history and autoplay hints; MySQL for concierge/success pod/automation bridges via the control panel
+- Redis (all keys below `vectobeat:`, `docs/operations.md`) for queue snapshots/history and autoplay hints; MySQL for concierge/success pod/automation bridges via the control panel
 - Prometheus metrics on `:3052`, Status API on `:3051`
 - Queue sync publisher + telemetry webhook emitter, analytics export buffer, automation audit, concierge/success pod/scale contact services
 
@@ -14,7 +14,7 @@ The Discord bot is built on `discord.py` with Lavalink for audio transport. It s
 cd bot
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install --require-hashes -r requirements-dev.txt   # versions: requirements*.in, then scripts/lock_bot.sh
 set -a && source ../.env && set +a
 python -m src.main
 ```
@@ -31,6 +31,17 @@ Every text a user sees is written in English in the code, as `t("Nothing is play
 
 ### Tone
 The setting `botTone` picks one of three versions for the 26 most frequent sentences: `casual`, `matter-of-fact` or `skull` (dry humour). They stand side by side in `bot/src/utils/tone.py`, one line per tone; everything else has one version. `python -m src.utils.tone de` prints them with their translations. In the code, `say(bot, guild_id, "Paused", lang)` takes the casual version and finds the others.
+
+### Messages
+Every message is Components V2, there are no classic embeds and no plain text any more. `src/utils/cards.py` builds them:
+
+- `view=card(embed, view)`: an `EmbedFactory` result as a container with a coloured edge, the buttons of `view` below. Title, fields, picture and footer become text and pictures. At most 4000 characters, longer text is cut.
+- `view=plain("One sentence.")`: only text.
+- `view=view.closed()`: the same message without buttons. An edit always sends the whole message again. `view=None` would leave nothing.
+- `kept(message, view)`: keeps the content of a message from before this change, for example votes on ideas.
+- Every own view derives from `CardView`. Discord does not allow `content`, `embed` or `embeds` next to such a view. `tests/test_cards.py` reads the code and fails if one of them is used.
+
+Colours come from `theme` in `config.yml`: the orange of the brand, green, yellow, red. A server gets its own colour only if it has chosen one. Emojis only stand for a state.
 
 ### Errors
 Small mistakes with the music ("Join a voice channel first") are one short sentence for everybody and go away after 10 seconds: `short_answer(inter, "…")` in `bot/src/utils/replies.py`. Settings, plans, favourites and missing rights in a list stay private (`send_private`).
@@ -57,7 +68,7 @@ All of them have a default in `bot/src/services/bot_options.py` and work without
 ## Player message
 `bot/src/services/session_service.py` is told what happens to the music (`player_events.py`, commands, Control Panel) and passes it on: player message, status of the voice channel, end of the evening, leaving.
 
-- The message uses Components V2 (`bot/src/views/player_view.py`): cover, progress, next three songs, who asked for it, accent colour of the server. If Discord refuses it, the same is sent as an embed.
+- The message uses Components V2 (`bot/src/views/player_view.py`): cover, progress, next three songs, who asked for it, accent colour of the server. If Discord refuses it, the same is sent in a simpler layout.
 - It is changed about every 15 seconds and after commands, at most every two seconds, and only if something on it is different. With `one` it moves to the bottom when a new song starts and somebody has written below it.
 - The buttons have fixed IDs and one registered view, so they work after a restart. Each runs the command of the same name and follows its rules.
 - `/nowplaying` puts the player at the bottom of the channel. Servers with the announcement style "minimal" (`/profile set-announcement`) keep their one line per song.
@@ -117,7 +128,7 @@ After `/stop` or before leaving, a summary follows if at least five songs ran: n
 | Where | What | Until |
 | --- | --- | --- |
 | Redis `favorites:<user id>` | Favourite songs with the time they were added | `/favorites remove`, `/favorites clear`, `/privacy stats delete` or deleting the account on the website |
-| Redis `panel:rules:<server id>` | The rules of the server, no people in them | They are deleted in the Control Panel |
+| Redis `panel:rules:<server id>`, second copy in `bot_records` | The rules of the server, no people in them | They are deleted in the Control Panel |
 | Redis `panel:greeting:<user id>` | Song, start and length of the own greeting | `/greeting remove`, `/privacy stats delete`, the account page or deleting the account |
 | Redis `panel:games-consent` | IDs of people who let the bot react to games | `/privacy games allow:False`, `/privacy stats delete`, the account page or deleting the account |
 | Redis `player:now:<server id>`, `player:queue:<server id>` | What is playing, to go on after a restart | 15 minutes, or the end of the music |

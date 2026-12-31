@@ -18,6 +18,7 @@ from lavalink.errors import ClientError
 from src.services import seats
 from src.services.lavalink_service import LavalinkVoiceClient
 from src.services.profile_service import start_volume
+from src.utils.cards import card, plain
 from src.utils.command_info import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
@@ -100,7 +101,7 @@ class ConnectionCommands(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
 
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
         assert inter.guild is not None
 
@@ -124,12 +125,12 @@ class ConnectionCommands(commands.Cog):
                     vc = inter.client.get_channel(int(player.channel_id))
                     if isinstance(vc, (discord.VoiceChannel, discord.StageChannel)):
                         embed.add_field(name=t("Channel", lang), value=self._channel_info(vc, lang), inline=False)
-                await inter.response.send_message(embed=embed, ephemeral=True)
+                await inter.response.send_message(view=card(embed), ephemeral=True)
                 return
 
             if getattr(self.bot, "lavalink", None) and not self.bot.lavalink.node_manager.available_nodes:
                 await inter.response.send_message(
-                    embed=factory.error(t(MSG_NO_MUSIC_SERVER, lang)), ephemeral=True
+                    view=card(factory.error(t(MSG_NO_MUSIC_SERVER, lang))), ephemeral=True
                 )
                 return
 
@@ -137,13 +138,13 @@ class ConnectionCommands(commands.Cog):
             channel = seats.channel_here(voice.channel)
             if not isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
                 await inter.response.send_message(
-                    t("I can only join voice and stage channels.", lang), ephemeral=True
+                    view=plain(t("I can only join voice and stage channels.", lang)), ephemeral=True
                 )
                 return
 
             if not me:
                 await inter.response.send_message(
-                    t("I couldn't check my permissions on this server. Please try again.", lang), ephemeral=True
+                    view=plain(t("I couldn't check my permissions on this server. Please try again.", lang)), ephemeral=True
                 )
                 return
 
@@ -151,7 +152,7 @@ class ConnectionCommands(commands.Cog):
             if missing:
                 missing_lines = "\n".join(f"- {permission_label(name, lang)}" for name in missing)
                 embed = factory.error(missing_lines, t("I'm missing permissions in your voice channel", lang))
-                await inter.response.send_message(embed=embed, ephemeral=True)
+                await inter.response.send_message(view=card(embed), ephemeral=True)
                 return
 
             try:
@@ -161,7 +162,7 @@ class ConnectionCommands(commands.Cog):
                 if logger:
                     logger.warning("Lavalink not available for guild %s: %s", inter.guild.id, exc)
                 await inter.response.send_message(
-                    embed=factory.error(t(MSG_NO_MUSIC_SERVER, lang)),
+                    view=card(factory.error(t(MSG_NO_MUSIC_SERVER, lang))),
                     ephemeral=True,
                 )
                 return
@@ -170,9 +171,9 @@ class ConnectionCommands(commands.Cog):
                 if logger:
                     logger.error("Voice connection failed for guild %s: %s", inter.guild.id, exc)
                 await inter.response.send_message(
-                    embed=factory.error(
+                    view=card(factory.error(
                         t("I couldn't join your voice channel. Please try again in a moment.", lang)
-                    ),
+                    )),
                     ephemeral=True,
                 )
                 return
@@ -184,7 +185,7 @@ class ConnectionCommands(commands.Cog):
             lang = language_for(inter, public=True)
             embed = EmbedFactory(inter.guild.id, lang).success(say(self.bot, inter.guild.id, "I'm here", lang), self._channel_info(channel, lang))
             embed.add_field(name=t("Permissions", lang), value=summary, inline=False)
-            await inter.response.send_message(embed=embed)
+            await inter.response.send_message(view=card(embed))
 
     @app_commands.command(name="disconnect", description="Send me out of the voice channel.",
                           extras=about(place=2, words="leave verlassen rauswerfen gehen"))
@@ -193,7 +194,7 @@ class ConnectionCommands(commands.Cog):
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         voice_client = seats.here(inter.guild).voice_client
@@ -218,7 +219,7 @@ class ConnectionCommands(commands.Cog):
             details.append(t("The queue is empty now.", lang))
 
         embed = factory.success(say(self.bot, inter.guild.id, "I left the voice channel", lang), "\n".join(details) or None)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @app_commands.command(name="voiceinfo", description="Show how well I'm connected to the voice channel.")
     async def voiceinfo(self, inter: discord.Interaction) -> None:
@@ -226,7 +227,7 @@ class ConnectionCommands(commands.Cog):
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         player = self._find_player(self.bot, inter.guild.id)
@@ -234,13 +235,13 @@ class ConnectionCommands(commands.Cog):
 
         if not player or not player.is_connected or not voice_client:
             warning_embed = factory.warning(t(MSG_NOT_CONNECTED, lang))
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
             
         channel = getattr(voice_client, "channel", None)
         if not channel:
             warning_embed = factory.warning(t(MSG_NOT_CONNECTED, lang))
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
         embed = factory.primary(t("Voice connection", lang))
@@ -258,7 +259,7 @@ class ConnectionCommands(commands.Cog):
             summary, _ = self._permissions_summary(me, channel, lang)
             embed.add_field(name=t("Permissions", lang), value=summary, inline=False)
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

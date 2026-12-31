@@ -32,14 +32,14 @@ export function Photo({ scene, tilt = 0.6, caption, className, children }: { sce
 }
 
 /** Short points, each on its own sheet of paper. */
-export function Slips({ items, className, numbered, wide }: { items: ReadonlyArray<readonly ReactNode[]>; className?: string; numbered?: boolean; wide?: boolean }) {
+export function Slips({ items, className, numbered, wide, level: Title = "h3" }: { items: ReadonlyArray<readonly ReactNode[]>; className?: string; numbered?: boolean; wide?: boolean; /** h2 where no heading of its own stands above. */ level?: "h2" | "h3" }) {
   const List = numbered ? "ol" : "ul"
   return (
     <List className={cn("grid gap-5 sm:grid-cols-2 sm:gap-6", !wide && items.length % 3 === 0 && "lg:grid-cols-3", className)}>
       {items.map(([title, body], i) => (
         <li key={i} className="bg-card p-6 sm:p-8">
           {numbered && <span aria-hidden className="font-display float-right -mt-2 ml-3 text-6xl font-extrabold leading-none text-primary">{i + 1}</span>}
-          <h3 className="font-display text-2xl font-extrabold leading-tight sm:text-[1.7rem]">{title}</h3>
+          <Title className="font-display text-2xl font-extrabold leading-tight sm:text-[1.7rem]">{title}</Title>
           <div className="mt-2.5 text-lg leading-snug">{body}</div>
         </li>
       ))}

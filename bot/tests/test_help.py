@@ -55,7 +55,7 @@ async def test_the_buttons_show_commands_that_exist(cog):
     for button in [item for item in view.children if item.row == 0]:
         inter = interaction()
         await button.callback(inter)
-        shown = re.findall(r"\*\*(/[^*]+)\*\*", inter.response.edit_message.await_args.kwargs["embed"].description)
+        shown = re.findall(r"\*\*(/[^*]+)\*\*", inter.response.edit_message.await_args.kwargs["view"].embed.description)
         assert shown and set(shown) <= known, shown
 
 
@@ -63,11 +63,11 @@ async def test_the_buttons_show_commands_that_exist(cog):
 async def test_a_command_with_a_second_word_is_explained(cog):
     inter = interaction("de")
     await cog.help.callback(cog, inter, "/playlist save")
-    page = str(inter.response.send_message.await_args.kwargs["embed"].to_dict())
+    page = str(inter.response.send_message.await_args.kwargs["view"].embed.to_dict())
     assert "/playlist speichern <name>" in page and "Beispiel" in page
     inter = interaction()
     await cog.help.callback(cog, inter, "lauter")
-    assert "/volume" in inter.response.send_message.await_args.args[0]
+    assert "/volume" in inter.response.send_message.await_args.kwargs["view"].text
 
 
 @pytest.mark.asyncio
@@ -96,4 +96,4 @@ async def test_the_search_window(cog):
     modal.wish._value = "qqqq zzzz"
     inter = interaction()
     await modal.on_submit(inter)
-    assert "found nothing" in inter.response.edit_message.await_args.kwargs["embed"].description
+    assert "found nothing" in inter.response.edit_message.await_args.kwargs["view"].embed.description

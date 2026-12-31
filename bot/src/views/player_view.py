@@ -13,6 +13,7 @@ from typing import Any, List, Optional, Tuple
 import discord
 
 from src.services import seats
+from src.utils.cards import CardView, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
@@ -65,7 +66,7 @@ class ControlButton(discord.ui.Button[Any]):
         await press(self.bot, interaction, self.action)
 
 
-class PlayerControls(discord.ui.View):
+class PlayerControls(CardView):
     """The buttons on their own: below the embed, and registered once for all messages."""
 
     def __init__(self, bot: Any, lang: str) -> None:
@@ -186,4 +187,4 @@ async def _heart(bot: Any, inter: Any, player: Any) -> None:
         text = t("Removed from your favorites.", lang)
     else:
         text = t("Your favorites are full. `/favorites remove` makes room.", lang)
-    await inter.response.send_message(text, ephemeral=True)
+    await inter.response.send_message(view=plain(text), ephemeral=True)

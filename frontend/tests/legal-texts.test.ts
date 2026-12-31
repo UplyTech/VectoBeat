@@ -250,6 +250,8 @@ test("privacy policy and the deletion job use the same periods", async () => {
   assert.match(de, new RegExp(`${RETENTION.supportMonths} Monate nach der letzten Nachricht; betrifft sie einen Vertrag, ${RETENTION.supportContractYears} Jahre ab dem Ende des Jahres der letzten Nachricht`))
   assert.match(de, new RegExp(`Moderationsdaten ${RETENTION.moderationMonths} Monate`))
   assert.match(de, new RegExp(`Empfehlungsprotokoll ${RETENTION.musicLearningDays} Tage`))
+  assert.match(de, new RegExp(`beenden wir die Mitarbeit, ${RETENTION.declinedTranslatorDays} Tage ab dieser Entscheidung`))
+  assert.match(en, new RegExp(`end the cooperation, ${RETENTION.declinedTranslatorDays} days from that decision`))
   assert.match(de, new RegExp(`Nicht bestätigte Anmeldungen löschen wir nach ${RETENTION.unconfirmedNewsletterDays} Tagen`))
   assert.match(en, new RegExp(`${RETENTION.supportMonths} months after the last message; if it concerns a contract, ${RETENTION.supportContractYears} years from the end of the year of the last message`))
   // Review M1/L3: the tables that were missing, with the job's periods.

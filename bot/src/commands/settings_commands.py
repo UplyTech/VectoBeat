@@ -6,6 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.cards import card, plain
 from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import AUTOMATIC, language_for, languages, mark, t, tn
@@ -57,19 +58,19 @@ class SettingsCommands(commands.Cog):
     async def _prepare_settings_update(self, inter: discord.Interaction) -> Optional[tuple[EmbedFactory, ServerSettingsService]]:
         lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return None
 
         factory = EmbedFactory(inter.guild.id, lang)
         error = self._ensure_manage_guild(inter)
         if error:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+            await inter.response.send_message(view=card(factory.error(error)), ephemeral=True)
             return None
 
         service = self._settings_service()
         if not service:
             await inter.response.send_message(
-                embed=factory.error(t("I can't reach the settings right now. Please try again later.", lang)), ephemeral=True
+                view=card(factory.error(t("I can't reach the settings right now. Please try again later.", lang))), ephemeral=True
             )
             return None
 
@@ -85,7 +86,7 @@ class SettingsCommands(commands.Cog):
         factory, service = prep
         state = await service.update_settings(inter.guild.id, {"queueLimit": limit})
         if not state:
-            await inter.followup.send(embed=factory.error(t(MSG_NOT_SAVED, factory.lang)), ephemeral=True)
+            await inter.followup.send(view=card(factory.error(t(MSG_NOT_SAVED, factory.lang))), ephemeral=True)
             return
 
         val = state.settings.get("queueLimit", limit)
@@ -102,7 +103,7 @@ class SettingsCommands(commands.Cog):
                 value=t("Your plan doesn't allow more, so I used the highest number possible.", lang),
                 inline=False,
             )
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
 
     @settings.command(name="collaborative", description="Choose whether everyone may add songs.")
     @app_commands.describe(enabled="Yes: people without a DJ role may add songs too")
@@ -113,7 +114,7 @@ class SettingsCommands(commands.Cog):
         factory, service = prep
         state = await service.update_settings(inter.guild.id, {"collaborativeQueue": enabled})
         if not state:
-            await inter.followup.send(embed=factory.error(t(MSG_NOT_SAVED, factory.lang)), ephemeral=True)
+            await inter.followup.send(view=card(factory.error(t(MSG_NOT_SAVED, factory.lang))), ephemeral=True)
             return
 
         lang = factory.lang
@@ -123,7 +124,7 @@ class SettingsCommands(commands.Cog):
             status = t("Only DJs may add songs now.", lang)
         embed = factory.success(t("Saved", lang), status)
         embed.add_field(name=t("Plan", lang), value=state.tier.capitalize(), inline=True)
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
 
     @settings.command(name="language", description="Choose the language I use on this server.",
                       extras=about(topic=SET_UP, place=1, words="language sprache deutsch english", example="English"))
@@ -131,7 +132,7 @@ class SettingsCommands(commands.Cog):
     @app_commands.choices(language=language_choices())
     async def language(self, inter: discord.Interaction, language: app_commands.Choice[str]) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         assert inter.guild is not None
         await self.bot.profile_manager.update(inter.guild.id, language=language.value)  # type: ignore[attr-defined]
@@ -147,7 +148,7 @@ class SettingsCommands(commands.Cog):
         else:
             text = t("I speak {language} on this server now.", lang, language=languages()[language.value])
         embed = EmbedFactory(inter.guild.id, lang).success(t("Language saved", lang), text)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -61,7 +61,7 @@ export function MessagePreview({ settings, tier }: { settings: ServerFeatureSett
 function Person({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f3c13a] font-bold text-black">{name[0]}</span>
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#ffc48a] font-bold text-black">{name[0]}</span>
       <p className="min-w-0">
         <span className="block font-semibold text-white">{name}</span>
         <span className="break-words">{children}</span>

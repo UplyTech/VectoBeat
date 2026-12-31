@@ -1,10 +1,11 @@
+import Link from "next/link"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { PageHeader } from "@/components/site/page-header"
 import { SmartLink } from "@/components/site/smart-link"
 import { buildPageMetadata } from "@/lib/seo"
-import { LINKS, REPOSITORY_URL } from "@/lib/site-links"
+import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
 
 export async function generateMetadata() {
@@ -17,68 +18,64 @@ export async function generateMetadata() {
   })
 }
 
-type Item = { title: string; body: string; issue?: number }
+type Item = { title: string; body: string; href?: string }
 
 export default async function RoadmapPage() {
   const text = await getText()
 
   const now: Item[] = text({
     en: [
-      { title: "One look for website, panel and bot", body: "The same colours, buttons and wording on every page and in every message.", issue: 49 },
-      { title: "More languages", body: "Everything is prepared. What is missing are people who translate.", issue: 52 },
-      { title: "Playback commands", body: "Fixes for /timeshift and /replay, and for servers with their own branding.", issue: 54 },
+      { title: "More languages", body: "French, Spanish, Polish, Turkish, Dutch and Italian are drafted. People who speak them read through every text, and a language goes online at 80 percent.", href: "/translate" },
+      { title: "Start of the paid plans", body: "Starter and Pro are built. They open once the business behind them is registered and every legal text has been checked.", href: "/pricing" },
+      { title: "Connection to UplyTech", body: "Link your UplyTech account if you like. VectoBeat also works without it." },
     ],
     de: [
-      { title: "Ein Aussehen für Website, Panel und Bot", body: "Dieselben Farben, Knöpfe und Wörter auf jeder Seite und in jeder Nachricht.", issue: 49 },
-      { title: "Mehr Sprachen", body: "Alles ist vorbereitet. Es fehlen nur Leute, die übersetzen.", issue: 52 },
-      { title: "Befehle zur Wiedergabe", body: "Korrekturen für /timeshift und /replay und für Server mit eigenem Branding.", issue: 54 },
+      { title: "Mehr Sprachen", body: "Französisch, Spanisch, Polnisch, Türkisch, Niederländisch und Italienisch gibt es als Entwurf. Wer sie spricht, liest jeden Text gegen, und ab 80 Prozent geht eine Sprache online.", href: "/translate" },
+      { title: "Start der bezahlten Pläne", body: "Starter und Pro sind gebaut. Sie öffnen, sobald das Unternehmen dahinter angemeldet ist und jeder Rechtstext geprüft wurde.", href: "/pricing" },
+      { title: "Verbindung mit UplyTech", body: "Verbinde dein UplyTech-Konto, wenn du magst. VectoBeat läuft auch ohne." },
     ],
   })
   const next: Item[] = text({
     en: [
-      { title: "Year in review", body: "Every December a picture story of what your server listened to." },
-      { title: "Song requests by link", body: "Guests add one song without needing access to the panel." },
-      { title: "Invite programme", body: "Pro days for everyone who brings a new server." },
+      { title: "Your own invite link", body: "You see how many servers came through you, and yours gets Pro time in return.", href: "/refer" },
+      { title: "Songs at the same volume", body: "Quiet and loud songs are evened out, so nobody reaches for the slider." },
+      { title: "Whatever gets the most votes", body: "Ideas from you are on their own page. One vote per person.", href: "/ideas" },
     ],
     de: [
-      { title: "Jahresrückblick", body: "Jeden Dezember eine Bildgeschichte darüber, was dein Server gehört hat." },
-      { title: "Liedwünsche per Link", body: "Gäste fügen ein Lied hinzu, ohne Zugang zum Panel zu brauchen." },
-      { title: "Einladungsprogramm", body: "Pro-Tage für alle, die einen neuen Server bringen." },
+      { title: "Dein eigener Einladungslink", body: "Du siehst, wie viele Server über dich kamen, und deiner bekommt dafür Pro-Zeit.", href: "/refer" },
+      { title: "Lieder gleich laut", body: "Leise und laute Lieder werden angeglichen, damit niemand zum Regler greifen muss." },
+      { title: "Was die meisten Stimmen bekommt", body: "Eure Ideen stehen auf einer eigenen Seite. Jeder hat eine Stimme.", href: "/ideas" },
     ],
   })
   const live: Item[] = text({
     en: [
       { title: "Player in the browser", body: "Play, pause, sort and delete straight from the Control Panel." },
+      { title: "A page for your members", body: "They request songs and vote on skipping, without access to the panel." },
+      { title: "Commands in your language", body: "With Discord set to German, /play is called /spielen." },
       { title: "Music on a schedule", body: "Pick a playlist, a day and a time. The bot joins by itself." },
-      { title: "German and English", body: "Website, panel, mails and every message of the bot." },
-      { title: "Even volume", body: "Loud and quiet songs are levelled." },
-      { title: "Safety logs and exports", body: "Records for your team, with retention you set yourself." },
-      { title: "Plugin list", body: "Extensions for automation, statistics and moderation." },
-      { title: "Own name and logo", body: "White-label for Enterprise servers." },
-      { title: "Several bots, one event", body: "Instances work together on very large evenings." },
-      { title: "Early warnings", body: "We get a message when a music server gets slow." },
-      { title: "Sign-in for organisations", body: "SSO and signed audit events for Enterprise." },
-      { title: "Data export in one click", body: "Consents, rights and retention in one bundle." },
+      { title: "Your year in pictures", body: "What your server listened to, for every month and the whole year." },
+      { title: "Quiz and karaoke", body: "Guess songs together or sing along with the lyrics." },
+      { title: "Records to collect", body: "Achievements for people and servers, with points and roles." },
+      { title: "Rules that read like sentences", body: "Somebody joins, a playlist starts. You put it together yourself." },
+      { title: "Your data, your say", body: "Statistics about you are off until you switch them on. Everything can be downloaded and deleted." },
     ],
     de: [
       { title: "Player im Browser", body: "Abspielen, pausieren, sortieren und löschen direkt im Control Panel." },
+      { title: "Eine Seite für deine Mitglieder", body: "Sie wünschen sich Lieder und stimmen übers Überspringen ab, ohne Zugang zum Panel." },
+      { title: "Befehle in deiner Sprache", body: "Steht dein Discord auf Deutsch, heißt /play einfach /spielen." },
       { title: "Musik nach Zeitplan", body: "Playlist, Tag und Uhrzeit wählen. Der Bot kommt von selbst." },
-      { title: "Deutsch und Englisch", body: "Website, Panel, Mails und jede Nachricht des Bots." },
-      { title: "Gleiche Lautstärke", body: "Laute und leise Lieder werden angeglichen." },
-      { title: "Sicherheitsprotokolle und Exporte", body: "Nachweise für dein Team, mit einer Aufbewahrung, die du festlegst." },
-      { title: "Plugin-Liste", body: "Erweiterungen für Automatik, Statistik und Moderation." },
-      { title: "Eigener Name und eigenes Logo", body: "White-Label für Enterprise-Server." },
-      { title: "Mehrere Bots, ein Event", body: "Instanzen arbeiten an sehr großen Abenden zusammen." },
-      { title: "Frühe Warnungen", body: "Wir bekommen eine Nachricht, wenn ein Musikserver langsam wird." },
-      { title: "Anmeldung für Organisationen", body: "SSO und signierte Protokolle für Enterprise." },
-      { title: "Datenexport mit einem Klick", body: "Einwilligungen, Rechte und Aufbewahrung in einem Paket." },
+      { title: "Dein Jahr in Bildern", body: "Was dein Server gehört hat, für jeden Monat und das ganze Jahr." },
+      { title: "Quiz und Karaoke", body: "Ratet zusammen Lieder oder singt mit dem Songtext mit." },
+      { title: "Platten zum Sammeln", body: "Erfolge für Leute und Server, mit Punkten und Rollen." },
+      { title: "Regeln wie Sätze", body: "Jemand kommt rein, eine Playlist startet. Du setzt es selbst zusammen." },
+      { title: "Deine Daten, deine Entscheidung", body: "Statistik über dich ist aus, bis du sie einschaltest. Alles lässt sich herunterladen und löschen." },
     ],
   })
 
   const lanes = [
-    { title: text({ en: "In the works", de: "In Arbeit" }), note: text({ en: "Open on GitHub", de: "Offen auf GitHub" }), dot: "bg-primary", items: now },
+    { title: text({ en: "In the works", de: "In Arbeit" }), note: text({ en: "We are on it", de: "Wir sind dran" }), dot: "bg-primary", items: now },
     { title: text({ en: "Up next", de: "Als Nächstes" }), note: text({ en: "Planned, no date yet", de: "Geplant, noch ohne Termin" }), dot: "bg-[#a874ff]", items: next },
-    { title: text({ en: "Already live", de: "Schon da" }), note: text({ en: "Since January 2026", de: "Seit Januar 2026" }), dot: "bg-emerald-400", items: live },
+    { title: text({ en: "Already live", de: "Schon da" }), note: text({ en: "Works today", de: "Läuft schon" }), dot: "bg-white", items: live },
   ]
 
   return (
@@ -91,9 +88,9 @@ export default async function RoadmapPage() {
           intro={text({ en: "Here is what we are working on. Missing something? Say so, most ideas come from server owners.", de: "Daran arbeiten wir. Fehlt dir etwas? Sag es uns, die meisten Ideen kommen von Serverbesitzern." })}
           actions={
             <>
-              <a href={`${REPOSITORY_URL}/issues`} target="_blank" rel="noopener noreferrer" className="btn btn-flow">
+              <Link href="/ideas" className="btn btn-flow">
                 {text({ en: "Suggest something", de: "Idee vorschlagen" })}
-              </a>
+              </Link>
               <SmartLink link={LINKS.changelog} className="btn btn-line" />
             </>
           }
@@ -113,10 +110,10 @@ export default async function RoadmapPage() {
                     <h3 className="font-display text-2xl font-extrabold">{item.title}</h3>
                     <p className="mt-1 text-lg text-foreground/70">{item.body}</p>
                   </div>
-                  {item.issue && (
-                    <a href={`${REPOSITORY_URL}/issues/${item.issue}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4">
-                      #{item.issue}
-                    </a>
+                  {item.href && (
+                    <Link href={item.href} aria-label={`${text({ en: "Have a look", de: "Ansehen" })}: ${item.title}`} className="font-medium text-primary underline underline-offset-4">
+                      {text({ en: "Have a look", de: "Ansehen" })}
+                    </Link>
                   )}
                 </li>
               ))}

@@ -85,7 +85,7 @@ export function SkipGamePanel() {
             <image href="/logo-small.webp" x="152" y="168" width="96" height="96" />
             <g ref={marks}>
               {Array.from({ length: SLOTS }, (_, i) => (
-                <path key={i} d="M200 40 l-7 18 l12 14 l-9 20 l8 16" fill="none" stroke="#ff5f7a" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" style={{ transformOrigin: "200px 216px", opacity: 0 }} />
+                <path key={i} d="M200 40 l-7 18 l12 14 l-9 20 l8 16" fill="none" stroke="#ff6b3d" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" style={{ transformOrigin: "200px 216px", opacity: 0 }} />
               ))}
             </g>
           </g>

@@ -21,6 +21,7 @@ from src.utils.i18n import language_for, mark, t, tn
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons
 from src.utils.permissions import permission_label, permission_lines
 from src.configs.settings import VERSION
+from src.utils.cards import card, CardView, plain
 
 try:  # Optional dependency for richer process metrics
     import psutil  # type: ignore
@@ -344,7 +345,7 @@ class InfoCommands(commands.Cog):
                     ping_lines.append(f"⚠️ {label}: {t('no answer', lang)}")
             embed.add_field(name=t("Storage", lang), value="\n".join(ping_lines), inline=False)
 
-        await inter.response.send_message(embed=embed)
+        await inter.response.send_message(view=card(embed))
 
     @app_commands.command(name="status", description="Show in detail how the bot is running.")
     async def status(self, inter: discord.Interaction) -> None:
@@ -481,7 +482,7 @@ class InfoCommands(commands.Cog):
             if backends:
                 embed.add_field(name=t("Storage", lang), value="\n".join(backends), inline=False)
 
-            await inter.response.send_message(embed=embed)
+            await inter.response.send_message(view=card(embed))
 
     @app_commands.command(name="uptime", description="Show how long I have been online.")
     async def uptime(self, inter: discord.Interaction) -> None:
@@ -502,7 +503,7 @@ class InfoCommands(commands.Cog):
         )
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @app_commands.command(name="botinfo", description="Show who runs the bot and where it is used.")
     async def botinfo(self, inter: discord.Interaction) -> None:
@@ -585,7 +586,7 @@ class InfoCommands(commands.Cog):
 
         if factory.theme.thumbnail_url:
             embed.set_thumbnail(url=factory.theme.thumbnail_url)
-        view = discord.ui.View()
+        view = CardView()
         website_url = WEBSITE_URL
         invite_url = (
             f"https://discord.com/api/oauth2/authorize?client_id={app_info.id}"
@@ -594,7 +595,7 @@ class InfoCommands(commands.Cog):
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=website_url, label=t("Website", lang)))
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite the bot", lang)))
         add_legal_buttons(view, lang)
-        await inter.response.send_message(embed=embed, view=view)
+        await inter.response.send_message(view=card(embed, view))
 
     @app_commands.command(name="guildinfo", description="Show details about this server.",
                           extras=about(needs="manage_guild"))
@@ -602,7 +603,7 @@ class InfoCommands(commands.Cog):
     async def guildinfo(self, inter: discord.Interaction) -> None:
         """Show information about the guild the command is run in."""
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
 
         guild = inter.guild
@@ -696,7 +697,7 @@ class InfoCommands(commands.Cog):
         if guild.icon:
             embed.set_thumbnail(url=guild.icon.url)
 
-        view = discord.ui.View()
+        view = CardView()
         if guild.icon:
             view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=guild.icon.url, label=t("Icon", lang)))
         if guild.banner:
@@ -707,7 +708,7 @@ class InfoCommands(commands.Cog):
             vanity_url = f"https://discord.gg/{guild.vanity_url_code}"
             view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=vanity_url, label=t("Own invite link", lang)))
 
-        await inter.response.send_message(embed=embed, view=view)
+        await inter.response.send_message(view=card(embed, view))
 
     @app_commands.command(name="lavalink", description="Show how the music servers are doing.")
     async def lavalink(self, inter: discord.Interaction) -> None:
@@ -720,7 +721,7 @@ class InfoCommands(commands.Cog):
             warning_embed = EmbedFactory(inter.guild.id if inter.guild else None, lang).warning(
                 t("I'm not connected to any music server right now.", lang)
             )
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
         embed = factory.primary(t("Music servers", lang))
@@ -778,21 +779,21 @@ class InfoCommands(commands.Cog):
                 lines.append(t("Load score: {score}", lang, score=node["penalties"]))
             embed.add_field(name=node["name"], value="\n".join(lines), inline=False)
 
-        await inter.response.send_message(embed=embed)
+        await inter.response.send_message(view=card(embed))
 
     @app_commands.command(name="permissions", description="Show what I may do in this channel and what is missing.")
     async def permissions(self, inter: discord.Interaction) -> None:
         """Display the bot's effective permissions for the current channel."""
         lang = language_for(inter)
         if not inter.guild or not isinstance(inter.channel, discord.abc.GuildChannel):
-            await inter.response.send_message(t("This command only works in a channel on a server.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works in a channel on a server.", lang)), ephemeral=True)
             return
 
         guild = inter.guild
         me = guild.me or guild.get_member(self.bot.user.id)  # type: ignore
         if not me:
             await inter.response.send_message(
-                t("I couldn't check my permissions on this server. Please try again.", lang), ephemeral=True
+                view=plain(t("I couldn't check my permissions on this server. Please try again.", lang)), ephemeral=True
             )
             return
 
@@ -823,7 +824,7 @@ class InfoCommands(commands.Cog):
             f"https://discord.com/api/oauth2/authorize?client_id={bot_id}"
             "&permissions=274914724864&scope=bot%20applications.commands%20identify"
         )
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=invite_url, label=t("Invite again with all permissions", lang)))
         view.add_item(
             discord.ui.Button(
@@ -833,7 +834,7 @@ class InfoCommands(commands.Cog):
             )
         )
 
-        await inter.response.send_message(embed=embed, view=view, ephemeral=True)
+        await inter.response.send_message(view=card(embed, view), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

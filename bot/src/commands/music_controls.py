@@ -18,6 +18,7 @@ from src.services.server_settings_service import QueueCapacity, ServerSettingsSe
 from src.services.bot_options import option
 from src.services.song_filter import Filtered, check
 from src.services.song_rules import arrange, ask_listeners, listeners_of, mode_of, verdict, votes_needed
+from src.utils.cards import card, CardView, plain
 from src.utils.command_info import PLAY, PLAYING, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
@@ -159,9 +160,9 @@ class MusicControls(commands.Cog):
             tn("Please try again in {count} second.", "Please try again in {count} seconds.", int(retry_after), lang),
         )
         if inter.response.is_done():
-            await inter.followup.send(embed=message, ephemeral=True)
+            await inter.followup.send(view=card(message), ephemeral=True)
         else:
-            await inter.response.send_message(embed=message, ephemeral=True)
+            await inter.response.send_message(view=card(message), ephemeral=True)
         await self._record_automation_action(
             inter.guild.id,
             action="command_throttled",
@@ -531,7 +532,7 @@ class MusicControls(commands.Cog):
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return None, None
         if rule != "everyone" and (error := self._require_dj(inter, strict=rule == "dj")) is not None:
             await send_short(inter, error)
@@ -722,7 +723,7 @@ class MusicControls(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
 
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return None
 
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
@@ -842,7 +843,7 @@ class MusicControls(commands.Cog):
     async def play(self, inter: discord.Interaction, query: str) -> None:
         """Queue one or more tracks based on a search query or direct URL."""
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
         if not await self._throttle_command(inter, "play"):
             return
@@ -1013,7 +1014,7 @@ class MusicControls(commands.Cog):
             tidied = self._tidied_up(copilot_meta["actions"], public_lang)
             embed.add_field(name=t("I tidied up the queue", public_lang), value=tidied, inline=False)
         await self._publish_queue_state(player, "tracks_added", meta)
-        message = await inter.followup.send(embed=embed, wait=True)
+        message = await inter.followup.send(view=card(embed), wait=True)
         if message and self._session() and await option(self.bot, inter.guild.id, "playerMessage") == "one":
             # One message for the music is enough, and that is the player.
             await message.delete(delay=ERROR_SECONDS)
@@ -1039,7 +1040,7 @@ class MusicControls(commands.Cog):
             return
         current = getattr(player, "current", None)
         await player.skip()
-        await inter.response.send_message(embed=self._skipped_embed(player, factory, title=self._say(inter, "Skipped", factory.lang)), ephemeral=True)
+        await inter.response.send_message(view=card(self._skipped_embed(player, factory, title=self._say(inter, "Skipped", factory.lang))), ephemeral=True)
         await self._after_skip(inter, player, current)
 
     @staticmethod
@@ -1083,7 +1084,7 @@ class MusicControls(commands.Cog):
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
         current = player.current if player else None
@@ -1137,18 +1138,18 @@ class MusicControls(commands.Cog):
             # Private: nobody else has to know who has voted.
             voted = self._say(inter, "You have already voted.", lang)
             embed = factory.warning(self._say(inter, "Skip this song?", lang), f"{voted} {self._missing_votes(missing, lang)}")
-            await inter.response.send_message(embed=embed, ephemeral=True)
+            await inter.response.send_message(view=card(embed), ephemeral=True)
             return
         public_lang = language_for(inter, public=True)
         embed = EmbedFactory(inter.guild.id, public_lang).primary(
             self._say(inter, "Skip this song?", public_lang), f"**{current.title}**\n{self._missing_votes(missing, public_lang)}"
         )
         if view:
-            await inter.response.edit_message(embed=embed, view=view)
+            await inter.response.edit_message(view=card(embed, view))
             return
         view = VoteSkipView(self, current, public_lang)
         view.origin = inter
-        await inter.response.send_message(embed=embed, view=view)
+        await inter.response.send_message(view=card(embed, view))
 
     @staticmethod
     def _missing_votes(missing: int, lang: str) -> str:
@@ -1160,9 +1161,9 @@ class MusicControls(commands.Cog):
         """Tell the user that the song has changed, and remove the button if there is one."""
         if view:
             view.stop()
-            await inter.response.edit_message(view=None)
+            await inter.response.edit_message(view=view.closed())
             embed = factory.warning(self._say(inter, "This song is already over.", factory.lang))
-            await inter.followup.send(embed=embed, ephemeral=True)
+            await inter.followup.send(view=card(embed), ephemeral=True)
             return
         await short_answer(inter, "This song is already over.")
 
@@ -1182,9 +1183,9 @@ class MusicControls(commands.Cog):
         embed = self._skipped_embed(player, factory, current, self._say(inter, "Skipped", factory.lang))
         if view:
             view.stop()
-            await inter.response.edit_message(embed=embed, view=None)
+            await inter.response.edit_message(view=card(embed))
         else:
-            await inter.response.send_message(embed=embed, ephemeral=private)
+            await inter.response.send_message(view=card(embed), ephemeral=private)
         await self._after_skip(inter, player, current, action=action)
 
     async def _listeners(
@@ -1210,7 +1211,7 @@ class MusicControls(commands.Cog):
         if session := self._session():
             session.stopped(player)
         embed = factory.success(self._say(inter, "Stopped", factory.lang), t("The music is off and the queue is empty.", factory.lang))
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "stop")
         await self._publish_queue_state(player, "stop")
         await self._apply_automation_rules(inter.guild.id, player, "stop")
@@ -1234,7 +1235,7 @@ class MusicControls(commands.Cog):
         await player.set_pause(True)
         embed = factory.primary(self._say(inter, "Paused", factory.lang))
         embed.add_field(name=t("Song", factory.lang), value=f"**{player.current.title}**", inline=False)  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
             await self._log_dj_action(inter, "pause", details=player.current.title)
 
@@ -1252,7 +1253,7 @@ class MusicControls(commands.Cog):
             title = player.queue[0].title
             await player.play()
             embed = factory.primary(self._say(inter, "Playing again", factory.lang), f"**{title}**")
-            await inter.response.send_message(embed=embed, ephemeral=True)
+            await inter.response.send_message(view=card(embed), ephemeral=True)
             await self._log_dj_action(inter, "resume", details=title)
             return
         if not player.paused:
@@ -1261,7 +1262,7 @@ class MusicControls(commands.Cog):
         await player.set_pause(False)
         embed = factory.primary(self._say(inter, "Playing again", factory.lang))
         embed.add_field(name=t("Song", factory.lang), value=f"**{player.current.title}**", inline=False)  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
             await self._log_dj_action(inter, "resume", details=player.current.title)
 
@@ -1270,7 +1271,7 @@ class MusicControls(commands.Cog):
     async def nowplaying(self, inter: discord.Interaction) -> None:
         """Put the player at the bottom of this channel."""
         if not inter.guild:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
         if not player or not player.is_playing or not player.current or player.fetch("quiz"):
@@ -1281,7 +1282,7 @@ class MusicControls(commands.Cog):
             return
         embed = self._build_nowplaying_embed(player, inter.guild, EmbedFactory(inter.guild.id, language_for(inter, public=True)))
         if embed:
-            await inter.response.send_message(embed=embed)
+            await inter.response.send_message(view=card(embed))
 
     @app_commands.command(name="volume", description="Set the volume from 0 to 200 percent.",
                           extras=about(topic=PLAYING, place=5, words="louder quieter loud quiet sound lauter leiser laut leise ton lautstärke", example="60"))
@@ -1293,7 +1294,7 @@ class MusicControls(commands.Cog):
             return
         await player.set_volume(level)
         embed = factory.primary(self._say(inter, "Volume set to {level}%", factory.lang, level=level))
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "volume", details=f"{level}%")
 
     @app_commands.command(name="volume-info", description="Show the current volume and the volume I start with.")
@@ -1303,7 +1304,7 @@ class MusicControls(commands.Cog):
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
             await inter.response.send_message(
-                embed=factory.warning(t(MSG_GUILD_ONLY, lang)),
+                view=card(factory.warning(t(MSG_GUILD_ONLY, lang))),
                 ephemeral=True,
             )
             return
@@ -1342,7 +1343,7 @@ class MusicControls(commands.Cog):
         )
         embed.set_footer(text=t("I use this volume every time I join a voice channel.", lang))
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @app_commands.command(name="loop", description="Repeat the current song or the whole queue.",
                           extras=about(topic=PLAYING, place=6, words="repeat again wiederholen wiederholung dauerschleife schleife", example="Queue"))
@@ -1361,7 +1362,7 @@ class MusicControls(commands.Cog):
             return
         player.loop = mode.value  # type: ignore
         embed = factory.primary(t("Repeat: {mode}", factory.lang, mode=t(mode.name, factory.lang)))
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "loop", details=mode.name)
 
     @app_commands.command(name="timeshift", description="Jump to a point in the current song.",
@@ -1380,21 +1381,21 @@ class MusicControls(commands.Cog):
             target = (mins * 60 + secs) * 1000
         except ValueError:
             await inter.response.send_message(
-                embed=factory.error(t("Please write the time like this: `1:30`.", factory.lang)),
+                view=card(factory.error(t("Please write the time like this: `1:30`.", factory.lang))),
                 ephemeral=True,
             )
             return
 
         if target >= player.current.duration:  # type: ignore[union-attr]
             await inter.response.send_message(
-                embed=factory.warning(t("The song is not that long.", factory.lang)),
+                view=card(factory.warning(t("The song is not that long.", factory.lang))),
                 ephemeral=True,
             )
             return
 
         await player.seek(target)
         embed = factory.primary(t("Jumped to {position}", factory.lang, position=position))
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "timeshift", details=position)
 
     @app_commands.command(name="replay", description="Play the current song from the beginning.")
@@ -1405,7 +1406,7 @@ class MusicControls(commands.Cog):
             return
         await player.seek(0)
         embed = factory.primary(t("From the beginning", factory.lang), f"**{player.current.title}**")  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
             await self._log_dj_action(inter, "replay", details=player.current.title)
 
@@ -1414,7 +1415,7 @@ async def setup(bot: commands.Bot):
     await bot.add_cog(MusicControls(bot))
 
 
-class VoteSkipView(discord.ui.View):
+class VoteSkipView(CardView):
     """Button below a vote, so that others can join in without typing."""
 
     def __init__(self, controls: MusicControls, track: lavalink.AudioTrack, lang: str) -> None:
@@ -1436,6 +1437,6 @@ class VoteSkipView(discord.ui.View):
         """Remove the button, it no longer works."""
         if self.origin:
             try:
-                await self.origin.edit_original_response(view=None)
+                await self.origin.edit_original_response(view=self.closed())
             except discord.HTTPException:
                 pass

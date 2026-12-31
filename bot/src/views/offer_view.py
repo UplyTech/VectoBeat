@@ -7,6 +7,7 @@ from typing import Any
 
 import discord
 
+from src.utils.cards import CardView, plain
 from src.utils.i18n import guild_language, language_for, t
 from src.utils.moods import MOOD_NAMES, MOODS
 
@@ -30,7 +31,7 @@ class OfferButton(discord.ui.DynamicItem[discord.ui.Button[Any]], template=r"vb:
         if self.choice != LATER:
             if getattr(getattr(interaction.user, "voice", None), "channel", None) is None:
                 await interaction.response.send_message(
-                    t("Join a voice channel first, then I'll come along.", language_for(interaction)), ephemeral=True)
+                    view=plain(t("Join a voice channel first, then I'll come along.", language_for(interaction))), ephemeral=True)
                 return
             if self.choice not in MOODS:
                 return
@@ -44,7 +45,7 @@ class OfferButton(discord.ui.DynamicItem[discord.ui.Button[Any]], template=r"vb:
             pass
 
 
-class OfferView(discord.ui.View):
+class OfferView(CardView):
     def __init__(self, mood: str, lang: str) -> None:
         super().__init__(timeout=None)
         for choice in (mood, *(name for name in MOODS if name != mood), LATER):

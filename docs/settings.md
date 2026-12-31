@@ -2,7 +2,7 @@
 
 Everything VectoBeat does not need to start is changed in the team area under Settings, `/control-panel/admin/settings`, and stored encrypted in the database.
 
-Code: `frontend/lib/settings`, `frontend/components/team/tools/settings*.tsx`, `frontend/app/api/team/settings`, `bot/src/configs/managed.py`, `bot/src/services/managed_settings_service.py`. Migration: `20261231120000_settings`.
+Code: `frontend/lib/settings`, `frontend/components/team/tools/settings*.tsx`, `frontend/app/api/team/settings`, `bot/src/configs/managed.py`, `bot/src/services/managed_settings_service.py`. Migration: `frontend/prisma/history/20261231120000_settings`.
 
 ## What counts
 
@@ -47,10 +47,12 @@ Each value is encrypted with AES-256-GCM. The key is made from `DATA_ENCRYPTION_
 To change `DATA_ENCRYPTION_KEY`:
 
 1. Download a backup.
-2. If `TWO_FACTOR_ENCRYPTION_KEY` is empty, set it to the old `DATA_ENCRYPTION_KEY`. Otherwise nobody gets through the two-factor sign-in any more.
+2. If `TWO_FACTOR_ENCRYPTION_KEY` is empty, give it a new key of its own and restart the website once. At the start it seals the secrets of the two-factor sign-in with it, also those of people who have not signed in for a long time, and the log says how many. Without this step nobody gets through the two-factor sign-in any more. If the log names secrets that cannot be opened, stop here.
 3. Set the new `DATA_ENCRYPTION_KEY` and restart the website, but not the bot. Settings are now marked as not readable and their standard counts, so no mail goes out in the meantime.
 4. Load the backup under Settings, Backup, and apply it.
 5. Restart the bot.
+
+Both keys should have at least 32 characters (`openssl rand -hex 32`). The website says at its start if one is shorter, and `scripts/validate_env.py` refuses it.
 
 Other data under this key, for example connected Last.fm accounts, cannot be read afterwards. People have to connect them again.
 

@@ -16,7 +16,9 @@ from typing import Any, Dict, List, Optional
 
 import discord
 
+from src.configs.settings import CONFIG
 from src.services.recap_service import WEBSITE
+from src.utils.cards import card, CardView
 from src.utils.i18n import guild_language, mark, t
 
 logger = logging.getLogger("VectoBeat.OwnerNote")
@@ -98,13 +100,13 @@ class OwnerNote:
 
     async def _send(self, owner_id: int, guild: Any) -> int:
         lang = guild_language(self.bot, guild)
-        embed = discord.Embed(title=t(TITLE, lang), description=t(BODY, lang, server=discord.utils.escape_markdown(guild.name)), colour=0xFF8A1E)
+        embed = discord.Embed(title=t(TITLE, lang), description=t(BODY, lang, server=discord.utils.escape_markdown(guild.name)), colour=CONFIG.theme.color_primary)
         embed.set_footer(text=t(FOOTER, lang))
-        view = discord.ui.View(timeout=None)
+        view = CardView(timeout=None)
         view.add_item(discord.ui.Button(label=t(BUTTON, lang), url=f"{WEBSITE}/control-panel?guild={guild.id}"))
         try:
             person = self.bot.get_user(owner_id) or await self.bot.fetch_user(owner_id)
-            await person.send(embed=embed, view=view)
+            await person.send(view=card(embed, view))
             return 1
         except discord.HTTPException:  # private messages closed, or the account is gone
             return 0

@@ -94,6 +94,7 @@ class PanelService:
         self._people: Dict[int, Dict[int, Dict[str, Any]]] = {}
         self._searches: Dict[str, Deque[float]] = {}
         self._undo: Dict[Any, Dict[str, Any]] = {}
+        self._tidied: Any = None
         self._actions: Dict[str, Callable[[discord.Guild, Dict[str, Any]], Awaitable[Any]]] = {
             "state": self._state,
             "play": self._play,
@@ -807,6 +808,10 @@ class PanelService:
     async def run_due(self, now: datetime) -> int:
         """Start what is planned for this minute, follow the rules and post recaps. Returns how many starts there were."""
         started = await self.schedule.run_all(now)
+        if self._tidied != (now.date(), now.hour):
+            for guild in list(self.bot.guilds):
+                await self.stats.forget_requesters(guild.id, now)
+            self._tidied = (now.date(), now.hour)
         for guild in list(self.bot.guilds):
             for name, part in (("Rules", self.rules), ("Recap", self.recap)):
                 try:

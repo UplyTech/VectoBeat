@@ -8,6 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.cards import plain
 from src.utils.command_info import about
 from src.utils.i18n import language_for, mark, t
 from src.views.support_view import TopicView
@@ -24,7 +25,7 @@ class SupportCommands(commands.Cog):
                           extras=about(place=2, words="support contact problem error bug kontakt fehler melden frage hilfe"))
     async def ticket(self, inter: discord.Interaction) -> None:
         lang = language_for(inter)
-        await inter.response.send_message(t("Choose what it is about. Often there is an answer already.", lang), view=TopicView(lang), ephemeral=True)
+        await inter.response.send_message(view=plain(t("Choose what it is about. Often there is an answer already.", lang), TopicView(lang)), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -73,7 +73,7 @@ export function HistoryView({ guildId, playlists = false }: { guildId: string; /
 
   return (
     <>
-      <ViewHeader title={text({ en: "History", de: "Verlauf" })} intro={text({ en: "The last 500 songs on this server. “What was that called?” is answered.", de: "Die letzten 500 Lieder auf diesem Server. „Wie hieß das noch gleich?“ ist damit geklärt." })} />
+      <ViewHeader title={text({ en: "History", de: "Verlauf" })} intro={text({ en: "The last 500 songs on this server. “What was that called?” is answered. Who added a song stands here for one day, longer only for people who have switched on their statistics.", de: "Die letzten 500 Lieder auf diesem Server. „Wie hieß das noch gleich?“ ist damit geklärt. Wer ein Lied hinzugefügt hat, steht hier einen Tag lang, länger nur bei Leuten, die ihre Statistik eingeschaltet haben." })} />
       <input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={text({ en: "Search title, artist or person", de: "Titel, Künstler oder Person suchen" })} aria-label={text({ en: "Search the history", de: "Verlauf durchsuchen" })} className="field mb-6 max-w-md" />
       {error && <p role="alert" className="mb-4 text-amber-300">{error}</p>}
       {!loading && !error && evenings.length === 0 && <Empty title={filter ? text({ en: "Nothing found", de: "Nichts gefunden" }) : text({ en: "Nothing played yet", de: "Noch nichts gespielt" })} mood={filter ? "search" : "sleep"}>{filter ? text({ en: "Not in the last 500 songs. Try fewer letters.", de: "In den letzten 500 Liedern steckt es nicht. Versuch es mit weniger Buchstaben." }) : text({ en: "Once the first song has played, it stands here.", de: "Sobald das erste Lied gelaufen ist, steht es hier." })}</Empty>}

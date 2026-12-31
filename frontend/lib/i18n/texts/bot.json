@@ -386,19 +386,6 @@
    "commands/concierge_commands.py"
   ]
  },
- "The Concierge is part of the **Enterprise** plan.": {
-  "de": "Der Concierge gehört zum **Enterprise**-Plan.",
-  "at": [
-   "commands/concierge_commands.py"
-  ]
- },
- "I couldn't send your request. Please try again later.": {
-  "de": "Ich konnte deine Anfrage nicht verschicken. Bitte versuch es später noch einmal.",
-  "at": [
-   "commands/concierge_commands.py",
-   "commands/success_pod_commands.py"
-  ]
- },
  "Request number": {
   "de": "Nummer der Anfrage",
   "at": [
@@ -410,6 +397,19 @@
   "de": "Stunden pro Monat",
   "at": [
    "commands/concierge_commands.py"
+  ]
+ },
+ "The Concierge is part of the **Enterprise** plan.": {
+  "de": "Der Concierge gehört zum **Enterprise**-Plan.",
+  "at": [
+   "commands/concierge_commands.py"
+  ]
+ },
+ "I couldn't send your request. Please try again later.": {
+  "de": "Ich konnte deine Anfrage nicht verschicken. Bitte versuch es später noch einmal.",
+  "at": [
+   "commands/concierge_commands.py",
+   "commands/success_pod_commands.py"
   ]
  },
  "Only our team can do this.": {
@@ -1037,12 +1037,6 @@
    "views/player_view.py"
   ]
  },
- "This song is not in your favorites.": {
-  "de": "Dieses Lied ist nicht in deinen Favoriten.",
-  "at": [
-   "commands/favorites_commands.py"
-  ]
- },
  "Your favorites are deleted.": {
   "de": "Deine Favoriten sind gelöscht.",
   "at": [
@@ -1070,6 +1064,12 @@
    "commands/favorites_commands.py",
    "commands/music_controls.py",
    "commands/queue_commands.py"
+  ]
+ },
+ "This song is not in your favorites.": {
+  "de": "Dieses Lied ist nicht in deinen Favoriten.",
+  "at": [
+   "commands/favorites_commands.py"
   ]
  },
  "Greeting": {
@@ -1145,14 +1145,14 @@
    "commands/greeting_commands.py"
   ]
  },
- "Done, your greeting is deleted.": {
-  "de": "Erledigt, deine Begrüßung ist gelöscht.",
+ "This does not work right now. Please try again later.": {
+  "de": "Das geht gerade nicht. Bitte versuch es später noch einmal.",
   "at": [
    "commands/greeting_commands.py"
   ]
  },
- "This does not work right now. Please try again later.": {
-  "de": "Das geht gerade nicht. Bitte versuch es später noch einmal.",
+ "Done, your greeting is deleted.": {
+  "de": "Erledigt, deine Begrüßung ist gelöscht.",
   "at": [
    "commands/greeting_commands.py"
   ]
@@ -1830,12 +1830,6 @@
    "commands/info_commands.py"
   ]
  },
- "This command only works in a channel on a server.": {
-  "de": "Dieser Befehl geht nur in einem Kanal auf einem Server.",
-  "at": [
-   "commands/info_commands.py"
-  ]
- },
  "Missing": {
   "de": "Fehlt",
   "at": [
@@ -1937,6 +1931,12 @@
  },
  "Icon": {
   "de": "Icon",
+  "at": [
+   "commands/info_commands.py"
+  ]
+ },
+ "This command only works in a channel on a server.": {
+  "de": "Dieser Befehl geht nur in einem Kanal auf einem Server.",
   "at": [
    "commands/info_commands.py"
   ]
@@ -2137,12 +2137,6 @@
    "commands/membership_commands.py"
   ]
  },
- "Please enter a valid email address.": {
-  "de": "Bitte gib eine gültige E-Mail-Adresse ein.",
-  "at": [
-   "commands/membership_commands.py"
-  ]
- },
  "Pay on Stripe": {
   "de": "Über Stripe bezahlen",
   "at": [
@@ -2151,6 +2145,12 @@
  },
  "Prices": {
   "de": "Preise",
+  "at": [
+   "commands/membership_commands.py"
+  ]
+ },
+ "Please enter a valid email address.": {
+  "de": "Bitte gib eine gültige E-Mail-Adresse ein.",
   "at": [
    "commands/membership_commands.py"
   ]
@@ -2363,16 +2363,17 @@
    "commands/music_channel_commands.py"
   ]
  },
- "This server already has a music channel: {channel}": {
-  "de": "Dieser Server hat schon einen Musikkanal: {channel}",
-  "at": [
-   "commands/music_channel_commands.py"
-  ]
- },
  "song-requests": {
   "de": "musikwünsche",
   "at": [
    "commands/music_channel_commands.py"
+  ]
+ },
+ "Write the name of a song here, or paste a link. I'll play it in your voice channel.": {
+  "de": "Schreib hier den Namen eines Lieds oder füg einen Link ein. Ich spiele es in deinem Sprachkanal.",
+  "at": [
+   "commands/music_channel_commands.py",
+   "views/player_view.py"
   ]
  },
  "Saved": {
@@ -2382,11 +2383,10 @@
    "commands/settings_commands.py"
   ]
  },
- "Write the name of a song here, or paste a link. I'll play it in your voice channel.": {
-  "de": "Schreib hier den Namen eines Lieds oder füg einen Link ein. Ich spiele es in deinem Sprachkanal.",
+ "This server already has a music channel: {channel}": {
+  "de": "Dieser Server hat schon einen Musikkanal: {channel}",
   "at": [
-   "commands/music_channel_commands.py",
-   "views/player_view.py"
+   "commands/music_channel_commands.py"
   ]
  },
  "I couldn't create the channel. Please try again later.": {
@@ -3080,8 +3080,8 @@
    "commands/privacy_commands.py"
   ]
  },
- "I count nothing under your name. The song history of a server still shows who added a song, until 500 newer ones have played. `/privacy stats delete` removes you there too.": {
-  "de": "Ich zähle nichts unter deinem Namen. Im Lied-Verlauf eines Servers steht noch, wer ein Lied hinzugefügt hat, bis 500 neuere gelaufen sind. `/privacy stats delete` entfernt dich auch dort.",
+ "I count nothing under your name. The song history of a server shows for one day who added a song. `/privacy stats delete` removes you there right away.": {
+  "de": "Ich zähle nichts unter deinem Namen. Im Verlauf eines Servers steht einen Tag lang, wer ein Lied hinzugefügt hat. `/privacy stats delete` entfernt dich dort sofort.",
   "at": [
    "commands/privacy_commands.py"
   ]
@@ -3167,8 +3167,8 @@
    "commands/profile_commands.py"
   ]
  },
- "Keep all songs about equally loud.": {
-  "de": "Hält alle Lieder ungefähr gleich laut.",
+ "A little more bass and treble for every song.": {
+  "de": "Etwas mehr Bass und Höhen für jedes Lied.",
   "kind": "text",
   "at": [
    "commands/profile_commands.py"
@@ -3193,8 +3193,8 @@
    "commands/profile_commands.py"
   ]
  },
- "Even loudness": {
-  "de": "Gleiche Lautstärke",
+ "Clearer sound": {
+  "de": "Klarer Klang",
   "at": [
    "commands/profile_commands.py"
   ]
@@ -3722,14 +3722,14 @@
    "commands/quiz_commands.py"
   ]
  },
- "The quiz begins. Listen and press the right title.": {
-  "de": "Das Quiz beginnt. Hör zu und drück auf den richtigen Titel.",
+ "No quiz is running.": {
+  "de": "Es läuft kein Quiz.",
   "at": [
    "commands/quiz_commands.py"
   ]
  },
- "No quiz is running.": {
-  "de": "Es läuft kein Quiz.",
+ "The quiz begins. Listen and press the right title.": {
+  "de": "Das Quiz beginnt. Hör zu und drück auf den richtigen Titel.",
   "at": [
    "commands/quiz_commands.py"
   ]
@@ -4224,12 +4224,6 @@
    "commands/success_pod_commands.py"
   ]
  },
- "Requests to the developer are part of the **Enterprise** plan.": {
-  "de": "Anfragen an den Entwickler gehören zum **Enterprise**-Plan.",
-  "at": [
-   "commands/success_pod_commands.py"
-  ]
- },
  "Request": {
   "de": "Anfrage",
   "at": [
@@ -4244,6 +4238,12 @@
  },
  "Next appointment: {time}": {
   "de": "Nächster Termin: {time}",
+  "at": [
+   "commands/success_pod_commands.py"
+  ]
+ },
+ "Requests to the developer are part of the **Enterprise** plan.": {
+  "de": "Anfragen an den Entwickler gehören zum **Enterprise**-Plan.",
   "at": [
    "commands/success_pod_commands.py"
   ]
@@ -4570,18 +4570,6 @@
    "services/community_service.py"
   ]
  },
- "**{name}** in the forum:": {
-  "de": "**{name}** im Forum:",
-  "at": [
-   "services/community_service.py"
-  ]
- },
- "Your idea is done": {
-  "de": "Deine Idee ist fertig",
-  "at": [
-   "services/community_service.py"
-  ]
- },
  "Take part": {
   "de": "Mitmachen",
   "at": [
@@ -4600,6 +4588,12 @@
    "services/community_service.py"
   ]
  },
+ "Your idea is done": {
+  "de": "Deine Idee ist fertig",
+  "at": [
+   "services/community_service.py"
+  ]
+ },
  "From our support": {
   "de": "Von unserem Support",
   "at": [
@@ -4608,6 +4602,12 @@
  },
  "Your sign-up as a translator": {
   "de": "Deine Anmeldung als Übersetzer",
+  "at": [
+   "services/community_service.py"
+  ]
+ },
+ "**{name}** in the forum:": {
+  "de": "**{name}** im Forum:",
   "at": [
    "services/community_service.py"
   ]
@@ -4932,17 +4932,17 @@
    "services/song_rules.py"
   ]
  },
- "This vote is over.": {
-  "de": "Diese Abstimmung ist vorbei.",
-  "at": [
-   "services/song_rules.py"
-  ]
- },
  "You have already voted.": {
   "de": "Du hast schon abgestimmt.",
   "at": [
    "services/song_rules.py",
    "utils/tone.py"
+  ]
+ },
+ "This vote is over.": {
+  "de": "Diese Abstimmung ist vorbei.",
+  "at": [
+   "services/song_rules.py"
   ]
  },
  "**{title}** broke off. I'm playing it from another source.": {
@@ -6446,9 +6446,9 @@
   ]
  },
  "/profile set-mastering": {
-  "de": "gleich-laut",
+  "de": "klarer-klang",
   "kind": "name",
-  "about": "Keep all songs about equally loud.",
+  "about": "A little more bass and treble for every song.",
   "at": [
    "commands"
   ]

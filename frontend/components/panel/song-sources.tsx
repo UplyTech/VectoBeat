@@ -3,9 +3,9 @@
 import { Block } from "./ui"
 import { useMusicList, type Track } from "./use-music"
 import { useText } from "@/lib/ui-language"
+import { TINTS } from "@/lib/tints"
 
 const NAMES: Record<string, string> = { youtube: "YouTube", youtubemusic: "YouTube Music", spotify: "Spotify", soundcloud: "SoundCloud", deezer: "Deezer", bandcamp: "Bandcamp", applemusic: "Apple Music", twitch: "Twitch", vimeo: "Vimeo", mixcloud: "Mixcloud" }
-const COLOURS = ["#ff8a1e", "#a874ff", "#5ec8b8", "#ff6f86", "#f3c13a", "#5aa2ff"]
 
 /** How many of the last songs came from which service. */
 export const sourceShares = (tracks: Pick<Track, "source">[]) => {
@@ -27,13 +27,13 @@ export function SongSources({ guildId }: { guildId: string }) {
     <Block className="mt-5" title={text({ en: "Where the songs come from", de: "Woher die Lieder kommen" })}>
       <div aria-hidden className="flex h-4 gap-0.5 overflow-hidden rounded-full">
         {shares.map(([id, count], i) => (
-          <span key={id} className="bar-grow" style={{ width: `${(count / total) * 100}%`, background: COLOURS[i] }} />
+          <span key={id} className="bar-grow" style={{ width: `${(count / total) * 100}%`, background: TINTS[i % TINTS.length] }} />
         ))}
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
         {shares.map(([id, count], i) => (
           <li key={id} className="flex items-center gap-2.5">
-            <span aria-hidden className="size-3 rounded-full" style={{ background: COLOURS[i] }} />
+            <span aria-hidden className="size-3 rounded-full" style={{ background: TINTS[i % TINTS.length] }} />
             {name(id)} <span className="text-foreground/65">{Math.round((count / total) * 100)} %</span>
           </li>
         ))}

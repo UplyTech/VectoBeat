@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { resolveRateLimitIp } from "./lib/client-ip"
+import { LANGUAGE_PARAMETER, languageOfLink } from "./lib/language-address"
+import { LANGUAGE_KEY } from "./lib/ui-language-detect"
 
 // --- Rate Limiter Logic ---
 // Simple in-memory rate limiter (per instance)
@@ -55,6 +57,16 @@ export async function proxy(request: NextRequest) {
   // Everything except the API shows the maintenance page while the switch is on.
   if (process.env.MAINTENANCE_MODE === "1" && !pathname.startsWith("/api") && pathname !== "/maintenance" && !/\.[a-z0-9]+$/i.test(pathname)) {
     return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503, headers: { "Retry-After": "600" } })
+  }
+
+  // A link with ?lang=de opens the page in German, for search engines above all. A choice made on the page
+  // goes first. The cookie ends with the browser and keeps the next page in the same language.
+  const language = languageOfLink(pathname, request.nextUrl.searchParams.get(LANGUAGE_PARAMETER))
+  if (language && !request.cookies.get(LANGUAGE_KEY)) {
+    request.cookies.set(LANGUAGE_KEY, language)
+    const response = NextResponse.next({ request: { headers: request.headers } })
+    response.cookies.set(LANGUAGE_KEY, language, { path: "/", sameSite: "lax" })
+    return response
   }
 
   return NextResponse.next()

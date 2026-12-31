@@ -175,7 +175,7 @@ test("the sign-up rejects an invalid address", async () => {
 })
 
 test("M11: a migration deletes the sign-ups from before double opt-in and nothing else", async () => {
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const name = fs.readdirSync(dir).find((entry) => entry.endsWith("_delete-newsletter-without-double-opt-in"))
   assert.ok(name, "no migration deletes the legacy sign-ups")
   assert.ok(name > "20261119160000", "must run after the double opt-in columns exist")

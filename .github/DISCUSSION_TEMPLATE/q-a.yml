@@ -1,0 +1,29 @@
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        German or English, both are fine. Never paste tokens, keys or your `.env`.
+        Deutsch oder Englisch, beides ist in Ordnung. Füge nie Tokens, Schlüssel oder deine `.env` ein.
+  - type: dropdown
+    id: who
+    attributes:
+      label: What do you use? / Was nutzt du?
+      options:
+        - The public bot / Den öffentlichen Bot
+        - My own installation / Meine eigene Installation
+        - The API / Die API
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question / Deine Frage
+      description: What do you want to do, and what happens instead? / Was hast du vor, und was passiert stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried? / Was hast du schon versucht?
+      description: With your own installation also the version and the lines of the log around the error. / Bei einer eigenen Installation auch die Version und die Zeilen im Log rund um den Fehler.

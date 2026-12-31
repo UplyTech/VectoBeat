@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from src.main import VectoBeat
 
 from src.services.dj_permission_service import DJPermissionManager
+from src.utils.cards import card, plain
 from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
@@ -101,7 +102,7 @@ class DJCommands(commands.Cog):
         lang = language_for(inter)
         factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(t("This command only works on a server.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", lang)), ephemeral=True)
             return
 
         manager = _manager(self.bot)
@@ -127,14 +128,14 @@ class DJCommands(commands.Cog):
         else:
             embed.add_field(name=t("Latest actions", lang), value=t("None yet", lang), inline=False)
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @dj.command(name="add-role", description="Make a role a DJ role.",
                 extras=about(topic=SET_UP, place=2, words="rights roles permission rechte rolle", example="Crew"))
     @app_commands.describe(role="Who has this role becomes a DJ")
     async def add_role(self, inter: discord.Interaction, role: discord.Role) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         assert inter.guild is not None
 
@@ -151,13 +152,13 @@ class DJCommands(commands.Cog):
         embed = factory.success(
             t("DJ role added", lang), t("{role} may skip, stop and sort now.", lang, role=role.mention)
         )
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @dj.command(name="remove-role", description="Remove a role from the DJ roles.")
     @app_commands.describe(role="Who has this role is no longer a DJ")
     async def remove_role(self, inter: discord.Interaction, role: discord.Role) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         assert inter.guild is not None
 
@@ -174,12 +175,12 @@ class DJCommands(commands.Cog):
         embed = factory.success(
             t("DJ role removed", lang), t("{role} is no longer a DJ role.", lang, role=role.mention)
         )
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @dj.command(name="clear", description="Remove all DJ roles, so that everyone may skip, stop and sort.")
     async def clear(self, inter: discord.Interaction) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         assert inter.guild is not None
 
@@ -195,7 +196,7 @@ class DJCommands(commands.Cog):
         embed = factory.warning(
             t("All DJ roles removed", lang), t("Everyone may skip, stop and sort until you add a DJ role again.", lang)
         )
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

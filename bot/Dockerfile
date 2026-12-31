@@ -5,9 +5,9 @@ WORKDIR /app
 # Install build dependencies
 RUN apk add --no-cache gcc musl-dev libffi-dev libsodium-dev make
 
-# Install python dependencies to a specific prefix
+# Exactly the versions and checksums of the lockfile (scripts/lock_bot.sh), in a prefix of their own
 COPY bot/requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install --prefix=/install --no-cache-dir --no-warn-script-location -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --prefix=/install --no-warn-script-location --require-hashes -r requirements.txt
 
 # Stage 2: Runner
 FROM python:3.14-alpine3.22 AS runner

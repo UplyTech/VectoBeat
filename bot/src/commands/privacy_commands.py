@@ -11,6 +11,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.services.panel_errors import PanelError
+from src.utils.cards import card, plain
 from src.utils.command_info import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
@@ -56,7 +57,7 @@ class PrivacyCommands(commands.Cog):
             text = t("If a server has a rule for it, I react when you start a game. I don't store what you play. `/privacy games allow:False` ends it.", lang)
         else:
             text = t("Noted. At the moment I can't see games on any server, so nothing happens yet.", lang)
-        await inter.response.send_message(text, ephemeral=True)
+        await inter.response.send_message(view=plain(text), ephemeral=True)
 
     async def answer(self, inter: discord.Interaction, action: str) -> None:
         lang = language_for(inter)
@@ -74,13 +75,13 @@ class PrivacyCommands(commands.Cog):
         except PanelError as exc:
             self.logger.warning("Own statistics not available: %s", exc.code)
             text = t("I can't reach the statistics right now. Nothing was changed. Please try again later.", lang)
-            await inter.followup.send(embed=factory.error(text), ephemeral=True)
+            await inter.followup.send(view=card(factory.error(text)), ephemeral=True)
             return
         embed = self._embed(factory, action, own, lang)
         if action == "show" and own.get("favorites"):
             text = tn("{count} song. `/favorites clear` deletes only these.", "{count} songs. `/favorites clear` deletes only these.", own["favorites"], lang)
             embed.add_field(name=t("Favorites", lang), value=text, inline=False)
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
 
     @staticmethod
     def _embed(factory: EmbedFactory, action: str, own: Dict[str, Any], lang: str) -> discord.Embed:
@@ -102,7 +103,7 @@ class PrivacyCommands(commands.Cog):
         if not own["on"]:
             return factory.primary(
                 t("Your statistics are off", lang),
-                t("I count nothing under your name. The song history of a server still shows who added a song, until 500 newer ones have played. `/privacy stats delete` removes you there too.", lang),
+                t("I count nothing under your name. The song history of a server shows for one day who added a song. `/privacy stats delete` removes you there right away.", lang),
             )
         since = f"<t:{int(datetime.fromisoformat(own['since']).timestamp())}:D>"
         embed = factory.primary(

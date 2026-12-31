@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from src.main import VectoBeat
 
 from src.services.chaos_service import ChaosService
+from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 
@@ -65,13 +66,13 @@ class ChaosCommands(commands.Cog):
             embed.add_field(name=t("Latest drills", lang), value="\n".join(lines), inline=False)
         else:
             embed.add_field(name=t("Latest drills", lang), value=t("None yet", lang), inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @chaos.command(name="run", description="Run a drill right now.")
     @app_commands.describe(scenario="Name of the drill, leave it empty for a random one")
     async def run(self, inter: discord.Interaction, scenario: Optional[str] = None) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         service = _service(self.bot)
         await inter.response.defer(ephemeral=True)
@@ -85,7 +86,7 @@ class ChaosCommands(commands.Cog):
         details = t(text, lang, **values)
         title = t("Drill: {name}", lang, name=name)
         embed = factory.success(title, details) if success else factory.error(details, title)
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

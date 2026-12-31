@@ -24,9 +24,9 @@ import { MOODS, type MoodId } from "@/lib/welcome"
 const EVENINGS = 5
 const MOOD_LOOK: Record<MoodId, { Icon: LucideIcon; colour: string }> = {
   party: { Icon: PartyPopper, colour: "#ff8a1e" },
-  focus: { Icon: Focus, colour: "#5ec8b8" },
+  focus: { Icon: Focus, colour: "#ffc48a" },
   chill: { Icon: Coffee, colour: "#a874ff" },
-  gaming: { Icon: Gamepad2, colour: "#ff5f7a" },
+  gaming: { Icon: Gamepad2, colour: "#ff6b3d" },
 }
 
 /** First page of a server: what is on, one tap to music, what is still to do, the last evenings. */
@@ -219,7 +219,7 @@ function LastEvenings({ evenings, loading, onOpen }: { evenings: Evening[]; load
               </span>
               <p className="mt-2 text-base text-foreground/65">
                 {evening.songs === 1 ? text({ en: "1 song", de: "1 Lied" }) : text({ en: `${evening.songs} songs`, de: `${evening.songs} Lieder` })}
-                {evening.people[0] && text({ en: `, most of them from ${evening.people[0]}`, de: `, die meisten von ${evening.people[0]}` })}
+                {evening.most && text({ en: `, most of them from ${evening.most}`, de: `, die meisten von ${evening.most}` })}
                 {text({ en: `. It began with “${evening.first.title}”.`, de: `. Los ging es mit „${evening.first.title}“.` })}
               </p>
             </li>

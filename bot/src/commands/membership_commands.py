@@ -9,6 +9,7 @@ from discord.ext import commands
 
 from src.configs.settings import CONFIG
 from src.services.server_settings_service import ServerSettingsService
+from src.utils.cards import card, CardView, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.payments import PAYMENTS_SOON_MESSAGE, payments_enabled
@@ -106,7 +107,7 @@ class MembershipCommands(commands.Cog):
     async def status(self, inter: discord.Interaction) -> None:
         lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message(t("This command only works on a server.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", lang)), ephemeral=True)
             return
         await inter.response.defer(ephemeral=True, thinking=True)
 
@@ -124,7 +125,7 @@ class MembershipCommands(commands.Cog):
             embed.add_field(name=t("Queue", lang), value=length, inline=True)
         embed.add_field(name=t("Music from", lang), value=t(SOURCE_LABELS.get(sources, str(sources)), lang), inline=True)
         embed.add_field(name=t("Runs by itself", lang), value=t(AUTOMATION_LABELS.get(automation, str(automation)), lang), inline=True)
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Control Panel", lang), url=f"{self._api_base}/account"))
         if payments_enabled():
             embed.description = t("With `/membership checkout` you book a plan for this server.", lang)
@@ -133,7 +134,7 @@ class MembershipCommands(commands.Cog):
             # Sales are off (#80): no purchase link, only the note.
             embed.description = t(PAYMENTS_SOON_MESSAGE, lang)
 
-        await inter.followup.send(embed=embed, view=view, ephemeral=True)
+        await inter.followup.send(view=card(embed, view), ephemeral=True)
 
     @membership.command(name="checkout", description="Book a plan for this server. You pay on Stripe.")
     @app_commands.describe(
@@ -161,13 +162,13 @@ class MembershipCommands(commands.Cog):
         lang = language_for(inter)
         if not payments_enabled():
             # Sales are off (#80): no Stripe link is created or shown.
-            await inter.response.send_message(t(PAYMENTS_SOON_MESSAGE, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(PAYMENTS_SOON_MESSAGE, lang)), ephemeral=True)
             return
         if not inter.guild:
-            await inter.response.send_message(t("This command only works on a server.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", lang)), ephemeral=True)
             return
         if "@" not in email or "." not in email:
-            await inter.response.send_message(t("Please enter a valid email address.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("Please enter a valid email address.", lang)), ephemeral=True)
             return
 
         await inter.response.defer(ephemeral=True, thinking=True)
@@ -191,7 +192,7 @@ class MembershipCommands(commands.Cog):
         if not checkout_url:
             failed = t("The checkout couldn't be started.", lang)
             hint = t("Please try again later or book the plan in the Control Panel.", lang)
-            await inter.followup.send(f"{failed} {hint}", ephemeral=True)
+            await inter.followup.send(view=plain(f"{failed} {hint}"), ephemeral=True)
             return
 
         embed = EmbedFactory(inter.guild.id, lang).primary(t("Almost done", lang))
@@ -204,11 +205,11 @@ class MembershipCommands(commands.Cog):
         )
         embed.add_field(name=t("Invoice to", lang), value=email, inline=True)
 
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Pay on Stripe", lang), url=checkout_url))
         view.add_item(discord.ui.Button(label=t("Control Panel", lang), url=f"{self._api_base}/account"))
 
-        await inter.followup.send(embed=embed, view=view, ephemeral=True)
+        await inter.followup.send(view=card(embed, view), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

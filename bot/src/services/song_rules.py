@@ -17,6 +17,7 @@ import discord
 
 from src.services import seats
 from src.services.bot_options import option
+from src.utils.cards import card, CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
 from src.utils.replies import short_answer
@@ -233,14 +234,14 @@ async def ask_listeners(
     lang = language_for(inter, public=True)
     factory = EmbedFactory(inter.guild.id, lang)
     if not counted or counted[0] <= 0:
-        await _answer(inter, embed=factory.success(_done(bot, inter.guild.id, kind, lang), label))
+        await _answer(inter, view=card(factory.success(_done(bot, inter.guild.id, kind, lang), label)))
         return
     view = SongVoteView(bot, player, proposal, lang)
     view.origin = inter
-    await _answer(inter, embed=factory.primary(_title(kind, lang), f"{label}\n{missing_votes(counted[0], lang)}"), view=view)
+    await _answer(inter, view=card(factory.primary(_title(kind, lang), f"{label}\n{missing_votes(counted[0], lang)}"), view))
 
 
-class SongVoteView(discord.ui.View):
+class SongVoteView(CardView):
     """Button below a vote on a song or on the order of the queue."""
 
     def __init__(self, bot: Any, player: Any, proposal: Proposal, lang: str) -> None:
@@ -266,22 +267,22 @@ class SongVoteView(discord.ui.View):
         factory = EmbedFactory(interaction.guild.id, self.lang)
         if counted is None:
             self.stop()
-            await interaction.response.edit_message(view=None)
-            await interaction.followup.send(embed=EmbedFactory(interaction.guild.id, own).warning(t("This vote is over.", own)), ephemeral=True)
+            await interaction.response.edit_message(view=self.closed())
+            await interaction.followup.send(view=card(EmbedFactory(interaction.guild.id, own).warning(t("This vote is over.", own))), ephemeral=True)
         elif counted[0] <= 0:
             self.stop()
-            await interaction.response.edit_message(embed=factory.success(_done(self.bot, interaction.guild.id, self.proposal.kind, self.lang), self.proposal.label), view=None)
+            await interaction.response.edit_message(view=card(factory.success(_done(self.bot, interaction.guild.id, self.proposal.kind, self.lang), self.proposal.label)))
         elif counted[1]:
             text = f"{t('You have already voted.', own)} {missing_votes(counted[0], own)}"
-            await interaction.response.send_message(embed=EmbedFactory(interaction.guild.id, own).warning(_title(self.proposal.kind, own), text), ephemeral=True)
+            await interaction.response.send_message(view=card(EmbedFactory(interaction.guild.id, own).warning(_title(self.proposal.kind, own), text)), ephemeral=True)
         else:
             text = f"{self.proposal.label}\n{missing_votes(counted[0], self.lang)}"
-            await interaction.response.edit_message(embed=factory.primary(_title(self.proposal.kind, self.lang), text), view=self)
+            await interaction.response.edit_message(view=card(factory.primary(_title(self.proposal.kind, self.lang), text), self))
 
     async def on_timeout(self) -> None:
         """Remove the button, it no longer works."""
         if self.origin:
             try:
-                await self.origin.edit_original_response(view=None)
+                await self.origin.edit_original_response(view=self.closed())
             except discord.HTTPException:
                 pass

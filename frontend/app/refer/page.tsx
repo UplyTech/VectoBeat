@@ -42,7 +42,7 @@ export default async function ReferPage() {
           actions={<a href="#join" className="btn btn-lg btn-flow">{text({ en: "Sign up", de: "Anmelden" })}</a>}
         />
         <section className="wrap">
-          <Slips items={ways} />
+          <Slips level="h2" items={ways} />
         </section>
         <Band tone="violet" className="mt-24">
           <Head title={text({ en: "Tell your friends today", de: "Sag es deinen Freunden schon heute" })} className="mb-10" />

@@ -73,7 +73,7 @@ async def test_set_volume_is_stored_and_applied(tmp_path):
 
     assert bot.profile_manager.get(1).default_volume == 40
     player.set_volume.assert_awaited_once_with(40)
-    assert "`40%`" in [field.value for field in inter.response.send_message.await_args.kwargs["embed"].fields]
+    assert "`40%`" in [field.value for field in inter.response.send_message.await_args.kwargs["view"].embed.fields]
 
 
 # ------------------------------------------------------------------ /timeshift
@@ -145,11 +145,11 @@ async def test_play_shows_its_own_message(locale, problem, message):
 
     call = inter.followup.send.await_args
     if problem == "no permission":  # a list for whoever can change it
-        assert call.kwargs["embed"].title == i18n.t(message, locale) and call.kwargs["ephemeral"] is True
+        assert call.kwargs["view"].embed.title == i18n.t(message, locale) and call.kwargs["ephemeral"] is True
         inter.delete_original_response.assert_awaited_once()  # otherwise everyone could read it
         return
     # Everybody reads it, so it is in the language of the server, and it goes away.
-    assert call.args == (message,)
+    assert call.kwargs["view"].text == message
     call.kwargs["wait"] is True and inter.followup.send.return_value.delete.assert_awaited_once_with(delay=10)
 
 
@@ -169,7 +169,7 @@ async def test_checkout_without_a_link_sends_no_order(monkeypatch, result):
     await cog.checkout.callback(cog, inter, tier, cycle, "a@example.com")
 
     inter.followup.send.assert_awaited_once()
-    assert "embed" not in inter.followup.send.await_args.kwargs
+    assert inter.followup.send.await_args.kwargs["view"].embed is None
 
 
 @pytest.mark.asyncio
@@ -236,7 +236,7 @@ async def test_unexpected_error_is_logged_and_reported_privately(tree_bot):
     inter.response.send_message.assert_awaited_once()
     answer = inter.response.send_message.await_args.kwargs
     assert answer["ephemeral"] is True
-    assert answer["embed"].description == i18n.t("Something went wrong on my side. Please try again later.", "de")
+    assert answer["view"].embed.description == i18n.t("Something went wrong on my side. Please try again later.", "de")
     assert "secret detail" in str(tree_bot.logger.error.call_args)
 
 
@@ -260,11 +260,11 @@ async def test_error_stays_private_after_a_public_defer(tree_bot, loading, ephem
 async def test_expected_errors_say_what_is_wrong(tree_bot):
     inter = _interaction(tree_bot)
     await tree_bot.tree.on_error(inter, _invoke_error(UserFacingError("Nothing is playing right now.")))
-    assert inter.response.send_message.await_args.args == ("Nothing is playing right now.",)
+    assert inter.response.send_message.await_args.kwargs["view"].text == "Nothing is playing right now."
 
     inter = _interaction(tree_bot, locale="de")
     await tree_bot.tree.on_error(inter, app_commands.MissingPermissions(["manage_guild"]))
-    assert "`Server verwalten`" in inter.response.send_message.await_args.kwargs["embed"].description
+    assert "`Server verwalten`" in inter.response.send_message.await_args.kwargs["view"].embed.description
     tree_bot.logger.error.assert_not_called()
 
 
@@ -274,7 +274,7 @@ async def test_expected_errors_say_what_is_wrong(tree_bot):
 async def test_failed_permission_check_names_the_permission(tree_bot, permission, locale):
     inter = _interaction(tree_bot, locale=locale)
     await tree_bot.tree.on_error(inter, app_commands.MissingPermissions([permission]))
-    description = inter.response.send_message.await_args.kwargs["embed"].description
+    description = inter.response.send_message.await_args.kwargs["view"].embed.description
     assert f"`{permission_label(permission, locale)}`" in description
     assert description.startswith("Dafür brauchst du" if locale == "de" else "You need this permission")
 

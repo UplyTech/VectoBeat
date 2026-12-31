@@ -17,7 +17,7 @@ What other services and devices hear about the music. Everything is off until a 
 - **Twitch**: [dev.twitch.tv/console](https://dev.twitch.tv/console), register an application, type "Confidential", redirect address `https://<domain>/api/connections/twitch/callback`. VectoBeat asks only for `user:write:chat`.
 - **Last.fm**: [last.fm/api/account/create](https://www.last.fm/api/account/create). Callback address `https://<domain>/api/account/connections/lastfm/callback`.
 - **Push**: `npx web-push generate-vapid-keys` once, then the three `PUSH_VAPID_*`. The subject is `mailto:` with your address. Another pair later ends all registrations.
-- Apply the migration `20261230100000_connections_and_push`.
+- The tables come with the migrations, which run when the website starts (`docs/operations.md`).
 
 ## How it works
 The bot asks `GET /api/bot/connections` every two minutes who wants something and sends events only for those, collected every five seconds with `POST` (`bot/src/services/connections_service.py`). The website holds the keys and talks to the services (`frontend/lib/connections`).

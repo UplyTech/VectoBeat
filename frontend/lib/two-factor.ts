@@ -1,26 +1,14 @@
-import { authenticator } from "otplib"
+import { createGuardrails, generateSecret, generateURI, verifySync } from "otplib"
 import { logError } from "./utils/error-handling"
 
 export const TWO_FACTOR_STEP_SECONDS = 30
 
-authenticator.options = {
-  step: TWO_FACTOR_STEP_SECONDS,
-  window: 1,
-}
+/** Secrets made up to version 2.3.4 have 10 bytes and stay valid. New ones have 20. */
+const guardrails = createGuardrails({ MIN_SECRET_BYTES: 10 })
 
 export const generateTwoFactorSecret = (label: string, issuer = "VectoBeat") => {
-  const secret = authenticator.generateSecret()
-  const otpauth = authenticator.keyuri(label, issuer, secret)
-  return { secret, otpauth }
-}
-
-export const verifyTwoFactorToken = (secret: string, token: string) => {
-  try {
-    return authenticator.check(token, secret)
-  } catch (error) {
-    logError("2FA verification failed", error)
-    return false
-  }
+  const secret = generateSecret()
+  return { secret, otpauth: generateURI({ label, issuer, secret }) }
 }
 
 /**
@@ -32,9 +20,8 @@ export const matchTwoFactorStep = (secret: string, token: string, now = Date.now
   const code = typeof token === "string" ? token.trim() : ""
   if (!/^\d{6}$/.test(code)) return null
   try {
-    const delta = authenticator.clone({ epoch: now }).checkDelta(code, secret)
-    if (typeof delta !== "number") return null
-    return Math.floor(now / 1000 / TWO_FACTOR_STEP_SECONDS) + delta
+    const result = verifySync({ secret, token: code, epoch: Math.floor(now / 1000), epochTolerance: TWO_FACTOR_STEP_SECONDS, guardrails })
+    return result.valid && "timeStep" in result ? (result.timeStep ?? null) : null
   } catch (error) {
     logError("2FA verification failed", error)
     return null

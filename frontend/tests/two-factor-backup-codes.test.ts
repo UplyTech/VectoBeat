@@ -13,7 +13,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
-import { authenticator } from "otplib"
+import { authenticator } from "./authenticator"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
 globalThis.fetch = (async () => {
@@ -186,7 +186,7 @@ test("R7b-1: a migration deletes every backup code that exists before the deploy
   // Before this change the challenge did not accept backup codes, and they
   // could be minted while 2FA was off (also from a stolen session). With the
   // deploy they would become a valid factor; the owners mint new ones.
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const name = fs.readdirSync(dir).find((entry) => entry.endsWith("_delete-backup-codes-from-before"))
   assert.ok(name, "no migration deletes the old backup codes")
   const sql = fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8").replace(/\s+/g, " ")

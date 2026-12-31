@@ -16,5 +16,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     image: profile.avatarUrl ? { url: buildProfileAvatarUrl(profile.handle), alt: profile.displayName, width: 128, height: 128 } : undefined,
     noindex: !page.inSearch,
     language: text.language,
+    oneLanguage: true,
   })
 }

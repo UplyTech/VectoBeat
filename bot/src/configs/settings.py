@@ -226,13 +226,15 @@ require_lavalink_passwords(CONFIG.lavalink_nodes)
 
 redis_host = os.getenv("REDIS_HOST")
 redis_port = os.getenv("REDIS_PORT")
+redis_user = os.getenv("REDIS_USERNAME")
 redis_pwd = os.getenv("REDIS_PASSWORD")
 redis_db = os.getenv("REDIS_DB")
 redis_ca_path = os.getenv("REDIS_CA_PATH")
-if redis_host or redis_port or redis_pwd or redis_db or redis_ca_path:
+if redis_host or redis_port or redis_user or redis_pwd or redis_db or redis_ca_path:
     CONFIG.redis = RedisConfig(
         host=redis_host or CONFIG.redis.host,
         port=int(redis_port) if redis_port else CONFIG.redis.port,
+        username=redis_user or CONFIG.redis.username,
         password=redis_pwd or CONFIG.redis.password,
         db=int(redis_db) if redis_db else CONFIG.redis.db,
         ca_path=redis_ca_path or CONFIG.redis.ca_path,

@@ -14,6 +14,7 @@ import { T } from "@/components/site/t"
 import { FAQ_GROUPS } from "@/lib/faq"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { paymentsEnabled } from "@/lib/payments"
+import { jsonLd } from "@/lib/json-ld"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 import { cn } from "@/lib/utils"
@@ -115,7 +116,7 @@ export default async function PricingPage() {
 
   return (
     <div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
       <Navigation />
       <main>
         <PageHeader

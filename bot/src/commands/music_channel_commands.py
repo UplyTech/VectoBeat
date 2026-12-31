@@ -8,6 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.cards import card, plain
 from src.utils.command_info import PLAY, SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, language_for, mark, t
@@ -42,7 +43,7 @@ class MusicChannelCommands(commands.Cog):
             text = t("I can't read messages at the moment, so a music channel would not work. `/play` works everywhere.", lang)
         if text is None:
             return False
-        await inter.response.send_message(text, ephemeral=True)
+        await inter.response.send_message(view=plain(text), ephemeral=True)
         return True
 
     async def _use(self, inter: Any, channel: Any) -> None:
@@ -53,7 +54,7 @@ class MusicChannelCommands(commands.Cog):
         missing = [permission_label(name, lang) for name in NEEDED if not getattr(rights, name)]
         if missing:
             text = t("In {channel} I'm missing: {permissions}.", lang, channel=channel.mention, permissions=", ".join(f"`{name}`" for name in missing))
-            await inter.followup.send(embed=factory.error(text), ephemeral=True)
+            await inter.followup.send(view=card(factory.error(text)), ephemeral=True)
             return
         messages = self.bot.session.messages
         await messages.leave_channel(inter.guild)
@@ -66,7 +67,7 @@ class MusicChannelCommands(commands.Cog):
         lines = [t(MSG_READY, lang, channel=channel.mention)]
         if not rights.manage_messages:
             lines.append(t(MSG_NOT_TIDY, lang, permission=permission_label("manage_messages", lang)))
-        await inter.followup.send(embed=factory.success(t("Saved", lang), "\n".join(lines)), ephemeral=True)
+        await inter.followup.send(view=card(factory.success(t("Saved", lang), "\n".join(lines))), ephemeral=True)
 
     @musicchannel.command(name="create", description="Let me create a music channel.",
                           extras=about(topic=PLAY, place=5, words="channel requests musikkanal wünsche kanal"))
@@ -78,14 +79,14 @@ class MusicChannelCommands(commands.Cog):
         await inter.response.defer(ephemeral=True)
         existing = self.bot.session.messages.music_channel(inter.guild)
         if existing:
-            await inter.followup.send(t("This server already has a music channel: {channel}", lang, channel=existing.mention), ephemeral=True)
+            await inter.followup.send(view=plain(t("This server already has a music channel: {channel}", lang, channel=existing.mention)), ephemeral=True)
             return
         if not inter.guild.me.guild_permissions.manage_channels:
             text = t(
                 "I'm missing the permission `{permission}`. You can also create a channel yourself and choose it with `/musicchannel set`.",
                 lang, permission=permission_label("manage_channels", lang),
             )
-            await inter.followup.send(text, ephemeral=True)
+            await inter.followup.send(view=plain(text), ephemeral=True)
             return
         public_lang = guild_language(self.bot, inter.guild)
         try:
@@ -94,7 +95,7 @@ class MusicChannelCommands(commands.Cog):
                 topic=t("Write the name of a song here, or paste a link. I'll play it in your voice channel.", public_lang),
             )
         except discord.HTTPException:
-            await inter.followup.send(t("I couldn't create the channel. Please try again later.", lang), ephemeral=True)
+            await inter.followup.send(view=plain(t("I couldn't create the channel. Please try again later.", lang)), ephemeral=True)
             return
         await self._use(inter, channel)
 
@@ -116,7 +117,7 @@ class MusicChannelCommands(commands.Cog):
         await self.bot.session.messages.leave_channel(inter.guild)
         await self.bot.profile_manager.update(inter.guild.id, music_channel_id="", music_channel_told=False)
         text = t("The music channel is off. I no longer read messages there. You can delete the channel if you don't need it.", language_for(inter))
-        await inter.followup.send(text, ephemeral=True)
+        await inter.followup.send(view=plain(text), ephemeral=True)
 
 
 async def setup(bot: Any) -> None:

@@ -7,9 +7,10 @@ import Navigation from "@/components/navigation"
 import { ReviewForm } from "@/components/forms/review-form"
 import { PageHeader } from "@/components/site/page-header"
 import { Stars } from "@/components/site/stars"
+import { TrustLinks } from "@/components/site/trust-links"
 import { orEmpty } from "@/lib/community/core"
 import { getViewer } from "@/lib/community/viewer"
-import { listPublishedReviews, ownReview, reviewPlaces } from "@/lib/reviews"
+import { listPublishedReviews, ownReview } from "@/lib/reviews"
 import { buildPageMetadata } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
 
@@ -26,7 +27,6 @@ export async function generateMetadata() {
 export default async function ReviewsPage() {
   const [text, reviews, viewer] = await Promise.all([getText(), listPublishedReviews(), getViewer()])
   const own = viewer ? await orEmpty((async () => ownReview(viewer.id))(), null) : null
-  const places = reviewPlaces()
   return (
     <div>
       <Navigation />
@@ -59,12 +59,7 @@ export default async function ReviewsPage() {
               <h2 className="text-xl font-extrabold text-foreground"><Words>{text({ en: "Are they real?", de: "Sind die echt?" })}</Words></h2>
               <p className="mt-2">{text({ en: "Only people who are signed in with Discord can write one, and each of them only one. When it is sent we check whether VectoBeat is on one of their servers and say so below the review. Nobody gets anything for a review, no points either.", de: "Schreiben kann nur, wer mit Discord angemeldet ist, und jeder nur eine. Beim Absenden prüfen wir, ob VectoBeat auf einem der Server dieser Person ist, und schreiben es darunter. Für eine Bewertung gibt es nichts, auch keine Punkte." })}</p>
             </div>
-            {places.length > 0 && (
-              <p className="mt-6 flex flex-wrap items-center gap-3 text-foreground/75">
-                {text({ en: "You can also write here:", de: "Du kannst auch hier schreiben:" })}
-                {places.map((place) => <a key={place.name} href={place.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-line">{place.name}</a>)}
-              </p>
-            )}
+            <TrustLinks />
           </section>
           {viewer ? <ReviewForm key={own?.status} name={viewer.name} own={own} /> : (
             <div className="rounded-2xl bg-[#2b1459] p-7 shadow-[0_22px_50px_rgba(8,2,20,.42)] sm:p-10">

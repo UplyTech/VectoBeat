@@ -217,7 +217,7 @@ async def test_language_command_stores_the_choice(tmp_path):
 
     await cog.language.callback(cog, inter, german)
 
-    embed = inter.response.send_message.await_args.kwargs["embed"]
+    embed = inter.response.send_message.await_args.kwargs["view"].embed
     assert embed.description == "Auf diesem Server spreche ich jetzt Deutsch."
     restarted = GuildProfileManager(path=inter.client.profile_manager.path)
     await restarted.start()

@@ -135,10 +135,8 @@ const resolveStateRedirect = (
         })
     }
 
-    // Always allow the public production domains and the direct IP for cross-site handshakes.
-    ;["https://vectobeat.uplytech.de", "https://bot.vectobeat.uplytech.de", "https://45.84.196.19", "http://45.84.196.19"].forEach(
-      (origin) => registerOrigin(origin),
-    )
+    // The public address always counts. Everything else is named in ALLOWED_REDIRECT_ORIGINS.
+    registerOrigin("https://vectobeat.uplytech.de")
 
     if (allowedOrigins.has(parsed.origin)) {
       return parsed

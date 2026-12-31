@@ -6,6 +6,7 @@ from typing import Optional
 
 import discord
 
+from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for
 
@@ -30,7 +31,7 @@ class SlashProgress:
     async def start(self, description: str) -> None:
         """Send the initial progress message."""
         embed = self.factory.primary(self.title, description)
-        self.message = await self.interaction.followup.send(embed=embed, ephemeral=self.ephemeral, wait=True)
+        self.message = await self.interaction.followup.send(view=card(embed), ephemeral=self.ephemeral, wait=True)
 
     async def update(self, description: str) -> None:
         """Refresh the progress message with a new description."""
@@ -38,19 +39,19 @@ class SlashProgress:
             return
         embed = self.factory.primary(self.title, description)
         try:
-            await self.message.edit(embed=embed)
+            await self.message.edit(view=card(embed))
         except discord.HTTPException:
             pass
 
     async def finish(self, embed: discord.Embed) -> None:
         """Replace the progress message with the final embed."""
         if not self.message:
-            await self.interaction.followup.send(embed=embed, ephemeral=self.ephemeral)
+            await self.interaction.followup.send(view=card(embed), ephemeral=self.ephemeral)
             return
         try:
-            await self.message.edit(embed=embed)
+            await self.message.edit(view=card(embed))
         except discord.HTTPException:
-            await self.interaction.followup.send(embed=embed, ephemeral=self.ephemeral)
+            await self.interaction.followup.send(view=card(embed), ephemeral=self.ephemeral)
 
     async def fail(self, description: str) -> None:
         """Display an error message and end the progress lifecycle."""

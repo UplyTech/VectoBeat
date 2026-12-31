@@ -59,7 +59,7 @@ export default async function TestPage() {
         />
 
         <section className="wrap grid gap-6 pb-20 md:grid-cols-2">
-          <Slips wide className="contents" items={[
+          <Slips level="h2" wide className="contents" items={[
             [text({ en: "What you do", de: "Was du machst" }), <ul key="you" className="space-y-3">{you.map((line) => <li key={line}>{line}</li>)}</ul>],
             [text({ en: "What you get", de: "Was du bekommst" }), <ul key="we" className="space-y-3">{we.map((line) => <li key={line}>{line}</li>)}</ul>],
           ]} />

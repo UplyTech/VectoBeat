@@ -122,15 +122,15 @@ async def test_saving_the_evening_needs_the_right_and_the_plan(world):
     button = SaveEvening(1_700_000_000, 1_700_010_000, "en")
     await button.callback(inter)
     library.from_evening.assert_not_awaited()
-    assert "Manage Server" in inter.response.send_message.await_args.args[0]
+    assert "Manage Server" in inter.response.send_message.await_args.kwargs["view"].text
     member.guild_permissions = discord.Permissions(manage_guild=True)
     await button.callback(inter)
     data = library.from_evening.await_args.args[1]
     assert data["from"].startswith("2023-11-14T22:12:20") and data["actorId"] == "7" and data["name"].startswith("Evening")
-    assert "5 songs" in inter.followup.send.await_args.args[0]
+    assert "5 songs" in inter.followup.send.await_args.kwargs["view"].text
     library.from_evening.side_effect = PanelError("playlist_limit")
     await button.callback(inter)
-    assert "plan" in inter.followup.send.await_args.args[0]
+    assert "plan" in inter.followup.send.await_args.kwargs["view"].text
 
 
 # ------------------------------------------------------------------ favourites
@@ -178,7 +178,7 @@ async def test_deleting_everything_includes_the_favourites(world):
         inter = SimpleNamespace(client=world.bot, guild=world.guild, user=SimpleNamespace(id=7), locale="en-US", guild_locale="en-US",
                                 response=SimpleNamespace(defer=AsyncMock()), followup=SimpleNamespace(send=AsyncMock()))
         await PrivacyCommands(world.bot).answer(inter, action)
-        embed = inter.followup.send.await_args.kwargs["embed"]
+        embed = inter.followup.send.await_args.kwargs["view"].embed
         assert expected in f"{embed.description}{[field.value for field in embed.fields]}"
     assert await world.bot.favorites.count(7) == 0 and await world.bot.favorites.count(8) == 1
 
@@ -220,7 +220,7 @@ async def test_a_vote_needs_the_share_the_server_has_chosen(tmp_path):
     server = Music(tmp_path, 1, 2, 3, 4, voteSkipPercent=25, skipMode="vote")
     server.cog = server.controls
     server.player.skip = AsyncMock()
-    assert "1 more vote is needed." in (await server.vote(1))["embed"].description
+    assert "1 more vote is needed." in (await server.vote(1))["view"].embed.description
     await server.vote(2)
     server.player.skip.assert_awaited_once()
 

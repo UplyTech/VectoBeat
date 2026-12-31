@@ -14,6 +14,7 @@ from discord.ext import commands
 
 from src.services import seats
 from src.services.own_files import is_sound
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, mark, t
 from src.utils.message_interaction import TidyInteraction
 from src.utils.permissions import permission_label
@@ -87,7 +88,7 @@ class MusicChannelEvents(commands.Cog):
         text = t("I can't delete messages there. If the channel should stay tidy, I need the permission `{permission}`.", lang,
                  permission=permission_label("manage_messages", lang))
         try:
-            await message.channel.send(text, silent=True)
+            await message.channel.send(view=plain(text), silent=True)
         except discord.HTTPException as exc:
             logger.debug("Hint in the music channel not sent: %s", exc)
 

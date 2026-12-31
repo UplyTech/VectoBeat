@@ -10,6 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 from redis import RedisError
 
+from src.utils.cards import card, CardView, plain
 from src.utils.command_info import FUN, about
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.pagination import EmbedPaginator
@@ -37,7 +38,7 @@ class FavoritesCommands(commands.Cog):
             problem = mark("I can't reach your favorites right now. Please try again later.")
         if entries:
             return entries
-        await inter.response.send_message(t(problem, language_for(inter)), ephemeral=True)
+        await inter.response.send_message(view=plain(t(problem, language_for(inter))), ephemeral=True)
         return []
 
     @favorites.command(name="list", description="Show your favorite songs.",
@@ -50,7 +51,7 @@ class FavoritesCommands(commands.Cog):
         lang = language_for(inter)
         view = EmbedPaginator(lines, guild_id=inter.guild.id if inter.guild else None, lang=lang)
         view.factory.queue_page = self._page(view.factory, len(entries), lang)  # type: ignore[method-assign]
-        await inter.response.send_message(embed=view.make_embed(), view=view, ephemeral=True)
+        await inter.response.send_message(view=card(view.make_embed(), view), ephemeral=True)
 
     @staticmethod
     def _page(factory: Any, count: int, lang: str) -> Any:
@@ -65,7 +66,7 @@ class FavoritesCommands(commands.Cog):
     @app_commands.describe(song="Only this one. Without it I add all of them.")
     async def play(self, inter: discord.Interaction, song: str | None = None) -> None:
         if inter.guild is None:
-            await inter.response.send_message(t("This command only works on a server.", language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This command only works on a server.", language_for(inter))), ephemeral=True)
             return
         if not await self._entries(inter):
             return
@@ -88,10 +89,10 @@ class FavoritesCommands(commands.Cog):
         lang = language_for(inter)
         entry = next((entry for entry in entries if song in (entry["id"], entry["info"]["title"])), None)
         if entry is None:
-            await inter.response.send_message(t("This song is not in your favorites.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This song is not in your favorites.", lang)), ephemeral=True)
             return
         await self.bot.favorites.remove(inter.user.id, entry["id"])
-        await inter.response.send_message(t("Removed from your favorites.", lang), ephemeral=True)
+        await inter.response.send_message(view=plain(t("Removed from your favorites.", lang)), ephemeral=True)
 
     @favorites.command(name="clear", description="Delete all your favorites.")
     async def clear(self, inter: discord.Interaction) -> None:
@@ -102,7 +103,7 @@ class FavoritesCommands(commands.Cog):
         lang = language_for(inter)
         text = tn("Delete {count} song from your favorites? This cannot be undone.",
                   "Delete all {count} songs from your favorites? This cannot be undone.", len(entries), lang)
-        await inter.response.send_message(text, view=ClearView(self.bot, lang), ephemeral=True)
+        await inter.response.send_message(view=plain(text, ClearView(self.bot, lang)), ephemeral=True)
 
     @play.autocomplete("song")
     @remove.autocomplete("song")
@@ -115,7 +116,7 @@ class FavoritesCommands(commands.Cog):
         return [app_commands.Choice(name=name, value=field) for name, field in names if current.lower() in name.lower()][:25]
 
 
-class ClearView(discord.ui.View):
+class ClearView(CardView):
     def __init__(self, bot: Any, lang: str) -> None:
         super().__init__(timeout=60)
         self.bot = bot
@@ -124,7 +125,7 @@ class ClearView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.danger)
     async def yes(self, interaction: discord.Interaction, _button: discord.ui.Button[Any]) -> None:
         await self.bot.favorites.clear(interaction.user.id)
-        await interaction.response.edit_message(content=t("Your favorites are deleted.", language_for(interaction)), view=None)
+        await interaction.response.edit_message(view=plain(t("Your favorites are deleted.", language_for(interaction))))
 
 
 async def setup(bot: Any) -> None:

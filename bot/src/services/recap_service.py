@@ -16,6 +16,7 @@ import discord
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.listening_stats_service import ListeningStats, evening_of, months_back
 from src.services.panel_errors import PanelError
+from src.utils.cards import card, CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, mark, t, tn
 
@@ -134,7 +135,7 @@ class RecapService:
         if not await redis.set(f"panel:recap-posted:{guild.id}:{key}", "1", nx=True, ex=MARKER_SECONDS):
             return False
         embed, view = self.message(guild, recap)
-        return await self.panel.write(guild, options["recap"]["channelId"], embed=embed, view=view)
+        return await self.panel.write(guild, options["recap"]["channelId"], view=card(embed, view))
 
     def message(self, guild: discord.Guild, recap: Dict[str, Any]) -> tuple[discord.Embed, discord.ui.View]:
         lang = guild_language(self.bot, guild)
@@ -149,7 +150,7 @@ class RecapService:
             "{songs} on {evenings}. You played **{title}** the most. The pictures to look through and share are in the Control Panel.",
             lang, songs=songs, evenings=evenings, title=discord.utils.escape_markdown(recap["top"][0]["title"]),
         )
-        view = discord.ui.View()
+        view = CardView()
         link = f"{WEBSITE}/control-panel?guild={guild.id}&view=share&recap={key}"
         view.add_item(discord.ui.Button(style=discord.ButtonStyle.link, url=link, label=t("Look at the recap", lang)))
         return EmbedFactory(guild.id, lang).primary(title, text), view

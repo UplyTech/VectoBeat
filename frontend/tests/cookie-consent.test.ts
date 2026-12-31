@@ -217,6 +217,6 @@ test("security S10: dataSharing is neither written, read nor shown any more; old
     const source = fs.readFileSync(path.join(root, file), "utf8").replace(/\/\/.*$/gm, "")
     assert.doesNotMatch(source, /dataSharing/, file)
   }
-  const migration = fs.readFileSync(path.join(root, "prisma", "migrations", "20261119180000_reset-data-sharing", "migration.sql"), "utf8")
+  const migration = fs.readFileSync(path.join(root, "prisma", "history", "20261119180000_reset-data-sharing", "migration.sql"), "utf8")
   assert.match(migration, /UPDATE `user_privacy` SET `data_sharing` = false/)
 })

@@ -9,8 +9,8 @@ export type Evening = {
   /** Hours counted from that day's midnight, so 25.5 is half past one at night. */
   from: number
   to: number
-  /** Most wishes first */
-  people: string[]
+  /** Who has added more than half of the songs */
+  most: string | null
 }
 
 /** Songs until six in the morning belong to the evening before. */
@@ -39,7 +39,8 @@ export const groupEvenings = (history: Track[], limit: number): Evening[] => {
       last,
       from: hour(first),
       to: hour(last) + last.duration / 3_600_000,
-      people: [...wishes].sort(([, a], [, b]) => b - a).map(([name]) => name),
+      // Older songs name only who has agreed, so nobody is called the most active one because the others are missing.
+      most: [...wishes].find(([, count]) => count * 2 > tracks.length)?.[0] ?? null,
     }
   })
 }

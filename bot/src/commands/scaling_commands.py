@@ -7,6 +7,7 @@ from discord import app_commands
 from discord.ext import commands
 from typing import Any, Dict, Optional, TYPE_CHECKING
 
+from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
 
@@ -81,13 +82,13 @@ class ScalingCommands(commands.Cog):
         response = info.get("last_response")
         if response:
             embed.add_field(name=t("Last answer", lang), value=response, inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     @scaling.command(name="evaluate", description="Check right now whether more machines are needed.")
     async def evaluate(self, inter: discord.Interaction) -> None:
         if not self._ensure_admin(inter):
             await inter.response.send_message(
-                t("Only administrators can do this.", language_for(inter)), ephemeral=True
+                view=plain(t("Only administrators can do this.", language_for(inter))), ephemeral=True
             )
             return
         service = _service(self.bot)
@@ -100,7 +101,7 @@ class ScalingCommands(commands.Cog):
         else:
             desired = payload.get("desired", {})
             embed = factory.success(t("Change requested", lang), self._target(desired, lang))
-        await inter.followup.send(embed=embed, ephemeral=True)
+        await inter.followup.send(view=card(embed), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

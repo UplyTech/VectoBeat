@@ -49,7 +49,7 @@ async def test_everyone_may_skip_even_with_a_dj_role(tmp_path):
 @pytest.mark.asyncio
 async def test_skip_counts_as_a_vote(tmp_path):
     server = with_mode(Server(tmp_path, 1, 2, 3, dj_role=False), "vote")
-    assert "1 more vote is needed." in (await skip(server, 1))["embed"].description
+    assert "1 more vote is needed." in (await skip(server, 1))["view"].embed.description
     assert server.player.skips == 0
     await skip(server, 2)
     assert server.player.skips == 1

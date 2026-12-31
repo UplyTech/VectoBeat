@@ -63,7 +63,7 @@
   "/profile set-announcement": "annonce",
   "/profile set-autoplay": "lecture-auto",
   "/profile set-compliance": "journal",
-  "/profile set-mastering": "volume-égal",
+  "/profile set-mastering": "son-clair",
   "/profile set-volume": "volume",
   "/profile show": "afficher",
   "/queue": "file",

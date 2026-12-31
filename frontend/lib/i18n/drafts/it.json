@@ -63,7 +63,7 @@
   "/profile set-announcement": "annuncio",
   "/profile set-autoplay": "autoplay",
   "/profile set-compliance": "registro",
-  "/profile set-mastering": "volume-uniforme",
+  "/profile set-mastering": "suono-chiaro",
   "/profile set-volume": "volume",
   "/profile show": "mostra",
   "/queue": "coda",

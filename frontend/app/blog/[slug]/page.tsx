@@ -10,11 +10,15 @@ import { BlogViewTracker } from "@/components/blog-view-tracker"
 import { ArticleTalk } from "@/components/community/article-talk"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
+import { articleLanguage } from "@/lib/blog/articles"
 import { publicArticle, publicArticles } from "@/lib/blog/public"
 import { listComments } from "@/lib/community/comments"
 import { orEmpty } from "@/lib/community/core"
 import { getViewer } from "@/lib/community/viewer"
 import { getBlogReactionForUser, getBlogReactions } from "@/lib/db"
+import { addressIn, breadcrumbs, jsonLd } from "@/lib/json-ld"
+import { siteUrl } from "@/lib/seo"
+import { sharePictureUrl } from "@/lib/share-picture"
 import { getText } from "@/lib/ui-language-server"
 import { sanitizeSlug } from "@/lib/utils"
 import { buildBlogPostMetadata, defaultBlogPostMetadata } from "./metadata"
@@ -25,8 +29,9 @@ export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: Props) {
   const slug = sanitizeSlug((await params).slug)
-  const article = await publicArticle(slug, (await getText()).language).catch(() => null)
-  return article ? buildBlogPostMetadata({ title: article.title, excerpt: article.excerpt, slug: article.slug, image: article.image ?? null }) : defaultBlogPostMetadata(slug)
+  const { language } = await getText()
+  const article = await publicArticle(slug, language).catch(() => null)
+  return article ? buildBlogPostMetadata({ title: article.title, excerpt: article.excerpt, slug: article.slug, image: article.image ?? null, language, publishedAt: article.publishedAt, oneLanguage: article.source === "own" }) : defaultBlogPostMetadata(slug)
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -49,8 +54,27 @@ export default async function BlogPostPage({ params }: Props) {
   const song = article.music ? MUSIC[article.music] : null
   const date = new Date(article.publishedAt).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })
 
+  const path = `/blog/${encodeURIComponent(article.slug)}`
+  const publisher = { "@type": "Organization", name: "VectoBeat", url: siteUrl, logo: `${siteUrl}/logo.png` }
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: article.title,
+      description: article.excerpt,
+      datePublished: article.publishedAt,
+      image: new URL(article.image ?? sharePictureUrl(path, article.title), siteUrl).toString(),
+      ...(article.source === "plan" && { inLanguage: articleLanguage(text.language) }),
+      author: publisher,
+      publisher,
+      mainEntityOfPage: addressIn(path, text.language),
+    },
+    breadcrumbs(text.language, [["VectoBeat", "/"], [text({ en: "B-Side", de: "B-Seite" }), "/blog"], [article.title, path]]),
+  ]
+
   return (
     <div className="overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
       <BlogViewTracker identifier={article.slug} />
       <Navigation />
       <main>

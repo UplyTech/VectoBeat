@@ -11,7 +11,8 @@ const AVATAR_CACHE_MAX_ENTRIES = 200
 const AVATAR_SIZE = "128"
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"])
 
-export type AvatarImage = { body: Uint8Array; contentType: string }
+export type Picture = { body: Uint8Array; contentType: string }
+export type AvatarImage = Picture
 
 const startsWith = (bytes: Uint8Array, signature: number[], offset = 0) =>
   bytes.byteLength >= offset + signature.length && signature.every((byte, i) => bytes[offset + i] === byte)
@@ -29,7 +30,7 @@ export const sniffImageType = (bytes: Uint8Array): string | null => {
   return null
 }
 
-type FetchLike = (
+export type FetchLike = (
   url: string,
   init?: { signal?: AbortSignal; redirect?: "error" | "follow" | "manual"; headers?: Record<string, string> },
 ) => Promise<{
@@ -67,7 +68,7 @@ export const readLimited = async (
     if (!value) continue
     total += value.byteLength
     if (total > limit) {
-      await reader.cancel("avatar too large").catch(() => undefined)
+      await reader.cancel("picture too large").catch(() => undefined)
       return null
     }
     chunks.push(value)
@@ -122,23 +123,14 @@ const remember = (key: string, image: AvatarImage, now: number) => {
 // undici keeps the socket until garbage collection.
 const discardBody = async (res: { body?: { cancel?: (reason?: unknown) => Promise<void> } | null }) => {
   try {
-    await res.body?.cancel?.("avatar refused")
+    await res.body?.cancel?.("picture refused")
   } catch {
     // already closed or locked: nothing left to release
   }
 }
 
-export const fetchDiscordAvatar = async (
-  rawUrl: unknown,
-  fetchImpl: FetchLike,
-  now: number = Date.now(),
-): Promise<AvatarImage | null> => {
-  const url = normalizeDiscordAvatarUrl(rawUrl)
-  if (!url) return null
-
-  const cached = cache.get(url)
-  if (cached && cached.expires > now) return cached.image
-
+/** A picture from another site, or null. The caller has checked the address; redirects are refused. */
+export const fetchPicture = async (url: string, limit: number, fetchImpl: FetchLike): Promise<Picture | null> => {
   let res: Awaited<ReturnType<FetchLike>>
   try {
     res = await fetchImpl(url, { signal: AbortSignal.timeout(5000), redirect: "error" })
@@ -156,22 +148,34 @@ export const fetchDiscordAvatar = async (
     return null
   }
   const declared = Number(res.headers.get("content-length") ?? "")
-  if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) {
+  if (Number.isFinite(declared) && declared > limit) {
     await discardBody(res)
     return null
   }
 
   let body: Uint8Array | null
   try {
-    body = await readLimited(res, MAX_AVATAR_BYTES)
+    body = await readLimited(res, limit)
   } catch {
     return null
   }
   if (!body || body.byteLength === 0) return null
-  if (sniffImageType(body) !== contentType) return null
+  return sniffImageType(body) === contentType ? { body, contentType } : null
+}
 
-  const image = { body, contentType }
-  remember(url, image, now)
+export const fetchDiscordAvatar = async (
+  rawUrl: unknown,
+  fetchImpl: FetchLike,
+  now: number = Date.now(),
+): Promise<AvatarImage | null> => {
+  const url = normalizeDiscordAvatarUrl(rawUrl)
+  if (!url) return null
+
+  const cached = cache.get(url)
+  if (cached && cached.expires > now) return cached.image
+
+  const image = await fetchPicture(url, MAX_AVATAR_BYTES, fetchImpl)
+  if (image) remember(url, image, now)
   return image
 }
 

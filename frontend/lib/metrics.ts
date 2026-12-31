@@ -1,3 +1,4 @@
+import { TINTS } from "./tints"
 import { format } from "date-fns"
 import {
   getBlogPosts,
@@ -154,7 +155,7 @@ export const toPublicCombined = (metrics: CombinedMetrics): CombinedMetrics => (
   analytics: toPublicAnalytics(metrics.analytics),
 })
 
-const palette = ["#FF8C00", "#6B46C1", "#1DB954", "#FF4D6D", "#0EA5E9", "#F97316", "#22C55E", "#8B5CF6", "#F43F5E"]
+const palette = TINTS
 
 const parseReferrerParts = (value?: string | null) => {
   if (!value) {

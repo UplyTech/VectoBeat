@@ -50,7 +50,7 @@ export default async function EnterprisePage() {
           actions={<a href="#inquiry" className="btn btn-lg btn-flow">{text({ en: "Ask for a price", de: "Preis anfragen" })}</a>}
         />
         <section className="wrap">
-          <Slips items={points} />
+          <Slips level="h2" items={points} />
           <p className="mt-10 text-lg text-foreground/70">
             {text({ en: "One server only? ", de: "Nur ein Server? " })}
             <SmartLink link={LINKS.pricing} className="font-medium text-primary underline underline-offset-4">

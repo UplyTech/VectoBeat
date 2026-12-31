@@ -12,38 +12,18 @@ const DISCORD_IMAGE_HOSTS = [
   "https://images.discordapp.net",
 ]
 
-// Song covers in the Control Panel come straight from the music services.
-const ARTWORK_HOSTS = [
-  "https://i.ytimg.com",
-  "https://i1.sndcdn.com",
-  "https://i.scdn.co",
-  "https://f4.bcbits.com",
-  "https://static-cdn.jtvnw.net",
-  "https://i.vimeocdn.com",
-  "https://cdn-images.dzcdn.net",
-]
-
+// The browser only talks to the website. The bot has no address here: the server asks it (BOT_API_BASE_URL).
 const PRODUCTION_CONNECT = [
   "https://discord.com",
   "https://api.stripe.com",
   "https://checkout.stripe.com",
   "https://m.stripe.network",
   "https://vectobeat.uplytech.de",
-  "https://bot.vectobeat.uplytech.de",
   "wss://vectobeat.uplytech.de",
-  "wss://bot.vectobeat.uplytech.de",
 ]
 
-// Direct server address and local sockets: development only.
+// Local addresses: development only.
 const DEVELOPMENT_CONNECT = [
-  "https://45.84.196.19",
-  "http://45.84.196.19",
-  "https://45.84.196.19:3060",
-  "http://45.84.196.19:3060",
-  "wss://45.84.196.19",
-  "wss://45.84.196.19:3060",
-  "ws://45.84.196.19",
-  "ws://45.84.196.19:3060",
   "ws://localhost:*",
   "ws://127.0.0.1:*",
   "http://localhost:*",
@@ -65,7 +45,7 @@ export const buildContentSecurityPolicy = (env = process.env) => {
   const isProduction = env.NODE_ENV === "production"
   // React needs eval() for its debugging features in development only.
   const devScriptEval = env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
-  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, ...ARTWORK_HOSTS, ...splitList(env.CSP_IMG_SOURCES)]
+  const imgSources = ["'self'", "data:", "blob:", ...DISCORD_IMAGE_HOSTS, ...splitList(env.CSP_IMG_SOURCES)]
   const connectSources = ["'self'", ...PRODUCTION_CONNECT, ...(isProduction ? [] : DEVELOPMENT_CONNECT)]
 
   return [

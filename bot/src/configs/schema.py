@@ -45,10 +45,11 @@ class BotConfig(BaseModel):
 class ThemeConfig(BaseModel):
     """Branding information applied to embeds."""
 
-    color_primary: int = 0x5865F2
-    color_success: int = 0x57F287
-    color_warning: int = 0xFEE75C
-    color_error: int = 0xED4245
+    # The orange of VectoBeat, and the same colours for good, careful and wrong as in the Control Panel.
+    color_primary: int = 0xFF8A1E
+    color_success: int = 0x34D399
+    color_warning: int = 0xFCD34D
+    color_error: int = 0xDC2626
     footer_text: str = "VectoBeat"
     footer_icon_url: Optional[str] = None
     author_name: Optional[str] = "VectoDE"
@@ -98,6 +99,7 @@ class RedisConfig(BaseModel):
 
     host: str = "127.0.0.1"
     port: int = 6379
+    username: Optional[str] = None
     password: Optional[str] = None
     db: int = 0
     ca_path: Optional[str] = None

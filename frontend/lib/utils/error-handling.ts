@@ -1,9 +1,7 @@
-import { reportError } from "../error-report"
-import { handlePrismaError } from "../prisma"
+import { reportError, tellDatabase } from "../error-report"
 
 export const logError = (message: string, error: unknown) => {
-  handlePrismaError(error)
-   
+  tellDatabase(error)
   console.error("[ERROR]", message, error)
   reportError(error, { area: message })
 }

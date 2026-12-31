@@ -1,8 +1,9 @@
+import { PEOPLE } from "@/lib/tints"
 import Image from "next/image"
 import type { Line } from "@/lib/functions/types"
 import type { Words } from "@/lib/i18n/translate"
 
-const FACES: Record<string, string> = { Mila: "#ff8a1e", Jonas: "#5ec8b8", Kaya: "#a874ff", Noah: "#ff6b81" }
+const FACES: Record<string, string> = PEOPLE
 
 /** A short scene from a text channel: people write, the bot answers. */
 export function Talk({ lines, text, className }: { lines: Line[]; text: (_words: Words) => string; className?: string }) {

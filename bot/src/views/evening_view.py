@@ -10,6 +10,7 @@ import discord
 
 from src.services.guild_options_service import DEFAULT_ZONE, zone_of
 from src.services.panel_errors import PanelError
+from src.utils.cards import CardView, plain
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import manages_server
 
@@ -36,7 +37,7 @@ class SaveEvening(discord.ui.DynamicItem[discord.ui.Button[Any]], template=r"vb:
         """Save the songs as a playlist, under the same rules as ``/playlist save``."""
         lang = language_for(interaction)
         if not manages_server(interaction.user):
-            await interaction.response.send_message(t("You need the `Manage Server` permission for this.", lang), ephemeral=True)
+            await interaction.response.send_message(view=plain(t("You need the `Manage Server` permission for this.", lang)), ephemeral=True)
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         begin, end = (datetime.fromtimestamp(moment, timezone.utc) for moment in (self.begin - MARGIN, self.end + MARGIN))
@@ -49,10 +50,10 @@ class SaveEvening(discord.ui.DynamicItem[discord.ui.Button[Any]], template=r"vb:
             text = t(PROBLEMS.get(exc.code, "I couldn't save this. Please try again later."), lang)
         else:
             text = tn("{count} song saved as `{name}`.", "{count} songs saved as `{name}`.", saved["count"], lang, name=saved["title"])
-        await interaction.followup.send(text, ephemeral=True)
+        await interaction.followup.send(view=plain(text), ephemeral=True)
 
 
-class EveningView(discord.ui.View):
+class EveningView(CardView):
     def __init__(self, begin: int, end: int, lang: str) -> None:
         super().__init__(timeout=None)
         self.add_item(SaveEvening(begin, end, lang))

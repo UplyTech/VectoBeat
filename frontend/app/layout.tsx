@@ -5,7 +5,6 @@ import { Anybody, Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { CookieBanner } from "@/components/cookie-banner"
 import { ProfileQuestion } from "@/components/community/profile-question"
-import { ConsentGatedInsights } from "@/components/consent-gated-insights"
 import { ScrollMotion } from "@/components/site/scroll-motion"
 import { Backdrop } from "@/components/site/backdrop"
 import { Sleeve } from "@/components/site/sleeve"
@@ -37,7 +36,6 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: "VectoBeat",
     openGraph: { title, description, type: "website", url: "/", siteName: "VectoBeat", images: [{ url: sharePictureUrl("/", title), width: 1200, height: 630, alt: title }] },
     twitter: { card: "summary_large_image", title, description, images: [sharePictureUrl("/", title)] },
-    alternates: { canonical: "/" },
     icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/logo.png", sizes: "512x512" }], shortcut: ["/favicon.ico"], apple: "/apple-icon.png" },
   }
 }
@@ -78,9 +76,6 @@ export default async function RootLayout({
           <Sleeve />
         </MoneyProvider>
         </UiLanguageProvider>
-        {/* Vercel Analytics and Speed Insights only work on Vercel; self-hosted they load blocked or missing scripts. */}
-        {/* Loaded only after analytics consent from the cookie banner. */}
-        {process.env.VERCEL ? <ConsentGatedInsights /> : null}
         <Suspense fallback={null}>
           <SiteAnalyticsTracker />
         </Suspense>

@@ -133,8 +133,8 @@ test("Redis store: prefixed fixed window, memory fallback on error", async () =>
   assert.equal(await store.hit("ip:1.2.3.4", 2, 1000, T0 + 1), true)
   assert.equal(await store.hit("ip:1.2.3.4", 2, 1000, T0 + 2), false)
   assert.ok(calls[0].startsWith(`${REDIS_PREFIX}ip:1.2.3.4:`))
-  assert.ok(REDIS_PREFIX.startsWith("vectobeat:"))
-  assert.match(calls[1], /^expire vectobeat:cancel:ip:1\.2\.3\.4:\d+ 1000$/)
+  // The connection puts vectobeat: before it, see tests/redis.test.ts.
+  assert.match(calls[1], /^expire cancel:ip:1\.2\.3\.4:\d+ 1000$/)
   const broken = createRedisStore(
     { incr: async () => { throw new Error("down") }, pexpire: async () => 0 },
     createMemoryStore(),
@@ -179,13 +179,16 @@ test("security review F2: a client over its limit is still accepted, only withou
 })
 
 test("review N7c: Redis options honour REDIS_DB and REDIS_CA_PATH like the bot", async () => {
-  const { redisOptionsFromEnv } = await import("@/lib/cancellation-rate-limit")
+  const { redisOptionsFromEnv } = await import("@/lib/redis-options")
   const read = (file: string) => `CA from ${file}`
   const plain = redisOptionsFromEnv({ REDIS_HOST: "redis", REDIS_PORT: "6380", REDIS_PASSWORD: "x", REDIS_DB: "3" }, read)
   assert.equal(plain.url, null)
   assert.equal((plain.options as Record<string, unknown>).db, 3)
   assert.equal((plain.options as Record<string, unknown>).port, 6380)
   assert.equal((plain.options as Record<string, unknown>).tls, undefined)
+  assert.equal((plain.options as Record<string, unknown>).username, undefined)
+  const user = redisOptionsFromEnv({ REDIS_HOST: "redis", REDIS_USERNAME: "vectobeat", REDIS_PASSWORD: "x" }, read)
+  assert.equal((user.options as Record<string, unknown>).username, "vectobeat")
   const tls = redisOptionsFromEnv({ REDIS_HOST: "redis", REDIS_CA_PATH: "/certs/ca.pem" }, read)
   assert.deepEqual((tls.options as Record<string, unknown>).tls, { ca: "CA from /certs/ca.pem", servername: "redis" })
   assert.equal((tls.options as Record<string, unknown>).db, undefined)

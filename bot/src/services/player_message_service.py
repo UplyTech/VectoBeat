@@ -19,6 +19,7 @@ import discord
 from src.services import seats
 from src.services.bot_options import option
 from src.services.song_filter import credit
+from src.utils import cards
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
 from src.utils.time import ms_to_clock
@@ -150,7 +151,7 @@ class PlayerMessages:
                 else:
                     controls = PlayerControls(self.bot, card.lang)
                     controls.stop()  # the persistent view answers, see player_events.py
-                    message = await send(embed=card_embed(guild.id, card), view=controls)
+                    message = await send(view=cards.card(card_embed(guild.id, card), controls))
             except (discord.HTTPException, TypeError, ValueError) as exc:
                 logger.warning("Player message (%s) not sent in guild %s: %s", "layout" if layout else "embed", guild.id, exc)
                 continue
@@ -215,7 +216,9 @@ class PlayerMessages:
             if shown.layout:
                 await message.edit(view=PlayerView(self.bot, card, over=over), allowed_mentions=QUIET)
             else:
-                await message.edit(embed=card_embed(guild.id, card), **({"view": None} if over else {}))
+                controls = PlayerControls(self.bot, card.lang)
+                controls.stop()
+                await message.edit(view=cards.card(card_embed(guild.id, card), None if over else controls))
         except (discord.NotFound, discord.Forbidden):
             await self._forget(guild.id)
             return False

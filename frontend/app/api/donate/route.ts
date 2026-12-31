@@ -112,17 +112,11 @@ const buildAddressFromPrefs = (prefs: any): Stripe.AddressParam | null => {
   }
 }
 
-// Always a fresh customer: an existing customer found by a typed-in email may
-// belong to someone else, and its name and address must not be changed here.
-const createDonationCustomer = async (email?: string, name?: string | null, address?: Stripe.AddressParam | null) => {
-  if (!email) return null
-  return stripe.customers.create({
-    email,
-    name: name?.trim() || undefined,
-    address: address || undefined,
-    metadata: { source: "donation" },
-  })
-}
+// Only for signed-in people, so that nobody can fill our Stripe account with customers. Always a fresh one:
+// an existing customer found by a typed-in email may belong to someone else, and its name and address must
+// not be changed here.
+const createDonationCustomer = async (email: string, name: string, address: Stripe.AddressParam | null) =>
+  stripe.customers.create({ email, name: name || undefined, address: address || undefined, metadata: { source: "donation" } })
 
 export async function POST(request: NextRequest) {
   try {
@@ -133,15 +127,14 @@ export async function POST(request: NextRequest) {
     const email = typeof body?.email === "string" ? body.email.trim() : ""
     const name = typeof body?.name === "string" ? body.name.trim() : ""
     const discordId = typeof body?.discordId === "string" ? body.discordId.trim() : ""
-    const billingEmail = email
-    let billingName = name || "VectoBeat supporter"
+    let billingName = name
     let billingAddress: Stripe.AddressParam | null = null
 
     // Saved name and address only for the signed-in owner of the discordId.
     const verified = discordId ? (await verifyRequestForUser(request, discordId)).valid : false
     if (verified) {
       const prefs = await getUserPreferences(discordId)
-      billingName = billingName || prefs.fullName || ""
+      billingName = name || prefs.fullName || ""
       billingAddress = buildAddressFromPrefs(prefs)
     }
 
@@ -167,9 +160,10 @@ export async function POST(request: NextRequest) {
       adjustable_quantity: { enabled: false },
     }
 
-    const customer = await createDonationCustomer(billingEmail || email, billingName || name, billingAddress)
+    const customer = verified && email ? await createDonationCustomer(email, billingName, billingAddress) : null
 
-    const sessionPayload: Stripe.Checkout.SessionCreateParams = {
+    // Card only, as before. The field belongs to our fixed API version (lib/stripe.ts), newer types leave it out.
+    const sessionPayload: Stripe.Checkout.SessionCreateParams & { payment_method_types: string[] } = {
       mode: "payment",
       billing_address_collection: "required",
       allow_promotion_codes: false,
@@ -193,15 +187,12 @@ export async function POST(request: NextRequest) {
       },
       locale: locale as any,
       automatic_tax: { enabled: Boolean(billingAddress?.country) },
-      customer_update: {
-        address: "auto",
-        name: "auto",
-        shipping: "auto",
-      },
     }
 
     if (customer?.id) {
       sessionPayload.customer = customer.id
+      // Stripe refuses it without a customer.
+      sessionPayload.customer_update = { address: "auto", name: "auto" }
     } else if (email) {
       sessionPayload.customer_email = email
     }
@@ -211,7 +202,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url }, { status: 200 })
   } catch (error) {
     console.error("[VectoBeat] Failed to create donation link:", error)
-    const message = error instanceof Error ? error.message : "Donation link creation failed"
-    return NextResponse.json({ error: message }, { status: 500 })
+    // What Stripe says stays in the log: it can name accounts and settings.
+    return NextResponse.json({ error: "Donation link creation failed" }, { status: 500 })
   }
 }

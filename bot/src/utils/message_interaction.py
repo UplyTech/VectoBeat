@@ -22,7 +22,8 @@ class FadingMessage:
 
     def __init__(self, message: discord.Message, view: Optional[discord.ui.View] = None) -> None:
         self._message = message
-        self._view = view
+        # Text without buttons is a view too, but nothing on it can be pressed.
+        self._view = view if view is not None and view.children and not view.is_finished() else None
         self._start()
 
     def __getattr__(self, name: str) -> Any:

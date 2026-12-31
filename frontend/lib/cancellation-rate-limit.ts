@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
 import { rateLimitBucket } from "./ip-truncate"
+import { redisOptionsFromEnv } from "./redis-options"
 import { logError } from "./utils/error-handling"
 
 /**
@@ -21,7 +21,7 @@ import { logError } from "./utils/error-handling"
  *   and get no mail (lib/contract-cancellation.ts). Clients under their limit
  *   never count here and always get the full path (review R1).
  *
- * Shared store: Redis (keys "vectobeat:cancel:*", fixed windows with expiry)
+ * Shared store: Redis (keys "vectobeat:cancel:*", see lib/redis-options.ts, fixed windows with expiry)
  * when REDIS_HOST or REDIS_URL is set. Without Redis, or when it fails, an
  * in-memory store per instance takes over; it evicts by TTL and LRU and never
  * evicts a key that is currently blocked, so a flood of new keys cannot reset
@@ -82,7 +82,8 @@ type RedisLike = {
   pexpire: (key: string, ms: number) => Promise<unknown>
 }
 
-export const REDIS_PREFIX = "vectobeat:cancel:"
+/** Below the common prefix of lib/redis-options.ts. */
+export const REDIS_PREFIX = "cancel:"
 
 /** Fixed window per key in Redis; falls back to the memory store on any error. */
 export const createRedisStore = (client: RedisLike, fallback: CounterStore): CounterStore => ({
@@ -98,35 +99,6 @@ export const createRedisStore = (client: RedisLike, fallback: CounterStore): Cou
     }
   },
 })
-
-/**
- * Review N7c: the same connection settings as the bot (bot/config.yml):
- * REDIS_DB selects the database, REDIS_CA_PATH switches on TLS with that CA.
- * With REDIS_URL, a database in the URL path wins over REDIS_DB.
- */
-export const redisOptionsFromEnv = (
-  env: Record<string, string | undefined> = process.env,
-  readCa: (file: string) => Buffer | string = (file) => readFileSync(file),
-) => {
-  const base = { enableOfflineQueue: false, maxRetriesPerRequest: 1, lazyConnect: false }
-  const db = env.REDIS_DB !== undefined && env.REDIS_DB !== "" ? Number(env.REDIS_DB) : undefined
-  const tls = env.REDIS_CA_PATH ? { ca: readCa(env.REDIS_CA_PATH), ...(env.REDIS_HOST ? { servername: env.REDIS_HOST } : {}) } : undefined
-  const common = { ...base, ...(db !== undefined && Number.isInteger(db) && db >= 0 ? { db } : {}), ...(tls ? { tls } : {}) }
-  if (env.REDIS_URL) {
-    const fromPath = /^rediss?:\/\/[^/]+\/(\d+)/.exec(env.REDIS_URL)
-    if (fromPath) delete (common as { db?: number }).db
-    return { url: env.REDIS_URL, options: common }
-  }
-  return {
-    url: null,
-    options: {
-      host: env.REDIS_HOST,
-      port: Number(env.REDIS_PORT) || 6379,
-      password: env.REDIS_PASSWORD || undefined,
-      ...common,
-    },
-  }
-}
 
 const memory = createMemoryStore()
 let store: CounterStore | null = null

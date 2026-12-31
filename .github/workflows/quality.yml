@@ -30,8 +30,8 @@ jobs:
 
       - name: yamllint
         run: |
-          bash .github/scripts/ci-docker.sh python:3.12-slim . <<'SH'
-          pip install --quiet yamllint==1.35.1
+          bash .github/scripts/ci-docker.sh python:3.14-slim . <<'SH'
+          pip install --quiet yamllint==1.38.0
           yamllint --strict -c .github/yamllint.yaml .github/ docker-compose.yml
           SH
 

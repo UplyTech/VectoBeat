@@ -45,7 +45,7 @@ test("every session write stores the shortened IP", () => {
 })
 
 test("the migration shortens existing session IPs and strips the token log", () => {
-  const sql = read("prisma", "migrations", "20261119210000_minimise-session-ip-and-token-log", "migration.sql")
+  const sql = read("prisma", "history", "20261119210000_minimise-session-ip-and-token-log", "migration.sql")
   assert.match(sql, /UPDATE `user_sessions`[\s\S]*SUBSTRING_INDEX\(`ip_address`, '\.', 3\), '\.0'/)
   assert.match(sql, /INET6_ATON\(`ip_address`\), 5, 2[\s\S]*'::\/48'/)
   assert.match(sql, /SET `ip_address` = NULL/)
@@ -85,7 +85,7 @@ test("the privacy policy says so (DE/EN)", async () => {
 })
 
 test("security review F9: the REGEXP patterns survive MySQL string unescaping", () => {
-  const sql = read("prisma", "migrations", "20261119210000_minimise-session-ip-and-token-log", "migration.sql")
+  const sql = read("prisma", "history", "20261119210000_minimise-session-ip-and-token-log", "migration.sql")
   const patterns = [...sql.matchAll(/REGEXP '([^']*)'/g)].map((match) => match[1])
   assert.equal(patterns.length, 3)
   for (const literal of patterns) {

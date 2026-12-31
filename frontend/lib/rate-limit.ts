@@ -1,12 +1,10 @@
 import { Redis } from "ioredis"
 import { RateLimiterMemory, RateLimiterRedis } from "rate-limiter-flexible"
+import { redisOptionsFromEnv } from "./redis-options"
 
-const redisClient = new Redis({
-  host: process.env.REDIS_HOST || "redis",
-  port: Number(process.env.REDIS_PORT) || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
-  enableOfflineQueue: false,
-})
+const { url, options } = redisOptionsFromEnv()
+// Without any setting: the name the database stack gives it.
+const redisClient = url ? new Redis(url, options) : new Redis({ ...options, host: process.env.REDIS_HOST || "redis" })
 // The connection retries by itself. Without a listener every attempt fills the log.
 redisClient.on("error", () => undefined)
 

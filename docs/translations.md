@@ -1,6 +1,6 @@
 # Translations
 
-Every text is written in English in the code. Volunteers translate it on the website, the team checks it, and accepted texts are used at once. Code: `frontend/lib/translations.ts`, `frontend/lib/community/translators.ts`, `bot/src/utils/i18n.py`, `bot/src/utils/command_names.py`. Migrations: `20261227150000_team_area`, `20261231130000_translators`.
+Every text is written in English in the code. Volunteers translate it on the website, the team checks it, and accepted texts are used at once. Code: `frontend/lib/translations.ts`, `frontend/lib/community/translators.ts`, `bot/src/utils/i18n.py`, `bot/src/utils/command_names.py`. Migrations: `frontend/prisma/history/20261227150000_team_area`, `frontend/prisma/history/20261231130000_translators`.
 
 ## Where people translate
 
@@ -16,6 +16,7 @@ Every text is written in English in the code. Volunteers translate it on the web
 - Taking one back brings the text of the file back.
 - Under Languages everything accepted can be downloaded as a file for `frontend/lib/i18n/messages/<code>.json` and `bot/src/locales/<code>.json`. Put both into the code, so that the next version contains them.
 - After an account is deleted, accepted texts stay without name and ID. Everything else is deleted, the sign-up as a translator too.
+- A sign-up the team declined, or a translator the team removed, is deleted 90 days after that decision (`declinedTranslatorDays` in `lib/retention.ts`).
 
 ## Rules
 

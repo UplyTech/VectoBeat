@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { tintOf, tintsOf } from "./cover"
 import { useRoom } from "./room-context"
 import type { Track } from "./use-music"
+import { coverPath } from "@/lib/cover-path"
 import { paletteOf } from "@/lib/cover-palette"
 
 const SIZE = 16
@@ -25,12 +26,10 @@ const strongest = (data: Uint8ClampedArray) => {
   return `rgb(${sum.map((value) => Math.round(value / weight)).join(" ")})`
 }
 
-/** Reads the pixels of a cover. Null if the other site does not allow it. */
+/** Reads the pixels of a cover, null without one. */
 const pixelsOf = (url: string) =>
   new Promise<Uint8ClampedArray | null>((resolve) => {
     const picture = new Image()
-    // Without permission from the other site the picture may be shown, but not read.
-    picture.crossOrigin = "anonymous"
     picture.onerror = () => resolve(null)
     picture.onload = () => {
       try {
@@ -51,7 +50,7 @@ const known = new Map<string, Found>()
 
 /** The colours of a song: read from its cover, or those of the drawn label. */
 export function useCoverColours(song: Track | null | undefined): Found {
-  const url = song?.artworkUrl ?? ""
+  const url = coverPath(song?.artworkUrl) ?? ""
   const [found, setFound] = useState<{ url: string; value: Found } | null>(null)
   useEffect(() => {
     if (!url) return

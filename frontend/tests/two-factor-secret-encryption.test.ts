@@ -14,7 +14,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
-import { authenticator } from "otplib"
+import { authenticator } from "./authenticator"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
 globalThis.fetch = (async () => {
@@ -142,4 +142,18 @@ test("R7-6: a shortened GCM tag is rejected", () => {
   assert.equal(openTwoFactorSecret(`enc:v2:${iv}:${short}:${payload}`).secret, null)
   const data = encryption.encryptText("payload")!
   assert.equal(encryption.decryptText({ ...data, tag: Buffer.from(data.tag, "base64").subarray(0, 8).toString("base64") }), null)
+})
+
+test("a short secret from an earlier version still works, with one step before and after", async () => {
+  const { matchTwoFactorStep, generateTwoFactorSecret } = await import("@/lib/two-factor")
+  // RFC 6238, appendix B: at 1111111109 the code for this secret ends in 081804.
+  const rfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+  const time = 1111111109_000
+  const step = Math.floor(time / 30_000)
+  assert.equal(matchTwoFactorStep(rfc, "081804", time), step)
+  assert.equal(matchTwoFactorStep(rfc, "081804", time + 30_000), step)
+  assert.equal(matchTwoFactorStep(rfc, "081804", time + 61_000), null)
+  const short = "JBSWY3DPEHPK3PXP"
+  assert.equal(matchTwoFactorStep(short, authenticator.clone({ epoch: time }).generate(short), time), step)
+  assert.equal(generateTwoFactorSecret("a").secret.length, 32)
 })

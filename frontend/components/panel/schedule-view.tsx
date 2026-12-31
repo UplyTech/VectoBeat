@@ -68,7 +68,11 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
     })
   }
 
-  const label = (entry: Entry) => text({ en: `Edit ${titled(entry.playlist)}, ${entry.time}, ${channelName(entry.channelId)}`, de: `${titled(entry.playlist)}, ${entry.time}, ${channelName(entry.channelId)} ändern` })
+  // Begins with the words on the button, so that voice control finds it by them.
+  const label = (entry: Entry) => {
+    const shown = `${entry.time} ${titled(entry.playlist)} ${entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}`
+    return text({ en: `${shown}, edit`, de: `${shown}, ändern` })
+  }
   const night = board?.night.on ? minutesOf(board.night.from) : null
   const days = [0, 1, 2, 3, 4, 5, 6]
 
@@ -154,8 +158,8 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                         >
                           <span className="flex items-center gap-1.5 font-bold tabular-nums">
                             {entry.time} {entry.problem ? <AlertTriangle aria-hidden size={14} /> : entry.remind && <BellRing aria-hidden size={13} />}
-                          </span>
-                          <span className="truncate font-semibold">{titled(entry.playlist)}</span>
+                          </span>{" "}
+                          <span className="truncate font-semibold">{titled(entry.playlist)}</span>{" "}
                           {to - from >= 60 && <span className="truncate">{entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}</span>}
                         </button>
                       ))}
@@ -181,9 +185,9 @@ export function ScheduleView({ guildId, unlocked }: { guildId: string; unlocked:
                         {list.map((entry) => (
                           <li key={entry.id}>
                             <button type="button" onClick={() => setDraft(entry)} aria-label={label(entry)} className={cn("flex w-full items-center gap-4 border-b border-border/70 py-3 text-left", !entry.enabled && "text-foreground/60")}>
-                              <span className={cn("w-20 shrink-0 font-display text-2xl font-extrabold tabular-nums", entry.enabled && "text-primary")}>{entry.time}</span>
+                              <span className={cn("w-20 shrink-0 font-display text-2xl font-extrabold tabular-nums", entry.enabled && "text-primary")}>{entry.time}</span>{" "}
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-lg font-semibold">{titled(entry.playlist)}</span>
+                                <span className="block truncate text-lg font-semibold">{titled(entry.playlist)}</span>{" "}
                                 <span className="block truncate text-foreground/65">{entry.enabled ? channelName(entry.channelId) : text({ en: "paused", de: "pausiert" })}</span>
                               </span>
                               {entry.remind && <BellRing aria-hidden size={18} className="shrink-0 text-foreground/60" />}

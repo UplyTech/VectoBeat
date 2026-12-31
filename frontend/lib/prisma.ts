@@ -1,4 +1,7 @@
+import { PrismaMariaDb } from "@prisma/adapter-mariadb"
 import { Prisma, PrismaClient } from "@prisma/client"
+import { openPool } from "./database-pool"
+import { setDatabaseListener } from "./error-report"
 
 type GlobalWithPrisma = typeof globalThis & {
   prisma?: PrismaClient
@@ -6,6 +9,13 @@ type GlobalWithPrisma = typeof globalThis & {
 
 const globalForPrisma = globalThis as GlobalWithPrisma
 let prismaClient: PrismaClient | null = globalForPrisma.prisma ?? null
+
+/** A new pool for every connect: after a reset, calls still running on the old client open their own. */
+const adapterFor = (address: string) => ({
+  provider: "mysql" as const,
+  adapterName: "@prisma/adapter-mariadb" as const,
+  connect: () => new PrismaMariaDb(openPool(address), { disposeExternalPool: true }).connect(),
+})
 
 const PrismaInitError = (Prisma as any).PrismaClientInitializationError
 const PrismaRustError = (Prisma as any).PrismaClientRustPanicError
@@ -56,6 +66,8 @@ export const handlePrismaError = (error: unknown) => {
   }
 }
 
+setDatabaseListener(handlePrismaError)
+
 export const getPrismaClient = () => {
   if (!process.env.DATABASE_URL) {
     return null
@@ -63,6 +75,7 @@ export const getPrismaClient = () => {
 
   if (!prismaClient) {
     prismaClient = new PrismaClient({
+      adapter: adapterFor(process.env.DATABASE_URL),
       log: process.env.NODE_ENV === "production" ? ["error"] : ["error", "warn"],
     })
 

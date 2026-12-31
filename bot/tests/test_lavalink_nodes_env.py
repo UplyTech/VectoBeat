@@ -80,3 +80,9 @@ def test_env_example_lavalink_setup_passes_validate_env():
     env = validate_env.parse_env_file(ROOT / ".env.example")
     missing, insecure, errors = validate_env.check_lavalink(env)
     assert (missing, insecure, errors) == ([], [], [])
+
+
+def test_validate_env_refuses_short_main_keys_without_showing_them():
+    errors = validate_env.check_main_keys({"DATA_ENCRYPTION_KEY": "zu-kurz", "TWO_FACTOR_ENCRYPTION_KEY": "x" * 32})
+    assert len(errors) == 1 and errors[0].startswith("DATA_ENCRYPTION_KEY") and "zu-kurz" not in errors[0]
+    assert validate_env.check_main_keys({"DATA_ENCRYPTION_KEY": "x" * 32, "TWO_FACTOR_ENCRYPTION_KEY": ""}) == []

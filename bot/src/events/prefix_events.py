@@ -14,6 +14,7 @@ import lavalink
 from discord.ext import commands
 
 from src.services import seats
+from src.utils.cards import card, CardView, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, names_of, t
 from src.utils.message_interaction import MessageInteraction, TidyInteraction
@@ -95,7 +96,7 @@ class PrefixEvents(commands.Cog):
                 await self._run(inter, name, rest, prefix)
                 return
             hint = t("Did you mean `{command}`?", lang, command=f"{prefix}{meant}")
-            await inter.response.send_message(hint, ephemeral=True)
+            await inter.response.send_message(view=plain(hint), ephemeral=True)
         except Exception as exc:
             await self.bot.tree.on_error(inter, exc)
 
@@ -118,7 +119,7 @@ class PrefixEvents(commands.Cog):
             lang = language_for(inter)
             text = t("I need the permission `{permission}` in this channel. Slash commands work without it.", lang,
                      permission=permission_label("embed_links", lang))
-            await inter.response.send_message(text, ephemeral=True)
+            await inter.response.send_message(view=plain(text), ephemeral=True)
             return False
         return True
 
@@ -161,7 +162,7 @@ class PrefixEvents(commands.Cog):
             others = ", ".join(f"`{prefix}{other}`" for other in chat_names(name, lang)[1:])
             if others:
                 embed.add_field(name=t("Also", lang), value=others, inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
     def _usage(self, name: str, prefix: str, lang: str) -> str:
         names = names_of(lang)
@@ -179,18 +180,18 @@ class PrefixEvents(commands.Cog):
             return
         await inter.response.defer(ephemeral=True)
         if refused(query):
-            await inter.followup.send(embed=factory.warning(t(LINK_REFUSED, lang)), ephemeral=True)
+            await inter.followup.send(view=card(factory.warning(t(LINK_REFUSED, lang))), ephemeral=True)
             return
         results = await controls._resolve(query)
         found = [track for track in results.tracks or [] if track.uri]
         tracks, allowed = await controls._apply_source_policy(inter.guild, found)
         if not tracks:
             text = controls._source_policy_blocked(allowed, lang) if found else t("I found nothing for this search.", lang)
-            await inter.followup.send(embed=factory.warning(text), ephemeral=True)
+            await inter.followup.send(view=card(factory.warning(text)), ephemeral=True)
             return
         lines = [f"`{index}` {track.title} — {ms_to_clock(track.duration or 0)}" for index, track in enumerate(tracks, 1)]
         embed = factory.primary(t("Search results", lang), "\n".join(lines))
-        await inter.followup.send(embed=embed, view=SearchView(controls, tracks, lang), ephemeral=True)
+        await inter.followup.send(view=card(embed, SearchView(controls, tracks, lang)), ephemeral=True)
 
     async def lyrics(self, inter: discord.Interaction, *, private: bool = False) -> None:
         """Show the lines around the current one, and a link to all of them. The button answers privately."""
@@ -209,12 +210,12 @@ class PrefixEvents(commands.Cog):
         text = service.snippet(found, position_ms=player.position, window=LYRICS_LINES, lang=lang) if found else None
         if not text:
             warning = factory.warning(t("I found no lyrics for this song.", lang))
-            await inter.followup.send(embed=warning, ephemeral=True)
+            await inter.followup.send(view=card(warning), ephemeral=True)
             return
-        await inter.followup.send(embed=factory.primary(track.title, text), ephemeral=private)
+        await inter.followup.send(view=card(factory.primary(track.title, text)), ephemeral=private)
 
 
-class SearchView(discord.ui.View):
+class SearchView(CardView):
     """The list of songs to pick from. Several can be added one after another."""
 
     def __init__(self, controls: Any, tracks: List[lavalink.AudioTrack], lang: str) -> None:

@@ -234,7 +234,7 @@ test("security review F11: the confirmation has a real text part", () => {
   const mailer = fs.readFileSync(path.join(__dirname, "..", "lib", "mailer.ts"), "utf8")
   assert.match(mailer, /text: payload\.text \|\| payload\.preview \|\| ""/)
   const sql = fs.readFileSync(
-    path.join(__dirname, "..", "prisma", "migrations", "20261119230000_contract-confirmation-claims", "migration.sql"),
+    path.join(__dirname, "..", "prisma", "history", "20261119230000_contract-confirmation-claims", "migration.sql"),
     "utf8",
   )
   assert.match(sql, /PRIMARY KEY \(`subscription_id`\)/)

@@ -14,7 +14,7 @@ export function MiniPlayer({ onOpen }: { onOpen: () => void }) {
   const song = state?.nowPlaying
   if (!song) return null
   return (
-    <section aria-label={text({ en: "Now playing", de: "Läuft gerade" })} className={cn("relative border-t border-border bg-[#120d1a]", away && "grayscale")}>
+    <section aria-label={text({ en: "Small player", de: "Kleiner Player" })} className={cn("relative border-t border-border bg-[#120d1a]", away && "grayscale")}>
       <Progress className="absolute inset-x-0 top-0 h-0.5 rounded-none lg:hidden" />
       <fieldset disabled={away} className={cn("flex h-16 items-center gap-1 pr-2 lg:h-[76px] lg:gap-5 lg:px-5", away && "opacity-60")}>
         <button type="button" onClick={onOpen} className="group flex h-full min-w-0 flex-1 items-center gap-3 pl-3 text-left lg:max-w-[340px] lg:pl-0">

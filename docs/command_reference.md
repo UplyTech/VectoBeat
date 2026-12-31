@@ -55,7 +55,7 @@
 | `/profile set-announcement` | Choose what the message for a new song looks like. | `src/commands/profile_commands.py::ProfileCommands.set_announcement` |
 | `/profile set-autoplay` | Let me add matching songs when the queue is empty. | `src/commands/profile_commands.py::ProfileCommands.set_autoplay` |
 | `/profile set-compliance` | Keep an activity log that you can export. | `src/commands/profile_commands.py::ProfileCommands.set_compliance` |
-| `/profile set-mastering` | Keep all songs about equally loud. | `src/commands/profile_commands.py::ProfileCommands.set_mastering` |
+| `/profile set-mastering` | A little more bass and treble for every song. | `src/commands/profile_commands.py::ProfileCommands.set_mastering` |
 | `/profile set-volume` | Set the volume I start with on this server. | `src/commands/profile_commands.py::ProfileCommands.set_volume` |
 | `/profile show` | Show how music plays on this server. | `src/commands/profile_commands.py::ProfileCommands.show` |
 | `/queue` | Show the songs in the queue. | `src/commands/queue_commands.py::QueueCommands.queue` |

@@ -58,7 +58,8 @@ def test_checkout_command_answers_coming_soon_without_a_stripe_link(monkeypatch)
     choice = SimpleNamespace(name="Pro", value="pro")
     cycle = SimpleNamespace(name="Monthly", value="monthly")
     asyncio.run(MembershipCommands.checkout.callback(cog, inter, choice, cycle, "fan@example.org"))
-    assert inter.response.sent == [(PAYMENTS_SOON_MESSAGE, {"ephemeral": True})]
+    [(_content, answer)] = inter.response.sent
+    assert answer["view"].text == PAYMENTS_SOON_MESSAGE and answer["ephemeral"] is True
     assert inter.followup.sent == []
 
 
@@ -75,5 +76,5 @@ def test_status_command_shows_no_pricing_or_checkout_while_off(monkeypatch):
     _content, kwargs = inter.followup.sent[-1]
     urls = [item.url for item in kwargs["view"].children]
     assert not any("/pricing" in url for url in urls)
-    assert kwargs["embed"].description == PAYMENTS_SOON_MESSAGE
-    assert "/membership checkout" not in kwargs["embed"].description
+    assert kwargs["view"].embed.description == PAYMENTS_SOON_MESSAGE
+    assert "/membership checkout" not in kwargs["view"].embed.description

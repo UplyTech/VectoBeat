@@ -50,7 +50,7 @@ export const USE_CASES: UseCase[] = [
     ],
     setup: [
       { command: "/profile set-volume 35", why: { en: "Quiet from the first second.", de: "Leise ab der ersten Sekunde." } },
-      { command: "/profile set-mastering", why: { en: "No song is suddenly louder than the last.", de: "Kein Lied ist plötzlich lauter als das davor." } },
+      { command: "/profile set-mastering", why: { en: "A little more bass and treble, for small headphones.", de: "Etwas mehr Bass und Höhen, gut für kleine Kopfhörer." } },
       { command: "/playlist save focus", why: { en: "Your list stays, for tomorrow as well.", de: "Eure Liste bleibt, auch für morgen." } },
     ],
     plan: "starter",

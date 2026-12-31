@@ -90,6 +90,9 @@ export type ServerFeatureSettings = {
   embedCtaUrl: string
 }
 
+/** Stored for every server until 2.3.4, without anybody having chosen it. It counts as "no colour of their own". */
+export const OLD_STANDARD_COLOUR = "#FF4D6D"
+
 export const defaultServerFeatureSettings: ServerFeatureSettings = {
   multiSourceStreaming: false,
   sourceAccessLevel: "core",
@@ -135,7 +138,7 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   compliancePack: false,
   prefixEnabled: true,
   customPrefix: "!",
-  brandingAccentColor: "#FF4D6D",
+  brandingAccentColor: "#FF8A1E",
   playerLight: "cover",
   apiTokens: [],
   customDomain: "",
@@ -150,6 +153,13 @@ export const defaultServerFeatureSettings: ServerFeatureSettings = {
   embedLogoUrl: "",
   embedCtaLabel: "",
   embedCtaUrl: "",
+}
+
+/** Stored settings of a server, completed with what is missing. */
+export const withDefaults = (stored: Partial<ServerFeatureSettings> | null | undefined): ServerFeatureSettings => {
+  const settings = { ...defaultServerFeatureSettings, ...(stored ?? {}) }
+  if (settings.brandingAccentColor?.toUpperCase() === OLD_STANDARD_COLOUR) settings.brandingAccentColor = defaultServerFeatureSettings.brandingAccentColor
+  return settings
 }
 
 type OptionType = "boolean" | "select" | "range" | "multiselect" | "text" | "color"

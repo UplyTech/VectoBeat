@@ -31,6 +31,7 @@ import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
 import { filmLanguages } from "@/lib/film"
 import { discordInviteWords } from "@/lib/invite-words"
 import { getSiteNumbers } from "@/lib/site-numbers"
+import { jsonLd } from "@/lib/json-ld"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { DISCORD_SERVER_URL, LINKS, REPOSITORY_URL } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
@@ -94,7 +95,7 @@ export default async function Home() {
 
   return (
     <div className="relative overflow-x-clip">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
       <ScrollColour />
       <Navigation />
       <main>

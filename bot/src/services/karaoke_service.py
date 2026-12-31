@@ -8,8 +8,10 @@ from typing import Any, Dict, List, Optional
 
 import discord
 
+from src.configs.settings import CONFIG
 from src.services import seats
 from src.services.lyrics_service import LyricsService
+from src.utils.cards import card
 from src.utils.i18n import t
 
 # Discord allows about five changes in five seconds per channel, and the player message needs some as well.
@@ -63,7 +65,7 @@ class Karaoke:
         if found is None:
             return False
         try:
-            message = await channel.send(embed=self._embed(player, found, lang), silent=True, allowed_mentions=QUIET)
+            message = await channel.send(view=card(self._embed(player, found, lang)), silent=True, allowed_mentions=QUIET)
         except discord.HTTPException as exc:
             logger.warning("Karaoke not started in guild %s: %s", player.guild_id, exc)
             return False
@@ -88,7 +90,7 @@ class Karaoke:
     def _embed(player: Any, found: Optional[Dict[str, Any]], lang: str) -> discord.Embed:
         track = player.current
         text = lines_text(found["lines"], int(player.position or 0), lang) if found else t("I found no lyrics with times for this song.", lang)
-        embed = discord.Embed(title=f"🎤 {track.title}"[:256], description=text[:4000], url=found.get("provider_url") if found else None)
+        embed = discord.Embed(title=f"🎤 {track.title}"[:256], description=text[:4000], url=found.get("provider_url") if found else None, colour=CONFIG.theme.color_primary)
         embed.set_footer(text="LRCLIB")
         return embed
 
@@ -105,7 +107,7 @@ class Karaoke:
                 embed = self._embed(player, found, lang)
                 if embed.to_dict() != shown:
                     shown = embed.to_dict()
-                    await message.edit(embed=embed)
+                    await message.edit(view=card(embed))
         except discord.HTTPException as exc:
             logger.debug("Karaoke message is gone: %s", exc)
         except Exception:

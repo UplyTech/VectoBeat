@@ -21,6 +21,7 @@ from src.configs.schema import CommunityConfig, ControlPanelAPIConfig
 from src.services.bot_options import option
 from src.services.listening_stats_service import CONSENT, evening_of
 from src.services.panel_errors import PanelError
+from src.utils.cards import card, CardView, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, mark, t
 from src.utils.legal_links import WEBSITE_URL
@@ -198,9 +199,9 @@ class CommunityService:
         text = f"{short(data['body'], 1700)}\n\n[{t('Read it on the website', lang)}]({self._link(data)})"
         name = short(data["title"], 100)
         if isinstance(channel, discord.ForumChannel):
-            thread = (await channel.create_thread(name=name, content=text, allowed_mentions=QUIET)).thread
+            thread = (await channel.create_thread(name=name, view=plain(text), allowed_mentions=QUIET)).thread
         else:
-            message = await channel.send(f"**{discord.utils.escape_markdown(name)}**\n{text}", allowed_mentions=QUIET)
+            message = await channel.send(view=plain(f"**{discord.utils.escape_markdown(name)}**\n{text}"), allowed_mentions=QUIET)
             thread = await message.create_thread(name=name)
         note = t(
             "Answers in this thread also appear in the forum on our website, without your name. "
@@ -208,14 +209,14 @@ class CommunityService:
             "If you delete an answer here, it goes there too.",
             lang,
         )
-        await thread.send(note, view=ForumChoiceView(lang), silent=True)
+        await thread.send(view=plain(note, ForumChoiceView(lang)), silent=True)
         return int(thread.id)
 
     async def _reply(self, _home: Any, data: Dict[str, Any]) -> Optional[int]:
         thread = await self._thread(data["threadId"])
         lang = guild_language(self.bot, self.home)
         who = discord.utils.escape_markdown(data.get("name") or t("Somebody", lang))
-        message = await thread.send(f"{t('**{name}** in the forum:', lang, name=who)}\n{short(data['body'], 1800)}", allowed_mentions=QUIET)
+        message = await thread.send(view=plain(f"{t('**{name}** in the forum:', lang, name=who)}\n{short(data['body'], 1800)}"), allowed_mentions=QUIET)
         return int(message.id)
 
     def _idea_embed(self, data: Dict[str, Any], lang: str) -> discord.Embed:
@@ -231,7 +232,7 @@ class CommunityService:
         if channel is None:
             return None
         lang = guild_language(self.bot, home)
-        message = await channel.send(embed=self._idea_embed(data, lang), view=IdeaView(data["ideaId"], int(data["votes"]), lang), allowed_mentions=QUIET)
+        message = await channel.send(view=card(self._idea_embed(data, lang), IdeaView(data["ideaId"], int(data["votes"]), lang)), allowed_mentions=QUIET)
         return int(message.id)
 
     async def _change_idea(self, home: Any, data: Dict[str, Any]) -> None:
@@ -242,7 +243,8 @@ class CommunityService:
         over = data["status"] in ("done", "declined")
         try:
             await channel.get_partial_message(int(data["messageId"])).edit(
-                embed=self._idea_embed(data, lang), view=None if over else IdeaView(data["ideaId"], int(data["votes"]), lang)
+                content=None, embeds=[],  # an idea from before Components V2 still has an embed
+                view=card(self._idea_embed(data, lang), None if over else IdeaView(data["ideaId"], int(data["votes"]), lang))
             )
         except discord.NotFound:
             return
@@ -252,7 +254,7 @@ class CommunityService:
         text = t("You suggested **{idea}**. It is there now.", lang, idea=discord.utils.escape_markdown(data["title"]))
         if data.get("reason"):
             text += f"\n\n{short(data['reason'], 600)}"
-        await self._tell(data["userId"], embed=EmbedFactory(None, lang).success(t("Your idea is done", lang), text))
+        await self._tell(data["userId"], view=card(EmbedFactory(None, lang).success(t("Your idea is done", lang), text)))
 
     async def _event(self, home: Any, data: Dict[str, Any]) -> Optional[int]:
         channel = self._channel(home, self.config.events_channel_id)
@@ -263,9 +265,9 @@ class CommunityService:
         lines = [f"<t:{stamp}:F> (<t:{stamp}:R>)", short(data.get("body"), 1000)]
         if data["kind"] == "party":
             lines.append(t("On this evening many servers hear the same playlist at the same time. Whoever runs a server can sign it up on the website.", lang))
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Take part", lang) if data["kind"] == "party" else t("More about it", lang), url=self._link(data)))
-        message = await channel.send(embed=EmbedFactory(None, lang).primary(short(data["title"], 250), "\n\n".join(filter(None, lines))), view=view, allowed_mentions=QUIET)
+        message = await channel.send(view=card(EmbedFactory(None, lang).primary(short(data["title"], 250), "\n\n".join(filter(None, lines))), view), allowed_mentions=QUIET)
         return int(message.id)
 
     async def _article(self, home: Any, data: Dict[str, Any]) -> Optional[int]:
@@ -278,9 +280,9 @@ class CommunityService:
         embed = EmbedFactory(None, lang).primary(short(words["title"], 250), short(words["excerpt"], 1000))
         embed.url = self._link(data)
         embed.set_image(url=words["picture"])
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Read the article", lang), url=self._link(data)))
-        message = await channel.send(embed=embed, view=view, allowed_mentions=QUIET)
+        message = await channel.send(view=card(embed, view), allowed_mentions=QUIET)
         return int(message.id)
 
     async def _role(self, home: Any, data: Dict[str, Any]) -> None:
@@ -299,7 +301,7 @@ class CommunityService:
             "We have taken this text off our website: **{title}**\nReason: {reason}\n\nIf you think that is wrong, write to us: {link}",
             lang, title=discord.utils.escape_markdown(short(data["title"], 120)), reason=short(data["reason"], 300), link=f"{WEBSITE_URL}/support-desk",
         )
-        await self._tell(data["userId"], embed=EmbedFactory(None, lang).warning(text))
+        await self._tell(data["userId"], view=card(EmbedFactory(None, lang).warning(text)))
 
     async def _delete(self, _home: Any, data: Dict[str, Any]) -> None:
         try:
@@ -323,17 +325,17 @@ class CommunityService:
         text = f"{t('**{name}** from our support answers:', lang, name=name)}\n\n{short(data['body'], 3800)}"
         user = await self.bot.fetch_user(int(data["userId"]))
         try:
-            await user.send(embed=EmbedFactory(None, lang).primary(short(data.get("subject") or t("Your question", lang), 250), text), view=AnswerView(data["ticketId"], lang))
+            await user.send(view=card(EmbedFactory(None, lang).primary(short(data.get("subject") or t("Your question", lang), 250), text), AnswerView(data["ticketId"], lang)))
         except discord.Forbidden:
             # Private messages are closed. The team sees that in the ticket.
             await self.ask("ticket-undelivered", ticketId=data["ticketId"])
 
     async def _support_note(self, home: Any, data: Dict[str, Any]) -> None:
         lang = guild_language(self.bot, home)
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Open the Control Panel", lang), url=self._link(data)))
         text = t(NOTES[data["note"]], lang, server=discord.utils.escape_markdown(data.get("server") or t("your server", lang)))
-        await self._tell(data["userId"], embed=EmbedFactory(None, lang).primary(t("From our support", lang), text), view=view)
+        await self._tell(data["userId"], view=card(EmbedFactory(None, lang).primary(t("From our support", lang), text), view))
 
     # ------------------------------------------------------------------ translators
     async def _translations(self, _home: Any, _data: Dict[str, Any]) -> None:
@@ -345,9 +347,9 @@ class CommunityService:
         text = t(TRANSLATOR["in" if data.get("on") else "out"], lang, language=str(data.get("language") or ""))
         if data.get("message"):
             text += f"\n\n>>> {discord.utils.escape_mentions(short(data['message'], 1000))}"
-        view = discord.ui.View()
+        view = CardView()
         view.add_item(discord.ui.Button(label=t("Open the translations", lang), url=self._link(data)))
-        await self._tell(data["userId"], embed=EmbedFactory(None, lang).primary(t("Your sign-up as a translator", lang), text), view=view)
+        await self._tell(data["userId"], view=card(EmbedFactory(None, lang).primary(t("Your sign-up as a translator", lang), text), view))
 
     # ------------------------------------------------------------------ listening party
     async def _party(self, party: Dict[str, Any]) -> None:
@@ -465,7 +467,7 @@ class CommunityService:
             if choice == "private":
                 receiver = user_id or guild.owner_id
                 if receiver:
-                    await self._tell(receiver, embed=EmbedFactory(None, lang).primary(heading, text), view=view)
+                    await self._tell(receiver, view=card(EmbedFactory(None, lang).primary(heading, text), view))
                 continue
             player = self.bot.lavalink.player_manager.get(guild.id)
             messages = self.bot.session.messages
@@ -475,7 +477,7 @@ class CommunityService:
             if user_id:
                 text = f"<@{user_id}>\n{text}"
             try:
-                await channel.send(embed=EmbedFactory(guild.id, lang).primary(heading, text), view=view, silent=True, allowed_mentions=QUIET)
+                await channel.send(view=card(EmbedFactory(guild.id, lang).primary(heading, text), view), silent=True, allowed_mentions=QUIET)
             except discord.HTTPException as exc:
                 logger.info("Achievement not shown in guild %s: %s", guild.id, exc)
 

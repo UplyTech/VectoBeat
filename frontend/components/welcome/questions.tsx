@@ -32,8 +32,8 @@ export const SKIP_STEP = 1
 const SLIDE_MS = 150
 
 const SLEEVES: Record<string, string> = {
-  party: "conic-gradient(from 210deg at 70% 30%, #ff5f7a, #ff8a1e, #f3c13a, #ff5f7a)",
-  focus: "linear-gradient(160deg, #16324a 0 45%, #5ec8b8 45% 62%, #d9efe6 62%)",
+  party: "conic-gradient(from 210deg at 70% 30%, #ff6b3d, #ff8a1e, #ffc48a, #ff6b3d)",
+  focus: "linear-gradient(160deg, #1d1147 0 45%, #8f5bff 45% 62%, #c9a7ff 62%)",
   chill: "radial-gradient(circle at 30% 75%, #ffb07a 0 22%, #6d3bd1 23% 52%, #22143f 53%)",
   gaming: "repeating-linear-gradient(135deg, #8f5bff 0 9px, #17131c 9px 18px)",
 }

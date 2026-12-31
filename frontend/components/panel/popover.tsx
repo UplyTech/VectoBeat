@@ -6,7 +6,7 @@ import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
 import { cn } from "@/lib/utils"
 
 /** A button that opens a small box: at the button on computers, above the bottom edge on phones. */
-export function Popover({ label, button, buttonClass, title, disabled, align = "left", up, children }: { label: string; button: ReactNode; buttonClass?: string; title?: boolean; disabled?: boolean; align?: "left" | "right"; up?: boolean; children: (_close: () => void) => ReactNode }) {
+export function Popover({ label, named, button, buttonClass, title, disabled, align = "left", up, children }: { label: string; /** The button already says the label. */ named?: boolean; button: ReactNode; buttonClass?: string; title?: boolean; disabled?: boolean; align?: "left" | "right"; up?: boolean; children: (_close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const box = useDialogFocus<HTMLDivElement>(open, close)
@@ -20,7 +20,7 @@ export function Popover({ label, button, buttonClass, title, disabled, align = "
 
   return (
     <span className="relative inline-flex">
-      <button type="button" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-label={label} title={title === false ? undefined : label} onClick={() => setOpen(!open)} className={buttonClass}>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-label={named ? undefined : label} title={title === false ? undefined : label} onClick={() => setOpen(!open)} className={buttonClass}>
         {button}
       </button>
       {open && (

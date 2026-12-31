@@ -32,7 +32,7 @@ async def test_each_owner_gets_it_once(world):
     assert await OwnerNote(world.bot, 0).send_all("new-look") == 2
     world.people[1].send.assert_awaited_once()
     parts = world.people[1].send.await_args.kwargs
-    assert "Server 11" in parts["embed"].description
+    assert "Server 11" in parts["view"].embed.description
     assert parts["view"].children[0].url.endswith("/control-panel?guild=11")
     world.people[3].send.assert_not_awaited()  # joined later, nothing is new there
     assert await OwnerNote(world.bot, 0).send_all("new-look") == 0

@@ -1,0 +1,7 @@
+# For the tests, on top of what the bot needs.
+-c requirements.txt
+-r requirements.in
+pytest>=9.2.0
+pytest-html>=4.2.0
+pytest-asyncio>=1.5.0
+pytest-cov>=7.1.0

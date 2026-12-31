@@ -21,6 +21,7 @@ from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.panel_errors import PanelError
 from src.services.playlist_service import PlaylistStorageError
 from src.services.volume_service import quieter
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, t
 
 SCHEDULE_LIMIT = 25
@@ -289,7 +290,7 @@ class ScheduleService:
             channel=f"<#{entry['channelId']}>",
             time=f"<t:{moment}:t>",
         )
-        await self.panel.write(guild, remind["channelId"], content=text)
+        await self.panel.write(guild, remind["channelId"], view=plain(text))
 
     async def _join_events(self, guild: discord.Guild, playlist: Optional[str], now: datetime) -> int:
         """Come along to events of the server, as soon as they begin or when somebody starts them early."""

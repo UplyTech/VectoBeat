@@ -13,6 +13,7 @@ from discord.ext import commands
 
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.own_files import MAX_FILES, is_sound, load
+from src.utils.cards import plain
 from src.utils.command_info import PLAY, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.moods import mood_for, mood_songs
@@ -44,7 +45,7 @@ class DiscoverCommands(commands.Cog):
     async def _begin(self, inter: Any) -> Any:
         """Join the voice channel of this person. Returns the player, or None after an answer."""
         if inter.guild is None:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return None
         if not await self._controls._throttle_command(inter, "play"):
             return None
@@ -111,7 +112,7 @@ class DiscoverCommands(commands.Cog):
     async def play_files(self, inter: Any, files: Sequence[Any]) -> None:
         """Play attachments, also those from the music channel."""
         if inter.guild is None:
-            await inter.response.send_message(t(MSG_GUILD_ONLY, language_for(inter)), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
         sounds = [entry for entry in files if is_sound(entry)][:MAX_FILES]
         if not sounds:

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 if TYPE_CHECKING:
     from src.main import VectoBeat
 
+from src.utils.cards import plain
 from src.utils.i18n import language_for, mark, t
 
 MSG_MODERATORS_ONLY = mark("Only moderators can do this.")
@@ -75,19 +76,19 @@ class ModeratorToolkit(commands.Cog):
     async def macro(self, inter: discord.Interaction, macro: str, post_public: bool = False) -> None:
         lang = language_for(inter)
         if not isinstance(inter.user, discord.Member) or not self._is_moderator(inter.user):
-            await inter.response.send_message(t(MSG_MODERATORS_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_MODERATORS_ONLY, lang)), ephemeral=True)
             return
 
         macro_def = next((item for item in MODERATOR_MACROS if item["id"] == macro), None)
         if not macro_def:
-            await inter.response.send_message(t("This answer does not exist.", lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t("This answer does not exist.", lang)), ephemeral=True)
             return
 
         content = t(macro_def["body"], language_for(inter, public=True))
         if post_public:
-            await inter.response.send_message(content, ephemeral=False)
+            await inter.response.send_message(view=plain(content), ephemeral=False)
         else:
-            await inter.response.send_message(f"{t('Your answer to copy:', lang)}\n{content}", ephemeral=True)
+            await inter.response.send_message(view=plain(f"{t('Your answer to copy:', lang)}\n{content}"), ephemeral=True)
 
     @macro.autocomplete("macro")
     async def macro_autocomplete(self, inter: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:
@@ -105,12 +106,12 @@ class ModeratorToolkit(commands.Cog):
     async def badges(self, inter: discord.Interaction) -> None:
         lang = language_for(inter)
         if not isinstance(inter.user, discord.Member) or not self._is_moderator(inter.user):
-            await inter.response.send_message(t(MSG_MODERATORS_ONLY, lang), ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_MODERATORS_ONLY, lang)), ephemeral=True)
             return
 
         lines = [f"• **{t(name, lang)}** — {t(desc, lang)}" for name, desc in BADGES]
         await inter.response.send_message(
-            f"{t('Badges for moderators:', lang)}\n" + "\n".join(lines),
+            view=plain(f"{t('Badges for moderators:', lang)}\n" + "\n".join(lines)),
             ephemeral=True,
         )
 

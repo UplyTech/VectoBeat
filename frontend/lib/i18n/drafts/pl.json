@@ -63,7 +63,7 @@
   "/profile set-announcement": "ogłoszenie",
   "/profile set-autoplay": "autoodtwarzanie",
   "/profile set-compliance": "dziennik",
-  "/profile set-mastering": "równa-głośność",
+  "/profile set-mastering": "czysty-dźwięk",
   "/profile set-volume": "głośność",
   "/profile show": "pokaż",
   "/queue": "kolejka",

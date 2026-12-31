@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Every message of the bot uses Components V2, in the orange of the brand. A test reads the code and refuses classic embeds.
+- Tests in a real browser (`e2e/`): sign-in, choosing a server, what is locked without a plan, ordering with a test key of Stripe, WCAG 2.2 AA with axe on every kind of page and every part of the Control Panel, and loading speed.
+- A load test without further tools (`load/`), every night against a fresh copy, with a report to look at. It refuses the real website.
+- Each language has its own address (`?lang=de`), named in the page and in the sitemap, so that search engines find all of them. `/llms.txt`, breadcrumbs, structured data for articles and questions.
+- Links to Trustpilot, top.gg and Gridinsoft (`GRIDINSOFT_URL`) only appear with an address at that very service. They are plain links, nothing of these services is loaded.
+- README for listeners, beginners, decision makers, operators, developers and people with a screen reader, also in German (`README.de.md`). Texts and forms for GitHub Discussions (`docs/launch/discussions.md`).
+- `scripts/release.py` writes a version into all files and takes the notes of a release from this changelog. The release stops if tag, files and changelog do not fit together (`docs/releasing.md`).
+- OpenSSF Scorecard point by point and prepared answers for the Best Practices badge (`docs/security/openssf.md`). State of accessibility and a template for the statement (`docs/accessibility.md`).
+- `REDIS_USERNAME` for website and bot, for a Redis whose user `default` is switched off.
+- Playlists, schedule, rules and options of servers have a second copy in the database (`bot_records`). If a shared Redis throws them away, the bot fetches them again.
+- CI builds the database from the migrations on MySQL and MariaDB, compares it with the schema, and starts the finished website with a database and a limited Redis user. New checks: OSV-Scanner, Semgrep, Trivy with a list of parts for both images, ZAP and screenshots by hand.
+- Released images are also signed without a stored key, with provenance and list of parts attached (`cosign`).
 - Pages put themselves together while scrolling: headings word by word, pictures from pieces, and on the start page a record player out of its parts. Whoever wants less motion gets still pages.
 - First posts of the team for forum and ideas, in both languages, put online with one button in the team area.
 - The team area can really restart bot and website.
@@ -53,6 +65,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Drawn covers, initials and charts share one family of orange and violet (`frontend/lib/tints.ts`). The 3D scenes and all pictures of the product are made anew in these colours.
+- Declined translators, and those the team removed, are deleted 90 days after the decision. The privacy policy names the sign-up as a translator.
+- Account, orders, second step and Control Panel tell search engines to stay out. Legal pages are no longer blocked in `robots.txt`, so that their "noindex" is seen.
+- The container no longer runs `prisma db push`. It applies reviewed migrations at its start and moves a database from before by itself, without losing data. Make a backup before the first start with this version (`docs/operations.md`).
+- All Redis keys lie below `vectobeat:`. The bot renames the old ones at its first start.
+- Prisma 7, Stripe 23 (same version of their interface as before), otplib 13, marked 18, lucide 1, Node 26, Python 3.14. The bot has a lockfile with checksums (`scripts/lock_bot.sh`).
+- New spare codes for the two-factor sign-in are asked for in the page, no longer with a window of the browser.
+- Secrets of the two-factor sign-in are sealed with the present key at every start, not only when somebody signs in. The website says at its start if a main key has fewer than 32 characters.
+- The song history names who added a song for 24 hours. After that the ID is deleted, unless that person has switched on their statistics.
+- Song covers in the Control Panel come from our own server (`/cover`). Before, the browser asked YouTube or SoundCloud directly.
+- Privacy policy: names the shared administration by UplyTech, which is off by default. Register of processing and list of recipients in `docs/security/privacy-controls.md`.
+- `/profile set-mastering` is called "Clearer sound", because that is what it does.
+- Roadmap: only what is really being worked on, planned or there.
 - Calmer look: violet grounds, orange only for what matters. No cream, red or green areas any more.
 - Rules come with Starter, further bots with Pro. On Free existing rules stay stored and rest.
 - The plan of a server counts for everybody who manages it, not only for whoever pays.
@@ -76,6 +101,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- White label counted as switched on when it was stored as the word "false", so the bot left out its name on such servers.
+- Servers without a colour of their own got pink messages. Now they are orange.
+- Profiles had the title and description of the start page, and hidden ones did not tell search engines to stay out.
+- Pages without own details named the start page as their address.
+- The pictures of link previews were closed to crawlers that follow `robots.txt`.
+- Voice control could not find copy buttons, votes, listeners and entries of the schedule by their words. Small print on plan cards and coming lyrics had too little contrast.
+- Long texts were refused by the database: blog comments, newsletters, requests and command descriptions over 191 characters, and sign-ins and page views from browsers with a long name.
+- Supporting us without an e-mail address could fail at Stripe. No customer is created there any more for people who are not signed in, and what Stripe answers to an error is no longer shown.
+- Links for inviting the bot and signing in could point to `localhost`, because the public address was missing when the image was built.
+- The container fetched whatever version of Prisma was newest at its start.
+- The Content-Security-Policy and the addresses after signing in named a host of the bot that does not exist.
+- After signing in, nobody can be sent to the bare address of the server any more. Further addresses belong into `ALLOWED_REDIRECT_ORIGINS`.
 - The end of a paid period was stored wrongly with the current version of the Stripe interface.
 - `/play` with the link of a playlist adds every song and not only the first one.
 - Saved playlists and the listening history for autoplay can be loaded again. Before, every stored song was rejected.
@@ -95,6 +132,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Removed
 
+- Vercel Analytics and Speed Insights, which never ran on our own server, and an unused module for yt-dlp.
 - GitHub-hosted workflows `build.yml`, `test.yml`, `codeql.yml`, `release-drafter.yml` and the composite actions under `.github/actions/`. Their checks live in `ci.yml` and `security.yml`; CodeQL needs GitHub Advanced Security on a private repository, Release Drafter runs on pull-request events.
 
 ## [2.3.4]

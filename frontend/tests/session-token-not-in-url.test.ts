@@ -105,10 +105,10 @@ test("page views are stored without query string in path and referrer", async ()
 })
 
 test("a migration removes query strings already stored in site_page_views", () => {
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const sql = fs
     .readdirSync(dir)
-    .filter((name) => name > "20261119120000")
+    .filter((name) => /^\d{14}_/.test(name) && name > "20261119120000")
     .map((name) => fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8"))
     .join("\n")
     .replace(/\s+/g, " ")
@@ -120,7 +120,7 @@ test("R7-7: a migration ends every session that existed while tokens were in URL
   // The tokens also sit in browser histories, proxy logs and database
   // backups, which cannot be mapped to sessions: every session from before
   // the deploy ends, and every user signs in once more.
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const name = fs.readdirSync(dir).find((entry) => entry.endsWith("_revoke-sessions-from-token-urls"))
   assert.ok(name, "no migration revokes the sessions")
   const sql = fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8").replace(/\s+/g, " ")

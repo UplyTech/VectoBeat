@@ -29,8 +29,8 @@ export const escapeMarkdown = (value: unknown): string =>
 // point to http(s) or mailto targets.
 marked.use({
   renderer: {
-    html(raw: string) {
-      return escapeHtml(raw)
+    html(token) {
+      return escapeHtml(token.text)
     },
   },
   walkTokens(token) {
