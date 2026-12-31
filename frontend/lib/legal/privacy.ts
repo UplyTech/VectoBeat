@@ -56,7 +56,7 @@ export const privacy: LegalDocumentSet = {
         title: "4. Anmeldung mit Discord und Benutzerkonto",
         blocks: [
           p(
-            "Für das Panel melden Sie sich über Discord an (OAuth2). Discord übermittelt uns Ihre Discord-ID, Benutzer- und Anzeigenamen, Profilbild, E-Mail-Adresse und die Liste Ihrer Server mit Ihren Rechten dort. Ihr Discord-Passwort erfahren wir nicht.",
+            "Für das Panel melden Sie sich über Discord an (OAuth2). Discord übermittelt uns Ihre Discord-ID, Benutzer- und Anzeigenamen, Profilbild, E-Mail-Adresse und die Liste Ihrer Server mit Ihren Rechten dort. Solange Sie angemeldet sind und das Panel nutzen, fragen wir diese Liste alle fünf Minuten neu ab, damit entzogene Rechte sofort gelten. Ihr Discord-Passwort erfahren wir nicht.",
           ),
           p(
             "Im Konto speichern wir außerdem, was Sie selbst eintragen oder einstellen, zum Beispiel Name, Anschrift, Telefonnummer, Sprache, Benachrichtigungen, Datenschutz-Einstellungen, verknüpfte Konten und Bot-Einstellungen.",
@@ -92,7 +92,7 @@ export const privacy: LegalDocumentSet = {
           ),
           ul(
             "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz Ihres Kontos vor unbefugtem Zugriff, Nachvollziehbarkeit von Eingriffen) und Art. 32 DSGVO.",
-            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf des Anmelde-Cookies 7 Tage nach der letzten Nutzung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen 90 Tage.",
+            "Speicherdauer: Sitzungsdaten 90 Tage nach Ende der Sitzung (Abmeldung, Widerruf oder Ablauf 7 Tage nach der Anmeldung); Anmeldeverlauf 90 Tage nach der Anmeldung. Protokoll von Verwaltungsaktionen 90 Tage.",
           ),
         ],
       },
@@ -386,7 +386,7 @@ export const privacy: LegalDocumentSet = {
         title: "4. Sign-in with Discord and user account",
         blocks: [
           p(
-            "You sign in to the panel with Discord (OAuth2). Discord sends us your Discord ID, user and display name, avatar, email address and the list of your servers with your permissions there. We never learn your Discord password.",
+            "You sign in to the panel with Discord (OAuth2). Discord sends us your Discord ID, user and display name, avatar, email address and the list of your servers with your permissions there. While you are signed in and use the panel, we ask for this list again every five minutes, so that rights that were taken away stop counting at once. We never learn your Discord password.",
           ),
           p(
             "In the account we also store what you enter or set yourself, for example name, address, phone number, language, notifications, privacy settings, linked accounts and bot settings.",
@@ -422,7 +422,7 @@ export const privacy: LegalDocumentSet = {
           ),
           ul(
             "Legal basis: Art. 6(1)(f) GDPR (protecting your account against unauthorised access, traceability of interventions) and Art. 32 GDPR.",
-            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry of the sign-in cookie 7 days after last use); sign-in history 90 days after the sign-in. Log of staff actions 90 days.",
+            "Retention: session data 90 days after the session ends (sign-out, revocation or expiry 7 days after the sign-in); sign-in history 90 days after the sign-in. Log of staff actions 90 days.",
           ),
         ],
       },

@@ -8,6 +8,7 @@ import { pick, type Words } from "@/lib/i18n/translate"
 import { PdfGenerator, formatPdfDate } from "@/lib/pdf-generator"
 import { logError } from "@/lib/utils/error-handling"
 import { buildJsonExport } from "@/lib/account-export-json"
+import { exportRecords } from "@/lib/account-records"
 import { readMusicStats, readPersonalAuto } from "@/lib/personal-stats"
 import { exportConnections } from "@/lib/connections/own-data"
 import { community, orEmpty } from "@/lib/community/core"
@@ -48,10 +49,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch user data" }, { status: 500 })
   }
 
+  const records = await orEmpty((async () => exportRecords(discordId, [userData.contact?.email, storedProfile?.email], community()))(), null)
+
   // Machine-readable copy for data portability (Art. 20 GDPR, review M3).
   if (request.nextUrl.searchParams.get("format") === "json") {
     await logExportRequest(discordId)
-    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later.", community: communityData ?? "The database could not be reached. Please export again later.", connections: connections ?? "The database could not be reached. Please export again later.", voiceChannel: voice ? { greeting: voice.greeting, reactToGames: voice.games } : "The bot could not be reached. Please export again later." }, null, 2)
+    const body = JSON.stringify({ ...buildJsonExport(discordId, userData as Record<string, unknown>, storedProfile), musicStatistics: music ?? "The bot could not be reached. Please export again later.", community: communityData ?? "The database could not be reached. Please export again later.", otherRecords: records ?? "The database could not be reached. Please export again later.", connections: connections ?? "The database could not be reached. Please export again later.", voiceChannel: voice ? { greeting: voice.greeting, reactToGames: voice.games } : "The bot could not be reached. Please export again later." }, null, 2)
     return new NextResponse(body, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -342,6 +345,16 @@ export async function GET(request: NextRequest) {
       formatDate(req.submittedAt)
     ])
     gen.drawTable([say("Summary", "Zusammenfassung"), "Status", say("Submitted", "Gesendet")], rows, [200, 100, 190])
+  }
+
+  // 16b. Records outside the account
+  if (records && Object.values(records).some((rows) => rows.length)) {
+    gen.drawSectionTitle(say("Other records", "Weitere Einträge"))
+    for (const row of records.planNotices) gen.drawKeyValue(say("Message when plans start", "Nachricht zum Start der Pläne"), `${row.email} (${formatDate(row.createdAt)})`)
+    for (const row of records.newsletter) gen.drawKeyValue("Newsletter", `${row.email} (${row.confirmedAt ? formatDate(row.confirmedAt) : say("not confirmed", "nicht bestätigt")})`)
+    for (const row of records.cancellations) gen.drawKeyValue(say("Cancellation", "Kündigung"), `${row.contract} (${formatDate(row.receivedAt)})`)
+    for (const row of records.infractions) gen.drawKeyValue(say("Moderation", "Moderation"), `${row.type}: ${row.reason.slice(0, 60)} (${formatDate(row.createdAt)})`)
+    for (const row of records.banAppeals) gen.drawKeyValue(say("Objection", "Widerspruch"), `${row.status} (${formatDate(row.createdAt)})`)
   }
 
   // 17. Legal Information Page

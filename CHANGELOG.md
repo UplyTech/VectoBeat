@@ -116,6 +116,7 @@ All notable changes to this project are documented here. The format follows
 - A message from a form that could not be stored is no longer reported as sent, and an answer in the support area is not lost when sending fails.
 - Administrators can use `/compliance` and the Concierge even if a list of the team is set up. Titles of songs cannot ring a server or bring links of their own, and `/nowplaying` names who asked for the song.
 - Discord's signature on `/api/discord/interactions` is accepted.
+- The data export also holds cancellations, notices about plans, the newsletter and moderation entries.
 - While the bot restarts, servers no longer look as if it was missing there. The last answer counts for a day.
 - On phones the playlists and the commands in the Control Panel were a little wider than the screen.
 - The English name next to a German command is really the English one.
