@@ -7,6 +7,7 @@ Discord lets a bot into one voice channel per server. For a second channel at th
 - `/play` in a voice channel picks a free one by itself if VectoBeat already plays in another channel. If none is free, or none is on the server, everything works as with one bot.
 - Every other command (`/skip`, `/queue`, `/stop` …) goes to the bot in the voice channel of the person who types it.
 - Each has its own queue, player message, volume and its own place to come back to after a restart.
+- They come with Pro. On Free and Starter nobody is sent, and the player names the plan instead of the invitation. One that is already playing finishes its evening after a change of the plan.
 - The schedule sends a free one if VectoBeat is busy at that time.
 
 Without `EXTRA_BOT_TOKENS` none of this exists and nothing changes.
@@ -20,7 +21,7 @@ For each further bot, in the [Discord Developer Portal](https://discord.com/deve
 3. **Bot > Reset Token** and copy the token. Discord shows it only once.
 4. **Installation**: only **Guild Install**, install link **None**. People invite it from the Control Panel, that link has the right permissions.
 5. Leave **Interactions Endpoint URL** empty. The bot has no commands.
-6. Put the tokens into the environment of the bot, separated by commas, in the order of the numbers, then restart it:
+6. Enter the tokens in the Control Panel under Team, Settings, Discord, separated by commas, in the order of the numbers, then restart it:
 
    ```bash
    EXTRA_BOT_TOKENS=token-of-vectobeat-2,token-of-vectobeat-3

@@ -37,7 +37,7 @@ export function BotAway() {
   const today = lastAnswer?.toDateString() === new Date().toDateString()
   const time = lastAnswer?.toLocaleString(locale, { timeStyle: "short", ...(today ? {} : { dateStyle: "medium" }) })
   return (
-    <div role="status" className="mb-5 flex items-center gap-4 rounded-2xl border border-amber-400/40 bg-[#1c1508] p-4 sm:gap-6 sm:p-5">
+    <div role="status" className="mb-5 flex items-center gap-4 rounded-2xl border border-amber-400/40 bg-[#2b1459] p-4 sm:gap-6 sm:p-5">
       <Asleep />
       <div className="min-w-0">
         <p className="text-lg font-semibold sm:text-xl">{online ? text({ en: "The bot is not answering", de: "Der Bot antwortet gerade nicht" }) : text({ en: "You are offline", de: "Du bist offline" })}</p>

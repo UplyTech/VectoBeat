@@ -45,15 +45,15 @@ export function Dictionary({ terms }: { terms: Term[] }) {
         <label className="relative min-w-0 flex-1 basis-72">
           <span className="sr-only">{text({ en: "Search for a word", de: "Wort suchen" })}</span>
           <Search aria-hidden size={22} className="absolute left-4 top-1/2 -translate-y-1/2 opacity-60" />
-          <input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder={text({ en: "Shard, drop, BPM …", de: "Shard, Drop, BPM …" })} className="min-h-14 w-full border-2 border-[#1a0b02] bg-white pl-12 pr-4 text-xl text-[#1a0b02] placeholder:text-[#1a0b02]/55 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#a33c00]" />
+          <input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder={text({ en: "Shard, drop, BPM …", de: "Shard, Drop, BPM …" })} className="field min-h-14 w-full pl-12 pr-4 text-xl" />
         </label>
         <div role="group" aria-label={text({ en: "Topic", de: "Thema" })} className="flex flex-wrap gap-2">
-          {GROUPS.map((entry) => <button key={entry.id} type="button" aria-pressed={group === entry.id} onClick={() => setGroup(group === entry.id ? null : entry.id)} className="min-h-14 border-2 border-[#1a0b02] px-5 text-lg font-semibold aria-pressed:bg-[#1a0b02] aria-pressed:text-white">{text(entry.name)}</button>)}
+          {GROUPS.map((entry) => <button key={entry.id} type="button" aria-pressed={group === entry.id} onClick={() => setGroup(group === entry.id ? null : entry.id)} className="min-h-14 rounded-lg border-2 border-border px-5 text-lg font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-[#1a0b02]">{text(entry.name)}</button>)}
         </div>
       </div>
       {!wanted && !group && (
         <nav aria-label={text({ en: "Letters", de: "Buchstaben" })} className="mt-7 flex flex-wrap gap-x-1 gap-y-1">
-          {letters.map((letter) => <a key={letter} href={`#letter-${letter}`} className="font-display grid size-11 place-items-center text-2xl font-extrabold hover:bg-[#1a0b02] hover:text-white">{letter}</a>)}
+          {letters.map((letter) => <a key={letter} href={`#letter-${letter}`} className="font-display grid size-11 place-items-center text-2xl font-extrabold hover:bg-primary hover:text-[#1a0b02]">{letter}</a>)}
         </nav>
       )}
       <p role="status" className="sr-only">{text({ en: `${hits.length} words`, de: `${hits.length} Wörter` })}</p>
@@ -63,14 +63,14 @@ export function Dictionary({ terms }: { terms: Term[] }) {
           <p aria-hidden className="font-display text-7xl font-extrabold leading-none text-[#ff8a1e] md:text-8xl">{letter}</p>
           <dl className="gap-x-12 lg:columns-2">
             {hits.filter((term) => first(names.get(term.id)!) === letter).map((term) => (
-              <div key={term.id} id={term.id} className="mb-9 scroll-mt-28 break-inside-avoid target:bg-[#ffd9a0] target:outline-8 target:outline-[#ffd9a0]">
+              <div key={term.id} id={term.id} className="mb-9 scroll-mt-28 break-inside-avoid target:bg-[#4a2494] target:outline-8 target:outline-[#4a2494]">
                 <dt className="font-display text-2xl font-extrabold sm:text-3xl">{names.get(term.id)}</dt>
                 <dd className="mt-1.5 text-lg leading-relaxed">
                   <p>{text(term.short)}</p>
                   {term.more && <p className="mt-2">{text(term.more)}</p>}
                   <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                    {term.see.filter((id) => names.has(id)).map((id) => <a key={id} href={`#${id}`} className="font-semibold text-[#a33c00] underline underline-offset-4">{names.get(id)}</a>)}
-                    {term.link && <Link href={term.link} className="inline-flex items-center gap-1 font-semibold text-[#a33c00] underline underline-offset-4">{text({ en: "Show me", de: "Zeig es mir" })} <ArrowRight aria-hidden size={17} /></Link>}
+                    {term.see.filter((id) => names.has(id)).map((id) => <a key={id} href={`#${id}`} className="font-semibold text-primary underline underline-offset-4">{names.get(id)}</a>)}
+                    {term.link && <Link href={term.link} className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-4">{text({ en: "Show me", de: "Zeig es mir" })} <ArrowRight aria-hidden size={17} /></Link>}
                   </p>
                 </dd>
               </div>

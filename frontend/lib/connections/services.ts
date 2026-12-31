@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import type { songNames } from "./names"
+import { settingsEnv } from "../settings"
 
 /** Last.fm, ListenBrainz and Twitch, as far as VectoBeat needs them. Tests hand in their own network and keys. */
 export type Net = { env?: Record<string, string | undefined>; fetcher?: typeof fetch }
@@ -9,7 +10,7 @@ export type Heard = ReturnType<typeof songNames> & { seconds: number; startedAt:
 export class KeyRefused extends Error {}
 export class ServiceAway extends Error {}
 
-const envOf = (net: Net) => net.env ?? process.env
+const envOf = (net: Net) => net.env ?? settingsEnv()
 const TIMEOUT_MS = 10_000
 
 const send = async (net: Net, url: string, init: RequestInit) => {
@@ -29,7 +30,7 @@ const LASTFM = "https://ws.audioscrobbler.com/2.0/"
 /** 4 and 9: the person has taken the permission back. 14 and 15: the token of the sign-in is no longer good. */
 const LASTFM_REFUSED = new Set([4, 9, 14, 15])
 
-export const lastfmReady = (env: Net["env"] = process.env) => Boolean(env.LASTFM_API_KEY && env.LASTFM_API_SECRET)
+export const lastfmReady = (env: Net["env"] = settingsEnv()) => Boolean(env.LASTFM_API_KEY && env.LASTFM_API_SECRET)
 
 /** https://www.last.fm/api/webauth: all fields by name, then the secret. Last.fm wants MD5. */
 export const lastfmSignature = (fields: Record<string, string>, secret: string) =>
@@ -92,7 +93,7 @@ const TWITCH_API = "https://api.twitch.tv/helix"
 export const TWITCH_SCOPE = "user:write:chat"
 export type TwitchKeys = { access: string; refresh: string; userId: string; /** Twitch wants the key checked every hour while it is in use. */ checkedAt: number }
 
-export const twitchReady = (env: Net["env"] = process.env) => Boolean(env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET)
+export const twitchReady = (env: Net["env"] = settingsEnv()) => Boolean(env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET)
 
 export const twitchSignInUrl = (callback: string, state: string, net: Net = {}) =>
   `${TWITCH_ID}/authorize?${new URLSearchParams({ client_id: envOf(net).TWITCH_CLIENT_ID ?? "", redirect_uri: callback, response_type: "code", scope: TWITCH_SCOPE, state })}`

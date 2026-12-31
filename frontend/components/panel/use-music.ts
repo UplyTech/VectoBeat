@@ -13,7 +13,7 @@ export type Listener = { id: string; name: string | null; avatar: string | null 
 export type RecordLabel = "cover" | "logo" | "server"
 export type Sound = "off" | "bass" | "voice" | "night"
 /** One of the bots that can play here at the same time. Number 1 is VectoBeat itself. */
-export type BotRow = { number: number; name: string; onServer: boolean; invite: string | null; channelId: string | null; song: string | null; paused: boolean }
+export type BotRow = { number: number; name: string; onServer: boolean; invite: string | null; channelId: string | null; song: string | null; paused: boolean; /** Comes with Pro and does not play at the moment. */ locked?: boolean }
 export type PlayerState = {
   connected: boolean
   channelId: string | null
@@ -50,6 +50,7 @@ const WORDS: Record<string, { en: string; de: string }> = {
   unknown_action: { en: "The bot can do this after its next update.", de: "Das kann der Bot nach seinem nächsten Update." },
   missing_permission: { en: "The bot may not join or speak in that channel.", de: "Der Bot darf diesen Kanal nicht betreten oder dort nicht sprechen." },
   nothing_found: { en: "Nothing found. Try another title or a link.", de: "Nichts gefunden. Versuch einen anderen Titel oder einen Link." },
+  youtube_off: { en: "Nothing is played from YouTube at the moment. Search for the title or take a link from SoundCloud.", de: "Von YouTube wird gerade nichts gespielt. Such nach dem Titel oder nimm einen Link von SoundCloud." },
   source_not_in_plan: { en: "This source is not part of your plan.", de: "Diese Quelle gehört nicht zu deinem Plan." },
   queue_full: { en: "The queue is full.", de: "Die Warteschlange ist voll." },
   queue_changed: { en: "The queue has moved on in the meantime. It is up to date again now.", de: "Die Warteschlange hat sich inzwischen geändert. Jetzt ist sie wieder aktuell." },

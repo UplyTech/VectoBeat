@@ -139,7 +139,9 @@ class Rules:
         self._known.pop(guild_id, None)
 
     async def _active(self, guild_id: int, when: str) -> List[Dict[str, Any]]:
-        return [rule for rule in await self.of(guild_id) if rule["when"] == when and rule["enabled"]]
+        found = [rule for rule in await self.of(guild_id) if rule["when"] == when and rule["enabled"]]
+        # Rules come with Starter. After a change to Free they stay stored and rest.
+        return found if found and await self.bot.server_settings.tier(guild_id) != "free" else []
 
     # ------------------------------------------------------------------ what a person has chosen
     async def person(self, data: Dict[str, Any]) -> Dict[str, Any]:

@@ -44,8 +44,8 @@ class Extra:
         self.players[1] = SimpleNamespace(guild_id=1, is_connected=True, channel_id=channel_id, paused=False, current=song("Elsewhere"), fetch=lambda _key: None)
 
 
-def team(*bots, main_in=None):
-    main = SimpleNamespace(user=SimpleNamespace(id=MAIN, display_name="VectoBeat"), lavalink=client_with({}))
+def team(*bots, main_in=None, plan="pro"):
+    main = SimpleNamespace(server_settings=SimpleNamespace(known_tier=lambda _guild_id: plan), user=SimpleNamespace(id=MAIN, display_name="VectoBeat"), lavalink=client_with({}))
     main.extras = ExtraBots(main, [], [])
     main.extras.bots = list(bots)
     if main_in:
@@ -68,6 +68,16 @@ def test_the_first_channel_gets_vectobeat_and_the_second_a_further_bot():
     assert bots.pick(GUILD, 12, starting=True) is three
     three.play_in(12)
     assert bots.pick(GUILD, 13, starting=True) is None  # nobody is left
+
+
+@pytest.mark.parametrize("plan, comes", [("free", False), ("starter", False), ("pro", True), ("enterprise", True), (None, True)])
+def test_further_bots_come_with_pro(plan, comes):
+    two = Extra(2)
+    _main, bots = team(two, main_in=10, plan=plan)
+    assert (bots.pick(GUILD, 11, starting=True) is two) is comes
+    assert [row["locked"] for row in bots.board(GUILD)] == [False, not comes]
+    two.play_in(11)  # the evening goes on after a change of the plan
+    assert bots.pick(GUILD, 11) is two and not bots.board(GUILD)[1]["locked"]
 
 
 def test_a_command_goes_to_the_bot_in_the_own_channel():

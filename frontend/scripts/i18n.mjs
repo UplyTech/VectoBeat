@@ -10,6 +10,7 @@
  * every `{ en, de }` object and all keys of messages/de.json (texts that come
  * from data). Expressions inside a text become `{}`, as in lib/i18n/translate.ts.
  */
+import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -260,12 +261,12 @@ const neededFor = (texts, code) => [...texts].filter(([, entry]) => entry.catalo
 
 const missingFor = (texts, code, messages) => sortKeys(neededFor(texts, code).filter((text) => !messages[text]))
 
-/** Adds the new file to lib/i18n/catalogs.ts, so that only the line in languages.ts is left to do by hand. */
+/** Adds the new file to lib/i18n/more-catalogs.ts, so that only the line in languages.ts is left to do by hand. */
 const registerCatalog = (root, code) => {
-  const file = path.join(root, "lib", "i18n", "catalogs.ts")
-  if (!fs.existsSync(file)) return
+  const files = ["more-catalogs.ts", "catalogs.ts"].map((name) => path.join(root, "lib", "i18n", name)).filter((name) => fs.existsSync(name))
+  if (!files.length || files.some((name) => fs.readFileSync(name, "utf8").includes(`./messages/${code}.json`))) return
+  const [file] = files
   const source = fs.readFileSync(file, "utf8")
-  if (source.includes(`./messages/${code}.json`)) return
   const next = source
     .replace(/(import \w+ from "\.\/messages\/\w+\.json"\n)(?!import \w+ from "\.\/messages)/, `$1import ${code} from "./messages/${code}.json"\n`)
     .replace(/= \{ ([\w, ]+) \}/, `= { $1, ${code} }`)
@@ -294,33 +295,49 @@ export const checkLanguages = (root = PROJECT) => {
   }))
 }
 
+/** Enough to tell a few thousand texts apart, see lib/i18n/source-texts.ts. */
+const shortHash = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 10)
+
 /** Pages that only the team sees. Volunteers have better things to do than to translate those. */
 const TEAM_ONLY = /^(components\/team|app\/control-panel\/admin|app\/api|lib\/team)\//
 
 /**
  * What volunteers can translate. The running website has no source code to read, so the
  * list is a file. `inline` texts have their German version next to them in the code.
+ * `places` says which texts stand in a file, in their order there, by the beginning of their hash.
  */
 export const listSources = (root = PROJECT) => {
   const texts = new Map()
+  const files = new Map()
   for (const name of sourceFiles(root)) {
-    if (TEAM_ONLY.test(path.relative(root, name).split(path.sep).join("/"))) continue
-    for (const [text, entry] of collect(fs.readFileSync(name, "utf8"), name)) texts.set(text, texts.has(text) ? merge(texts.get(text), entry) : entry)
+    const file = path.relative(root, name).split(path.sep).join("/")
+    if (TEAM_ONLY.test(file)) continue
+    const own = collect(fs.readFileSync(name, "utf8"), name)
+    if (own.size) files.set(file, [...own.keys()])
+    for (const [text, entry] of own) texts.set(text, texts.has(text) ? merge(texts.get(text), entry) : entry)
   }
   // Texts from data stand only in the German file.
   const everywhere = collectProject(root)
   for (const [text, entry] of everywhere) if (!entry.fromCode) texts.set(text, entry)
   const german = readMessages(root, "de")
   const isCatalog = (text, entry) => entry.catalog || Boolean(german[text])
-  return {
-    catalog: sortKeys([...texts].filter(([text, entry]) => isCatalog(text, entry)).map(([text]) => text)),
-    inline: sortKeys([...texts].filter(([text, entry]) => !isCatalog(text, entry)).map(([text]) => text)),
-  }
+  const catalog = sortKeys([...texts].filter(([text, entry]) => isCatalog(text, entry)).map(([text]) => text))
+  const inline = sortKeys([...texts].filter(([text, entry]) => !isCatalog(text, entry)).map(([text]) => text))
+  return { catalog, inline, places: Object.fromEntries([...files].map(([file, own]) => [file, own.map(shortHash).join(" ")])) }
 }
 
 const sourcesFile = (root) => path.join(root, "lib", "i18n", "texts", "website.json")
-const sourcesJson = (root) => `${JSON.stringify(listSources(root), null, 1)}\n`
+/** One line for each text and each file, so that a change stays readable on GitHub. */
+const sourcesJson = (root) => {
+  const { catalog, inline, places } = listSources(root)
+  const lists = JSON.stringify({ catalog, inline }, null, 1).slice(0, -2)
+  const files = Object.entries(places).map(([file, texts]) => `  ${JSON.stringify(file)}: ${JSON.stringify(texts)}`)
+  return `${lists},\n "places": {\n${files.join(",\n")}\n }\n}\n`
+}
 const sourcesAreOld = (root = PROJECT) => !fs.existsSync(sourcesFile(root)) || fs.readFileSync(sourcesFile(root), "utf8") !== sourcesJson(root)
+
+/** The same share as in lib/i18n/share.ts, seen from the other side. */
+const NOT_ONLINE = 0.2
 
 const USAGE = "Usage: npm run i18n -- extract | add <code> | check [--strict] | sources"
 
@@ -349,11 +366,16 @@ const run = ([command, ...rest]) => {
     if (sourcesAreOld()) console.log("The list for /translate is out of date: npm run i18n -- sources")
     const languages = checkLanguages()
     for (const { code, total, missing } of languages) {
+      // Volunteers are still at work on it, see docs/translations.md.
+      if (missing.length > total * NOT_ONLINE) {
+        console.log(`${code}: ${total - missing.length} of ${total} translated, not online yet`)
+        continue
+      }
       console.log(`${code}: ${missing.length} of ${total} missing`)
       missing.slice(0, 20).forEach((text) => console.log(`  ${JSON.stringify(text)}`))
       if (missing.length > 20) console.log(`  … and ${missing.length - 20} more`)
     }
-    return rest.includes("--strict") && languages.some(({ missing }) => missing.length > 0) ? 1 : 0
+    return rest.includes("--strict") && languages.some(({ total, missing }) => missing.length > 0 && missing.length <= total * NOT_ONLINE) ? 1 : 0
   }
   console.error(USAGE)
   return 1

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic"
 export { generateMetadata } from "./metadata"
 
+import { Words as MovingWords } from "@/components/site/words"
 import Link from "next/link"
 import { QuestionForm } from "@/components/community/forum-forms"
 import { ForumSearch } from "@/components/community/solved-search"
@@ -44,11 +45,11 @@ export default async function ForumPage() {
 
         <div className="wrap grid items-start gap-x-16 gap-y-14 pb-20 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
           <section>
-            <h2 className="mb-6 text-3xl font-extrabold sm:text-4xl">{text({ en: "Just written", de: "Gerade geschrieben" })}</h2>
+            <h2 className="mb-6 text-3xl font-extrabold sm:text-4xl"><MovingWords>{text({ en: "Just written", de: "Gerade geschrieben" })}</MovingWords></h2>
             {threads.length > 0 ? <ThreadList threads={threads} withTopic /> : <p className="max-w-[46ch] text-lg text-foreground/75">{text({ en: "It is still quiet here. Yours would be the first question.", de: "Hier ist es noch still. Deine Frage wäre die erste." })}</p>}
           </section>
           <nav aria-label={text({ en: "Topics", de: "Themen" })}>
-            <h2 className="mb-3 text-2xl font-extrabold">{text({ en: "Topics", de: "Themen" })}</h2>
+            <h2 className="mb-3 text-2xl font-extrabold"><MovingWords>{text({ en: "Topics", de: "Themen" })}</MovingWords></h2>
             <ul>
               {topics.map((topic) => {
                 const words = topicWords(topic)

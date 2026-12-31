@@ -28,7 +28,7 @@ export default async function GlossaryPage() {
       <Navigation />
       <main>
         <PageHeader scene="ideas" form="poster" title={text({ en: "What does that mean?", de: "Was heißt das denn?" })} intro={text({ en: `${TERMS.length} words you hear in a voice channel and never dared to ask about.`, de: `${TERMS.length} Wörter, die im Sprachkanal fallen und nach denen du dich nie zu fragen getraut hast.` })} />
-        <Band tone="paper" className="-mb-24"><Dictionary terms={TERMS} /></Band>
+        <Band tone="reading" className="-mb-24"><Dictionary terms={TERMS} /></Band>
       </main>
       <Footer />
     </div>

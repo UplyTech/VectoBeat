@@ -4,8 +4,9 @@ import { listDevices, removeDevice, saveDevice } from "@/lib/push/devices"
 import { deliver, pushReady } from "@/lib/push/send"
 import { requireUser } from "@/lib/route-guards"
 import { isJsonRequest, isSameOriginRequest } from "@/lib/same-origin"
+import { setting } from "@/lib/settings"
 
-const show = async (discordId: string) => ({ devices: await listDevices(discordId), publicKey: pushReady() ? process.env.PUSH_VAPID_PUBLIC_KEY : null })
+const show = async (discordId: string) => ({ devices: await listDevices(discordId), publicKey: pushReady() ? setting("PUSH_VAPID_PUBLIC_KEY") : null })
 
 /** Push messages of the signed-in person: which devices, and what each of them wants to hear. */
 export async function GET(request: NextRequest) {

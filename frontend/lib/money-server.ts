@@ -1,5 +1,6 @@
 import { currencyOf } from "./country"
 import { EURO, parseEcbRates, usableRate, type EcbRates, type Money } from "./exchange-rates"
+import { setting } from "./settings"
 import { getCountry } from "./ui-language-server"
 
 const ECB_FILE = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
@@ -10,7 +11,7 @@ let nextTry = 0
 const loadRates = async (): Promise<EcbRates | null> => {
   if (Date.now() < nextTry) return last
   try {
-    const answer = await fetch(process.env.EXCHANGE_RATES_URL || ECB_FILE, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(3000) })
+    const answer = await fetch(setting("EXCHANGE_RATES_URL") || ECB_FILE, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(3000) })
     if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
     last = parseEcbRates(await answer.text()) ?? last
   } catch (error) {

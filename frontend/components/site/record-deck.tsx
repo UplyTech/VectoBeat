@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import Image from "next/image"
 import { Pause, Play, RotateCcw } from "lucide-react"
 import { SkullToy } from "./skull-toy"
+import { Words } from "./words"
 import { useSeason } from "@/lib/hooks/useSeason"
 import { calm } from "@/lib/motion"
 import { labelOf } from "@/lib/season-words"
@@ -25,7 +26,7 @@ export function RecordDeck() {
   return (
     <section className="wrap pt-28" aria-labelledby="deck-title">
       <div className="grid items-end gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <h2 id="deck-title" className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Go on, touch it.", de: "Fass ruhig alles an." })}</h2>
+        <h2 id="deck-title" className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Go on, touch it.", de: "Fass ruhig alles an." })}</Words></h2>
         <p className="text-lg text-foreground/75">
           {text({ en: "Turn the record and you hear it, forwards and backwards. Push the faders. And yes, the skull notices when you poke it.", de: "Dreh an der Platte, und du hörst es, vorwärts wie rückwärts. Schieb an den Reglern. Und ja, der Totenkopf merkt es, wenn du ihn anstupst." })}
         </p>

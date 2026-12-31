@@ -134,7 +134,7 @@ export const EVENINGS: FunctionPage[] = [
     ],
     questions: [
       { q: { en: "What if nobody is in the channel?", de: "Was, wenn niemand im Kanal ist?" }, a: { en: "The bot comes anyway. Without listeners it pauses and leaves again after the time you have set.", de: "Der Bot kommt trotzdem. Ohne Zuhörer macht er Pause und geht nach der eingestellten Zeit wieder." } },
-      { q: { en: "Is there something without Pro?", de: "Geht so etwas auch ohne Pro?" }, a: { en: "Rules with a time work in every plan. They only act while the bot is already in a voice channel.", de: "Regeln mit Uhrzeit gehen in jedem Plan. Sie wirken aber nur, wenn der Bot schon in einem Sprachkanal ist." } },
+      { q: { en: "Is there something without Pro?", de: "Geht so etwas auch ohne Pro?" }, a: { en: "Rules with a time come with Starter. They only act while the bot is already in a voice channel.", de: "Regeln mit Uhrzeit gehören zu Starter. Sie wirken aber nur, wenn der Bot schon in einem Sprachkanal ist." } },
     ],
     articles: ["quiet-after-ten", "sunday-morning-radio"],
     next: ["automation", "playlists", "always-on"],

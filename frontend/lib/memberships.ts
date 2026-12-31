@@ -50,13 +50,15 @@ export const MEMBERSHIP_TIERS = {
       "Everything in Free",
       "Music from 15 sources",
       "Up to 50,000 songs in the queue",
-      "Statistics per song and person",
+      "Around the clock in the channel",
+      "Rules: when this happens, then that",
       "Support, usually within 2 working days, first in line",
     ],
     features: [
       { name: "Music sources", value: "15", included: true },
       { name: "Queue", value: "50,000 songs", included: true },
-      { name: "Statistics per song and person", included: true },
+      { name: "Around the clock", included: true },
+      { name: "Rules you write like a sentence", included: true },
       { name: "Support answers", value: "Usually within 2 working days, first in line", included: true },
       { name: "Own prefix and colours", included: true },
       { name: "Saved playlists", value: "50", included: true },
@@ -79,13 +81,14 @@ export const MEMBERSHIP_TIERS = {
       "All sources, the full sound",
       "Music on a schedule",
       "Suggestions that fit your history",
-      "Actions that run by themselves",
+      "Several voice channels at the same time",
       "Support answers you first",
     ],
     features: [
       { name: "Music sources", value: "All sources", included: true },
       { name: "Queue", value: "50,000 songs", included: true },
       { name: "Suggestions and automatic actions", included: true },
+      { name: "Several voice channels at once", included: true },
       { name: "Support answers", value: "Usually within 2 working days, first in line", included: true },
       { name: "Own prefix and colours", included: true },
       { name: "Saved playlists", value: "Unlimited", included: true },
@@ -145,6 +148,9 @@ export const isMembershipTier = (value?: string | null): value is MembershipTier
   const normalized = value.trim().toLowerCase()
   return MEMBERSHIP_TIER_SET.has(normalized as MembershipTier)
 }
+
+const ORDER: MembershipTier[] = ["free", "starter", "pro", "enterprise"]
+export const higherTier = (one: MembershipTier, other: MembershipTier): MembershipTier => (ORDER.indexOf(one) >= ORDER.indexOf(other) ? one : other)
 
 export const normalizeTierId = (value?: string | null): MembershipTier => {
   if (!value || typeof value !== "string") {

@@ -1,3 +1,4 @@
+import { setting } from "@/lib/settings"
 import crypto from "crypto"
 
 /**
@@ -20,7 +21,7 @@ export const ticketFromMessageId = (messageId: string) => /^<?ticket\.([0-9a-f]{
 export const messageHash = (messageId: string) => crypto.createHash("sha256").update(messageId.trim()).digest("hex")
 
 /** The mailbox that people answer to, once it is set up. */
-export const supportAddress = () => process.env.SUPPORT_MAIL_ADDRESS?.trim() || (process.env.SUPPORT_IMAP_USER?.includes("@") ? process.env.SUPPORT_IMAP_USER.trim() : "") || null
+export const supportAddress = () => setting("SUPPORT_MAIL_ADDRESS")?.trim() || (setting("SUPPORT_IMAP_USER")?.includes("@") ? setting("SUPPORT_IMAP_USER")!.trim() : "") || null
 
 const QUOTE_STARTS = [/^-{2,}\s*(original message|ursprüngliche nachricht|weitergeleitete nachricht)/i, /^_{10,}$/, /^(on|am)\b.{6,200}\b(wrote|schrieb)\b.{0,120}:\s*$/i]
 

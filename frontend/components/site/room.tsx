@@ -5,9 +5,10 @@ import Image from "next/image"
 import { Pause, Play } from "lucide-react"
 import { calm } from "@/lib/motion"
 import { lightAt } from "@/lib/sound/beat"
+import { commandLine } from "@/lib/command-names"
 import { deck } from "@/lib/sound/deck"
 import { useDeck } from "@/lib/sound/use-deck"
-import { useText } from "@/lib/ui-language"
+import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 /** In the film they nod four times in two seconds, down on the first frame. */
@@ -22,6 +23,7 @@ const LIGHTS = [
 /** Five friends on a sofa. Grey and quiet, until music plays: then there is colour, everybody nods, and the light follows the beat. */
 export function Room() {
   const text = useText()
+  const language = useUiLanguage()
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const lamps = useRef<HTMLDivElement>(null)
@@ -83,7 +85,7 @@ export function Room() {
               : text({ en: "Everyone is there. Nobody talks.", de: "Alle sind da. Keiner redet." })}
           </p>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("demo:run", { detail: playing ? "/pause" : tune ? "/resume" : "/play Rooftop Static" }))} className="btn btn-lg bg-white font-mono text-black hover:bg-primary">
-            {playing ? <Pause size={20} /> : <Play size={20} />} {playing ? "/pause" : "/play"}
+            {playing ? <Pause size={20} /> : <Play size={20} />} {commandLine(playing ? "/pause" : "/play", language)}
           </button>
         </div>
       </div>

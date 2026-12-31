@@ -24,6 +24,7 @@ from redis import WatchError
 from src.services.panel_errors import PanelError
 from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService
 from src.utils.tracks import load_kind, visible_song
+from src.utils.youtube import refused, youtube_enabled
 
 MAX_SONGS = 2000
 SONGS_IN_LIST = 100
@@ -394,7 +395,7 @@ class PlaylistLibrary:
         _level, allowed = await self.bot.server_settings.source_policy(guild.id)
         answer: Dict[str, Any] = {"works": [], "plan": [], "missing": [], "sure": known is not None}
         for name, _hosts, source in SERVICES:
-            if known is not None and source not in known:
+            if (known is not None and source not in known) or (source == "youtube" and not youtube_enabled()):
                 answer["missing"].append(name)
             else:
                 answer["works" if allowed is None or source in allowed else "plan"].append(name)
@@ -407,6 +408,8 @@ class PlaylistLibrary:
             service = service_of(query)
             if service is None:
                 raise PanelError("link_unknown", 400)
+            if refused(query):
+                raise PanelError("youtube_off")
             known = await self._known_sources()
             if known is not None and service[1] not in known:
                 raise PanelError("source_missing")
@@ -510,7 +513,7 @@ class PlaylistLibrary:
                 return {"encoded": entry["encoded"], "info": info, "requester": requester}
             # Songs from before this function existed have to be looked up again.
             async with slots:
-                query = entry.get("uri") or f"ytsearch:{entry['title']} {entry['author']}"
+                query = (None if refused(entry.get("uri") or "") else entry.get("uri")) or f"ytsearch:{entry['title']} {entry['author']}"
                 try:
                     tracks = list((await self.bot.lavalink.get_tracks(query)).tracks)[:1]
                 except Exception as exc:

@@ -128,7 +128,7 @@ export const fromBot = async (input: Record<string, unknown>, db: Db = community
     case "server-left":
       return countServer("lost", db)
     case "translations":
-      return overlaysForBot({ db })
+      return overlaysForBot({ db, mark: input.mark })
     case "party-played":
       return partyPlayed(text("eventId"), text("guildId"), db)
     default:

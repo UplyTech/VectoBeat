@@ -14,7 +14,7 @@ from discord.ext import commands
 
 from src.commands.settings_commands import SettingsCommands
 from src.services.profile_service import GuildProfileManager
-from src.utils import i18n
+from src.utils import command_names, i18n
 from src.utils.i18n import language_for, guild_language, t, tn
 
 SOURCES = sorted(i18n.SOURCE_DIR.rglob("*.py"))
@@ -25,6 +25,7 @@ def catalogues(monkeypatch):
     """Replace the language files for one test."""
     fake = {"de": {"Hi {name}": "Hallo {name}"}, "es": {"Hi {name}": ""}, "xx": {}}
     monkeypatch.setattr(i18n, "_catalogues", fake)
+    monkeypatch.setattr(i18n, "_online", {"de", "es", "xx"})
     monkeypatch.setattr(i18n, "_reported", set())
     return fake
 
@@ -41,8 +42,11 @@ def _interaction(server="auto", locale="en-US", guild_locale="en-US"):
 # ------------------------------------------------------------------ language files
 @pytest.mark.parametrize("language", [path.stem for path in i18n.LOCALES_DIR.glob("*.json")])
 def test_language_file_is_complete(language):
-    """No missing or unused text, the same placeholders, and slash command texts within Discord's limit."""
-    assert i18n.problems(language) == []
+    """No unused text, the same placeholders, and names and texts of commands as Discord allows them.
+
+    A language that everybody can choose also has every text.
+    """
+    assert i18n.problems(language, complete=language == i18n.COMPLETE) == []
 
 
 def test_english_command_texts_fit_into_discord():
@@ -174,12 +178,15 @@ async def test_commands_reach_discord_in_german():
     seen = []
 
     def check(entry):
-        assert not entry.get("name_localizations") or "value" in entry, entry["name"]
         if "description" in entry and entry["description"] != "…":
             assert len(entry["description"]) <= 100
             assert len(entry["description_localizations"]["de"]) <= 100
+            assert command_names.is_valid(entry["name_localizations"]["de"]), entry["name"]
+            assert set(entry["name_localizations"]) == {"de"}, "only languages that are online"
             assert "en-US" not in entry["description_localizations"]
             seen.append(entry["name"])
+        said = [option.get("name_localizations", {}).get("de", option["name"]) for option in entry.get("options", [])]
+        assert len(said) == len(set(said)), entry["name"]
         for child in [*entry.get("options", []), *entry.get("choices", [])]:
             check(child)
 

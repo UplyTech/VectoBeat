@@ -109,7 +109,7 @@ export function AchievementWall({ redeeming }: { redeeming: "plan" | "trial" | n
         {list("community", "grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4", "w-28 sm:w-36")}
       </section>
 
-      <section className="band bg-[#ff8a1e] py-20 text-[#1a0b02] [--faint:#1a0b02]">
+      <section className="band bg-[#33166b] py-20 text-white">
         <div className="wrap">
           {heading("evening", text({ en: "One ticket per evening that was different.", de: "Eine Karte für jeden Abend, der anders war." }))}
           {list("evening", "grid gap-x-10 gap-y-12 sm:grid-cols-2", "w-60 sm:w-72")}

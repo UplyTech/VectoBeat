@@ -77,7 +77,7 @@ export function ConnectionsView({ guildId, api, onOpen }: { guildId: string; /**
         <Block title={heading(SiObsstudio, text({ en: "Overlay for your stream", de: "Einblendung für deinen Stream" }))} note={text({ en: "Cover, title and artist on a transparent ground, for OBS and similar programs.", de: "Cover, Titel und Künstler auf durchsichtigem Grund, für OBS und ähnliche Programme." })}>
           {overlay ? (
             <>
-              <iframe src={overlay} title={text({ en: "Preview of the overlay", de: "Vorschau der Einblendung" })} className="h-40 w-full rounded-lg bg-[#2b2333]" />
+              <iframe src={overlay} title={text({ en: "Preview of the overlay", de: "Vorschau der Einblendung" })} className="h-40 w-full rounded-lg bg-[#251049]" />
               <p className="mt-3 max-w-[62ch] text-foreground/75">{text({ en: "In OBS: Sources, plus, Browser. Paste the address, width 800, height 160. With ?side=right at the end it stands on the right, with ?cover=0 without the picture.", de: "In OBS: Quellen, Plus, Browser. Füge die Adresse ein, Breite 800, Höhe 160. Mit ?side=right am Ende steht sie rechts, mit ?cover=0 ohne Bild." })}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <CopyLink path={overlay} label={text({ en: "Copy address", de: "Adresse kopieren" })} className="btn btn-flow" />

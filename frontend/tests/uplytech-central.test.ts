@@ -10,6 +10,8 @@ import { connectAccount, disconnectAccount, linkState } from "@/lib/uplytech/acc
 import { createBreaker } from "@/lib/uplytech/client"
 import { centralSales, companyState, forgetCompany, refreshCompany, vatLine } from "@/lib/uplytech/company"
 import { sendEvents, tellUplytech } from "@/lib/uplytech/events"
+import { tellBuyer } from "@/lib/uplytech/end-bought"
+import { FOLLOW_UP_MARKER } from "@/lib/yearly-follow-up"
 import { endGrants, givePlan, withdrawPlan } from "@/lib/uplytech/grants"
 import { memoryStore } from "@/lib/uplytech/store"
 import { readUplytech } from "@/lib/uplytech/state"
@@ -169,12 +171,11 @@ test("a given plan stands in VectoBeat's table, costs nothing, ends by itself an
   assert.equal(told.length, 5)
 })
 
-test("a plan of VectoBeat is never touched, and nonsense is refused before anything happens", async () => {
+test("a given plan never replaces one of VectoBeat, and nonsense is refused before anything happens", async () => {
   const { tables, db } = world()
   for (const status of ["active", "trialing", "past_due"]) {
     tables.subscription = [{ id: "sub_1", guildId: GUILD, status, tier: "starter" }]
     await assert.rejects(givePlan({ actor, guildId: GUILD, tier: "pro", until: until(), accountId: PERSON }, { db }), /own_plan/)
-    await assert.rejects(withdrawPlan({ actor, guildId: GUILD }, { db }), /own_plan/)
   }
   tables.subscription = []
   for (const [more, code] of [[{ tier: "free" }, /unknown_tier/], [{ tier: "gold" }, /unknown_tier/], [{ until: "2001-01-01T00:00:00Z" }, /invalid_until/], [{ until: "2100-01-01T00:00:00Z" }, /invalid_until/], [{ until: undefined }, /invalid_until/], [{ accountId: "x" }, /account_needed/], [{ accountId: "222222222222222222" }, /account_not_found/]] as const) {
@@ -182,6 +183,71 @@ test("a plan of VectoBeat is never touched, and nonsense is refused before anyth
     await assert.rejects(givePlan(Object.assign(input, more), { db }), code)
   }
   assert.deepEqual([tables.subscription.length, tables.teamAudit.length], [0, 0])
+})
+
+const DAY = 86_400_000
+/** Stripe as far as it is needed here. Remembers what was asked. */
+const fakeStripe = (subscription: Record<string, unknown>, followUp: string | null = null) => {
+  const calls: string[] = []
+  return {
+    calls,
+    stripe: {
+      subscriptions: { retrieve: async () => subscription as never, update: async () => void calls.push("at period end"), cancel: async () => void calls.push("cancel") },
+      subscriptionSchedules: { retrieve: async () => ({ metadata: (followUp ? { followUp } : {}) as Record<string, string> }), release: async () => void calls.push("release") },
+    },
+  }
+}
+const paidUntil = Math.floor((Date.now() + 20 * DAY) / 1000)
+const running = { id: "sub_1", status: "active", cancel_at_period_end: false, items: { data: [{ current_period_end: paidUntil }] } }
+
+const dates = { currentPeriodStart: new Date(), currentPeriodEnd: new Date(paidUntil * 1000), createdAt: new Date(), updatedAt: new Date() }
+
+test("a bought plan ends at Stripe first, at the end of the paid time or right away", async () => {
+  const { tables, db } = world()
+  const mails: Array<{ text: string }> = []
+  const shop = fakeStripe(running)
+  const told: unknown[] = []
+  const deps = { db, tellBot: async () => undefined, stripe: shop.stripe, tell: async (input: unknown) => void told.push(input) }
+  await withDatabase(db, async () => {
+    tables.subscription = [{ id: "sub_1", discordId: PERSON, guildId: GUILD, status: "active", tier: "pro", monthlyPrice: 14.99, ...dates }]
+    const [soft] = await withdrawPlan({ actor, guildId: GUILD, reason: "closed" }, deps)
+    assert.deepEqual([shop.calls, tables.subscription[0].status, soft.endsAt], [["at period end"], "active", new Date(paidUntil * 1000).toISOString()])
+    const [hard] = await withdrawPlan({ actor, guildId: GUILD, when: "now" }, deps)
+    assert.deepEqual([shop.calls.at(-1), tables.subscription[0].status, hard.paidUntil], ["cancel", "canceled", soft.endsAt])
+    await assert.rejects(withdrawPlan({ actor, guildId: GUILD, when: "tomorrow" }, deps), /invalid_when/)
+    // Set by the team by hand: nothing to end at Stripe, nobody to write to.
+    tables.subscription = [{ id: "manual_1", discordId: PERSON, guildId: GUILD, status: "active", tier: "pro", monthlyPrice: 14.99, ...dates }]
+    await withdrawPlan({ actor, guildId: GUILD }, deps)
+    assert.deepEqual([tables.subscription[0].status, shop.calls.length, told.length], ["canceled", 2, 2])
+  })
+  assert.deepEqual(tables.teamAudit.map((row) => row.action), ["end_bought_plan", "end_bought_plan", "end_bought_plan"])
+  await tellBuyer({ row: { discordId: PERSON, tier: "pro", guildName: "Friday" } as never, endsAt: new Date("2027-02-01T12:00:00Z"), when: "now", reason: "Closed" }, { userContact: { findUnique: async () => ({ email: "kim@example.test" }) }, userPreference: { findUnique: async () => ({ preferredLanguage: "de" }) } } as never, (async (mail: { text: string }) => void mails.push(mail)) as never)
+  assert.match(mails[0].text, /Pro für „Friday“ zum 1\. Februar 2027/)
+  assert.match(mails[0].text, /Grund: Closed/)
+})
+
+test("nothing changes when Stripe is away or somebody set up a schedule by hand", async () => {
+  const { tables, db } = world()
+  tables.subscription = [{ id: "sub_1", discordId: PERSON, guildId: GUILD, status: "active", tier: "pro" }]
+  const foreign = fakeStripe({ ...running, schedule: "sched_1" })
+  await assert.rejects(withdrawPlan({ actor, guildId: GUILD }, { db, stripe: foreign.stripe }), /foreign_schedule/)
+  const away = { ...foreign.stripe, subscriptions: { ...foreign.stripe.subscriptions, retrieve: async () => { throw new Error("down") } } }
+  await assert.rejects(withdrawPlan({ actor, guildId: GUILD, when: "now" }, { db, stripe: away }), /service_away/)
+  assert.deepEqual([foreign.calls, tables.subscription[0].status], [[], "active"])
+  const ours = fakeStripe({ ...running, schedule: "sched_2" }, FOLLOW_UP_MARKER)
+  await withdrawPlan({ actor, guildId: GUILD }, { db, stripe: ours.stripe, tellBot: async () => undefined, tell: async () => undefined })
+  assert.deepEqual(ours.calls, ["release", "at period end"])
+})
+
+test("a plan without an end stays, and says so", async () => {
+  const { tables, db, ask } = world()
+  await withDatabase(db, async () => {
+    await givePlan({ actor, guildId: GUILD, tier: "pro", until: null, accountId: PERSON }, { db, tellBot: async () => undefined })
+    assert.equal(await endGrants({ db, now: new Date("2090-01-01") }), 0)
+    const { body } = await ask("GET", "/plans", ["vectobeat:plans:read"])
+    assert.equal(body.plans[0].until, null)
+  })
+  assert.equal(tables.subscription[0].status, "active")
 })
 
 test("a given plan does not keep anybody from deleting the account", async () => {

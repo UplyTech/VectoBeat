@@ -43,6 +43,7 @@ const WORDS: Record<string, { en: string; de: string }> = {
   song_too_long: { en: "This song is too long for this server.", de: "Dieses Lied ist zu lang für diesen Server." },
   person_limit: { en: "You already have as many songs in the queue as one person may have.", de: "Du hast schon so viele Lieder in der Warteschlange, wie eine Person haben darf." },
   queue_full: { en: "The queue is full.", de: "Die Warteschlange ist voll." },
+  youtube_off: { en: "Nothing is played from YouTube at the moment. Search for the title or take a link from SoundCloud.", de: "Von YouTube wird gerade nichts gespielt. Such nach dem Titel oder nimm einen Link von SoundCloud." },
   source_not_in_plan: { en: "This server cannot play songs from this source.", de: "Lieder aus dieser Quelle kann dieser Server nicht spielen." },
   missing_permission: { en: "The bot may not join or speak in your channel.", de: "Der Bot darf deinen Kanal nicht betreten oder dort nicht sprechen." },
   vote_over: { en: "This vote is already over.", de: "Diese Abstimmung ist schon vorbei." },

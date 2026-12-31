@@ -7,7 +7,8 @@ import { BotMessage } from "@/components/site/bot-message"
 import { QueueList } from "@/components/site/queue-list"
 import { apiClient } from "@/lib/api-client"
 import { commandPicker, groupCommands, writeCommand, type BotCommand, type CommandParameter } from "@/lib/bot-commands"
-import { useText } from "@/lib/ui-language"
+import { commandName, optionName } from "@/lib/command-names"
+import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Values = Record<string, string>
@@ -15,12 +16,13 @@ type Values = Record<string, string>
 /** The field that fits what the bot expects: a choice, a switch, a number or text. */
 function ParameterField({ parameter, value, onChange }: { parameter: CommandParameter; value: string; onChange: (value: string) => void }) {
   const text = useText()
+  const name = optionName(parameter.name, useUiLanguage())
   const choices = parameter.type === "boolean" ? [{ en: "Yes", de: "Ja" }, { en: "No", de: "Nein" }] : parameter.choices
   const isNumber = parameter.type === "integer" || parameter.type === "number"
   return (
     <label className="grid gap-1.5 font-medium">
       <span>
-        <code className="font-mono">{parameter.name}</code>
+        <code className="font-mono">{name}</code>{name !== parameter.name && <code lang="en" className="ml-2 font-mono text-sm font-normal text-foreground/60">{parameter.name}</code>}
         {!parameter.required && <span className="font-normal text-foreground/60"> {text({ en: "(optional)", de: "(kann fehlen)" })}</span>}
       </span>
       {text(parameter.description) && <span className="font-normal text-foreground/65">{text(parameter.description)}</span>}
@@ -43,6 +45,7 @@ function ParameterField({ parameter, value, onChange }: { parameter: CommandPara
 /** Put a command together. List, order, fields and examples come from the running bot. */
 export function CommandsView({ accent }: { accent: string }) {
   const text = useText()
+  const language = useUiLanguage()
   const [commands, setCommands] = useState<BotCommand[] | null>(null)
   const [name, setName] = useState<string | null>(null)
   const [values, setValues] = useState<Values>({})
@@ -91,7 +94,7 @@ export function CommandsView({ accent }: { accent: string }) {
     )
 
   const filled = name ? values : exampleOf(command)
-  const full = writeCommand(command, filled)
+  const full = writeCommand(command, filled, language)
   const said = filled[command.parameters[0]?.name ?? ""]?.trim()
   // Answers worth a picture. Every other command shows what it does.
   const pictures: Record<string, { title: string; body?: ReactNode; buttons?: string[] }> = {
@@ -100,7 +103,7 @@ export function CommandsView({ accent }: { accent: string }) {
     queue: { title: text({ en: "Queue", de: "Warteschlange" }), body: <QueueList /> },
     volume: { title: text({ en: `Volume: ${said || 100}%`, de: `Lautstärke: ${said || 100} %` }) },
   }
-  const answer = pictures[command.name] ?? { title: `/${command.name}`, body: text(command.description) }
+  const answer = pictures[command.name] ?? { title: commandName(`/${command.name}`, language), body: text(command.description) }
 
   return (
     <>
@@ -112,7 +115,7 @@ export function CommandsView({ accent }: { accent: string }) {
             <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-0 sm:flex-wrap sm:px-0">
               {topic.commands.map((entry) => (
                 <button key={entry.name} type="button" aria-pressed={entry === command} onClick={() => pick(entry)} className={cn("min-h-11 shrink-0 rounded-lg border px-3.5 font-mono transition-colors", entry === command ? "border-primary bg-primary/15 text-primary" : "border-border hover:border-primary")}>
-                  /{entry.name}
+                  {commandName(`/${entry.name}`, language)}
                 </button>
               ))}
             </div>
@@ -136,13 +139,13 @@ export function CommandsView({ accent }: { accent: string }) {
                   <optgroup key={group.category.en} label={text(group.category)}>
                     {group.commands.map((entry) => (
                       <option key={entry.name} value={entry.name}>
-                        /{entry.name}
+                        {commandName(`/${entry.name}`, language)}
                       </option>
                     ))}
                   </optgroup>
                 ))}
               </select>
-              <span className="font-normal text-foreground/65">{text(command.description)}</span>
+              <span className="font-normal text-foreground/65">{text(command.description)}{language !== "en" && commandName(command.name, language) !== command.name && text({ en: ` In English: /${command.name}`, de: ` Auf Englisch: /${command.name}` })}</span>
             </label>
             {command.parameters.map((parameter) => (
               <ParameterField key={`${command.name} ${parameter.name}`} parameter={parameter} value={filled[parameter.name] ?? ""} onChange={(value) => { setName(command.name); setValues({ ...filled, [parameter.name]: value }) }} />

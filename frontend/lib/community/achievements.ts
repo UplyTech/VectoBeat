@@ -18,7 +18,7 @@ export type Motif =
   | "bubble" | "tick" | "bulb" | "hand" | "friends" | "shelf" | "crown" | "party" | "skull" | "phoenix" | "firework"
 
 /** Numbers that are known about a person or a server. */
-export type PersonCounts = Record<"songs" | "favorites" | "servers" | "answers" | "solutions" | "threads" | "ideasDone" | "ideaVotes" | "friends" | "shelf" | "playlistWins" | "nightAnswers" | "lateAnswers" | "secondTry" | "tests", number>
+export type PersonCounts = Record<"songs" | "favorites" | "servers" | "answers" | "solutions" | "threads" | "ideasDone" | "ideaVotes" | "friends" | "shelf" | "playlistWins" | "nightAnswers" | "lateAnswers" | "secondTry" | "tests" | "translations", number>
 export type ServerCounts = Record<"songs" | "hours" | "evenings" | "artists" | "nightSongs" | "repeats" | "newYear" | "parties" | "serverOfMonth" | "launch", number>
 
 type Common = { id: string; category: Category; motif: Motif; title: Words; /** What to do for it. `{}` is the number. */ how: Words; /** The same for a step of 1. */ one?: Words; steps: readonly number[]; secret?: true; reward?: Reward }
@@ -69,6 +69,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: "late-answer", of: "person", category: "community", motif: "phoenix", count: "lateAnswers", steps: [1], secret: true, title: { en: "Better late", de: "Lieber spät" }, how: { en: "Solve a question that had been waiting for a month", de: "Eine Frage lösen, die einen Monat gewartet hat" } },
   { id: "second-try", of: "person", category: "community", motif: "bulb", count: "secondTry", steps: [1], secret: true, title: { en: "Now more than ever", de: "Jetzt erst recht" }, how: { en: "One idea declined, the next one built", de: "Eine Idee abgelehnt, die nächste gebaut" } },
   { id: "tester", of: "person", category: "community", motif: "bulb", count: "tests", steps: [1], title: { en: "Tried it first", de: "Zuerst probiert" }, how: { en: "Test new things with us before everybody else", de: "Neues vor allen anderen mit uns testen" }, reward: { role: ["tester", 1] } },
+  { id: "translator", of: "person", category: "community", motif: "globe", count: "translations", steps: [1, 50, 250, 1000], title: { en: "Many tongues", de: "Viele Sprachen" }, how: { en: "Translate {} texts into your language as a translator", de: "Als Übersetzer {} Texte in deine Sprache übersetzen" }, one: { en: "Translate a text into your language as a translator", de: "Als Übersetzer einen Text in deine Sprache übersetzen" } },
   // Special evenings
   { id: "playlist-week", of: "person", category: "evening", motif: "crown", count: "playlistWins", steps: [1], title: { en: "Playlist of the week", de: "Playlist der Woche" }, how: { en: "Win the vote with your playlist", de: "Mit deiner Playlist die Abstimmung gewinnen" } },
   { id: "party", of: "server", category: "evening", motif: "party", count: "parties", steps: [1], title: { en: "Listening party", de: "Hörparty" }, how: { en: "Take part in a listening party", de: "Bei einer Hörparty mitmachen" } },

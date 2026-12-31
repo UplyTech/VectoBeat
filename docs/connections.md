@@ -1,6 +1,6 @@
 # Connections and push messages
 
-What other services and devices hear about the music. Everything is off until a person or a server switches it on, and a service without its keys in the environment is not offered at all.
+What other services and devices hear about the music. Everything is off until a person or a server switches it on, and a service without its keys is not offered at all. The team enters them under Settings, Connections (`docs/settings.md`).
 
 | Service | Belongs to | Where | Needs |
 | --- | --- | --- | --- |

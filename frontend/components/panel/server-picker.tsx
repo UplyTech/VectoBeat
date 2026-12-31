@@ -44,7 +44,7 @@ export function ServerPicker({ servers, inviteUrl, name, onPick, onCheck, onLogo
           </button>
         </span>
       </header>
-      <main id="control-panel-main" className="py-14 md:py-20">
+      <main id="control-panel-main" data-room className="py-14 md:py-20">
         <h1 className="text-4xl font-extrabold sm:text-6xl">{name ? text({ en: `Hi ${name}. Which server?`, de: `Hi ${name}. Welcher Server?` }) : text({ en: "Which server?", de: "Welcher Server?" })}</h1>
         {ready.length > 0 && (
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

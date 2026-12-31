@@ -33,7 +33,7 @@ export function LaunchGift({ guildId }: { guildId: string }) {
   }
   if (!launch?.places || launch.taken) return null
   return (
-    <section className="mb-9 rounded-2xl bg-[#ff8a1e] p-5 text-[#1a0b02] sm:p-7">
+    <section className="mb-9 rounded-2xl border border-primary/60 bg-[#33166b] p-5 text-white sm:p-7">
       <h2 className="text-2xl font-extrabold sm:text-3xl">{text({ en: "One month of Pro, from us", de: "Ein Monat Pro, von uns" })}</h2>
       {note ? <p role="status" className="mt-2 text-lg">{note}</p> : (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">

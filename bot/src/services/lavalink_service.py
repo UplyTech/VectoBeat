@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import time
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 from aiohttp import ClientConnectorError, ClientResponseError, ContentTypeError
@@ -14,13 +15,17 @@ import discord
 import lavalink
 from lavalink.errors import AuthenticationError
 from lavalink.events import TrackEndEvent, TrackExceptionEvent, TrackStartEvent, TrackStuckEvent
-from lavalink.server import EndReason
+from lavalink.common import MISSING
+from lavalink.server import EndReason, LoadResult, LoadType
 
 from src.configs.schema import LavalinkConfig
 from src.services import seats
+from src.utils import youtube
 
 
 STARTING_SECONDS = 5.0
+# So many songs in a row are looked up at another service before the queue waits.
+LOOKUPS = 5
 
 
 def is_greeting(track: Any) -> bool:
@@ -34,8 +39,23 @@ class MusicClient(lavalink.Client["VectoPlayer"]):
     def __init__(self, user_id: int) -> None:
         super().__init__(user_id, player=VectoPlayer)
         self.rescue: Callable[[Any, Any], bool] | None = None
+        # Finds a song at a service other than YouTube, and says when there is none.
+        self.elsewhere: Callable[[Any, Any], Awaitable[Any]] | None = None
+        self.left_out: Callable[[Any, Any], Awaitable[None]] | None = None
         # The further bot these players belong to, see seats.py.
         self.seat: Any = None
+
+    async def get_tracks(self, query: str, node: lavalink.Node | None = None, check_local: bool = False) -> LoadResult:
+        """Search and open links. While YouTube is switched off, nothing is asked there and nothing from there comes back."""
+        if youtube.youtube_enabled():
+            return await super().get_tracks(query, node, check_local)
+        if youtube.is_youtube_link(query):
+            return LoadResult.empty()
+        result = await super().get_tracks(youtube.elsewhere(query), node, check_local)
+        kept = [track for track in result.tracks if not youtube.from_youtube(track)]
+        if len(kept) == len(result.tracks):
+            return result
+        return LoadResult(result.load_type if kept else LoadType.EMPTY, kept, result.playlist_info, result.plugin_info)
 
     def _dispatch_event(self, event: lavalink.Event) -> None:
         """Leave out greetings: they are not in the history, not counted and not shown anywhere."""
@@ -92,9 +112,44 @@ class VectoPlayer(lavalink.DefaultPlayer):
         self.store("interrupted", None)
         await super().stop()
 
-    async def play_track(self, *arguments: Any, **options: Any) -> Any:
+    async def play_track(self, track: Any, start_time: Any = MISSING, end_time: Any = MISSING, *arguments: Any, **options: Any) -> Any:
         self._asked_at = time.monotonic()
-        return await super().play_track(*arguments, **options)
+        if youtube.needs_replacement(track):
+            return await self._play_elsewhere(track, start_time, end_time, *arguments, **options)
+        return await super().play_track(track, start_time, end_time, *arguments, **options)
+
+    async def _play_elsewhere(self, track: Any, start_time: Any, end_time: Any, *arguments: Any, **options: Any) -> Any:
+        """YouTube is switched off: play the same song from another service, or else the next one."""
+        find = getattr(self.client, "elsewhere", None)
+        for _ in range(LOOKUPS):
+            other = await find(self, track) if find else None
+            if other is not None:
+                other.requester = track.requester
+                other.extra.update(track.extra)
+                begin = start_time if start_time is not MISSING and start_time < other.duration else MISSING
+                end = min(end_time, other.duration) if end_time is not MISSING else MISSING
+                self._last_position = 0 if begin is MISSING else begin
+                self._asked_at = time.monotonic()
+                return await super().play_track(other, begin, end, *arguments, **options)
+            if is_greeting(track):
+                await self._after_greeting()
+                return None
+            if self.fetch("quiz"):
+                break
+            if tell := getattr(self.client, "left_out", None):
+                await tell(self, track)
+            if not self.queue:
+                break
+            track = self.queue.pop(random.randrange(len(self.queue)) if self.shuffle else 0)  # NOSONAR: not a secret
+            start_time = end_time = MISSING
+            self._last_position = 0
+            if not youtube.needs_replacement(track):
+                self._asked_at = time.monotonic()
+                return await super().play_track(track, start_time, end_time, *arguments, **options)
+        await self.stop()
+        if not self.queue and not self.fetch("quiz"):
+            self.client._dispatch_event(lavalink.QueueEndEvent(self))
+        return None
 
     async def handle_event(self, event: lavalink.Event) -> None:
         """Play the next song at the end of one. A song that broke off is replaced if possible."""

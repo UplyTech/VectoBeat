@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import Any, List, Optional, TYPE_CHECKING
 
 import discord
 from discord import app_commands
@@ -17,10 +17,12 @@ MSG_GUILD_ONLY = mark("This command only works on a server.")
 MSG_MEMBER_UNKNOWN = mark("I couldn't find you on this server. Please try again.")
 MSG_NOT_SAVED = mark("I couldn't save this. Please try again later.")
 
-LANGUAGE_CHOICES = [
-    app_commands.Choice(name="Automatic", value=AUTOMATIC),
-    *(app_commands.Choice(name=name, value=code) for code, name in languages().items()),
-]
+
+
+def language_choices() -> List[Any]:
+    # Discord takes 25 choices.
+    online = [app_commands.Choice(name=name, value=code) for code, name in languages().items()]
+    return [app_commands.Choice(name="Automatic", value=AUTOMATIC), *online][:25]
 
 
 class SettingsCommands(commands.Cog):
@@ -31,6 +33,10 @@ class SettingsCommands(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+
+    def offer_languages(self) -> None:
+        """A language can come online while the bot is running."""
+        self.language._params["language"].choices = language_choices()
 
     settings = app_commands.Group(name="settings", description="Change the settings of this server.")
 
@@ -122,7 +128,7 @@ class SettingsCommands(commands.Cog):
     @settings.command(name="language", description="Choose the language I use on this server.",
                       extras=about(topic=SET_UP, place=1, words="language sprache deutsch english", example="English"))
     @app_commands.describe(language="Automatic follows the language that each person uses in Discord")
-    @app_commands.choices(language=LANGUAGE_CHOICES)
+    @app_commands.choices(language=language_choices())
     async def language(self, inter: discord.Interaction, language: app_commands.Choice[str]) -> None:
         if (error := self._ensure_manage_guild(inter)) is not None:
             await inter.response.send_message(error, ephemeral=True)

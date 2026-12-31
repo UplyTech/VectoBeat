@@ -1,5 +1,3 @@
-import type { UiLanguage } from "./ui-language"
-
 /** Texts of the newsletter sign-up box (review L5). German uses "du" like the rest of the UI. */
 export type NewsletterCopy = {
   label: string
@@ -18,7 +16,7 @@ export type NewsletterCopy = {
   noteAfter: string
 }
 
-export const NEWSLETTER_COPY: Record<UiLanguage, NewsletterCopy> = {
+export const NEWSLETTER_COPY: Record<"en" | "de", NewsletterCopy> = {
   de: {
     label: "Newsletter",
     title: "Neues von VectoBeat per Mail",

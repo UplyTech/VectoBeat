@@ -6,6 +6,7 @@
 import type { ErrorEvent } from "@sentry/node"
 
 import { setReporter } from "./error-report"
+import { settingsEnv } from "./settings"
 
 const RULES: Array<[RegExp, string]> = [
   [/\b([a-z][a-z\d+.-]*:\/\/)[^\s/@]+@/gi, "$1"],
@@ -44,7 +45,7 @@ export const bareEvent = (event: Partial<ErrorEvent> & Record<string, unknown>):
   }) as ErrorEvent
 
 /** Called once at the start of the server. */
-export const startErrorReports = async (env: Record<string, string | undefined> = process.env) => {
+export const startErrorReports = async (env: Record<string, string | undefined> = settingsEnv()) => {
   const dsn = env.SENTRY_DSN?.trim()
   if (!dsn) return false
   const Sentry = await import("@sentry/node")

@@ -1,3 +1,4 @@
+import { periodEnd } from "@/lib/stripe-period"
 import Stripe from "stripe"
 import { stripe } from "@/lib/stripe"
 import { resolveStripePrice } from "@/lib/stripe-prices"
@@ -9,6 +10,7 @@ import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
 import { checkoutSubmitNotice } from "@/lib/legal/checkout"
 import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
+import { setting } from "@/lib/settings"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -178,7 +180,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     const targetGuildId = typeof guildId === "string" && guildId.length > 0 ? guildId : discordId
     const billingInterval: "month" | "year" = billingCycle === "monthly" ? "month" : "year"
 
-    const currency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
+    const currency = (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
     const allowedLocales = [
       "auto",
       "bg",
@@ -223,7 +225,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       "zh-tw",
     ]
     const requestedLocale = typeof requestLocale === "string" ? requestLocale.trim().toLowerCase() : ""
-    const envLocale = typeof process.env.STRIPE_LOCALE === "string" ? process.env.STRIPE_LOCALE.trim().toLowerCase() : ""
+    const envLocale = setting("STRIPE_LOCALE")?.trim().toLowerCase() ?? ""
     const locale =
       allowedLocales.find((entry) => entry === requestedLocale) ??
       allowedLocales.find((entry) => entry === envLocale) ??
@@ -354,15 +356,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "Checkout session not found" }, { status: 404 })
     }
 
-    const subscription =
-      typeof session.subscription === "string"
-        ? null
-        : (session.subscription as Stripe.Subscription & { current_period_end?: number | null }) ?? null
-
-    const nextBilling =
-      subscription?.current_period_end != null && typeof subscription.current_period_end === "number"
-        ? new Date(subscription.current_period_end * 1000).toISOString()
-        : null
+    const nextBilling = periodEnd(typeof session.subscription === "string" ? null : session.subscription)?.toISOString() ?? null
 
     return NextResponse.json({
       id: session.id,
@@ -372,7 +366,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       currency: session.currency,
       customerEmail: session.customer_details?.email ?? session.customer_email ?? null,
       customerName: session.customer_details?.name ?? null,
-      subscriptionId: subscription?.id ?? (typeof session.subscription === "string" ? session.subscription : null),
+      subscriptionId: typeof session.subscription === "string" ? session.subscription : (session.subscription?.id ?? null),
       nextBilling,
       metadata: session.metadata ?? {},
       tierId: session.metadata?.tierId ?? session.metadata?.tier ?? null,

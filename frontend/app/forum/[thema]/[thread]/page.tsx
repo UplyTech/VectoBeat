@@ -15,6 +15,7 @@ import type { Post } from "@/lib/community/forum"
 import { threadFor } from "@/lib/community/forum-pages"
 import { gateOf } from "@/lib/community/gate"
 import { getViewer } from "@/lib/community/viewer"
+import { spoken } from "@/lib/community/starter-words"
 import { topicWords } from "@/lib/forum-topics"
 import { jsonLd } from "@/lib/json-ld"
 import { siteUrl } from "@/lib/seo"
@@ -28,6 +29,8 @@ export default async function ForumThreadPage({ params }: { params: Promise<{ th
   if (!thread || thread.slug !== decodeURIComponent(thema)) notFound()
 
   const topic = topicWords({ slug: thread.slug, title: thread.topic }).title
+  const words = spoken({ id: thread.id, title: thread.title, body: thread.question?.body })
+  const [title, question] = [text(words.title), text(words.body)]
   const path = `/forum/${encodeURIComponent(thread.slug)}/${encodeURIComponent(thread.id)}`
   const when = new Intl.DateTimeFormat(text.locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" })
   const nameOf = (post: Post) => post.author ?? (post.fromDiscord ? text({ en: "Somebody on Discord", de: "Jemand auf Discord" }) : text({ en: "Member", de: "Mitglied" }))
@@ -57,7 +60,7 @@ export default async function ForumThreadPage({ params }: { params: Promise<{ th
           "@context": "https://schema.org",
           "@type": "QAPage",
           mainEntity: {
-            "@type": "Question", name: thread.title, text: thread.question?.body ?? thread.title, answerCount: thread.answers.length, dateCreated: thread.question?.at ?? thread.at, author: { "@type": "Person", name: thread.question?.author ?? "VectoBeat" },
+            "@type": "Question", name: title, text: thread.question ? question : title, answerCount: thread.answers.length, dateCreated: thread.question?.at ?? thread.at, author: { "@type": "Person", name: thread.question?.author ?? "VectoBeat" },
             ...(thread.answers.some((post) => post.solution) ? { acceptedAnswer: schema(thread.answers[0]) } : {}),
             suggestedAnswer: thread.answers.filter((post) => !post.solution && !post.waiting).map(schema),
           },
@@ -65,14 +68,14 @@ export default async function ForumThreadPage({ params }: { params: Promise<{ th
       />
       <main className="wrap max-w-4xl pb-24 pt-28 md:pt-36">
         <Link href={`/forum/${encodeURIComponent(thread.slug)}`} className="inline-flex min-h-10 items-center gap-2 text-foreground/65 hover:text-primary"><ArrowLeft size={18} aria-hidden /> {typeof topic === "string" ? topic : text(topic)}</Link>
-        <h1 className="mt-3 break-words text-4xl font-extrabold sm:text-5xl">{thread.title}</h1>
+        <h1 className="mt-3 break-words text-4xl font-extrabold sm:text-5xl">{title}</h1>
         {thread.waiting && <p className="mt-5 text-lg text-amber-300">{text({ en: "We take a short look at this first. Until then only you and the team see it.", de: "Wir sehen kurz drüber. Bis dahin seht nur du und das Team es." })}</p>}
 
         <article className="mt-8" id={thread.question?.id}>
           {thread.question ? (
             <>
               {who(thread.question)}
-              <p className="mt-3 whitespace-pre-line break-words text-xl leading-relaxed">{thread.question.body}</p>
+              <p className="mt-3 whitespace-pre-line break-words text-xl leading-relaxed">{question}</p>
               {tools(thread.question, true)}
             </>
           ) : <p className="text-lg text-foreground/65">{text({ en: "The question was deleted by its author.", de: "Die Frage wurde von der Person gelöscht, die sie gestellt hat." })}</p>}

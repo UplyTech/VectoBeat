@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getAutomationActionsForGuild, getUserSubscriptions, type SubscriptionSummary } from "@/lib/db"
-import type { MembershipTier } from "@/lib/memberships"
+import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
+import { getAutomationActionsForGuild } from "@/lib/db"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 
 export async function GET(request: NextRequest) {
@@ -12,19 +11,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId_and_guildId_required" }, { status: 400 })
   }
 
-  const verification = await verifyRequestForUser(request, discordId)
-  if (!verification.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-
-  const subscriptions = await getUserSubscriptions(discordId)
-  const membership = subscriptions.find(
-    (sub: SubscriptionSummary) => sub.discordServerId === guildId && sub.status === "active",
-  )
-  if (!membership) {
-    return NextResponse.json({ error: "guild_not_found" }, { status: 404 })
-  }
-  const plan = getPlanCapabilities(membership.tier as MembershipTier)
+  const access = await verifyControlPanelGuildAccess(request, discordId, guildId)
+  if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })
+  const plan = getPlanCapabilities(access.tier)
   if (plan.serverSettings.maxAutomationLevel === "off") {
     return NextResponse.json({ error: "growth_required" }, { status: 403 })
   }

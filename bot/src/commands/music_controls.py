@@ -26,6 +26,7 @@ from src.utils.replies import ERROR_SECONDS, send_private, send_short, short_ans
 from src.utils.tone import say
 from src.utils.time import ms_to_clock
 from src.utils.tracks import LOOP_NAMES, load_kind
+from src.utils.youtube import LINK_REFUSED, refused
 from lavalink.errors import ClientError
 
 MSG_GUILD_ONLY = mark("This command only works on a server.")
@@ -857,6 +858,9 @@ class MusicControls(commands.Cog):
         if not URL_REGEX.match(query.strip()) and await option(self.bot, inter.guild.id, "streamerMode"):
             # Without the name nearly every result would be taken out again.
             query = f"NoCopyrightSounds {query}"
+        if refused(query):
+            await short_answer(inter, LINK_REFUSED)
+            return
         results = await self._resolve(query)
         kind = load_kind(results)
         if kind == "error":

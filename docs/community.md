@@ -11,7 +11,7 @@ Everything lives in `frontend/lib/community` (rules and database), `frontend/com
 | `COMMUNITY_IDEAS_CHANNEL_ID` | bot | Channel for ideas with a vote button. |
 | `COMMUNITY_EVENTS_CHANNEL_ID` | bot | Channel for quiz evenings and listening parties. |
 | `COMMUNITY_BLOG_CHANNEL_ID` | bot | Channel for new articles of the blog (`docs/blog.md`). |
-| `COMMUNITY_ROLES` | bot | `helper:<role id>,songs-gold:<role id>,solutions-gold:<role id>,tester:<role id>` |
+| `COMMUNITY_ROLES` | bot | `helper:<role id>,songs-gold:<role id>,solutions-gold:<role id>,tester:<role id>,translator:<role id>` |
 | `COMMUNITY_TRIAL_DAYS` | website | `1` lets people exchange points before plans are sold (`PAYMENTS_ENABLED`). |
 | `LAUNCH_AT` | website | Start of VectoBeat. From then on the first 100 servers can take a month of Pro in the Control Panel and get the achievement "There from the start". |
 | `TEST_PHASE_ENDS` | website | End of the test on `/test`. Testers have Pro until then, or for 60 days without a date. |

@@ -3,8 +3,8 @@
 VectoBeat ships with a single `docker-compose.yml` at the repository root that builds exactly two service images: `frontend/Dockerfile` and `bot/Dockerfile` using the repository root as build context. Everything else (MySQL, Redis, Lavalink) is pulled as images from Docker Hub/GHCR. Keep all environment variables in the root `.env` so both services stay in sync in every environment.
 
 ## One-time setup
-- Copy `.env.example` to `.env` in the repo root and fill in secrets once. Do **not** create per-service `.env` files; CI fails if it finds any.
-- Ensure `bot/config.yml` matches the Lavalink values you set in `.env`.
+- Copy `.env.example` to `.env` in the repo root and fill in the first section. Everything else can wait and is entered in the Control Panel (`docs/settings.md`). Do **not** create per-service `.env` files; CI fails if it finds any.
+- The music server (Lavalink) is entered under Team, Settings, Music.
 - Run `python3 scripts/validate_env.py` from the repo root to catch missing variables before a release.
 
 ## Local & staging with Compose
@@ -18,7 +18,7 @@ docker compose logs -f frontend bot
 
 ## Production
 - Build/push images from CI with the same Dockerfiles referenced by `docker-compose.yml`; avoid per-env Dockerfiles to reduce drift.
-- Provide a production `.env` through your orchestrator/secret store; it must expose the same keys as `.env.example`.
+- Provide a production `.env` through your orchestrator/secret store; it must hold the first two sections of `.env.example`. The third is only read at the first start.
 - For high-availability setups, run Redis/MySQL as managed services and point the bot/front end at those hosts via `.env`.
 - Enable `METRICS_ENABLED=true` for the bot and scrape `:3052/metrics`; pipe frontend metrics/logs into your APM of choice.
 

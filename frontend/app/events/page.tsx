@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import Link from "next/link"
 import { Emblem } from "@/components/community/emblem"
 import { EventDesk } from "@/components/community/event-desk"
@@ -56,7 +57,7 @@ export default async function EventsPage() {
         />
 
         <section className="wrap pb-20">
-          <h2 className="text-3xl font-extrabold sm:text-5xl">{text({ en: "Next evenings", de: "Die nächsten Abende" })}</h2>
+          <h2 className="text-3xl font-extrabold sm:text-5xl"><Words>{text({ en: "Next evenings", de: "Die nächsten Abende" })}</Words></h2>
           {events.length === 0 && <p className="mt-4 max-w-[54ch] text-lg text-foreground/75">{text({ en: "Nothing is planned right now. New dates appear here and on our Discord server.", de: "Gerade ist nichts geplant. Neue Termine stehen hier und auf unserem Discord-Server." })}</p>}
           <ul className="mt-8 space-y-10">
             {events.map((event) => (
@@ -84,7 +85,7 @@ export default async function EventsPage() {
         <section className="bg-[#251049] py-20 text-white">
           <div className="wrap grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <div>
-              <h2 className="text-3xl font-extrabold sm:text-5xl">{text({ en: "Playlist of the week", de: "Playlist der Woche" })}</h2>
+              <h2 className="text-3xl font-extrabold sm:text-5xl"><Words>{text({ en: "Playlist of the week", de: "Playlist der Woche" })}</Words></h2>
               <p className="mt-3 max-w-[54ch] text-lg text-[#e4d8ff]">{text({ en: "Everybody suggests one and has one vote. It ends on Sunday at midnight.", de: "Jeder schlägt eine vor und hat eine Stimme. Schluss ist am Sonntag um Mitternacht." })}</p>
               {winner && (
                 <p className="mt-6 text-lg">
@@ -105,7 +106,7 @@ export default async function EventsPage() {
 
         <section className="wrap grid items-start gap-x-16 gap-y-12 py-20 lg:grid-cols-2">
           <div>
-            <h2 className="text-3xl font-extrabold sm:text-5xl">{text({ en: "Server of the month", de: "Server des Monats" })}</h2>
+            <h2 className="text-3xl font-extrabold sm:text-5xl"><Words>{text({ en: "Server of the month", de: "Server des Monats" })}</Words></h2>
             {current ? (
               <div className="mt-6">
                 <p className="text-primary">{monthName(current.month!)}</p>

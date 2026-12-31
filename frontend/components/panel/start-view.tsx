@@ -136,7 +136,7 @@ function Moods({ first }: { first: boolean }) {
           {MOODS.map(({ id, name, note }) => {
             const { Icon, colour } = MOOD_LOOK[id]
             return (
-              <button key={id} type="button" disabled={starting !== null} aria-busy={starting === id} onClick={() => void start(id)} style={{ "--mood": colour } as React.CSSProperties} className={cn("group rounded-xl border border-(--mood)/35 bg-(--mood)/10 text-left backdrop-blur-sm transition-[transform,background-color] hover:bg-(--mood)/20 active:scale-[0.98] disabled:opacity-60", first ? "flex flex-col items-start p-4 sm:p-5" : "flex min-h-14 items-center gap-3 px-4 py-2.5")}>
+              <button key={id} type="button" disabled={starting !== null} aria-busy={starting === id} onClick={() => void start(id)} style={{ "--mood": colour } as React.CSSProperties} className={cn("group rounded-xl border border-border bg-[#2b1459]/60 text-left backdrop-blur-sm transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[#3b1d78] active:scale-[0.98] disabled:opacity-60", first ? "flex flex-col items-start p-4 sm:p-5" : "flex min-h-14 items-center gap-3 px-4 py-2.5")}>
                 <Icon aria-hidden size={first ? 30 : 22} className={cn("shrink-0 text-(--mood)", starting === id && "animate-pulse")} />
                 <span className={cn("block font-semibold", first && "mt-4 text-lg sm:text-xl")}>{starting === id ? text({ en: "Starting …", de: "Geht los …" }) : text(name)}</span>
                 {first && <span className="mt-1 block text-base leading-snug text-foreground/70 max-sm:hidden">{text(note)}</span>}

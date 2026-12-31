@@ -8,7 +8,7 @@ Code: `frontend/lib/uplytech`. Migration: `20261231100000_uplytech`. State: `/co
 
 ## Switching it on
 
-All values go into the `.env` next to `docker-compose.yml`. Each part has a switch of its own. Restart the website after a change.
+All values are entered in the team area under Settings, UplyTech (`docs/settings.md`) and count as soon as they are applied. Only `UPLYTECH_CENTRAL_ACCESS`, `UPLYTECH_JWKS_URL`, `UPLYTECH_ASSERTION_ISSUER` and `UPLYTECH_ASSERTION_AUDIENCE` stay in the `.env`, because they decide who gets in from outside. Each part has a switch of its own.
 
 | Variable | Meaning |
 | --- | --- |
@@ -19,7 +19,7 @@ All values go into the `.env` next to `docker-compose.yml`. Each part has a swit
 | `UPLYTECH_TIER_MAP` | Names of plans that differ, for example `team:pro,basic:starter` |
 | `UPLYTECH_WEBHOOK_SECRET` | Secret of the webhook, at least 16 characters. Two, separated by a comma, while one is being replaced |
 | `UPLYTECH_CENTRAL_ACCESS` | `true` opens `/api/central/v1` |
-| `UPLYTECH_JWKS_URL` | Public keys. Empty: `<UPLYTECH_API_URL>/.well-known/jwks.json` |
+| `UPLYTECH_JWKS_URL` | Public keys. Needed for central access, for example `https://api.uplytech.de/.well-known/jwks.json`. It does not follow `UPLYTECH_API_URL`, otherwise whoever changes that address in the Control Panel could let somebody in |
 | `UPLYTECH_ASSERTION_ISSUER` | `iss` of the pass. Empty: `UPLYTECH_API_URL` without a slash at the end |
 | `UPLYTECH_ASSERTION_AUDIENCE` | `aud` of the pass. Empty: `svc:vectobeat` |
 | `UPLYTECH_ACCOUNT_LINK` | `true` shows "Your UplyTech account" in the account |
@@ -74,7 +74,14 @@ Each request brings a pass, `Authorization: Bearer <JWT>`:
 
 Every change and every look at plans, settings, tickets, accounts and invoices stands in the log of the team as "UplyTech" with `uplytech:<sub>`. If the entry cannot be written, the request is refused. There are 100 requests a minute per person, and 100 per address like everywhere else (`proxy.ts`).
 
-Plans given this way cost nothing, always have an end and stand in `subscriptions` as `uplytech_<server>`. A server with another plan is refused with `own_plan`: ending a bought plan here would not stop Stripe from charging for it. Bought plans are ended in the team area or by the customer.
+Plans given this way cost nothing and stand in `subscriptions` as `uplytech_<server>`. They end on their day, or never with `"until": null`. A server with a bought plan is refused with `own_plan`: end that one first.
+
+`DELETE /guilds/{guildId}/plan` takes back a given plan at once. If there is none, it ends the plan that was bought:
+
+- Stripe comes first. If Stripe does not answer, the request fails with `service_away` and nothing has changed on either side.
+- Without `when` the plan ends when the paid time is over. With `?when=now` it ends right away. `paidUntil` in the answer says what is left to refund. The refund itself is made by hand in Stripe.
+- A yearly plan with our schedule (monthly after the first year) is released first. Any other schedule was set up by hand and is refused with `foreign_schedule`.
+- The buyer gets a mail with the day and, if given, the `reason`.
 
 ## Connected accounts
 

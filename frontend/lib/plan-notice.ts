@@ -15,6 +15,7 @@ import { getPrismaClient } from "./prisma"
 import { RETENTION } from "./retention"
 import type { UiLanguage } from "./ui-language-detect"
 import { logError } from "./utils/error-handling"
+import { settingsEnv } from "./settings"
 
 const site = (process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, "")
 const RESEND_PAUSE_MS = 10 * 60 * 1000
@@ -133,7 +134,7 @@ export const leaveByToken = async (token: unknown) => {
 }
 
 /** Once plans can be bought: one mail to everybody who asked, then the entry is gone. Returns how many mails went out. */
-export const sendPlanNotices = async (now = new Date(), env: Record<string, string | undefined> = process.env): Promise<number> => {
+export const sendPlanNotices = async (now = new Date(), env: Record<string, string | undefined> = settingsEnv()): Promise<number> => {
   const db = paymentsEnabled(env) ? table() : null
   if (!db) return 0
   let count = 0

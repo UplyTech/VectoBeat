@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Bug, Cable, Building2, CircleCheckBig, FlaskConical, Gavel, GitPullRequest, KeyRound, Languages, LifeBuoy, Mail, MessagesSquare, Network, Newspaper, Power, Puzzle, ScrollText, Send, Server, ShieldCheck, Sparkles, Users, type LucideIcon,
+  BadgeCheck, Bug, Cable, Building2, CircleCheckBig, FlaskConical, Gavel, GitPullRequest, KeyRound, Languages, LifeBuoy, Mail, MessagesSquare, Network, Newspaper, Power, Puzzle, ScrollText, Send, Server, ShieldCheck, SlidersHorizontal, Sparkles, Users, type LucideIcon,
 } from "lucide-react"
 import type { Words } from "@/lib/i18n/translate"
 import type { TeamArea } from "@/lib/team/roles"
@@ -53,7 +53,8 @@ export const AREA_GROUPS: Array<{ label: Words; areas: AreaInfo[] }> = [
       { id: "system", label: { en: "State", de: "Zustand" }, intro: { en: "Which services answer, and which versions run.", de: "Welche Dienste antworten und welche Versionen laufen." }, Icon: Server },
       { id: "uplytech", label: { en: "UplyTech", de: "UplyTech" }, intro: { en: "The connection to the UplyTech API, and what is decided there.", de: "Die Verbindung zur UplyTech API und was dort entschieden wird." }, Icon: Cable },
       { id: "logs", label: { en: "Log", de: "Protokoll" }, intro: { en: "What the team and the bot did last.", de: "Was das Team und der Bot zuletzt gemacht haben." }, Icon: ScrollText },
-      { id: "keys", label: { en: "Keys and settings", de: "Schlüssel und Werte" }, intro: { en: "Passwords of the services. They can be replaced here, but not read.", de: "Zugänge der Dienste. Hier lassen sie sich ersetzen, aber nicht lesen." }, Icon: KeyRound },
+      { id: "settings", label: { en: "Settings", de: "Einstellungen" }, intro: { en: "Everything VectoBeat needs to run: mail, payments, music and connections.", de: "Alles, was VectoBeat zum Laufen braucht: Mail, Bezahlen, Musik und Verbindungen." }, Icon: SlidersHorizontal },
+      { id: "keys", label: { en: "Keys", de: "Schlüssel" }, intro: { en: "Access between website and bot. The keys can be replaced here, but not read.", de: "Zugänge zwischen Website und Bot. Hier lassen sie sich ersetzen, aber nicht lesen." }, Icon: KeyRound },
     ],
   },
 ]

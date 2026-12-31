@@ -1,12 +1,13 @@
 import { clean, community, isDiscordId, type Db } from "../community/core"
 import { may } from "../team/roles"
 import { deliver, push, pushReady, type PushDeps } from "./send"
+import { settingsEnv } from "../settings"
 
 const MINUTE = 60
 const servers = (row: Db) => String(row.guildIds ?? "").split(",").filter(Boolean)
 
 /** For the bot: whose next song and whose evenings are worth reporting. */
-export const wantedByDevices = async (db: Db = community(), env: PushDeps["env"] = process.env) => {
+export const wantedByDevices = async (db: Db = community(), env: PushDeps["env"] = settingsEnv()) => {
   if (!pushReady(env)) return { next: [], evenings: [] }
   const [next, evening]: Db[][] = await Promise.all([db.pushDevice.findMany({ where: { wantsNext: true } }), db.pushDevice.findMany({ where: { wantsEvening: true } })])
   return { next: [...new Set(next.map((row) => row.discordId as string))], evenings: [...new Set(evening.flatMap(servers))] }
@@ -31,7 +32,7 @@ export const nextSong = async (input: Db, deps: PushDeps = {}) => {
 /** An evening from the schedule has begun. */
 export const evenings = async (input: Db, deps: PushDeps = {}) => {
   const { guildId } = input
-  if (!isDiscordId(guildId) || !pushReady(deps.env ?? process.env)) return { sent: 0 }
+  if (!isDiscordId(guildId) || !pushReady(deps.env ?? settingsEnv())) return { sent: 0 }
   const db = deps.db ?? community()
   const rows: Db[] = (await db.pushDevice.findMany({ where: { wantsEvening: true } })).filter((row: Db) => servers(row).includes(guildId))
   const [playlist, channel, server] = [clean(input.playlist, 60), clean(input.channel, 100), clean(input.server, 100)]
@@ -48,7 +49,7 @@ export const evenings = async (input: Db, deps: PushDeps = {}) => {
 
 /** The team has answered a ticket. The text itself stays out of the message, it could be on a locked screen. */
 export const supportAnswered = async (ticketId: string, deps: PushDeps = {}) => {
-  if (!pushReady(deps.env ?? process.env)) return 0
+  if (!pushReady(deps.env ?? settingsEnv())) return 0
   const db = deps.db ?? community()
   const entries: Db[] = await db.contactMessageThread.findMany({ where: { ticketId } })
   const ticket: Db | null = await db.contactMessage?.findUnique({ where: { id: ticketId } })

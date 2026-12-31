@@ -31,15 +31,27 @@ BACK = mark("The website is back")
 
 class Watch:
     def __init__(self, bot: Any, webhook: Optional[str] = None, clock: Callable[[], float] = time.monotonic) -> None:
-        address = (webhook if webhook is not None else os.getenv("TEAM_ALERT_WEBHOOK", "")).strip()
         self.bot = bot
-        self.webhook = address if WEBHOOK.fullmatch(address) else ""
+        self._given = webhook
+        self.webhook = self._address()
         self._clock = clock
         self._failed: Dict[int, float] = {}
         self._reported: Optional[float] = None
         self._missed = 0
         self._task: Optional[asyncio.Task[None]] = None
         self._session: Optional[aiohttp.ClientSession] = None
+
+    def _address(self) -> str:
+        address = (self._given if self._given is not None else os.getenv("TEAM_ALERT_WEBHOOK", "")).strip()
+        return address if WEBHOOK.fullmatch(address) else ""
+
+    async def renew(self) -> None:
+        """Take over a new address from the Control Panel."""
+        self.webhook = self._address()
+        if self.webhook:
+            await self.start()
+        else:
+            await self.close()
 
     async def start(self) -> None:
         if self.webhook and not self._task and self.bot.community.api.enabled and self.bot.community.api.base_url:

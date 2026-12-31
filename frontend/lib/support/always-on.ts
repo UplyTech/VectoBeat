@@ -3,6 +3,7 @@ import { clean, community, CommunityError, type Db } from "../community/core"
 import { errand } from "../community/outbox"
 import { paymentsEnabled } from "../payments"
 import { audited, type TeamActor } from "../team/audit"
+import { settingsEnv } from "../settings"
 
 /**
  * The bot around the clock belongs to Starter. Until plans are sold, a free server can ask for
@@ -11,15 +12,15 @@ import { audited, type TeamActor } from "../team/audit"
 type Env = Record<string, string | undefined>
 type Deps = { db?: Db; env?: Env; tell?: (_guildId: string) => Promise<unknown> }
 
-export const isAlwaysOn = async (guildId: string, { db = community(), env = process.env }: Deps = {}) =>
+export const isAlwaysOn = async (guildId: string, { db = community(), env = settingsEnv() }: Deps = {}) =>
   !paymentsEnabled(env) && (await db.alwaysOnRequest.findUnique({ where: { guildId } }))?.state === "granted"
 
-export const alwaysOnState = async (guildId: string, { db = community(), env = process.env }: Deps = {}) => {
+export const alwaysOnState = async (guildId: string, { db = community(), env = settingsEnv() }: Deps = {}) => {
   const row: Db | null = await db.alwaysOnRequest.findUnique({ where: { guildId } })
   return { offered: !paymentsEnabled(env), state: (row?.state ?? "none") as "none" | "waiting" | "granted" | "declined" }
 }
 
-export const askAlwaysOn = async (input: { discordId: string; guild: { id: string; name: string }; reason: unknown }, { db = community(), env = process.env }: Deps = {}) => {
+export const askAlwaysOn = async (input: { discordId: string; guild: { id: string; name: string }; reason: unknown }, { db = community(), env = settingsEnv() }: Deps = {}) => {
   if (paymentsEnabled(env)) throw new CommunityError("on_sale", 409)
   const before: Db | null = await db.alwaysOnRequest.findUnique({ where: { guildId: input.guild.id } })
   if (before?.state === "granted") throw new CommunityError("already_granted", 409)
@@ -27,7 +28,7 @@ export const askAlwaysOn = async (input: { discordId: string; guild: { id: strin
   await db.alwaysOnRequest.upsert({ where: { guildId: input.guild.id }, update: data, create: { guildId: input.guild.id, ...data } })
 }
 
-export const listAlwaysOn = async ({ db = community(), env = process.env }: Deps = {}) => {
+export const listAlwaysOn = async ({ db = community(), env = settingsEnv() }: Deps = {}) => {
   const rows: Db[] = await db.alwaysOnRequest.findMany({ where: { state: { in: ["waiting", "granted"] } }, orderBy: { createdAt: "asc" }, take: 300 })
   return {
     ended: paymentsEnabled(env),

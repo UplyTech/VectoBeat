@@ -44,7 +44,7 @@ export function BarList({ rows }: { rows: Array<{ key: string; name: ReactNode; 
               <span className="shrink-0 tabular-nums text-foreground/75">{row.label}</span>
             </span>
             <span className="mt-1.5 block h-2">
-              <span className={cn("block h-full rounded-r", row.quiet ? "bg-foreground/35" : "bg-primary")} style={{ width: `${Math.max(1, (row.value / most) * 100)}%` }} />
+              <span className={cn("bar-grow block h-full rounded-r", row.quiet ? "bg-foreground/35" : "bg-primary")} style={{ width: `${Math.max(1, (row.value / most) * 100)}%` }} />
             </span>
           </span>
         </li>

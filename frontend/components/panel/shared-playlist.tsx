@@ -23,7 +23,7 @@ export function SharedPlaylist({ code }: { code: string }) {
   return (
     <div>
       <Navigation />
-      <main id="main">
+      <main id="main" data-room>
         <PageHeader
           scene="gift" form="split"
           title={text({ en: "Somebody shares a playlist with you.", de: "Jemand teilt eine Playlist mit dir." })}

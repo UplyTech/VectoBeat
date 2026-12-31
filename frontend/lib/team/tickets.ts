@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client"
 import { errand } from "@/lib/community/outbox"
-import { getUserRole, setUserRole } from "@/lib/db"
+import { ACTIVE_SUBSCRIPTION_STATUSES, getUserRole, setUserRole } from "@/lib/db"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail, sendTicketReplyEmail } from "@/lib/email-notifications"
 import { supportAnswered } from "@/lib/push/messages"
@@ -41,6 +41,8 @@ export type TicketRow = {
   updatedAt: string
   /** The last word came from the customer. */
   waiting: boolean
+  /** The person or their server has a paid plan. The price list promises that they are answered first. */
+  paid: boolean
 }
 
 const OPEN = ["open", "waiting"]
@@ -51,7 +53,7 @@ const fromTeam = (role: unknown) => may(role, "tickets", "change")
 
 const sourceOf = (row: Db, hasThread: boolean): TicketSource => TICKET_SOURCES.find((source) => source === row.source) ?? (hasThread ? "desk" : "form")
 
-const rowOf = (row: Db, last: Db | undefined): TicketRow => ({
+const rowOf = (row: Db, last: Db | undefined, paid = false): TicketRow => ({
   id: row.id,
   subject: row.subject,
   name: row.name,
@@ -64,7 +66,23 @@ const rowOf = (row: Db, last: Db | undefined): TicketRow => ({
   createdAt: new Date(row.createdAt).toISOString(),
   updatedAt: new Date(row.updatedAt).toISOString(),
   waiting: OPEN.includes(row.status) && (last ? !fromTeam(last.role) : !row.response),
+  paid,
 })
+
+/** Tickets whose person or server has a plan that is running and is not Free. */
+const paidOnes = async (rows: Db[], db: Db): Promise<Set<string>> => {
+  const [people, guilds] = (["discordId", "guildId"] as const).map((key) => [...new Set(rows.map((row) => row[key] as string | null).filter(Boolean))] as string[])
+  if (!people.length && !guilds.length) return new Set()
+  const plans: Db[] = await db.subscription.findMany({ where: { status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] }, NOT: { tier: "free" }, OR: [{ discordId: { in: people } }, { guildId: { in: guilds } }] }, select: { discordId: true, guildId: true } })
+  const [who, where] = [new Set(plans.map((plan) => plan.discordId)), new Set(plans.map((plan) => plan.guildId))]
+  return new Set(rows.filter((row) => who.has(row.discordId) || where.has(row.guildId)).map((row) => row.id as string))
+}
+
+/** What waits for us comes first, then what is urgent, then paid plans, and the longest wait on top. */
+const place = (row: TicketRow) => (row.waiting ? 0 : 8) + (row.priority === "urgent" ? 0 : row.priority === "low" ? 4 : row.paid ? 1 : 2)
+const inLine = (one: TicketRow, other: TicketRow) => place(one) - place(other) || one.updatedAt.localeCompare(other.updatedAt)
+/** So many open tickets are put in line. More than that would be a problem of its own. */
+const LINE = 500
 
 export type TicketFilter = { status?: string | null; q?: string | null; who?: string | null; page?: number }
 
@@ -77,12 +95,14 @@ export const listTickets = async (filter: TicketFilter, me: string, db: Db = tea
   const q = cleanText(filter.q, 100)
   if (q) where.push({ OR: [{ id: q }, { subject: { contains: q } }, { name: { contains: q } }, { email: { contains: q } }, { message: { contains: q } }] })
   const page = Math.max(0, Math.min(1000, Math.floor(filter.page ?? 0) || 0))
+  const open = filter.status !== "done" && filter.status !== "all"
   const [rows, total] = await Promise.all([
-    db.contactMessage.findMany({ where: { AND: where }, orderBy: { updatedAt: "desc" }, skip: page * PAGE, take: PAGE }) as Promise<Db[]>,
+    db.contactMessage.findMany({ where: { AND: where }, orderBy: { updatedAt: "desc" }, ...(open ? { take: LINE } : { skip: page * PAGE, take: PAGE }) }) as Promise<Db[]>,
     db.contactMessage.count({ where: { AND: where } }) as Promise<number>,
   ])
-  const last = await lastEntries(rows.map((row) => row.id), db)
-  return { tickets: rows.map((row) => rowOf(row, last.get(row.id))), total, pages: Math.max(1, Math.ceil(total / PAGE)), page }
+  const [last, paid] = await Promise.all([lastEntries(rows.map((row) => row.id), db), paidOnes(rows, db)])
+  const tickets = rows.map((row) => rowOf(row, last.get(row.id), paid.has(row.id)))
+  return { tickets: open ? tickets.sort(inLine).slice(page * PAGE, (page + 1) * PAGE) : tickets, total, pages: Math.max(1, Math.ceil(total / PAGE)), page }
 }
 
 const lastEntries = async (ids: string[], db: Db) => {

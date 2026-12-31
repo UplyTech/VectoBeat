@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Trash2 } from "lucide-react"
 import { IDEA_STATES, IDEA_WORDS, type Idea } from "@/lib/community/idea-words"
+import { spoken } from "@/lib/community/starter-words"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { ReportButton } from "./report-button"
@@ -18,6 +19,8 @@ export function IdeaRow({ idea, signedIn, staff }: { idea: Idea; signedIn: boole
   const [votes, setVotes] = useState({ count: idea.votes, mine: idea.voted })
   const [failed, setFailed] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
+  const own = spoken(idea)
+  const [title, body] = [text(own.title), text(own.body)]
   const over = idea.status === "done" || idea.status === "declined"
 
   const vote = async () => {
@@ -56,13 +59,13 @@ export function IdeaRow({ idea, signedIn, staff }: { idea: Idea; signedIn: boole
       {over ? (
         <span className={cn(box, "text-foreground/65")}>{number}{words}</span>
       ) : signedIn ? (
-        <button type="button" aria-pressed={votes.mine} onClick={() => void vote()} aria-label={text({ en: `Vote for “${idea.title}”, ${votes.count} so far`, de: `Für „${idea.title}“ stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 transition-colors", votes.mine ? "border-primary bg-primary text-primary-foreground" : "border-foreground/25 hover:border-primary hover:text-primary")}>{number}{words}</button>
+        <button type="button" aria-pressed={votes.mine} onClick={() => void vote()} aria-label={text({ en: `Vote for “${title}”, ${votes.count} so far`, de: `Für „${title}“ stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 transition-colors", votes.mine ? "border-primary bg-primary text-primary-foreground" : "border-foreground/25 hover:border-primary hover:text-primary")}>{number}{words}</button>
       ) : (
-        <Link href="/login?next=/ideas" aria-label={text({ en: `Sign in to vote for “${idea.title}”, ${votes.count} so far`, de: `Anmelden, um für „${idea.title}“ zu stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 border-foreground/25 transition-colors hover:border-primary hover:text-primary")}>{number}{words}</Link>
+        <Link href="/login?next=/ideas" aria-label={text({ en: `Sign in to vote for “${title}”, ${votes.count} so far`, de: `Anmelden, um für „${title}“ zu stimmen, bisher ${votes.count}` })} className={cn(box, "border-2 border-foreground/25 transition-colors hover:border-primary hover:text-primary")}>{number}{words}</Link>
       )}
       <div className="min-w-0">
-        <h3 className="break-words text-xl font-semibold sm:text-2xl">{idea.title}</h3>
-        <p className="mt-1.5 max-w-[68ch] whitespace-pre-line break-words text-lg text-foreground/80">{idea.body}</p>
+        <h3 className="break-words text-xl font-semibold sm:text-2xl">{title}</h3>
+        <p className="mt-1.5 max-w-[68ch] whitespace-pre-line break-words text-lg text-foreground/80">{body}</p>
         {(idea.status !== "open" || idea.reason) && (
           <p className="mt-3 max-w-[68ch] text-lg"><strong className={cn("font-semibold", idea.status === "declined" ? "text-foreground" : "text-primary")}>{text(IDEA_WORDS[idea.status])}{idea.reason ? ": " : ""}</strong>{idea.reason}</p>
         )}

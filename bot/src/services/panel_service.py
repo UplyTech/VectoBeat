@@ -34,6 +34,7 @@ from src.services.rules_service import Rules
 from src.services.schedule_service import ScheduleService
 from src.services.song_rules import arrange
 from src.utils.tracks import continues, visible_song
+from src.utils.youtube import refused
 
 HISTORY_LENGTH = 500
 # Shown in the DJ log, next to the same actions from Discord.
@@ -395,6 +396,8 @@ class PanelService:
         query = str(data.get("query") or "").strip()[:500]
         if not query:
             raise PanelError("query_missing", 400)
+        if refused(query):
+            raise PanelError("youtube_off")
         player = await self._connect(guild, data.get("channelId"))
         search = query if query.startswith(("http://", "https://")) else f"ytsearch:{query}"
         result = await self.bot.lavalink.get_tracks(search)
@@ -427,6 +430,8 @@ class PanelService:
         if not query:
             raise PanelError("query_missing", 400)
         self._check_pace(data.get("actorId"))
+        if refused(query):
+            raise PanelError("youtube_off")
         is_link = query.startswith(("http://", "https://"))
         cache = None if is_link else getattr(self.bot, "search_cache", None)
         cached = cache.get(f"ytsearch:{query}") if cache else None

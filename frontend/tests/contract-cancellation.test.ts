@@ -79,7 +79,7 @@ test("the confirmation page asks for everything § 312k Abs. 2 Satz 3 Nr. 1 list
   assert.match(html, /name="email"/)
   assert.match(html, /Jetzt kündigen/)
   const en = renderToStaticMarkup(createElement(ContractCancellationForm, { language: "en" }))
-  assert.match(en, /Cancel contracts here/)
+  assert.match(en.replace(/<[^>]+>/g, ""), /Cancel contracts here/)
   assert.match(en, /Cancel now/)
 })
 

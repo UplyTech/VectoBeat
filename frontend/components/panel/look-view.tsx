@@ -21,7 +21,7 @@ type Field = (typeof FIELDS)[number]
 export function LookView({ guildId, tier, state }: { guildId: string; tier: MembershipTier; state: ServerSettingsState }) {
   const text = useText()
   const { settings } = state
-  const starter = TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf("starter")
+  const pro = TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf("pro")
   return (
     <>
       <ViewHeader title={text({ en: "Name and look", de: "Name und Aussehen" })} intro={text({ en: "How the bot appears on your server.", de: "So tritt der Bot auf deinem Server auf." })} />
@@ -31,7 +31,7 @@ export function LookView({ guildId, tier, state }: { guildId: string; tier: Memb
         <div className="xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full">{!state.loading && <MessagePreview settings={settings} tier={tier} />}</div>
         <div className="space-y-5">
           <FeatureSettings groups={["branding"]} loading={state.loading} settings={settings} tier={tier} onChange={state.change} hide={settings.prefixEnabled ? [] : ["customPrefix"]} />
-          {starter && !state.loading && <Branding guildId={guildId} state={state} />}
+          {pro && !state.loading && <Branding guildId={guildId} state={state} />}
         </div>
       </div>
     </>

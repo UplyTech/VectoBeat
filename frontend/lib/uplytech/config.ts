@@ -1,4 +1,5 @@
 import { isMembershipTier, type MembershipTier } from "../memberships"
+import { settingsEnv, snapshot } from "../settings"
 
 /**
  * The connection to the UplyTech API, from the environment (docs/uplytech-api.md).
@@ -56,12 +57,18 @@ const planSource = (value: string | undefined): PlanSource | null => {
   return wanted === "licenses" || wanted === "entitlements" ? wanted : null
 }
 
-export const uplytech = (env: Env = process.env): UplytechConfig | null => {
+/**
+ * Whoever provides the keys gets into /api/central/v1. While the address of the API can be changed in
+ * the Control Panel, the address of the keys has to be in the .env.
+ */
+const keysFollowApi = () => snapshot().mode === "env"
+
+export const uplytech = (env: Env = settingsEnv()): UplytechConfig | null => {
   if (!yes(env.UPLYTECH_ENABLED)) return null
   const apiUrl = address(env.UPLYTECH_API_URL, env)
   if (!apiUrl) return null
   const apiKey = env.UPLYTECH_API_KEY?.trim() || null
-  const jwksUrl = env.UPLYTECH_JWKS_URL?.trim() ? address(env.UPLYTECH_JWKS_URL, env) : `${apiUrl}/.well-known/jwks.json`
+  const jwksUrl = env.UPLYTECH_JWKS_URL?.trim() ? address(env.UPLYTECH_JWKS_URL, env) : keysFollowApi() ? `${apiUrl}/.well-known/jwks.json` : null
   const eventsPath = env.UPLYTECH_EVENTS_PATH?.trim() ?? ""
   return {
     apiUrl,
@@ -80,13 +87,14 @@ export const uplytech = (env: Env = process.env): UplytechConfig | null => {
 }
 
 /** Names of variables that are missing or cannot be used. Never a value. */
-export const setupOf = (env: Env = process.env) => {
+export const setupOf = (env: Env = settingsEnv()) => {
   const wrong = (name: string, fine: boolean) => (env[name]?.trim() && !fine ? [name] : [])
   const config = uplytech(env)
   return {
     on: Boolean(config),
     switchedOn: yes(env.UPLYTECH_ENABLED),
     missing: [
+      ...(config && yes(env.UPLYTECH_CENTRAL_ACCESS) && !config.central && !env.UPLYTECH_JWKS_URL?.trim() ? ["UPLYTECH_JWKS_URL"] : []),
       ...(yes(env.UPLYTECH_ENABLED) ? [] : ["UPLYTECH_ENABLED"]),
       ...(env.UPLYTECH_API_URL?.trim() ? [] : ["UPLYTECH_API_URL"]),
       ...(env.UPLYTECH_API_KEY?.trim() ? [] : ["UPLYTECH_API_KEY"]),

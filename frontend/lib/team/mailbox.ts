@@ -7,11 +7,12 @@ import { cleanText, TeamError } from "./errors"
 import { extensionOf, FILE_TYPES, refuseFile, safeFileName } from "./files"
 import { messageHash, supportAddress, ticketFromMessageId, withoutQuote } from "./mail-thread"
 import { answerTicket, teamDb, type Db, type TicketDeps } from "./tickets"
+import { settingsEnv } from "@/lib/settings"
 
 /** The support mailbox: fetched by IMAP, stored, never changed there. */
 const NAMES = ["SUPPORT_IMAP_HOST", "SUPPORT_IMAP_USER", "SUPPORT_IMAP_PASSWORD"] as const
 
-export const mailboxSetup = (env: Record<string, string | undefined> = process.env) => {
+export const mailboxSetup = (env: Record<string, string | undefined> = settingsEnv()) => {
   const missing = NAMES.filter((name) => !env[name]?.trim())
   if (missing.length) return { ready: false as const, missing: [...missing] }
   const port = Number(env.SUPPORT_IMAP_PORT) || 993
@@ -140,7 +141,7 @@ export type MailClient = {
   close: () => void
 }
 
-const connectTo = async (setup: Extract<ReturnType<typeof mailboxSetup>, { ready: true }>): Promise<MailClient> => {
+export const connectTo = async (setup: Extract<ReturnType<typeof mailboxSetup>, { ready: true }>): Promise<MailClient> => {
   const { ImapFlow } = await import("imapflow")
   const client = new ImapFlow({
     host: setup.host,

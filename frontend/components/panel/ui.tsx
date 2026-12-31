@@ -65,7 +65,7 @@ export function PlanLock({ plan, children }: { plan: MembershipTier; children: R
   const paymentsEnabled = usePaymentsEnabled()
   const name = MEMBERSHIP_TIERS[plan].name
   return (
-    <div className="rounded-xl border border-primary/50 bg-[#1c1108] p-6 sm:p-8">
+    <div className="rounded-xl border border-primary/50 bg-[#2b1459] p-6 sm:p-8">
       <p className="flex items-center gap-2 font-semibold text-primary">
         <Lock size={18} /> {text({ en: `Comes with ${name}`, de: `Kommt mit ${name}` })}
       </p>

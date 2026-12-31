@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Pages put themselves together while scrolling: headings word by word, pictures from pieces, and on the start page a record player out of its parts. Whoever wants less motion gets still pages.
+- First posts of the team for forum and ideas, in both languages, put online with one button in the team area.
+- The team area can really restart bot and website.
+- UplyTech can give plans without an end and end bought plans. Stripe comes first, and the buyer gets a mail.
+- Slash commands have names in every language, German first: `/spielen`, `/warteschlange`, `/playlist speichern`, with their options and groups. `/help`, hints, the website and the Control Panel show the name in the language of the reader, and commands in messages can be tapped. Chat commands understand both, `!play` and `!spielen`. A name that Discord would refuse stays English.
+- Translators: sign up on `/translate`, an own area in the Control Panel with all open texts by part, their place, limits, progress and answers of the team. The team takes people in, checks many suggestions at once, declines with a reason and reads in drafts. Accepted texts are used on the website and in the bot within a minute. A new language goes online by itself with 80 percent, before that translators see a preview. For it there is a badge with points, a role and up to 90 days of Pro (`docs/translations.md`). French, Spanish, Polish, Turkish, Dutch and Italian are prepared.
+- Settings in the team area (`docs/settings.md`): mail, payments, Discord, community, music, messages, connections, Sentry, GitHub, UplyTech and operation are changed in the Control Panel and stored encrypted in the database. Changes are prepared first and count after "Apply". With test buttons per area, history with taking back, an encrypted backup and a message to the team about each change. Only owner and operations get in, with a 2FA code that counts for ten minutes. Passwords cannot be seen again after saving.
+- `YOUTUBE_ENABLED`: a switch for music from YouTube, off by default. While it is off the bot searches on SoundCloud, looks up songs from existing queues and playlists there, and says why a link does not work.
 - Connection to the UplyTech API, off by default (`UPLYTECH_*`, `docs/uplytech-api.md`): licences from there count on servers that have no plan here, UplyTech gets an interface of its own with a log (`/api/central/v1`, `docs/central-api.openapi.json`), people can connect their UplyTech account, and the team area shows how it is going. VectoBeat keeps its own backend and its own data come first.
 - Blog: prepared articles in German and English (`frontend/content/blog`) come out by themselves every two days, from the moment the first one is published in the team area. There the order, the time and the texts can be changed, and the plan can be paused. New articles appear on our Discord server (`COMMUNITY_BLOG_CHANNEL_ID`), in the feed `/blog/feed.xml`, as a hint in the Control Panel and once a week in the newsletter, instead of one mail per article (`docs/blog.md`).
 - Rules in the Control Panel that read like a sentence: when somebody joins, the queue is empty, it is a certain time or a game starts, then a greeting, a playlist, a mood or less volume.
@@ -45,6 +53,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Calmer look: violet grounds, orange only for what matters. No cream, red or green areas any more.
+- Rules come with Starter, further bots with Pro. On Free existing rules stay stored and rest.
+- The plan of a server counts for everybody who manages it, not only for whoever pays.
+- Tickets with a paid plan really stand in front. The switch "Answered first" is gone, because it is no longer needed.
+- Picture, link and domain of your own are shown from Pro on, as the interface always demanded.
+- Most of the `.env` is taken over into the Control Panel once, at the first start, and ignored from then on. `.env.example` shows what still belongs there. `CONTROL_PANEL_API_KEY` needs at least 16 characters of its own, otherwise the bot does not start. With central access for UplyTech, `UPLYTECH_JWKS_URL` has to be set.
 - Writing in the forum no longer needs the Pro plan. Reviews are kept in a table of their own; ones sent as a contact message before stay in the contacts.
 - The bot pauses in an empty voice channel and leaves after five minutes (`leaveAfterMinutes`), also when no music plays. From the Starter plan it can stay around the clock (`stayConnected`). Before, it always stayed.
 - Small errors such as "Nothing is playing right now" are one sentence for everybody and go away after 10 seconds. Before, only the user saw them.
@@ -62,6 +76,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The end of a paid period was stored wrongly with the current version of the Stripe interface.
 - `/play` with the link of a playlist adds every song and not only the first one.
 - Saved playlists and the listening history for autoplay can be loaded again. Before, every stored song was rejected.
 - Music started in the Control Panel uses the volume of the server, and the bot finds the voice channel with people in it.

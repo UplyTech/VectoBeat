@@ -166,7 +166,8 @@ curl -H "Authorization: supersecret" http://localhost:2333/v4/sessions</code></p
 
 <h2>✅ Next Steps</h2>
 <ol>
-  <li>Copy host, port, password, SSL flag into <code>.env</code> / <code>config.yml</code>.</li>
+  <li>Enter host, port, password and https in the Control Panel under Team, Settings, Music, test them there and restart the bot.</li>
+  <li>If music from YouTube is switched off there, also switch it off here (<code>youtube: false</code>) and take it out of the providers of plugins such as LavaSrc.</li>
   <li>Run <code>python -m src.main</code> and test `/play` with multiple sources.</li>
   <li>Use <code>/lavalink</code> and <code>/status</code> to monitor node health in real time.</li>
 </ol>

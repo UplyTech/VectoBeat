@@ -1,3 +1,4 @@
+import { Words } from "@/components/site/words"
 import { Check, X } from "lucide-react"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
@@ -41,7 +42,7 @@ export default async function PermissionsPage() {
               <li key={right.name.en} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
                 <Check aria-hidden className="mt-1 text-emerald-400" size={22} />
                 <div>
-                  <h2 className="font-sans text-xl font-semibold tracking-normal">{text(right.name)}</h2>
+                  <h2 className="font-sans text-xl font-semibold tracking-normal"><Words>{text(right.name)}</Words></h2>
                   <p className="mt-0.5 text-lg text-foreground/70">{text(right.why)}</p>
                 </div>
               </li>
@@ -50,7 +51,7 @@ export default async function PermissionsPage() {
           <DiscordInvite rights={BOT_PERMISSIONS.slice(0, 6).map((right) => text(right.name))} words={text(discordInviteWords)} className="lg:sticky lg:top-24" />
         </section>
 
-        <Band tone="red" className="mt-24">
+        <Band tone="violet" className="mt-24">
           <Head title={text({ en: "What it never asks for", de: "Wonach er nie fragt" })} />
           <ul className="mt-9 grid gap-x-12 gap-y-4 text-xl font-semibold sm:text-2xl sm:grid-cols-2">
             {text(NOT_ASKED).map((right) => (

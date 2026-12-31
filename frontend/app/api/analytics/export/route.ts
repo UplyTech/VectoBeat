@@ -1,22 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server"
 import path from "node:path"
 import { promises as fs } from "node:fs"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserSubscriptions, type SubscriptionSummary } from "@/lib/db"
-import type { MembershipTier } from "@/lib/memberships"
+import { type VerifyDeps, verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 const EXPORT_ROOT =
   process.env.ANALYTICS_EXPORT_PATH || path.resolve(process.cwd(), "..", "bot", "data", "analytics_exports")
 
-type ExportDeps = {
-  verifyUser?: typeof verifyRequestForUser
-  fetchSubscriptions?: (discordId: string) => Promise<SubscriptionSummary[]>
-  readFile?: typeof fs.readFile
-}
+type ExportDeps = VerifyDeps & { readFile?: typeof fs.readFile }
 
 export const createAnalyticsExportHandlers = (deps: ExportDeps = {}) => {
-  const verifyUser = deps.verifyUser ?? verifyRequestForUser
-  const fetchSubscriptions = deps.fetchSubscriptions ?? getUserSubscriptions
   const readFile = deps.readFile ?? fs.readFile
 
   const getHandler = async (request: NextRequest) => {
@@ -26,17 +18,9 @@ export const createAnalyticsExportHandlers = (deps: ExportDeps = {}) => {
       return NextResponse.json({ error: "discordId_and_guildId_required" }, { status: 400 })
     }
 
-    const verification = await verifyUser(request, discordId)
-    if (!verification.valid) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-    }
-
-    const subscriptions = await fetchSubscriptions(discordId)
-    const membership = subscriptions.find((sub: SubscriptionSummary) => sub.discordServerId === guildId && sub.status === "active")
-    if (!membership) {
-      return NextResponse.json({ error: "guild_not_found" }, { status: 404 })
-    }
-    const plan = getPlanCapabilities(membership.tier as MembershipTier)
+    const access = await verifyControlPanelGuildAccess(request, discordId, guildId, deps)
+    if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })
+    const plan = getPlanCapabilities(access.tier)
     const hasPredictive = plan.serverSettings.maxAnalyticsMode === "predictive"
     if (!plan.serverSettings.exportWebhooks || !hasPredictive) {
       return NextResponse.json({ error: "growth_required" }, { status: 403 })

@@ -40,7 +40,7 @@ export function AccessBlock({ guildId }: { guildId: string }) {
   return (
     <section className="mb-10 max-w-3xl">
       {view.requests.map((request) => (
-        <div key={request.id} className="mb-5 rounded-xl border border-primary/60 bg-[#1c1108] p-5 sm:p-6">
+        <div key={request.id} className="mb-5 rounded-xl border border-primary/60 bg-[#2b1459] p-5 sm:p-6">
           <h2 className="font-sans text-xl font-semibold tracking-normal">{text({ en: `${request.name} from our support would like to look into this panel`, de: `${request.name} vom Support möchte in dieses Panel sehen` })}</h2>
           <p className="mt-2 max-w-[62ch] text-foreground/80">{text({ en: "That shows your settings, the DJ roles and what is playing. Nothing can be changed, and passwords and addresses of other services stay hidden. You see every look here and can end it at any time.", de: "Zu sehen sind deine Einstellungen, die DJ-Rollen und was gerade läuft. Ändern lässt sich nichts, und Passwörter und Adressen anderer Dienste bleiben verborgen. Du siehst hier jeden Blick und kannst es jederzeit beenden." })}</p>
           <div className="mt-4 flex flex-wrap gap-3">

@@ -553,13 +553,6 @@ export const SERVER_FEATURE_GROUPS: ServerFeatureGroup[] = [
         minTier: "enterprise",
       },
       {
-        key: "priorityCare",
-        label: "Answered first",
-        description: "Your support requests go to the front. We usually reply within 2 working days.",
-        type: "boolean",
-        minTier: "pro",
-      },
-      {
         key: "compliancePack",
         label: "Records for audits",
         description: "More detailed logs and exports.",

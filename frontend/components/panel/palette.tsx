@@ -11,7 +11,8 @@ import { callBot } from "./use-music"
 import { queryFor, useSongSearch } from "./use-song-search"
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
 import { SERVER_FEATURE_GROUPS } from "@/lib/server-settings"
-import { useText, useTr } from "@/lib/ui-language"
+import { commandName } from "@/lib/command-names"
+import { useText, useTr, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
 type Hit = { id: string; name: string; note?: string; picture: ReactNode; run: () => void }
@@ -33,6 +34,7 @@ const plain = (value: string) => value.toLowerCase().normalize("NFD").replace(/\
 export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, onServer, onClose }: { groups: PanelGroup[]; servers: PanelServer[]; playlists: boolean; onSelect: (_view: string) => void; onServer: (_id: string) => void; onClose: () => void }) {
   const text = useText()
   const tr = useTr()
+  const language = useUiLanguage()
   const id = useId()
   const { guildId, act } = usePlayer()
   const box = useDialogFocus<HTMLDivElement>(true, onClose)
@@ -69,18 +71,18 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
   const sections: Array<{ title: string; hits: Hit[] }> = []
   if (isCommand) {
     const line = query.trim()
-    const command = parseCommand(line)
+    const command = parseCommand(line, language)
     const typed = line.slice(1).split(/\s/)[0].toLowerCase()
     const picture = <Terminal size={20} />
     const hits: Hit[] = command
       ? [{ id: "run", name: line, note: text({ en: "Enter carries it out", de: "Enter führt ihn aus" }), picture, run: leave(() => ("view" in command ? onSelect(command.view) : void act(command.action, command.data, command.action === "play" ? added : { done: text({ en: `${line} is done`, de: `${line} ist erledigt` }) }))) }]
-      : PANEL_COMMANDS.filter((name) => name.startsWith(typed)).map((name) => ({
+      : PANEL_COMMANDS.filter((name) => name.startsWith(typed) || commandName(`/${name}`, language).startsWith(`/${typed}`)).map((name) => ({
           id: name,
-          name: `/${name}`,
+          name: commandName(`/${name}`, language),
           note: name === "play" ? text({ en: "with a title or a link", de: "mit einem Titel oder Link" }) : name === "volume" ? text({ en: "with a number from 0 to 200", de: "mit einer Zahl von 0 bis 200" }) : name === "loop" ? "off, track, queue" : undefined,
           picture,
           run: () => {
-            setQuery(`/${name}${["play", "volume", "loop"].includes(name) ? " " : ""}`)
+            setQuery(`${commandName(`/${name}`, language)}${["play", "volume", "loop"].includes(name) ? " " : ""}`)
             input.current?.focus()
           },
         }))
@@ -142,7 +144,7 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
             aria-label={text({ en: "Search pages, settings, songs, playlists and servers", de: "Seiten, Einstellungen, Lieder, Playlists und Server suchen" })}
-            placeholder={text({ en: "Song, setting, page or /play", de: "Lied, Einstellung, Seite oder /play" })}
+            placeholder={text({ en: "Song, setting, page or /play", de: `Lied, Einstellung, Seite oder ${commandName("/play", language)}` })}
             autoComplete="off"
             className="h-16 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-foreground/50"
           />

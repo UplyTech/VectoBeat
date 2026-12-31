@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 const SOURCES: Array<[RegExp, string]> = [[/spotify/, "Spotify"], [/youtu/, "YouTube"], [/soundcloud/, "SoundCloud"], [/deezer/, "Deezer"], [/apple/, "Apple Music"]]
 const sourceOf = (url: string) => SOURCES.find(([test]) => test.test(new URL(url).hostname))?.[1] ?? "Web"
-const PAPERS = ["bg-[#f6ead2]", "bg-[#ffb870]", "bg-[#d9c8f7]"]
+const PAPERS = ["bg-[#d9c8f7]", "bg-[#b99bf0]", "bg-[#ece3ff]"]
 const STEP = 18
 
 /** Playlists people suggested, as labelled tapes. One tap copies the command that loads the whole list. */

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Check } from "lucide-react"
 import type { ThreadLine } from "@/lib/community/forum"
+import { spoken } from "@/lib/community/starter-words"
 import { topicWords } from "@/lib/forum-topics"
 import { getText } from "@/lib/ui-language-server"
 
@@ -15,7 +16,7 @@ export async function ThreadList({ threads, withTopic = false }: { threads: Thre
           <li key={thread.id} className="border-b border-border">
             <Link href={`/forum/${encodeURIComponent(thread.slug)}/${encodeURIComponent(thread.id)}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 py-5">
               <span>
-                <span className="block break-words text-xl font-semibold transition-colors group-hover:text-primary">{thread.title}</span>
+                <span className="block break-words text-xl font-semibold transition-colors group-hover:text-primary">{text(spoken(thread).title)}</span>
                 <span className="mt-1 block text-foreground/60">
                   {withTopic && `${typeof topic === "string" ? topic : text(topic)}, `}
                   {day.format(new Date(thread.at))}

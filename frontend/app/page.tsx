@@ -8,6 +8,8 @@ import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { paymentsEnabled } from "@/lib/payments"
+import { Apart } from "@/components/site/apart"
+import { Assemble } from "@/components/site/assemble"
 import { BotMessage } from "@/components/site/bot-message"
 import { DiscordInvite } from "@/components/site/discord-invite"
 import { FilmButton } from "@/components/site/film-button"
@@ -23,6 +25,7 @@ import { QueueList } from "@/components/site/queue-list"
 import { ReviewWall } from "@/components/site/review-wall"
 import { Room } from "@/components/site/room"
 import { SmartLink } from "@/components/site/smart-link"
+import { Words } from "@/components/site/words"
 import { getBotCommands } from "@/lib/commands"
 import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
 import { filmLanguages } from "@/lib/film"
@@ -127,7 +130,7 @@ export default async function Home() {
         <RecordDeck />
 
         <section className="wrap pt-28">
-          <h2 className="max-w-[16ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "Three steps, then it plays.", de: "Drei Schritte, dann läuft's." })}</h2>
+          <h2 className="max-w-[16ch] text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Three steps, then it plays.", de: "Drei Schritte, dann läuft's." })}</Words></h2>
           <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
             {steps.map((step, i) => (
               <li key={step.title} className="enter grid grid-cols-[112px_minmax(0,1fr)] items-center gap-5 md:block">
@@ -149,9 +152,11 @@ export default async function Home() {
           <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow mt-12" />
         </section>
 
+        <Apart />
+
         <section className="wrap pt-32">
           <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Run it all from your browser.", de: "Alles vom Browser aus steuern." })}</h2>
+            <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Run it all from your browser.", de: "Alles vom Browser aus steuern." })}</Words></h2>
             <p className="text-lg text-foreground/70">
               {text({
                 en: "See what is playing, sort the queue, decide who is a DJ. The Control Panel belongs to every plan, on your phone as well.",
@@ -160,7 +165,7 @@ export default async function Home() {
             </p>
           </div>
           <div className="enter relative mt-10">
-            <Shot name="panel-player" alt={text({ en: "Player and queue in the Control Panel", de: "Player und Warteschlange im Control Panel" })} className="w-full rounded-xl border border-border shadow-2xl shadow-black/60" />
+            <Assemble><Shot name="panel-player" alt={text({ en: "Player and queue in the Control Panel", de: "Player und Warteschlange im Control Panel" })} className="w-full" /></Assemble>
             <Shot name="panel-player-phone" phone alt={text({ en: "The same player on a phone", de: "Derselbe Player auf dem Handy" })} className="absolute -bottom-10 right-3 w-[27%] max-w-[230px] rounded-2xl border-4 border-[#24242a] shadow-2xl shadow-black sm:right-8" />
           </div>
           <Link href="/control-panel" className="btn btn-line mt-16 sm:mt-10">
@@ -177,7 +182,7 @@ export default async function Home() {
             <BotMessage command="/dj add-role @Crew" title={text({ en: "The role Crew can now skip, stop and sort.", de: "Die Rolle Crew darf jetzt überspringen, stoppen und sortieren." })} tint="#a874ff" className="lg:ml-16" />
           </div>
           <div>
-            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Everyone adds, DJs decide.", de: "Alle wünschen, DJs entscheiden." })}</h2>
+            <h2 className="text-4xl font-extrabold sm:text-5xl"><Words>{text({ en: "Everyone adds, DJs decide.", de: "Alle wünschen, DJs entscheiden." })}</Words></h2>
             <p className="mt-5 max-w-[50ch] text-lg text-foreground/70">
               {text({
                 en: "Friends put their songs into one queue. Give your crew the DJ role and only they can skip, stop or change the order.",
@@ -205,11 +210,11 @@ export default async function Home() {
         </div>
 
         <section className="wrap pt-28">
-          <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-6xl">{text({ en: "What is your server about?", de: "Worum geht es auf deinem Server?" })}</h2>
+          <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "What is your server about?", de: "Worum geht es auf deinem Server?" })}</Words></h2>
           <ul className="mt-10 grid gap-4 md:grid-cols-6">
             {places.map((place, i) => (
               <li key={place.href} className={["md:col-span-4", "md:col-span-2", "md:col-span-6"][i]}>
-                <Link href={place.href} className={`group relative flex h-full min-h-72 flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-8 ${["bg-[#6d3bd1] text-white", "bg-[#ff8a1e] text-[#1a0b02]", "bg-[#171022] text-white md:min-h-64"][i]}`}>
+                <Link href={place.href} className={`group relative flex h-full min-h-72 flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-8 ${["bg-[#6d3bd1] text-white", "bg-[#4a2494] text-white", "bg-[#2b1459] text-white md:min-h-64"][i]}`}>
                   <Prop3D name={place.object} className={`absolute transition-transform duration-500 group-hover:-translate-y-2 ${["-right-6 -top-8 w-72 sm:w-96", "-right-10 -top-10 w-64", "-right-4 -top-10 w-64 sm:w-80"][i]}`} />
                   <span className="font-display relative block text-3xl font-extrabold sm:text-4xl">{text(place.label)}</span>
                   <span className="relative mt-1.5 block max-w-[34ch] text-lg opacity-90">{place.line}</span>
@@ -220,7 +225,7 @@ export default async function Home() {
         </section>
 
         <section className="wrap pt-28">
-          <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Free. Or a bit more.", de: "Kostenlos. Oder etwas mehr." })}</h2>
+          <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Free. Or a bit more.", de: "Kostenlos. Oder etwas mehr." })}</Words></h2>
           <p className="mb-8 mt-4 max-w-[56ch] text-lg text-foreground/70">
             {text({ en: "Most servers are fine with Free. If yours grows, you upgrade that one server and cancel whenever you like.", de: "Vielen Servern reicht Free. Wächst deiner, buchst du für diesen einen Server mehr dazu und kündigst, wann du willst." })}
           </p>
@@ -231,7 +236,7 @@ export default async function Home() {
 
         <section className="wrap grid items-center gap-10 pt-28 md:grid-cols-[minmax(0,1fr)_380px]">
           <div>
-            <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-5xl">{text({ en: "Stuck? Ask people who run servers too.", de: "Kommst du nicht weiter? Frag Leute mit eigenem Server." })}</h2>
+            <h2 className="max-w-[18ch] text-4xl font-extrabold sm:text-5xl"><Words>{text({ en: "Stuck? Ask people who run servers too.", de: "Kommst du nicht weiter? Frag Leute mit eigenem Server." })}</Words></h2>
             <p className="mt-4 max-w-[54ch] text-lg text-foreground/70">
               {text({
                 en: "On our Discord server you reach the developer directly, hear about new versions first and can say what should come next.",

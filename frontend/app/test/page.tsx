@@ -1,3 +1,4 @@
+import { Words } from "@/components/site/words"
 import Image from "next/image"
 import Link from "next/link"
 import { TesterForm } from "@/components/community/tester-form"
@@ -87,7 +88,7 @@ export default async function TestPage() {
         </section>
 
         <section className="wrap py-20">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "They test with us", de: "Sie testen mit" })}</h2>
+          <h2 className="text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "They test with us", de: "Sie testen mit" })}</Words></h2>
           {names.length > 0 ? (
             <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-xl font-semibold">{names.map((name, index) => <li key={`${name}${index}`} className="break-words">{name}</li>)}</ul>
           ) : (

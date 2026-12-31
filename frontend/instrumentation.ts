@@ -8,7 +8,11 @@ import type { Instrumentation } from "next"
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
   if (process.env.NEXT_PHASE === "phase-production-build") return
-  if (process.env.NODE_ENV === "test" || process.env.RETENTION_JOBS_DISABLED === "true") return
+  if (process.env.NODE_ENV === "test") return
+  // Before anything reads a setting (docs/settings.md).
+  const { startSettings } = await import("./lib/settings/sync")
+  await startSettings()
+  if (process.env.RETENTION_JOBS_DISABLED === "true") return
   // First of all, so that errors of everything below are reported. Does nothing without SENTRY_DSN.
   const { startErrorReports } = await import("./lib/error-sentry")
   await startErrorReports().catch((error) => console.error("[VectoBeat] Error reports not started:", error))

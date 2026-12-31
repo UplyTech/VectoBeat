@@ -1,3 +1,4 @@
+import { Words } from "@/components/site/words"
 import Image from "next/image"
 import { Download } from "lucide-react"
 import Footer from "@/components/footer"
@@ -68,7 +69,7 @@ export default async function PressPage() {
           ))}
         </section>
         <section className="wrap pt-24">
-          <h2 className="text-4xl font-extrabold">{text({ en: "Colours", de: "Farben" })}</h2>
+          <h2 className="text-4xl font-extrabold"><Words>{text({ en: "Colours", de: "Farben" })}</Words></h2>
           <ul className="mt-6 grid grid-cols-2 overflow-hidden rounded-xl border border-border lg:grid-cols-4">
             {COLOURS.map((colour) => (
               <li key={colour.hex} className="flex h-40 flex-col justify-end p-5" style={{ background: colour.hex, color: colour.dark ? "#14090a" : "#fff" }}>
@@ -78,7 +79,7 @@ export default async function PressPage() {
             ))}
           </ul>
         </section>
-        <Band tone="paper" className="mt-24 -mb-24">
+        <Band tone="violet" className="mt-24 -mb-24">
           <Head title={text({ en: "Texts to copy", de: "Texte zum Übernehmen" })} />
           <dl className="mt-8 space-y-8">
             {blurbs.map(([title, body]) => (

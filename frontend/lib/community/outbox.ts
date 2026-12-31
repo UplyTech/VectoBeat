@@ -12,6 +12,8 @@ export type Errand =
   | { kind: "role"; userId: string; role: string; on: boolean }
   | { kind: "removed"; userId: string; title: string; reason: string }
   | { kind: "delete"; threadId: string; messageId: string }
+  | { kind: "translations" }
+  | { kind: "translator"; userId: string; language: string; on: boolean; message: string; path: string }
   | { kind: "support-answer"; entryId: string }
   | { kind: "support-note"; note: "access" | "always-on" | "always-off"; userId: string; server: string; path: string }
 

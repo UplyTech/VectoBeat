@@ -5,7 +5,8 @@ import type { ReactNode } from "react"
 import { Cover } from "./cover"
 import type { MembershipTier } from "@/lib/memberships"
 import { TIER_SEQUENCE, defaultServerFeatureSettings, type ServerFeatureSettings } from "@/lib/server-settings"
-import { useText } from "@/lib/ui-language"
+import { commandLine } from "@/lib/command-names"
+import { useText, useUiLanguage } from "@/lib/ui-language"
 
 type Words = { en: string; de: string }
 /** Word for word from bot/src/utils/tone.py and bot/src/locales/de.json. */
@@ -22,6 +23,7 @@ const SONGS = [
 /** How the bot answers and how the player looks in Discord, with the settings of this server. */
 export function MessagePreview({ settings, tier }: { settings: ServerFeatureSettings; tier: MembershipTier }) {
   const text = useText()
+  const language = useUiLanguage()
   const starter = TIER_SEQUENCE.indexOf(tier) >= TIER_SEQUENCE.indexOf("starter")
   const prefix = starter ? settings.customPrefix : defaultServerFeatureSettings.customPrefix
   const tint = starter ? settings.brandingAccentColor : defaultServerFeatureSettings.brandingAccentColor
@@ -33,7 +35,7 @@ export function MessagePreview({ settings, tier }: { settings: ServerFeatureSett
   return (
     <figure className="xl:sticky xl:top-8">
       <div className="space-y-5 rounded-2xl border border-white/10 bg-[#1b1b20] p-4 text-base text-white/85 sm:p-5">
-        <Person name="Mila">{settings.prefixEnabled ? `${prefix}play Late Moon` : "/play Late Moon"}</Person>
+        <Person name="Mila">{settings.prefixEnabled ? `${prefix}play Late Moon` : commandLine("/play Late Moon", language)}</Person>
         <Bot>
           <div className="rounded-md border-l-4 border-[#57f287] bg-[#121215] px-3.5 py-3">
             <p className="font-semibold text-white">{text(QUEUED[settings.botTone])}</p>

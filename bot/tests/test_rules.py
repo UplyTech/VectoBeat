@@ -26,6 +26,7 @@ def rules_world(**more):
     player.greeting, player.starting = False, False
     service._starter_songs = AsyncMock(return_value=[song("Mix")])
     bot.panel = service
+    bot.server_settings.tier = AsyncMock(return_value="starter")
     return service, bot, player, bot.guilds[0]
 
 
@@ -98,6 +99,15 @@ async def test_the_empty_queue_goes_on_with_a_rule():
     assert await service.rules.queue_ended(player) and len(player.queue) == 1
     await add(service, **{**rule, "enabled": False})
     assert not await service.rules.queue_ended(player)
+
+
+@pytest.mark.asyncio
+async def test_on_free_rules_stay_stored_and_rest():
+    service, bot, player, _guild = rules_world()
+    await add(service, when="empty", then="mood", mood="chill")
+    bot.server_settings.tier.return_value = "free"
+    assert not await service.rules.queue_ended(player)
+    assert len((await service.handle(1, "rules", {}))["rules"]) == 1
 
 
 @pytest.mark.asyncio

@@ -6,6 +6,8 @@ dynamic extension loading so the bot can be launched with a single call to
 ``setup_hook`` lifecycle to make the import safe for testing.
 """
 
+import hashlib
+import json
 import logging
 import os
 import signal
@@ -56,6 +58,7 @@ from src.services.predictive_health_service import PredictiveHealthService
 from src.services.plugin_service import PluginService
 from src.services.bot_list_service import BotListService
 from src.services import seats
+from src.services.managed_settings_service import ManagedSettings
 from src.services.owner_note_service import OwnerNote
 from src.services.comeback_service import Comeback
 from src.services.community_service import CommunityService
@@ -72,7 +75,8 @@ from src.services.trouble_service import Troubles
 from src.utils.logger import setup_logging
 from src.utils.embeds import set_branding_resolver
 from src.utils.error_report import start_error_reports
-from src.utils.i18n import CommandTranslator
+from src.utils.i18n import CommandTranslator, learn_commands, use_names
+from src.utils import command_names
 from src.utils.plan_capabilities import load_plan_capabilities_async
 from src.utils.prefix import DEFAULT_PREFIX
 
@@ -171,6 +175,7 @@ class VectoBeat(commands.AutoShardedBot):
         self.community = CommunityService(self, CONFIG.community, CONFIG.control_panel_api)
         self.translations = TranslationService(self)
         self.watch = Watch(self)
+        self.managed_settings = ManagedSettings(self, CONFIG.control_panel_api)
         self.connections = Connections(self, CONFIG.control_panel_api)
         self.radio = RadioService()
         self.karaoke = Karaoke(self)
@@ -181,6 +186,8 @@ class VectoBeat(commands.AutoShardedBot):
         self.owner_note = OwnerNote(self)
         self.extras = ExtraBots(self, EXTRA_BOT_TOKENS, CONFIG.lavalink_nodes)
         self._entrypoint_payloads: List[dict] = []
+        # What Discord got last, see texts_changed().
+        self._commands_sent: Optional[str] = None
         self._panel_parity_task: Optional[asyncio.Task] = None
         # Persist uptime on shutdown
         self.add_cleanup_task(HealthState.persist_async)
@@ -215,6 +222,8 @@ class VectoBeat(commands.AutoShardedBot):
                 if self.logger:
                     self.logger.error("Error during cleanup: %s", e)
 
+        if hasattr(self, "managed_settings"):
+            await self.managed_settings.close()
         if hasattr(self, "translations"):
             await self.translations.close()
         if hasattr(self, "watch"):
@@ -330,6 +339,7 @@ class VectoBeat(commands.AutoShardedBot):
 
         await self.lavalink_manager.connect()
         self.lavalink.rescue = self.troubles.rescue
+        self.lavalink.elsewhere, self.lavalink.left_out = self.troubles.elsewhere, self.troubles.left_out
         self.playlist_service.logger = self.logger
         try:
             await self.playlist_service.ping()
@@ -367,6 +377,7 @@ class VectoBeat(commands.AutoShardedBot):
         await self.community.start()
         await self.translations.start()
         await self.watch.start()
+        await self.managed_settings.start()
         await self.connections.start()
         await self.comeback.start()
         await self.owner_note.start()
@@ -391,20 +402,55 @@ class VectoBeat(commands.AutoShardedBot):
 
         await self.extras.start()
 
+        learn_commands(self.tree)
         if CONFIG.bot.sync_commands_on_start:
+            await self.translations.first(5.0)
             await self._sync_application_commands()
 
+    async def _commands_mark(self) -> str:
+        """Changes with every name and text of the slash commands in any language."""
+        settings: Any = self.get_cog("SettingsCommands")
+        if settings:
+            settings.offer_languages()
+        payload = [await command.get_translated_payload(self.tree, cast(Any, self.tree.translator)) for command in self.tree._get_all_commands()]
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    async def texts_changed(self) -> None:
+        """New translations were accepted. The commands go to Discord again only if one of their texts is new."""
+        if self._commands_sent is None:
+            return
+        names = use_names(True)
+        if await self._commands_mark() == self._commands_sent:
+            use_names(names)
+            return
+        await self._sync_application_commands()
+
     async def _sync_application_commands(self) -> None:
-        """Safely sync slash commands while preserving required entry-point commands."""
+        """Register the slash commands. If Discord refuses the translated names, they go there in English."""
         if not self.logger:
             self.logger = logging.getLogger("VectoBeat")
+        learn_commands(self.tree)
+        use_names(True)
+        self._commands_sent = await self._commands_mark()
+        try:
+            await self._send_commands()
+        except discord.HTTPException as exc:
+            if exc.status != 400:
+                raise
+            self.logger.error("Discord refuses the translated command names, they stay English: %s", exc)
+            use_names(False)
+            await self._send_commands()
+
+    async def _send_commands(self) -> None:
+        """Safely sync slash commands while preserving required entry-point commands."""
+        assert self.logger is not None
 
         if self._entrypoint_payloads:
             await self._sync_preserving_entry_points(use_cached=True)
             return
 
         try:
-            await self.tree.sync()
+            command_names.remember_numbers(await self.tree.sync())
             self.logger.info("Slash commands synced.")
             await self.bot_list.sync_commands()
             return

@@ -256,7 +256,7 @@ export function PanelShell({
       )}
 
       <div className={cn("min-w-0 flex-1", room && "flex min-h-[calc(100dvh-4rem)] flex-col lg:min-h-dvh")}>
-        <main id={contentId} tabIndex={-1} className="min-w-0 flex-1">
+        <main id={contentId} tabIndex={-1} data-room className="min-w-0 flex-1">
           <div className="mx-auto w-full max-w-[1180px] px-4 py-7 sm:px-7 lg:px-10 lg:py-10">{children}</div>
         </main>
         {room && (

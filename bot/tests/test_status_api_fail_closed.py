@@ -76,3 +76,15 @@ def test_comparison_is_constant_time():
     text = (Path(__file__).resolve().parents[1] / source).read_text(encoding="utf-8")
     assert "hmac.compare_digest" in text
     assert 'auth_header != f"Bearer' not in text
+
+
+@pytest.mark.asyncio
+async def test_restart_ends_the_process_and_stop_says_when_nothing_is_set_up():
+    service = _service("status-key")
+    request = _request(headers={"Authorization": "Bearer status-key"})
+    with patch("src.services.status_api_service.asyncio.get_running_loop") as loop:
+        assert (await service._handle_control_action(request)).status == 200
+    delay, _, _, sent = loop.return_value.call_later.call_args.args
+    assert delay >= 0.5 and sent.name == "SIGTERM"
+    request.match_info = {"action": "stop"}
+    assert (await service._handle_control_action(request)).status == 409

@@ -21,10 +21,11 @@ from src.utils.command_info import (
     all_commands,
     usable,
 )
-from src.utils.i18n import ENGLISH, language_for, mark, t, tn
+from src.utils import command_names
+from src.utils.i18n import ENGLISH, language_for, mark, names_of, t, tn
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons, legal_footer
 from src.utils.permissions import permission_label
-from src.utils.prefix import PREFIX_COMMANDS, description
+from src.utils.prefix import PREFIX_COMMANDS, chat_names, description
 from src.views.support_view import SupportButton
 
 logger = logging.getLogger("VectoBeat.Help")
@@ -146,7 +147,7 @@ class HelpCommands(commands.Cog):
         found = []
         for entry in self.entries() if entries is None else entries:
             inside = " ".join(part for parameter in entry.parameters for part in (t(parameter.text, language) if parameter.text else "", *parameter.choices))
-            parts = ((5, _words(entry.words)), (4, _words(entry.name)), (2, _words(t(entry.text, language))), (1, _words(f"{t(entry.area, language)} {inside}")))
+            parts = ((5, _words(entry.words)), (4, _words(f"{entry.name} {entry.slash_in(language)}")), (2, _words(t(entry.text, language))), (1, _words(f"{t(entry.area, language)} {inside}")))
             points = sum(max((weight for weight, terms in parts if any(_alike(word, term) for term in terms)), default=0) for word in words)
             if points:
                 found.append((points, entry))
@@ -154,7 +155,7 @@ class HelpCommands(commands.Cog):
 
     # ------------------------------------------------------------------ pages
     def _line(self, entry: CommandInfo, lang: str) -> str:
-        return f"{self.links.show(entry)}\n{t(entry.text, lang)}"
+        return f"{self.links.show(entry, lang)}\n{t(entry.text, lang)}"
 
     def results_page(self, title: str, entries: Sequence[CommandInfo], lang: str) -> discord.Embed:
         """Show a few commands."""
@@ -193,12 +194,12 @@ class HelpCommands(commands.Cog):
         embed = discord.Embed(title=t("As a chat message", lang), color=discord.Color.blurple())
         intro = t("Write them like any other message. You can also mention me instead of `{prefix}`.", lang, prefix=prefix)
         lines, count = [intro], 0
-        for name, others in PREFIX_COMMANDS.items():
+        for name in PREFIX_COMMANDS:
             said = description(self.bot.tree, name)
             if not said:  # the command behind it is not loaded
                 continue
             count += 1
-            lines.append(f"**{discord.utils.escape_markdown(', '.join(f'{prefix}{entry}' for entry in (name, *others)))}**\n{t(said, lang)}")
+            lines.append(f"**{discord.utils.escape_markdown(', '.join(f'{prefix}{entry}' for entry in chat_names(name, lang)))}**\n{t(said, lang)}")
         embed.description = "\n\n".join(lines)[:4096]
         embed.set_footer(text=tn("{count} command", "{count} commands", count, lang))
         return embed
@@ -225,9 +226,9 @@ class HelpCommands(commands.Cog):
         return pages
 
     # ------------------------------------------------------------------ one command
-    def _find(self, wanted: str) -> Optional[CommandInfo]:
-        """Find a command by its name, a chat name such as ``np``, or the end of its name."""
-        name = " ".join(wanted.strip().lstrip("/").lower().split())
+    def _find(self, wanted: str, lang: str) -> Optional[CommandInfo]:
+        """Find a command by its name in English or the language, a chat name such as ``np``, or the end of its name."""
+        name = command_names.english_path(wanted, names_of(lang)) or " ".join(wanted.strip().lstrip("/").lower().split())
         entries = self.entries()
         tests: Tuple[Any, ...] = (lambda entry: entry.name == name, lambda entry: name in entry.chat_names, lambda entry: entry.name.endswith(f" {name}"))
         return next((entry for test in tests for entry in entries if test(entry)), None) if name else None
@@ -240,16 +241,16 @@ class HelpCommands(commands.Cog):
         elif parameter.lowest is not None and parameter.highest is not None:
             details.append(t("{lowest} to {highest}", lang, lowest=f"{parameter.lowest:g}", highest=f"{parameter.highest:g}"))
         text = t(parameter.text, lang) if parameter.text else ""
-        return f"`{parameter.name}`" + (f" – {text}" if text else "") + (f" ({'; '.join(details)})" if details else "")
+        return f"`{names_of(lang).get(f'{parameter.name}:', parameter.name)}`" + (f" – {text}" if text else "") + (f" ({'; '.join(details)})" if details else "")
 
     def _details(self, entry: CommandInfo, lang: str, prefix: Optional[str]) -> discord.Embed:
-        embed = discord.Embed(title=entry.usage[:256], description=self._line(entry, lang), color=discord.Color.blurple())
+        embed = discord.Embed(title=entry.usage_in(lang)[:256], description=self._line(entry, lang), color=discord.Color.blurple())
         lines = [self._parameter_line(parameter, lang) for parameter in entry.parameters]
         embed.add_field(name=t("You can add", lang), value="\n".join(lines)[:1024] or t("Nothing, just send the command.", lang), inline=False)
         if entry.example:
-            embed.add_field(name=t("Example", lang), value=f"`{entry.slash} {entry.example}`", inline=False)
+            embed.add_field(name=t("Example", lang), value=f"`{entry.slash_in(lang)} {t(entry.example, lang)}`", inline=False)
         if prefix and entry.chat_names:
-            embed.add_field(name=t("As a chat message", lang), value=", ".join(f"`{prefix}{name}`" for name in entry.chat_names), inline=False)
+            embed.add_field(name=t("As a chat message", lang), value=", ".join(f"`{prefix}{name}`" for name in chat_names(entry.chat_names[0], lang)), inline=False)
         if entry.needs:
             embed.add_field(name=t("You need", lang), value=permission_names(entry.needs, lang), inline=False)
         embed.add_field(name=t("Topic", lang), value=t(entry.area, lang), inline=False)
@@ -264,12 +265,12 @@ class HelpCommands(commands.Cog):
         lang = language_for(interaction)
         prefix, _done = await asyncio.gather(self._chat_prefix(interaction.guild), self._refresh_links())
         if command:
-            found = self._find(command)
+            found = self._find(command, lang)
             if not found:
                 near = self.search(command, lang)
                 text = t("There is no command called `{command}`.", lang, command=command)
                 if near:
-                    text += "\n" + t("Did you mean {command}?", lang, command=self.links.show(near[0]))
+                    text += "\n" + t("Did you mean {command}?", lang, command=self.links.show(near[0], lang))
                 await interaction.response.send_message(text, ephemeral=True)
                 return
             await interaction.response.send_message(embed=self._details(found, lang, prefix), ephemeral=True)
@@ -281,11 +282,11 @@ class HelpCommands(commands.Cog):
     @help.autocomplete("command")
     async def help_autocomplete(self, interaction: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:
         """Suggest by name, then by meaning, so that "louder" finds the volume."""
-        entries = self.entries(interaction)
+        entries, lang = self.entries(interaction), language_for(interaction)
         typed = current.strip().lstrip("/").lower()
-        named = [entry for entry in entries if typed in entry.name]
-        meant = [entry for entry in self.search(typed, language_for(interaction), entries) if entry not in named] if typed else []
-        return [app_commands.Choice(name=entry.slash, value=entry.slash) for entry in [*named, *meant][:MAX_OPTIONS]]
+        named = [entry for entry in entries if typed in entry.name or typed in entry.slash_in(lang)]
+        meant = [entry for entry in self.search(typed, lang, entries) if entry not in named] if typed else []
+        return [app_commands.Choice(name=entry.slash_in(lang)[:100], value=entry.slash) for entry in [*named, *meant][:MAX_OPTIONS]]
 
 
 async def setup(bot: commands.Bot) -> None:

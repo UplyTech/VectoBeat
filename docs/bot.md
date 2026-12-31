@@ -23,8 +23,9 @@ Requires Lavalink, Redis, and MySQL (use `docker compose up` from the repo root 
 ## Languages
 Every text a user sees is written in English in the code, as `t("Nothing is playing right now.", lang)`. The English text is the key, `bot/src/locales/<language>.json` maps it to the translation. English is used wherever a translation is missing.
 
-- Which language: the one chosen with `/settings language`, otherwise the user's Discord language for private answers and the server's for public messages, otherwise English. Command names stay English.
-- New language: `python -m src.utils.i18n template fr` (run in `bot/`) writes `src/locales/fr.json` with every text and empty values. Fill them in, put the name of the language into `@language` and restart the bot. No code changes.
+- Which language: the one chosen with `/settings language`, otherwise the user's Discord language for private answers and the server's for public messages, otherwise English.
+- Names, descriptions and options of the commands are translated too, see [docs/translations.md](./translations.md). In a text, write a command as `` `/play` ``, also in the translation: `t()` puts in the name of the language and makes it something to tap.
+- New language: volunteers translate it on the website, see [docs/translations.md](./translations.md). By hand: `python -m src.utils.i18n template fr` (run in `bot/`) writes `src/locales/fr.json` with every text and empty values. The bot offers a language once 80 percent of it are filled in, or when the website says that it is online.
 - After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.i18n check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
 - Texts kept in a constant are wrapped in `mark("…")` and passed to `t` later. For numbers use `tn("{count} song", "{count} songs", number, lang)`.
 
@@ -166,7 +167,7 @@ The setting `skipMode` (Control Panel, Queue; also question 2 on `/welcome`) app
 
 ## Deployment
 - Containerised via `bot/Dockerfile`; invoked from the root `docker-compose.yml` (context `.` so assets/config are available).
-- Config file `bot/config.yml` is mounted by Compose; Lavalink credentials come from `.env`.
+- Config file `bot/config.yml` is mounted by Compose; most settings, also the token and the Lavalink servers, come from the Control Panel. `src/configs/managed.py` fetches them from the website before the bot starts (`docs/settings.md`).
 - Metrics are exposed at `http://<host>:3052/metrics`; status at `http://<host>:3051/status`.
 
 ## Bot ↔ Control Panel bridges

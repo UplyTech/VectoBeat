@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import Link from "next/link"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
@@ -55,7 +56,7 @@ export default async function ReviewsPage() {
               ))}
             </ul>
             <div className="mt-10 max-w-[60ch] text-foreground/75">
-              <h2 className="text-xl font-extrabold text-foreground">{text({ en: "Are they real?", de: "Sind die echt?" })}</h2>
+              <h2 className="text-xl font-extrabold text-foreground"><Words>{text({ en: "Are they real?", de: "Sind die echt?" })}</Words></h2>
               <p className="mt-2">{text({ en: "Only people who are signed in with Discord can write one, and each of them only one. When it is sent we check whether VectoBeat is on one of their servers and say so below the review. Nobody gets anything for a review, no points either.", de: "Schreiben kann nur, wer mit Discord angemeldet ist, und jeder nur eine. Beim Absenden prüfen wir, ob VectoBeat auf einem der Server dieser Person ist, und schreiben es darunter. Für eine Bewertung gibt es nichts, auch keine Punkte." })}</p>
             </div>
             {places.length > 0 && (
@@ -66,8 +67,8 @@ export default async function ReviewsPage() {
             )}
           </section>
           {viewer ? <ReviewForm key={own?.status} name={viewer.name} own={own} /> : (
-            <div className="on-paper on-orange p-7 shadow-[0_22px_50px_rgba(8,2,20,.42)] sm:p-10">
-              <h2 className="text-3xl font-extrabold">{text({ en: "How does it run for you?", de: "Wie läuft es bei dir?" })}</h2>
+            <div className="rounded-2xl bg-[#2b1459] p-7 shadow-[0_22px_50px_rgba(8,2,20,.42)] sm:p-10">
+              <h2 className="text-3xl font-extrabold"><Words>{text({ en: "How does it run for you?", de: "Wie läuft es bei dir?" })}</Words></h2>
               <p className="mt-3 text-xl">{text({ en: "Sign in, so that we know there is a person behind it.", de: "Melde dich an, damit wir wissen, dass ein Mensch dahintersteht." })}</p>
               <Link href="/login?next=/reviews" className="btn btn-flow mt-6">{text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}</Link>
             </div>

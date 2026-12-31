@@ -6,6 +6,7 @@ import { may } from "../team/roles"
 import { CommunityError, community, type Db } from "./core"
 import { errand } from "./outbox"
 import { RULES_VERSION } from "./rules"
+import { settingsEnv } from "../settings"
 
 export type Member = {
   discordId: string
@@ -33,7 +34,7 @@ export const saveMember = async (discordId: string, data: Partial<Omit<Member, "
   fill(discordId, await db.communityMember.upsert({ where: { discordId }, update: data, create: { discordId, ...data } }))
 
 /** ID of our own Discord server. Without it nobody but the team can write. */
-export const homeGuildId = (env: Record<string, string | undefined> = process.env) => env.COMMUNITY_GUILD_ID?.trim() || ""
+export const homeGuildId = (env: Record<string, string | undefined> = settingsEnv()) => env.COMMUNITY_GUILD_ID?.trim() || ""
 
 const FRESH_MS = 10 * 60_000
 type Deps = { call?: typeof callGuildAction; loadProfile?: (_id: string) => Promise<{ guilds?: Array<{ id: string }> } | null>; home?: string; now?: Date }

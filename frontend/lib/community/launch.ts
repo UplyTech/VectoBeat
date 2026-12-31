@@ -1,6 +1,7 @@
 import { changed, remembered } from "../site-cache"
 import { unlock } from "./achievement-store"
 import { community, CommunityError, type Db } from "./core"
+import { settingsEnv } from "../settings"
 
 type Env = Record<string, string | undefined>
 
@@ -11,7 +12,7 @@ const SOURCE = "launch"
 const DAY_MS = 86_400_000
 
 /** The start has a date in LAUNCH_AT. Without one nothing about it appears anywhere. */
-export const launchedAt = (env: Env = process.env, now = new Date()): Date | null => {
+export const launchedAt = (env: Env = settingsEnv(), now = new Date()): Date | null => {
   const at = new Date(env.LAUNCH_AT?.trim() || NaN)
   return !Number.isNaN(at.getTime()) && at <= now ? at : null
 }
@@ -23,7 +24,7 @@ const leftOver = remembered("community", "launch", async () => Math.max(0, LAUNC
 export const launchPlaces = async (): Promise<number | null> => (launchedAt() ? (await leftOver()) || null : null)
 export const hasLaunchMonth = async (guildId: string, db: Db = community()) => (await db.proDay.count({ where: { source: SOURCE, guildId } })) > 0
 
-export const takeLaunchMonth = async (discordId: string, guild: { id: string; name: string }, db: Db = community(), env: Env = process.env, now = new Date()) => {
+export const takeLaunchMonth = async (discordId: string, guild: { id: string; name: string }, db: Db = community(), env: Env = settingsEnv(), now = new Date()) => {
   if (!launchedAt(env, now)) throw new CommunityError("not_yet", 409)
   // Serializable: the hundredth place must not be given away twice.
   const endsAt: Date = await db.$transaction(async (tx: Db) => {

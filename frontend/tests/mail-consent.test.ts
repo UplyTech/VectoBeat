@@ -73,17 +73,7 @@ test("if the switches cannot be read, nothing optional is sent", async () => {
 
 test("a mail that comes in any case has a reason to, and no way leads around the mailer", () => {
   // Contract, safety of the account, the answer to a request, a link that confirms an address, or a mail to ourselves.
-  const needed = ["app/api/concierge/route.ts", "app/api/control-panel/api-tokens/route.ts", "app/api/success-pod/route.ts", "lib/cancellation-confirm.ts", "lib/contract-cancellation.ts", "lib/contract-confirmation.ts", "lib/email-notifications.ts", "lib/newsletter.ts", "lib/plan-notice.ts", "lib/team/alarm.ts"]
-  const files = ["app", "lib"].flatMap((folder) => (fs.readdirSync(path.join(process.cwd(), folder), { recursive: true }) as string[]).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file.split(path.sep).join("/")}`))
-  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8")
-  assert.deepEqual(files.filter((file) => /createTransport\(/.test(read(file))), ["lib/mailer.ts"])
-  assert.deepEqual(files.filter((file) => file !== "lib/mailer.ts" && /about: [^\n]*"needed"/.test(read(file))).sort(), needed)
-  assert.deepEqual(files.filter((file) => /about: "asked"/.test(read(file))).sort(), ["lib/community/mails.ts", "lib/plan-notice.ts"])
-})
-
-test("a mail that comes in any case has a reason to, and no way leads around the mailer", () => {
-  // Contract, safety of the account, the answer to a request, a link that confirms an address, or a mail to ourselves.
-  const needed = ["app/api/concierge/route.ts", "app/api/control-panel/api-tokens/route.ts", "app/api/success-pod/route.ts", "lib/cancellation-confirm.ts", "lib/contract-cancellation.ts", "lib/contract-confirmation.ts", "lib/email-notifications.ts", "lib/newsletter.ts", "lib/plan-notice.ts", "lib/team/alarm.ts"]
+  const needed = ["app/api/concierge/route.ts", "app/api/control-panel/api-tokens/route.ts", "app/api/success-pod/route.ts", "lib/cancellation-confirm.ts", "lib/contract-cancellation.ts", "lib/contract-confirmation.ts", "lib/email-notifications.ts", "lib/newsletter.ts", "lib/plan-notice.ts", "lib/team/alarm.ts", "lib/uplytech/end-bought.ts"]
   const files = ["app", "lib"].flatMap((folder) => (fs.readdirSync(path.join(process.cwd(), folder), { recursive: true }) as string[]).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file.split(path.sep).join("/")}`))
   const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8")
   assert.deepEqual(files.filter((file) => /createTransport\(/.test(read(file))), ["lib/mailer.ts"])

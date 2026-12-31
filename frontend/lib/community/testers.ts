@@ -2,6 +2,7 @@ import { changed, remembered } from "../site-cache"
 import { unlock } from "./achievement-store"
 import { clean, community, CommunityError, type Db } from "./core"
 import { errand } from "./outbox"
+import { settingsEnv } from "../settings"
 
 /** waiting: signed up. in: tests with us. out: declined, or the test is over for them. */
 export type TesterState = "waiting" | "in" | "out"
@@ -14,11 +15,11 @@ export const TEST_DAYS = 60
 const SOURCE = "tester"
 
 /** End of the test from TEST_PHASE_ENDS, or null if it is open-ended. */
-export const testEnds = (env: Env = process.env): Date | null => {
+export const testEnds = (env: Env = settingsEnv()): Date | null => {
   const at = new Date(env.TEST_PHASE_ENDS?.trim() || NaN)
   return Number.isNaN(at.getTime()) ? null : at
 }
-export const testOpen = (env: Env = process.env, now = new Date()) => (testEnds(env)?.getTime() ?? Infinity) > now.getTime()
+export const testOpen = (env: Env = settingsEnv(), now = new Date()) => (testEnds(env)?.getTime() ?? Infinity) > now.getTime()
 
  
 const show = (row: any): Tester => ({ discordId: row.discordId, name: row.name, guildId: row.guildId, guildName: row.guildName, wish: row.wish, showName: row.showName, state: row.state, createdAt: row.createdAt.toISOString(), decidedAt: row.decidedAt?.toISOString() ?? null })
@@ -33,7 +34,7 @@ export const testerNames = remembered("community", "testers", async (): Promise<
   (await community().tester.findMany({ where: { state: "in", showName: true }, orderBy: { decidedAt: "asc" }, take: 500 })).map((row: { name: string }) => row.name))
 
 /** Signs a person up, or changes what they wrote. A decision stays as it is. */
-export const signUpToTest = async (person: { id: string; name: string }, guild: { id: string; name: string }, input: Record<string, unknown>, db: Db = community(), env: Env = process.env, now = new Date()) => {
+export const signUpToTest = async (person: { id: string; name: string }, guild: { id: string; name: string }, input: Record<string, unknown>, db: Db = community(), env: Env = settingsEnv(), now = new Date()) => {
   if (!testOpen(env, now)) throw new CommunityError("test_over", 409)
   const own = await db.tester.findUnique({ where: { discordId: person.id } })
   // The Pro time belongs to the server that was accepted.
@@ -61,7 +62,7 @@ export const leaveTest = async (discordId: string, db: Db = community(), now = n
 export const listTesters = async (db: Db = community()): Promise<Tester[]> => (await db.tester.findMany({ orderBy: { createdAt: "asc" }, take: 1000 })).map(show)
 
 /** Decision of the team. "in" brings Pro for the server until the end of the test, the achievement and the role. */
-export const decideTester = async (discordId: string, state: unknown, db: Db = community(), env: Env = process.env, now = new Date()) => {
+export const decideTester = async (discordId: string, state: unknown, db: Db = community(), env: Env = settingsEnv(), now = new Date()) => {
   const row = await db.tester.findUnique({ where: { discordId } })
   if (!row) throw new CommunityError("person_missing", 404)
   if (state !== "in" && state !== "out") throw new CommunityError("not_allowed")

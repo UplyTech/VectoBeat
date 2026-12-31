@@ -3,13 +3,14 @@ import { cleanText, TeamError } from "./errors"
 import { may, mayMerge } from "./roles"
 import { askService, type Answer, type Env, type ServiceDeps } from "./service"
 import { teamDb, type Db } from "./tickets"
+import { settingsEnv } from "../settings"
 
 /** Tasks and changes to the code. The token never leaves the server, and every address stays inside one repository. */
 export const REPOSITORY = "UplyTech/VectoBeat"
 const API = "https://api.github.com"
 const PAGE = 25
 
-export const githubSetup = (env: Env = process.env) => {
+export const githubSetup = (env: Env = settingsEnv()) => {
   const token = env.GITHUB_TEAM_TOKEN?.trim()
   return token ? { ready: true as const, token } : { ready: false as const, missing: ["GITHUB_TEAM_TOKEN"] }
 }
@@ -17,7 +18,7 @@ export const githubSetup = (env: Env = process.env) => {
 const ask = async (path: string, deps: ServiceDeps, init: { method?: string; query?: Record<string, string>; body?: unknown } = {}): Promise<Answer> => {
   const setup = githubSetup(deps.env)
   if (!setup.ready) throw new TeamError(409, "not_set_up", { missing: setup.missing })
-  const base = (deps.env ?? process.env).GITHUB_API_URL?.trim().replace(/\/+$/, "") || API
+  const base = (deps.env ?? settingsEnv()).GITHUB_API_URL?.trim().replace(/\/+$/, "") || API
   const url = new URL(path.startsWith("/search") ? `${base}${path}` : `${base}/repos/${REPOSITORY}${path}`)
   for (const [name, value] of Object.entries(init.query ?? {})) url.searchParams.set(name, value)
   const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${setup.token}`, "User-Agent": "VectoBeat-Team", "X-GitHub-Api-Version": "2022-11-28" }

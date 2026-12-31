@@ -13,13 +13,13 @@
 | Development | errors, GitHub, bot, plugins, state, log |
 | Support | tickets, mail, people, plans, GitHub (opens tasks from a ticket) |
 | Moderation | forum, bans |
-| Translation | translations |
+| Translation | translations: suggestions, translators, drafts and files (`docs/translations.md`) |
 
 Every change is written into `team_audit` before it happens. If the entry cannot be written, nothing is changed. Entries hold names of fields and numbers, no message texts.
 
 ## Settings
 
-All values go into the `.env` next to `docker-compose.yml`. Without them an area shows what is missing, nothing breaks. Restart the website after a change, and the bot after a change of `TEAM_ALERT_WEBHOOK`.
+All values are entered under Settings (`docs/settings.md`) and count as soon as they are applied. Without them an area shows what is missing, nothing breaks.
 
 ### Mail
 
@@ -58,6 +58,10 @@ The page "UplyTech" shows whether the connection to the UplyTech API is on, when
 ### Numbers of the day
 
 Servers come from the measurements of the bot, new and lost ones from its reports (`team_days`, only sums). "Set up" counts servers with stored settings and servers on which music has played. Income is the sum of the running plans per month, costs come from `TEAM_MONTHLY_COSTS`. Only roles that change plans see money.
+
+### Settings and keys
+
+"Settings" holds everything VectoBeat needs to run, see `docs/settings.md`. "Keys" replaces the keys between website and bot and makes keys for developers outside the team. Both are for owner and operations only.
 
 ## Ways into support
 

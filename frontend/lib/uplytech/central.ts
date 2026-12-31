@@ -18,7 +18,7 @@ import { logError } from "../utils/error-handling"
 import { AssertionRefused, checkAssertion, createKeySource, type Caller, type KeySource } from "./assertion"
 import { readLimited } from "./body"
 import { PRODUCT, uplytech, type UplytechConfig } from "./config"
-import { isGrant } from "./grant-id"
+import { hasNoEnd, isGrant } from "./grant-id"
 import { givePlan, OWN_PLAN_STATUSES, withdrawPlan } from "./grants"
 import { centralPlans } from "./plans"
 import { note, sharedStore, type Store } from "./store"
@@ -76,7 +76,8 @@ const planRow = (row: Db) => ({
   status: row.status as string,
   source: isGrant(row.id) ? "uplytech" : "vectobeat",
   pricePerMonth: Number(row.monthlyPrice),
-  until: new Date(row.currentPeriodEnd).toISOString(),
+  /** Null: it has no end. */
+  until: hasNoEnd(row.currentPeriodEnd) ? null : new Date(row.currentPeriodEnd).toISOString(),
 })
 
 const readPlan = async ({ params: { guildId }, db }: Context) => {
@@ -135,8 +136,9 @@ export const CENTRAL_ROUTES: Route[] = [
   {
     method: "DELETE", path: "/guilds/{guildId}/plan", scope: "vectobeat:plans:write",
     run: async (context) => {
-      await withdrawPlan({ actor: context.actor, guildId: context.params.guildId }, { db: context.db })
-      return readPlan(context)
+      const { actor, params, query, db } = context
+      const ended = await withdrawPlan({ actor, guildId: params.guildId, when: query.get("when") ?? undefined, reason: query.get("reason") }, { db })
+      return { ...(await readPlan(context)), ended }
     },
   },
   { method: "GET", path: "/guilds/{guildId}/settings", scope: "vectobeat:settings:read", looks: { area: "servers", action: "view_settings" }, run: readSettings },

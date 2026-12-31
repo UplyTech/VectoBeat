@@ -238,6 +238,8 @@ export const sanitizeSettingsForTier = (
     safe.playbackQuality,
     plan.serverSettings.maxPlaybackQuality,
   )
+  // No switch: whoever pays is answered first (lib/team/tickets.ts).
+  safe.priorityCare = tier !== "free"
   safe.analyticsMode = clampAnalyticsMode(safe.analyticsMode, plan.serverSettings.maxAnalyticsMode)
   safe.automationLevel = clampAutomationLevel(
     safe.automationLevel,

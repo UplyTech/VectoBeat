@@ -76,7 +76,7 @@ export default function Navigation() {
   ]
 
   return (
-    <nav ref={nav} aria-label={text({ en: "Main", de: "Hauptmenü" })} className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-lg">
+    <nav ref={nav} data-site aria-label={text({ en: "Main", de: "Hauptmenü" })} className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-lg">
       <div ref={bar} className="wrap flex h-16 items-center gap-2">
         <Link href="/" className="mr-2 flex items-center gap-2.5 rounded-lg" aria-label="VectoBeat">
           <Image src="/logo.png" alt="" width={40} height={40} className="size-10" priority />

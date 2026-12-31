@@ -1,10 +1,10 @@
 import fs from "fs"
 import path from "path"
 import { apiClient } from "./api-client"
+import { setting } from "./settings"
 import { logError } from "./utils/error-handling"
 
-const GITHUB_REPO = process.env.GITHUB_CHANGELOG_REPO || "UplyTech/VectoBeat"
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN
+const repository = () => setting("GITHUB_CHANGELOG_REPO") || "UplyTech/VectoBeat"
 
 interface GitHubRelease {
   id: number
@@ -113,10 +113,11 @@ const parseReleaseBody = (body: string | null) => {
 
 export const fetchChangelog = async (): Promise<ChangelogEntry[]> => {
   try {
-    const releases = await apiClient<GitHubRelease[]>(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`, {
+    const token = setting("GITHUB_TOKEN")
+    const releases = await apiClient<GitHubRelease[]>(`https://api.github.com/repos/${repository()}/releases?per_page=20`, {
       headers: {
         Accept: "application/vnd.github+json",
-        ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       next: {
         revalidate: 60 * 30,
@@ -197,7 +198,7 @@ const readLocalChangelog = (): ChangelogEntry[] => {
         title: sanitizedVersion,
         publishedAt,
         type: classifyReleaseType(sanitizedVersion),
-        url: `https://github.com/${GITHUB_REPO}/releases/tag/${sanitizedVersion}`,
+        url: `https://github.com/${repository()}/releases/tag/${sanitizedVersion}`,
         body,
         highlights,
         changes,

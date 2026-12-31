@@ -2,12 +2,13 @@ import { audited, type TeamActor } from "./audit"
 import { cleanText, TeamError } from "./errors"
 import { askService, type Answer, type Env, type ServiceDeps } from "./service"
 import { teamDb, type Db } from "./tickets"
+import { settingsEnv } from "../settings"
 
 /** Errors of website and bot, read from Sentry. Nothing of it is stored here. */
 const NAMES = ["SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECTS"] as const
 const EUROPE = "https://de.sentry.io"
 
-export const sentrySetup = (env: Env = process.env) => {
+export const sentrySetup = (env: Env = settingsEnv()) => {
   const missing = NAMES.filter((name) => !env[name]?.trim())
   if (missing.length) return { ready: false as const, missing: [...missing] }
   return {

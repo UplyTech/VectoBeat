@@ -13,8 +13,8 @@ export const BUILD: FunctionPage[] = [
       en: "You build rules from menus, and each one reads like a sentence. When the queue is empty, then play the mood Chill. When it is ten, turn it down to 40 percent until seven. After that you can stay on the sofa.",
       de: "Du baust Regeln aus Auswahlfeldern, und jede liest sich wie ein Satz. Wenn die Warteschlange leer ist, dann läuft die Stimmung Chill. Wenn es zehn ist, wird es leiser, auf 40 Prozent, bis sieben. Danach kannst du auf dem Sofa bleiben.",
     },
-    plan: "free",
-    planNote: { en: "Rules work in every plan, up to 20 per server. A rule with a playlist needs a saved one, so Starter. Playing on by itself and tidying up belong to Pro.", de: "Regeln gehen in jedem Plan, bis zu 20 pro Server. Eine Regel mit Playlist braucht eine gespeicherte, also Starter. Von selbst weiterspielen und Aufräumen gehören zu Pro." },
+    plan: "starter",
+    planNote: { en: "Rules come with Starter, up to 20 per server. Playing on by itself and tidying up belong to Pro.", de: "Regeln gehören zu Starter, bis zu 20 pro Server. Von selbst weiterspielen und Aufräumen gehören zu Pro." },
     steps: [
       { title: { en: "Open “Automation”", de: "„Automatisierung“ öffnen" }, body: { en: "In the settings of the Control Panel. The part with the rules is called “When this happens”.", de: "In den Einstellungen des Control Panels. Der Teil mit den Regeln heißt „Wenn, dann“." } },
       { title: { en: "Press “New rule”", de: "Auf „Neue Regel“ drücken" }, body: { en: "First you choose what happens, then what follows. The menu only offers what makes sense together.", de: "Erst wählst du, was passiert, dann, was folgt. Das Feld bietet nur an, was zusammenpasst." } },

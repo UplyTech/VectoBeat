@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import { useText } from "@/lib/ui-language"
-import { AreaHeader, Choices, Heading, Labelled, Line, SearchField, State, SureButton, useTeamAction, useTeamData } from "../parts"
+import { AreaHeader, Heading, Labelled, Line, State, SureButton, useTeamAction, useTeamData } from "../parts"
 
 type Service = { id: string; label: string; envVar: string; description: string; required: boolean; configured: boolean; lastFour: string | null }
 
@@ -59,52 +59,6 @@ export function KeysTool() {
         <div className="min-w-0 flex-1 basis-64"><Labelled label={text({ en: "For whom?", de: "Für wen?" })}><input name="label" required maxLength={100} className="field" /></Labelled></div>
         <button type="submit" disabled={busy} className="btn btn-line disabled:opacity-50">{text({ en: "Create key", de: "Schlüssel anlegen" })}</button>
       </form>
-      <Values />
-    </>
-  )
-}
-
-function Values() {
-  const text = useText()
-  const [target, setTarget] = useState<"frontend" | "bot">("frontend")
-  const [q, setQ] = useState("")
-  const [name, setName] = useState("")
-  const { data, failed, reload } = useTeamData<{ entries: Array<{ key: string; set: boolean }> }>("/api/admin/env", { target })
-  const { run, busy } = useTeamAction()
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const value = String(new FormData(form).get("value"))
-    if (!(await run("/api/admin/env", "PATCH", { target, updates: [{ key: name.trim(), value }] }, text({ en: "Written. It counts after the next restart.", de: "Eingetragen. Es gilt nach dem nächsten Neustart." })))) return
-    setName("")
-    form.reset()
-    await reload()
-  }
-  const found = data?.entries.filter((entry) => entry.key.toLowerCase().includes(q.trim().toLowerCase())) ?? []
-  return (
-    <>
-      <Heading>{text({ en: "Values on the server", de: "Werte auf dem Server" })}</Heading>
-      <Choices label={text({ en: "For", de: "Für" })} value={target} onChange={setTarget} options={[{ value: "frontend", label: text({ en: "Website", de: "Website" }) }, { value: "bot", label: text({ en: "Bot", de: "Bot" }) }]} />
-      <form onSubmit={(event) => void save(event)} className="mt-5 grid max-w-3xl items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <Labelled label={text({ en: "Name", de: "Name" })}><input value={name} onChange={(event) => setName(event.target.value.toUpperCase())} required pattern="[A-Z][A-Z0-9_]+" className="field font-mono" /></Labelled>
-        <Labelled label={text({ en: "New value", de: "Neuer Wert" })}><input name="value" type="password" autoComplete="new-password" className="field" /></Labelled>
-        <button type="submit" disabled={busy || !name.trim()} className="btn btn-line min-h-11 disabled:opacity-50">{text({ en: "Write", de: "Eintragen" })}</button>
-      </form>
-      <div className="mt-6 max-w-md"><SearchField label={text({ en: "Search names", de: "Namen suchen" })} value={q} onChange={setQ} /></div>
-      <div className="mt-4">
-        <State data={data} failed={failed} onRetry={reload}>
-          <ul className="grid gap-x-12 md:grid-cols-2">
-            {found.map((entry) => (
-              <li key={entry.key} className="border-t border-border/70">
-                <button type="button" onClick={() => setName(entry.key)} title={text({ en: "Enter a new value", de: "Neuen Wert eintragen" })} className="flex min-h-11 w-full items-center justify-between gap-4 text-left hover:text-primary">
-                  <span className="min-w-0 break-all font-mono text-base">{entry.key}</span>
-                  <span className={entry.set ? "shrink-0 text-foreground/60" : "shrink-0 text-amber-300"}>{entry.set ? text({ en: "entered", de: "eingetragen" }) : text({ en: "empty", de: "leer" })}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </State>
-      </div>
     </>
   )
 }

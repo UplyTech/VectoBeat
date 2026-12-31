@@ -7,6 +7,7 @@ import { clean, community, CommunityError, orEmpty, type Db } from "./core"
 import { mailReply } from "./mails"
 import { getMember, mayWrite, rightsOf, type Rights } from "./members"
 import { errand } from "./outbox"
+import { TEAM_NAME } from "./starter-words"
 import { POINTS } from "./point-rules"
 import { book, takeBack } from "./points"
 import { visibilityFor } from "./word-filter"
@@ -88,7 +89,7 @@ export const readThread = async (id: string, viewer: { id: string; helper: boole
   const of = <T extends Known>(rows: T[], person: string | null) => rows.find((entry) => entry.discordId === person)
   const posts = shown.map((post): Post => {
     const member = of<Known & { helper: boolean; roles: unknown }>(members, post.authorId)
-    const team = isTeamRole(of<Known & { role: string }>(roles, post.authorId)?.role)
+    const team = post.authorId ? isTeamRole(of<Known & { role: string }>(roles, post.authorId)?.role) : post.role === "team" && post.authorName === TEAM_NAME
     return {
       id: post.id,
       author: post.authorName,

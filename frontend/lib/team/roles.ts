@@ -48,6 +48,8 @@ const RIGHTS = {
   logs: { see: TECH, change: [] },
   // Passwords of all services, so not for everybody who writes code.
   keys: both(LEADS),
+  // Also needs a 2FA code, see lib/settings/access.ts.
+  settings: both(LEADS),
   privacy: both(LEADS),
   uplytech: both(LEADS),
 } as const satisfies Record<string, Rights>

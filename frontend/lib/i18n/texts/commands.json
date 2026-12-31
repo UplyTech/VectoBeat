@@ -1,0 +1,376 @@
+{
+ "commands": {
+  "/chaos": [],
+  "/chaos status": [],
+  "/chaos run": [
+   "scenario"
+  ],
+  "/compliance": [],
+  "/compliance export": [
+   "include_historic"
+  ],
+  "/compliance delete": [
+   "confirm"
+  ],
+  "/compliance status": [],
+  "/concierge": [],
+  "/concierge request": [
+   "contact",
+   "summary",
+   "hours"
+  ],
+  "/concierge usage": [],
+  "/concierge resolve": [
+   "request_id",
+   "note"
+  ],
+  "/connect": [],
+  "/disconnect": [],
+  "/voiceinfo": [],
+  "/mood": [
+   "mood"
+  ],
+  "/radio": [
+   "station"
+  ],
+  "/playfile": [
+   "file"
+  ],
+  "/dj": [],
+  "/dj show": [],
+  "/dj add-role": [
+   "role"
+  ],
+  "/dj remove-role": [
+   "role"
+  ],
+  "/dj clear": [],
+  "/favorites": [],
+  "/favorites list": [],
+  "/favorites play": [
+   "song"
+  ],
+  "/favorites remove": [
+   "song"
+  ],
+  "/favorites clear": [],
+  "/greeting": [],
+  "/greeting set": [
+   "song",
+   "start",
+   "seconds"
+  ],
+  "/greeting show": [],
+  "/greeting remove": [],
+  "/help": [
+   "command"
+  ],
+  "/ping": [],
+  "/status": [],
+  "/uptime": [],
+  "/botinfo": [],
+  "/guildinfo": [],
+  "/lavalink": [],
+  "/permissions": [],
+  "/membership": [],
+  "/membership status": [],
+  "/membership checkout": [
+   "tier",
+   "billing_cycle",
+   "email"
+  ],
+  "/macro": [
+   "macro",
+   "post_public"
+  ],
+  "/badges": [],
+  "/musicchannel": [],
+  "/musicchannel create": [],
+  "/musicchannel set": [
+   "channel"
+  ],
+  "/musicchannel off": [],
+  "/play": [
+   "query"
+  ],
+  "/skip": [],
+  "/voteskip": [],
+  "/stop": [],
+  "/pause": [],
+  "/resume": [],
+  "/nowplaying": [],
+  "/volume": [
+   "level"
+  ],
+  "/volume-info": [],
+  "/loop": [
+   "mode"
+  ],
+  "/timeshift": [
+   "position"
+  ],
+  "/replay": [],
+  "/privacy": [],
+  "/privacy stats": [
+   "action"
+  ],
+  "/privacy games": [
+   "allow"
+  ],
+  "/profile": [],
+  "/profile show": [],
+  "/profile set-volume": [
+   "level"
+  ],
+  "/profile set-autoplay": [
+   "enabled"
+  ],
+  "/profile set-announcement": [
+   "style"
+  ],
+  "/profile set-mastering": [
+   "enabled"
+  ],
+  "/profile set-compliance": [
+   "enabled"
+  ],
+  "/playlist": [],
+  "/queue": [],
+  "/remove": [
+   "index"
+  ],
+  "/clear": [],
+  "/shuffle": [],
+  "/move": [
+   "src",
+   "dest"
+  ],
+  "/queueinfo": [],
+  "/playlist save": [
+   "name",
+   "include_current"
+  ],
+  "/playlist load": [
+   "name",
+   "replace_queue"
+  ],
+  "/playlist sync": [
+   "name",
+   "source_url"
+  ],
+  "/playlist list": [],
+  "/playlist delete": [
+   "name"
+  ],
+  "/quiz": [],
+  "/quiz start": [
+   "mood",
+   "playlist",
+   "rounds"
+  ],
+  "/quiz stop": [],
+  "/karaoke": [],
+  "/scaling": [],
+  "/scaling status": [],
+  "/scaling evaluate": [],
+  "/settings": [],
+  "/settings queue-limit": [
+   "limit"
+  ],
+  "/settings collaborative": [
+   "enabled"
+  ],
+  "/settings language": [
+   "language"
+  ],
+  "/success": [],
+  "/success request": [
+   "contact",
+   "summary"
+  ],
+  "/success status": [],
+  "/success contact": [],
+  "/success acknowledge": [
+   "request_id",
+   "note",
+   "assigned_to",
+   "assigned_contact"
+  ],
+  "/success schedule": [
+   "request_id",
+   "scheduled_for",
+   "note",
+   "assigned_to",
+   "assigned_contact"
+  ],
+  "/success resolve": [
+   "request_id",
+   "note"
+  ],
+  "/success set-contact": [
+   "manager_name",
+   "manager_email",
+   "manager_discord",
+   "escalation_channel",
+   "escalation_notes"
+  ],
+  "/ticket": []
+ },
+ "names": {
+  "de": {
+   "!search": "suchen",
+   "!lyrics": "liedtext",
+   "/chaos": "ausfallübung",
+   "/chaos status": "status",
+   "/chaos run": "starten",
+   "/compliance": "protokoll",
+   "/compliance export": "exportieren",
+   "/compliance delete": "löschen",
+   "/compliance status": "status",
+   "/concierge": "concierge",
+   "/concierge request": "anfragen",
+   "/concierge usage": "stunden",
+   "/concierge resolve": "erledigen",
+   "/connect": "verbinden",
+   "/disconnect": "trennen",
+   "/voiceinfo": "sprachkanal-info",
+   "/mood": "stimmung",
+   "/radio": "radio",
+   "/playfile": "datei-abspielen",
+   "/dj": "dj",
+   "/dj show": "anzeigen",
+   "/dj add-role": "rolle-hinzufügen",
+   "/dj remove-role": "rolle-entfernen",
+   "/dj clear": "alle-entfernen",
+   "/favorites": "favoriten",
+   "/favorites list": "anzeigen",
+   "/favorites play": "spielen",
+   "/favorites remove": "entfernen",
+   "/favorites clear": "leeren",
+   "/greeting": "begrüßung",
+   "/greeting set": "festlegen",
+   "/greeting show": "anzeigen",
+   "/greeting remove": "entfernen",
+   "/help": "hilfe",
+   "/ping": "ping",
+   "/status": "status",
+   "/uptime": "laufzeit",
+   "/botinfo": "bot-info",
+   "/guildinfo": "server-info",
+   "/lavalink": "musikserver",
+   "/permissions": "rechte",
+   "/membership": "plan",
+   "/membership status": "anzeigen",
+   "/membership checkout": "buchen",
+   "/macro": "vorlage",
+   "/badges": "abzeichen",
+   "/musicchannel": "musikkanal",
+   "/musicchannel create": "erstellen",
+   "/musicchannel set": "auswählen",
+   "/musicchannel off": "ausschalten",
+   "/play": "spielen",
+   "/skip": "überspringen",
+   "/voteskip": "abstimmen",
+   "/stop": "stopp",
+   "/pause": "pause",
+   "/resume": "fortsetzen",
+   "/nowplaying": "aktuelles-lied",
+   "/volume": "lautstärke",
+   "/volume-info": "lautstärke-info",
+   "/loop": "wiederholen",
+   "/timeshift": "spulen",
+   "/replay": "von-vorn",
+   "/privacy": "datenschutz",
+   "/privacy stats": "statistik",
+   "/privacy games": "spiele",
+   "/profile": "profil",
+   "/profile show": "anzeigen",
+   "/profile set-volume": "lautstärke",
+   "/profile set-autoplay": "autoplay",
+   "/profile set-announcement": "lied-nachricht",
+   "/profile set-mastering": "gleich-laut",
+   "/profile set-compliance": "protokoll",
+   "/playlist": "playlist",
+   "/queue": "warteschlange",
+   "/remove": "entfernen",
+   "/clear": "leeren",
+   "/shuffle": "mischen",
+   "/move": "verschieben",
+   "/queueinfo": "warteschlangen-info",
+   "/playlist save": "speichern",
+   "/playlist load": "laden",
+   "/playlist sync": "abgleichen",
+   "/playlist list": "anzeigen",
+   "/playlist delete": "löschen",
+   "/quiz": "quiz",
+   "/quiz start": "starten",
+   "/quiz stop": "beenden",
+   "/karaoke": "karaoke",
+   "/scaling": "skalierung",
+   "/scaling status": "status",
+   "/scaling evaluate": "prüfen",
+   "/settings": "einstellungen",
+   "/settings queue-limit": "warteschlangen-länge",
+   "/settings collaborative": "offen-für-alle",
+   "/settings language": "sprache",
+   "/success": "entwickler",
+   "/success request": "anfragen",
+   "/success status": "status",
+   "/success contact": "ansprechpartner",
+   "/success acknowledge": "bestätigen",
+   "/success schedule": "termin",
+   "/success resolve": "erledigen",
+   "/success set-contact": "ansprechpartner-ändern",
+   "/ticket": "ticket",
+   "scenario:": "übung",
+   "include_historic:": "ältere-einträge",
+   "confirm:": "bestätigung",
+   "contact:": "kontakt",
+   "summary:": "anliegen",
+   "hours:": "stunden",
+   "request_id:": "nummer",
+   "note:": "notiz",
+   "mood:": "stimmung",
+   "station:": "sender",
+   "file:": "datei",
+   "role:": "rolle",
+   "song:": "lied",
+   "start:": "beginn",
+   "seconds:": "sekunden",
+   "command:": "befehl",
+   "tier:": "plan",
+   "billing_cycle:": "zahlweise",
+   "email:": "e-mail",
+   "macro:": "vorlage",
+   "post_public:": "öffentlich",
+   "channel:": "kanal",
+   "query:": "lied",
+   "level:": "lautstärke",
+   "mode:": "modus",
+   "position:": "stelle",
+   "action:": "aktion",
+   "allow:": "erlauben",
+   "enabled:": "aktiv",
+   "style:": "aussehen",
+   "index:": "position",
+   "src:": "von",
+   "dest:": "nach",
+   "name:": "name",
+   "include_current:": "aktuelles-lied",
+   "replace_queue:": "ersetzen",
+   "source_url:": "link",
+   "playlist:": "playlist",
+   "rounds:": "runden",
+   "limit:": "anzahl",
+   "language:": "sprache",
+   "assigned_to:": "zuständig",
+   "assigned_contact:": "kontakt-zuständig",
+   "scheduled_for:": "termin",
+   "manager_name:": "name",
+   "manager_email:": "e-mail",
+   "manager_discord:": "discord",
+   "escalation_channel:": "notfall-kanal",
+   "escalation_notes:": "notfall-hinweise"
+  }
+ }
+}

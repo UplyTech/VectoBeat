@@ -4,10 +4,10 @@ import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 
 /** Dark enough that white text can be read on it, whatever the colour of the cover is. */
-const tone = (colour: string, share: number) => `color-mix(in srgb, ${colour} ${share}%, #100a17)`
+const tone = (colour: string, share: number) => `color-mix(in srgb, ${colour} ${share}%, #1c0c40)`
 
 /** The ground behind a song in one colour. A new colour fades in over the old one. */
-export function Ground({ colour, share = 30, className }: { colour: string; share?: number; className?: string }) {
+export function Ground({ colour, share = 16, className }: { colour: string; share?: number; className?: string }) {
   const [layers, setLayers] = useState([{ id: 0, colour }])
   const last = layers[layers.length - 1]
   if (last.colour !== colour) setLayers([last, { id: last.id + 1, colour }])

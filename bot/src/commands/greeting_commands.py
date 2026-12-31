@@ -15,6 +15,7 @@ from src.utils.command_info import FUN, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
+from src.utils.youtube import LINK_REFUSED, refused
 
 logger = logging.getLogger("VectoBeat.Greeting")
 
@@ -39,6 +40,9 @@ class GreetingCommands(commands.Cog):
                   seconds: app_commands.Range[int, 1, LONGEST_SECONDS] = LONGEST_SECONDS) -> None:
         lang = language_for(inter)
         await inter.response.defer(ephemeral=True)
+        if refused(song):
+            await short_answer(inter, LINK_REFUSED)
+            return
         try:
             found = await self.bot.get_cog("MusicControls")._resolve(song)
             track = next((entry for entry in found.tracks or [] if not entry.is_stream), None)

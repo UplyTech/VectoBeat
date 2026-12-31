@@ -11,7 +11,7 @@ Day-2 guidance for keeping the bot and control panel healthy.
 ## Restarts & scaling
 - Frontend and bot are safe to restart independently; queue snapshots are persisted in the durable queue-sync store and mirrored to `/api/bot/queue-sync`.
 - For horizontal scaling, ensure Redis/MySQL are externalised and session storage is sticky; AutoShardedBot will redistribute guilds automatically.
-- Toggle chaos/scaling experiments via `.env` (`CHAOS_ENABLED`, `SCALING_ENABLED`) and tail `bot/logs` for outcomes. `/settings` commands in Discord use the same caps and branding as the control panel.
+- Toggle chaos/scaling experiments under Team, Settings, Operation (`CHAOS_ENABLED`, `SCALING_ENABLED`) and tail `bot/logs` for outcomes. `/settings` commands in Discord use the same caps and branding as the control panel.
 
 ## Monitoring
 - Scrape bot metrics on `:3052/metrics` (enable with `METRICS_ENABLED=true`); dashboards live in `docs/grafana/`.

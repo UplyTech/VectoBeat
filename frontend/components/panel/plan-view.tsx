@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Check, Minus } from "lucide-react"
-import { isGrant } from "@/lib/uplytech/grant-id"
+import { hasNoEnd, isGrant } from "@/lib/uplytech/grant-id"
 import { usePaymentsEnabled } from "./payments"
 import { Block, ViewHeader } from "./ui"
 import { useMusicList } from "./use-music"
@@ -47,14 +47,14 @@ export function PlanView({ guildId, tier, subscription, total, dueSoon, onPay }:
   return (
     <>
       <ViewHeader title={text({ en: "Plan and billing", de: "Plan und Rechnung" })} intro={text({ en: "The plan belongs to this server.", de: "Der Plan gehört zu diesem Server." })} />
-      <section className="flex flex-wrap items-end justify-between gap-6 rounded-2xl border border-primary bg-[#1c1108] p-6 sm:p-8">
+      <section className="flex flex-wrap items-end justify-between gap-6 rounded-2xl border border-primary bg-[#2b1459] p-6 sm:p-8">
         <div>
           <p className="font-display text-5xl font-extrabold">{plan.name}</p>
           <p className="mt-2 text-lg text-foreground/75">
             {tier === "free"
               ? text({ en: "Costs nothing and does not end.", de: "Kostet nichts und läuft nicht ab." })
               : renewal && isGrant(subscription?.id)
-                ? text({ en: `From UplyTech, runs until ${renewal} and costs nothing.`, de: `Von UplyTech, läuft bis ${renewal} und kostet nichts.` })
+                ? hasNoEnd(subscription?.currentPeriodEnd) ? text({ en: "From UplyTech. It costs nothing and does not end.", de: "Von UplyTech. Er kostet nichts und läuft nicht ab." }) : text({ en: `From UplyTech, runs until ${renewal} and costs nothing.`, de: `Von UplyTech, läuft bis ${renewal} und kostet nichts.` })
               : renewal
                 ? text({ en: `Renews on ${renewal}.`, de: `Verlängert sich am ${renewal}.` })
                 : text({ en: "Active", de: "Aktiv" })}

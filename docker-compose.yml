@@ -6,10 +6,12 @@
 # the certificates (resolver "le") and discovers the two routers below through
 # the external network "proxy". MySQL and Redis are the shared instances of the
 # host "db" stack (hosts "mysql" and "redis" on the external network "db").
-# Lavalink is not part of this file: the nodes are configured in LAVALINK_NODES.
+# Lavalink is not part of this file: the nodes are entered in the Control Panel.
 #
-# .env holds the runtime configuration (see .env.example). In production the
-# deploy workflow writes it from the environment secret VECTOBEAT_ENV.
+# .env holds what is needed to start (see .env.example). In production the
+# deploy workflow writes it from the environment secret VECTOBEAT_ENV. All other
+# settings are changed in the Control Panel (docs/settings.md); the bot fetches
+# its own from the website and tries again for 90 seconds while that starts.
 
 services:
   frontend:
@@ -69,6 +71,9 @@ services:
       context: .
       dockerfile: bot/Dockerfile
     image: vectobeat-bot:${VECTOBEAT_TAG:-current}
+    # Not "service_healthy": the bot also starts without the website, with the settings it got last.
+    depends_on:
+      - frontend
     env_file:
       - ./.env
     environment:

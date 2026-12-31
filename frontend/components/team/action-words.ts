@@ -2,6 +2,8 @@ import type { Words } from "@/lib/i18n/translate"
 
 /** What an entry of the team log says, after the name of the person. */
 export const ACTION_WORDS: Record<string, Words> = {
+  add_starters: { en: "put the first posts of the team online", de: "hat die ersten Beiträge des Teams online gestellt" },
+  end_bought_plan: { en: "ended a bought plan", de: "hat einen gekauften Plan beendet" },
   answer_ticket: { en: "answered a ticket", de: "hat ein Ticket beantwortet" },
   ask_access: { en: "asked for a look into a panel", de: "hat um Einblick in ein Panel gebeten" },
   view_panel: { en: "looked into the panel of a server", de: "hat in das Panel eines Servers gesehen" },
@@ -33,6 +35,12 @@ export const ACTION_WORDS: Record<string, Words> = {
   login_events_view: { en: "looked at the sign-ins of an account", de: "hat die Anmeldungen eines Kontos angesehen" },
   two_factor_unlock: { en: "lifted the 2FA lock of an account", de: "hat die 2FA-Sperre eines Kontos aufgehoben" },
   accept_translation: { en: "accepted a translation", de: "hat eine Übersetzung angenommen" },
+  accept_translations: { en: "accepted several translations", de: "hat mehrere Übersetzungen angenommen" },
+  decline_translations: { en: "declined several translations", de: "hat mehrere Übersetzungen abgelehnt" },
+  import_translations: { en: "imported drafts of translations", de: "hat Entwürfe für Übersetzungen eingelesen" },
+  language_online: { en: "accepted enough texts, so a new language is online", de: "hat genug Texte angenommen, eine neue Sprache ist online" },
+  translator_in: { en: "took in a translator", de: "hat einen Übersetzer aufgenommen" },
+  translator_out: { en: "declined a translator or ended their work", de: "hat einen Übersetzer abgelehnt oder verabschiedet" },
   decline_translation: { en: "declined a translation", de: "hat eine Übersetzung abgelehnt" },
   lift_ban: { en: "lifted a ban", de: "hat eine Sperre aufgehoben" },
   decide_appeal: { en: "decided about an objection", de: "hat über einen Einspruch entschieden" },
@@ -75,6 +83,14 @@ export const ACTION_WORDS: Record<string, Words> = {
   delete_plugin: { en: "deleted a plugin", de: "hat ein Plugin gelöscht" },
   security_scan: { en: "checked the libraries for gaps", de: "hat die Bibliotheken auf Lücken geprüft" },
   change_env: { en: "changed a value on the server", de: "hat einen Wert auf dem Server geändert" },
+  settings_open: { en: "opened the settings with a 2FA code", de: "hat die Einstellungen mit 2FA-Code geöffnet" },
+  settings_draft: { en: "prepared a change of the settings", de: "hat eine Änderung an den Einstellungen vorbereitet" },
+  settings_drop: { en: "dropped prepared changes of the settings", de: "hat vorbereitete Änderungen an den Einstellungen verworfen" },
+  settings_apply: { en: "changed the settings", de: "hat die Einstellungen geändert" },
+  settings_undo: { en: "wants to take back a change of the settings", de: "will eine Änderung an den Einstellungen zurücknehmen" },
+  settings_test: { en: "tested settings", de: "hat Einstellungen getestet" },
+  settings_backup: { en: "downloaded a backup of the settings", de: "hat eine Sicherung der Einstellungen heruntergeladen" },
+  settings_restore: { en: "loaded a backup of the settings", de: "hat eine Sicherung der Einstellungen eingespielt" },
   new_service_key: { en: "replaced the key of a service", de: "hat den Schlüssel eines Dienstes ersetzt" },
   create_developer_key: { en: "created a key for a developer", de: "hat einen Schlüssel für einen Entwickler angelegt" },
 }

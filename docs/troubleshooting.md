@@ -7,7 +7,7 @@ Common failures and how to resolve them quickly.
 - **Frontend OAuth loop**: Ensure `DISCORD_CLIENT_SECRET` and `NEXT_PUBLIC_DISCORD_CLIENT_ID` match `DISCORD_CLIENT_ID` in `.env`, and that the Discord redirect URIs include `https://<host>/api/auth/discord/callback`.
 
 ## Lavalink & playback
-- **Bot reports Lavalink unavailable**: Check `LAVALINK_HOST/PORT/PASSWORD` in `.env` match `bot/config.yml` and that port `2333` is reachable from the bot container. The Compose healthcheck should turn green before the bot starts playback.
+- **Bot reports Lavalink unavailable**: Check the values under Team, Settings, Music, test them there, and make sure that port `2333` is reachable from the bot container. The Compose healthcheck should turn green before the bot starts playback.
 - **Playback stutters after redeploy**: Confirm Redis is reachable and that the queue-sync durable store is online; stale caches will force re-fetches.
 
 ## Queue sync & analytics

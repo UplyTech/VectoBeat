@@ -95,13 +95,17 @@ test("no admin route keeps its own list of roles", () => {
   for (const file of TEAM_ROUTES) {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8")
     assert.doesNotMatch(source, /=== "operator"|"admin", "operator"/, file)
-    assert.match(source, /requireTeam\(/, file)
+    assert.match(source, /require(?:Team|Settings)\(/, file)
   }
 })
 
 // Routes that write without a person of the team behind it, or keep their own log.
 const LOGGED_ELSEWHERE: Record<string, string> = {
   "admin/logs/route.ts POST": "takes log lines from the bot",
+  // lib/settings/service.ts, checked in tests/settings-access.test.ts.
+  "team/settings/route.ts PATCH": "keepDraft",
+  "team/settings/route.ts DELETE": "forgetDraft",
+  "team/settings/[action]/route.ts POST": "each action writes its own entry",
   "admin/users/two-factor-unlock/route.ts POST": "recordAccountSecurityAudit writes the entry of the account",
 }
 
@@ -111,7 +115,7 @@ test("every change of the team is written down before it happens", () => {
     for (const handler of handlers) {
       const method = /^export (?:async function|const) (POST|PUT|PATCH|DELETE)\b/.exec(handler)?.[1]
       if (!method || `${file} ${method}` in LOGGED_ELSEWHERE) continue
-      assert.match(handler, /auditTeam\(|audited\(|(?:change|answer|ask|create|save|review|decide|assign|set|comment|merge)\w*\(\{ actor/, `${file} ${method}`)
+      assert.match(handler, /auditTeam\(|audited\(|(?:change|answer|ask|create|save|review|decide|assign|set|comment|merge|import|add)\w*\(\{ actor/, `${file} ${method}`)
     }
   }
 })

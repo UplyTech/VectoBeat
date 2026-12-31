@@ -16,6 +16,7 @@ from src.services import seats
 from src.services.bot_options import option
 from src.services.song_rules import listeners_of, open_votes, propose, verdict, vote, votes_needed
 from src.utils.tracks import visible_song
+from src.utils.youtube import refused
 
 QUEUE_SHOWN = 50
 
@@ -124,6 +125,8 @@ class MemberPanelService(PanelService):
         query = str(data.get("query") or "").strip()[:500]
         if not query:
             raise PanelError("query_missing", 400)
+        if refused(query):
+            raise PanelError("youtube_off")
         may = verdict(self.bot, guild.id, member, await self.bot.server_settings.add_mode(guild.id))
         if may == "dj":
             raise PanelError("add_dj_only", 403)

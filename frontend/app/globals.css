@@ -1204,13 +1204,54 @@ main:has(> .band:last-child) + footer, main:has(> #finale) + footer { margin-top
 .drift { animation: drift 6s ease-in-out infinite; }
 .strip { animation: strip 40s linear infinite; }
 
-/* Content slides up a little while it enters the screen. Without support it just stands there. */
+/*
+ * Public pages: things fly in while you scroll, each from its own side, and headings put themselves together.
+ * The movement hangs on the scroll position, so it also runs backwards. Texts to read, forms and
+ * [data-still] stay where they are. Browsers without scroll timelines: components/site/scroll-motion.tsx.
+ */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .enter { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .enter,
+    .word:not(.word-now),
+    nav[data-site] ~ main :is(li, figure, details, article, dl > div, h2:not(:has(.word)), h3:not(:has(.word)), table, blockquote):not(:is(form, .article-text, .prose, [data-still], header) *):not([data-still]) {
+      animation: fly linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 46vh);
+    }
+    .piece {
+      animation: piece linear both;
+      animation-timeline: --assemble;
+      animation-range: cover 0% cover 100%;
+    }
+    .assemble { view-timeline: --assemble block; perspective: 1400px; }
+    .band-wipe { animation: wipe linear both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 60vh); }
+    .drift-back { animation: drift-back linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
   }
 }
-@keyframes enter { from { transform: translateY(46px); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .word-now { animation: fly 760ms cubic-bezier(.16, 1, .3, 1) calc(var(--at, 0) * 70ms + 80ms) both; }
+  .header-in { animation: header-in 1100ms cubic-bezier(.16, 1, .3, 1) both; }
+  [data-wait] { opacity: 0; transform: translate3d(var(--fx, 0), var(--fy, 90px), 0) rotate(var(--fr, 0deg)) scale(.92); }
+  nav[data-site] ~ main :is(h2, h3, li, figure, details, article, dl > div), .word, .piece { transition: opacity 600ms, transform 700ms cubic-bezier(.16, 1, .3, 1); }
+}
+.word { display: inline-block; }
+nav[data-site] ~ main { overflow-x: clip; }
+nav[data-site] ~ main :is(li, figure, details, article, dl > div) { --fy: 110px; --fr: 2deg; }
+nav[data-site] ~ main :is(li, figure, details, article, dl > div):nth-child(3n + 1) { --fx: -90px; --fr: -5deg; }
+nav[data-site] ~ main :is(li, figure, details, article, dl > div):nth-child(3n) { --fx: 90px; --fr: 5deg; }
+nav[data-site] ~ main :is(h2, h3) { --fx: -70px; --fy: 30px; }
+@keyframes fly {
+  from { opacity: 0; transform: translate3d(var(--fx, 0), var(--fy, 90px), 0) rotate(var(--fr, 0deg)) scale(.9); }
+}
+@keyframes piece {
+  from { opacity: 0; transform: translate3d(var(--px), var(--py), var(--pz)) rotateY(var(--pr)) rotateZ(calc(var(--pr) * -.4)); }
+  12% { opacity: 1; }
+  42%, 74% { opacity: 1; transform: none; }
+  to { opacity: .4; transform: translate3d(calc(var(--px) * .7), calc(var(--py) * .7), 0) rotateZ(calc(var(--pr) * .5)); }
+}
+@keyframes wipe { from { clip-path: inset(0 7% 0 7% round 48px); } to { clip-path: inset(0 0 0 0 round 0); } }
+@keyframes drift-back { to { transform: translateY(16%) scale(1.06); } }
+@keyframes header-in { from { opacity: 0; transform: translate3d(9%, 0, 0) scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
     .btn-flow, .record-turn, .record-start, .msg-in, .backdrop-turn, .backdrop-turn-slow, .level-bar, .drift, .strip { animation: none; }
@@ -1287,14 +1328,14 @@ input[type="radio"] {
 }
 
 /* /welcome: a question slides away like a record sleeve, the next one lies underneath. */
-.sleeve[data-motion^="out"] { animation: sleeve-out 150ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards; pointer-events: none; }
-.sleeve[data-motion^="in"] { animation: sleeve-in 150ms cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+.sleeve[data-motion^="out"] { animation: question-out 150ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards; pointer-events: none; }
+.sleeve[data-motion^="in"] { animation: question-in 150ms cubic-bezier(0.1, 0.7, 0.3, 1) both; }
 .sleeve[data-motion$="back"] { --slide: 1; }
 .record-spin { animation: turn 2.4s linear infinite; }
-@keyframes sleeve-out {
+@keyframes question-out {
   to { transform: translateX(calc(var(--slide, -1) * 70%)) rotate(calc(var(--slide, -1) * 6deg)); opacity: 0; }
 }
-@keyframes sleeve-in {
+@keyframes question-in {
   from { transform: translateY(14px) scale(0.96); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1311,7 +1352,21 @@ input[type="radio"] {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
-[data-motion="less"] .enter { animation: none !important; }
+[data-motion="less"] :is(.enter, .word, .piece, .band-wipe, .drift-back, .header-in, nav[data-site] ~ main *) { animation-timeline: auto !important; animation-duration: 0.01ms !important; }
+
+/* Control Panel, account and team area: a page puts itself together when it opens, then stays still while you work in it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-room] :is(section, h1) { animation: land 460ms cubic-bezier(.16, 1, .3, 1) backwards; }
+  [data-room] h1 { --lx: -34px; --ly: 0; }
+  [data-room] section:nth-of-type(2) { animation-delay: 70ms; --lx: 26px; --ly: 10px; }
+  [data-room] section:nth-of-type(3) { animation-delay: 130ms; --lx: -26px; --ly: 10px; }
+  [data-room] section:nth-of-type(n + 4) { animation-delay: 190ms; }
+  [data-room] section section { animation: none; }
+  .bar-grow { animation: bar-grow 800ms cubic-bezier(.16, 1, .3, 1) 160ms backwards; transform-origin: left; }
+}
+[data-motion="less"] :is([data-room] :is(section, h1), .bar-grow) { animation: none !important; }
+@keyframes land { from { opacity: 0; transform: translate3d(var(--lx, 0), var(--ly, 24px), 0); } }
+@keyframes bar-grow { from { transform: scaleX(0); } }
 
 /* A fader stands upright: up is more. */
 .fader { writing-mode: vertical-lr; direction: rtl; touch-action: none; cursor: grab; margin: 0; }
@@ -1367,43 +1422,14 @@ input[type="radio"] {
 .season-flap { animation: season-flap .42s ease-in-out infinite alternate; }
 @keyframes season-flap { to { transform: scaleY(.55); } }
 
-/* ---------------------------------------------------------------- blog: printed paper, tape, a shelf */
-.on-paper {
-  --foreground: #1a0b02;
-  --border: #1a0b0233;
-  --primary: #a33c00;
-  --ring: #a33c00;
-  --background: #fffaf0;
-  --card: #fffaf0;
-  --popover: #fffaf0;
-  --muted-foreground: #5c4630;
-  background-color: #f6ead2;
-  color: #1a0b02;
-}
-.on-paper .field { background-color: #fffaf0; border-color: #1a0b0280; }
-.taped::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: -0.9rem;
-  left: 50%;
-  width: 7.5rem;
-  height: 1.9rem;
-  transform: translateX(-50%) rotate(-2.5deg);
-  background: #ffb04ad9;
-  clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 3% 100%, 97% 100%, 100% 80%, 97% 60%, 100% 40%, 97% 20%, 100% 0);
-}
-.shelf-board {
-  position: relative;
-  padding-bottom: 1.75rem;
-}
-.shelf-board::after {
-  content: "";
-  position: absolute;
-  inset: auto -1.25rem 0;
-  height: 0.8rem;
-  background: linear-gradient(#c98a4b, #7a3a16);
-  box-shadow: 0 14px 18px rgb(0 0 0 / 0.35);
+/* ---------------------------------------------------------------- long texts: a calm violet page */
+.reading {
+  --background: #251049;
+  --card: #2b1459;
+  --popover: #2b1459;
+  --border: #ffffff26;
+  background-color: #251049;
+  color: #f1eaff;
 }
 .article-text > * + * { margin-top: 1.25em; }
 .article-text h2 { margin-top: 2em; font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; scroll-margin-top: 6rem; }
@@ -1415,7 +1441,7 @@ input[type="radio"] {
 .article-text li::marker { color: var(--primary); font-weight: 700; }
 .article-text a { color: var(--primary); text-decoration: underline; text-underline-offset: 0.22em; }
 .article-text a:hover { text-decoration-thickness: 2px; }
-.article-text :not(pre) > code { border-radius: 0.3em; background: rgb(26 11 2 / 0.09); padding: 0.12em 0.4em; font-family: var(--font-mono); font-size: 0.9em; }
+.article-text :not(pre) > code { border-radius: 0.3em; background: rgb(255 255 255 / 0.12); padding: 0.12em 0.4em; font-family: var(--font-mono); font-size: 0.9em; }
 .article-text table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .article-text th, .article-text td { border-bottom: 1px solid var(--border); padding: 0.6em 1.4em 0.6em 0; text-align: left; vertical-align: top; }
 .article-text > p:first-child { font-size: 1.3em; line-height: 1.45; font-weight: 500; }

@@ -201,7 +201,7 @@ export function PlanArticle({ slug, edited, onClose, reload }: { slug: string; e
             </div>
           </form>
         ) : (
-          <article lang={language} className="on-paper overflow-x-clip rounded-xl px-5 py-8 sm:px-14 sm:py-12">
+          <article lang={language} className="reading overflow-x-clip rounded-xl px-5 py-8 sm:px-14 sm:py-12">
             <h1 className="max-w-[24ch] text-4xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-5xl">{article.title}</h1>
             <p className="mt-4 max-w-[56ch] text-xl">{article.excerpt}</p>
             <div className="mt-10 max-w-[44rem]"><ArticleText content={article.content} language={language} /></div>

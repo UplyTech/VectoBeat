@@ -118,6 +118,7 @@ export type RetentionResult = {
   supportAccess: number
   alwaysOnRequests: number
   uplytechEvents: number
+  settingHistory: number
   errors: string[]
 }
 
@@ -154,6 +155,7 @@ export const purgeExpiredPersonalData = async (
     supportAccess: 0,
     alwaysOnRequests: 0,
     uplytechEvents: 0,
+    settingHistory: 0,
     errors: [],
   }
   if (!client) return result
@@ -362,6 +364,8 @@ export const purgeExpiredPersonalData = async (
   await step("teamAudit", async () =>
     count(await db.teamAudit.deleteMany({ where: { createdAt: { lt: monthsBefore(now, RETENTION.auditEventMonths) } } })),
   )
+
+  await step("settingHistory", async () => (await import("./settings/store")).tidyHistory(db, now))
 
   await step("uplytechEvents", async () =>
     count(await db.uplytechEvent.deleteMany({ where: { createdAt: { lt: daysBefore(now, RETENTION.uplytechEventDays) } } })),

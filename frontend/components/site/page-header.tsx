@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Scene } from "@/components/blog/scene"
 import { SCENES, type SceneId } from "@/components/blog/scenes"
 import { cn } from "@/lib/utils"
+import { Words } from "./words"
 import { Prop3D, type PropName } from "./prop-3d"
 
 const GROUNDS = {
@@ -37,7 +38,7 @@ export function PageHeader({
   if (scene) return <SceneHeader {...{ title, intro, scene, actions, form, children }} />
   const words = (
     <>
-      <h1 className={cn("font-extrabold", form === "article" ? "max-w-[20ch] text-4xl sm:text-6xl" : "max-w-[16ch] text-[2.6rem] sm:text-6xl lg:text-7xl")}>{title}</h1>
+      <h1 className={cn("font-extrabold", form === "article" ? "max-w-[20ch] text-4xl sm:text-6xl" : "max-w-[16ch] text-[2.6rem] sm:text-6xl lg:text-7xl")}><Words now>{title}</Words></h1>
       {intro && <p className={cn("mt-5 max-w-[58ch] text-lg leading-relaxed sm:text-xl", ground ? "text-[var(--soft)]" : "text-foreground/75")}>{intro}</p>}
       {actions && <div className={cn("mt-8 flex flex-wrap gap-3", ground === "orange" && "on-orange")}>{actions}</div>}
       {children}
@@ -65,15 +66,15 @@ export function PageHeader({
 function SceneHeader({ title, intro, scene, actions, form, children }: { title: ReactNode; intro?: ReactNode; scene: SceneId; actions?: ReactNode; form: string; children?: ReactNode }) {
   const { ground, ink } = SCENES[scene]
   const light = ink !== "#ffffff"
-  const buttons = actions && <div className={cn("mt-8 flex flex-wrap gap-3", (light || form !== "split") && "on-orange")}>{actions}</div>
+  const buttons = actions && <div className={cn("mt-8 flex flex-wrap gap-3", light && "on-orange")}>{actions}</div>
 
   if (form === "poster") {
     return (
       <header className="mb-14 pt-16 md:mb-20" style={{ background: `linear-gradient(${ground} 70%, transparent 70%)` }}>
-        <Scene id={scene} priority className="max-h-[70svh] min-h-60 w-full object-[50%_38%] max-sm:aspect-[4/3] sm:aspect-video" />
+        <Scene id={scene} priority className="header-in max-h-[70svh] min-h-60 w-full object-[50%_38%] max-sm:aspect-[4/3] sm:aspect-video" />
         <div className="wrap">
-          <div className="relative -mt-12 max-w-[56rem] bg-[#f6ead2] p-6 text-[#1a0b02] shadow-[0_24px_60px_rgba(0,0,0,.45)] sm:-mt-32 sm:p-11">
-            <h1 className="max-w-[18ch] text-[2.4rem] font-extrabold sm:text-6xl">{title}</h1>
+          <div className="relative -mt-12 max-w-[56rem] bg-[#251049] p-6 text-white shadow-[0_24px_60px_rgba(0,0,0,.45)] sm:-mt-32 sm:p-11">
+            <h1 className="max-w-[18ch] text-[2.4rem] font-extrabold sm:text-6xl"><Words now>{title}</Words></h1>
             {intro && <p className="mt-5 max-w-[58ch] text-lg leading-snug sm:text-2xl">{intro}</p>}
             {buttons}
             {children}
@@ -84,25 +85,25 @@ function SceneHeader({ title, intro, scene, actions, form, children }: { title: 
   }
   if (form === "photo") {
     return (
-      <header className="on-paper mb-16 pt-24 md:mb-24 md:pt-28">
+      <header className="mb-16 bg-[#251049] pt-24 md:mb-24 md:pt-28">
         <div className="wrap grid items-center gap-x-14 gap-y-10 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pb-20">
           <div className="order-2 lg:order-1">
-            <h1 className="max-w-[15ch] text-[2.6rem] font-extrabold sm:text-6xl lg:text-7xl">{title}</h1>
+            <h1 className="max-w-[15ch] text-[2.6rem] font-extrabold sm:text-6xl lg:text-7xl"><Words now>{title}</Words></h1>
             {intro && <p className="mt-5 max-w-[52ch] text-lg leading-relaxed sm:text-xl">{intro}</p>}
             {buttons}
             {children}
           </div>
-          <div className="taped relative order-1 rotate-[0.5deg] border-[10px] border-white bg-white shadow-[0_24px_54px_rgba(26,11,2,.3)] lg:order-2 lg:border-[14px]"><Scene id={scene} priority sizes="(min-width: 1024px) 660px, 100vw" className="aspect-video w-full" /></div>
+          <div className="relative order-1 border-[10px] border-[#3b2270] bg-[#3b2270] shadow-[0_24px_54px_rgba(26,11,2,.3)] lg:order-2 lg:border-[14px]"><Scene id={scene} priority sizes="(min-width: 1024px) 660px, 100vw" className="header-in aspect-video w-full" /></div>
         </div>
       </header>
     )
   }
   return (
     <header className="relative mb-16 overflow-hidden pt-16 md:mb-24" style={{ background: ground, color: ink }}>
-      <Scene id={scene} priority sizes="(min-width: 1024px) 60vw, 100vw" className="aspect-[16/10] w-full lg:absolute lg:inset-y-0 lg:right-0 lg:top-16 lg:aspect-auto lg:h-[calc(100%-4rem)] lg:w-[57%] lg:[mask-image:linear-gradient(90deg,transparent,#000_32%)]" />
+      <Scene id={scene} priority sizes="(min-width: 1024px) 60vw, 100vw" className="header-in aspect-[16/10] w-full lg:absolute lg:inset-y-0 lg:right-0 lg:top-16 lg:aspect-auto lg:h-[calc(100%-4rem)] lg:w-[57%] lg:[mask-image:linear-gradient(90deg,transparent,#000_32%)]" />
       <div className="wrap relative">
         <div className={cn("max-w-[33rem] pb-14 xl:max-w-[34rem] pt-9 lg:flex lg:min-h-[33rem] lg:flex-col lg:justify-center lg:py-20", light ? "[--soft:#1a0b02]" : "[--soft:#fff]")}>
-          <h1 className="text-[2.7rem] font-extrabold sm:text-6xl xl:text-[4rem]">{title}</h1>
+          <h1 className="text-[2.7rem] font-extrabold sm:text-6xl xl:text-[4rem]"><Words now>{title}</Words></h1>
           {intro && <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-[var(--soft)] sm:text-xl">{intro}</p>}
           {buttons}
           {children}

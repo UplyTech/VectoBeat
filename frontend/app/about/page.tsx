@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { ClosingCta } from "@/components/site/closing-cta"
@@ -73,7 +74,7 @@ export default async function AboutPage() {
 
         <section className="wrap grid items-start gap-x-16 gap-y-12 pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div className="max-w-[64ch] space-y-5 text-xl leading-relaxed text-foreground/85">
-            <h2 className="text-4xl font-extrabold text-foreground sm:text-6xl">{text({ en: "The story", de: "Die Geschichte" })}</h2>
+            <h2 className="text-4xl font-extrabold text-foreground sm:text-6xl"><Words>{text({ en: "The story", de: "Die Geschichte" })}</Words></h2>
             <p>{text({ en: "There were plenty of music bots. They lagged, went offline without a word, or put the volume control behind a paywall.", de: "Musikbots gab es genug. Sie ruckelten, gingen wortlos offline oder verlangten Geld für den Lautstärkeregler." })}</p>
             <p>{text({ en: "So we wrote our own. First for one server, then for friends, then with a control panel, because nobody wants to learn fifty commands to change one setting.", de: "Also haben wir einen eigenen geschrieben. Erst für einen Server, dann für Freunde, dann mit einem Control Panel, denn niemand will fünfzig Befehle lernen, um eine Einstellung zu ändern." })}</p>
             <p>
@@ -98,7 +99,7 @@ export default async function AboutPage() {
 
         <LiveNumbers metrics={metrics} className="wrap py-24" />
 
-        <Band tone="paper">
+        <Band tone="violet">
           <Head
             title={text({ en: "Under the hood", de: "Unter der Haube" })}
             body={
@@ -117,7 +118,7 @@ export default async function AboutPage() {
           </dl>
         </Band>
 
-        <ClosingCta title={text({ en: "Come over and say hello.", de: "Komm vorbei und sag Hallo." })} object="bubble" second={LINKS.discord} ground="orange" flush />
+        <ClosingCta title={text({ en: "Come over and say hello.", de: "Komm vorbei und sag Hallo." })} object="bubble" second={LINKS.discord} flush />
       </main>
       <Footer />
     </div>

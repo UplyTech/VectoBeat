@@ -9,6 +9,7 @@ import { sendNewsletterEmail } from "@/lib/email-notifications"
 import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
 import { isMailTopic } from "@/lib/mail-consent"
 import { requireTeam } from "@/lib/route-guards"
+import { setting } from "@/lib/settings"
 import { auditTeam } from "@/lib/team/audit"
 
 // Only confirmed addresses (double opt-in); the tokens stay on the server.
@@ -54,11 +55,12 @@ export async function POST(request: NextRequest) {
     if (contact?.email) {
       sampleTargets.add(contact.email)
     }
-    if (process.env.NEWSLETTER_SAMPLE_EMAIL) {
-      sampleTargets.add(process.env.NEWSLETTER_SAMPLE_EMAIL)
+    const [sample, sender] = [setting("NEWSLETTER_SAMPLE_EMAIL"), setting("SMTP_FROM")]
+    if (sample) {
+      sampleTargets.add(sample)
     }
-    if (!sampleTargets.size && process.env.SMTP_FROM) {
-      sampleTargets.add(process.env.SMTP_FROM)
+    if (!sampleTargets.size && sender) {
+      sampleTargets.add(sender)
     }
 
     const sampleResults: Array<{ email: string; delivered: boolean }> = []

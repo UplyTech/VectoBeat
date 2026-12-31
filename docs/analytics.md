@@ -19,7 +19,7 @@ analytics:
 - If `endpoint` is set, events are batched and delivered as JSON via HTTP POST with an optional bearer token.
 - If `endpoint` is empty, events are appended as NDJSON to `storage_path`.
 - `hash_salt` is used to derive deterministic, non-reversible user hashes.
-- Environment overrides mirror the keys above (`ANALYTICS_ENABLED`, `ANALYTICS_ENDPOINT`, `ANALYTICS_API_KEY`, etc.) and are populated from `.env` in `src/configs/settings.py`.
+- Environment overrides mirror the keys above (`ANALYTICS_ENABLED`, `ANALYTICS_ENDPOINT`, `ANALYTICS_API_KEY`, etc.) and are read in `src/configs/settings.py`. The switch, the interval and the batch size are changed in the Control Panel, address, key and salt stay in `.env` (`docs/settings.md`).
 
 ## Event schema
 Each event follows this shape:

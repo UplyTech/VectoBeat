@@ -12,6 +12,7 @@ const PATH = "/api/team/uplytech"
 const VARIABLES: Record<string, Words> = {
   UPLYTECH_ENABLED: { en: "true switches the connection on", de: "true schaltet die Verbindung ein" },
   UPLYTECH_API_URL: { en: "Address of the UplyTech API, beginning with https", de: "Adresse der UplyTech API, beginnt mit https" },
+  UPLYTECH_JWKS_URL: { en: "Address of the keys for the access of UplyTech, only in the .env on the server", de: "Adresse der Schlüssel für den Zugriff von UplyTech, nur in der .env auf dem Server" },
   UPLYTECH_API_KEY: { en: "Key of the UplyTech API, only for reading", de: "Schlüssel der UplyTech API, nur zum Lesen" },
 }
 
@@ -131,7 +132,7 @@ export function UplytechTool() {
             {data.grants.length > 0 && (
               <>
                 <Heading>{text({ en: "Plans given by UplyTech", de: "Von UplyTech vergebene Pläne" })}</Heading>
-                <ul>{data.grants.map((entry) => <Line key={entry.guildId} title={entry.name ?? entry.guildId} side={text({ en: `until ${day(entry.until)}`, de: `bis ${day(entry.until)}` })}>{tierName(entry.tier)}</Line>)}</ul>
+                <ul>{data.grants.map((entry) => <Line key={entry.guildId} title={entry.name ?? entry.guildId} side={entry.until ? text({ en: `until ${day(entry.until)}`, de: `bis ${day(entry.until)}` }) : text({ en: "no end", de: "ohne Ende" })}>{tierName(entry.tier)}</Line>)}</ul>
               </>
             )}
             {data.licenses.length > 0 && (

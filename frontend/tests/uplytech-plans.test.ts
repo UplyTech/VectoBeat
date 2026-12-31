@@ -166,11 +166,11 @@ test("VectoBeat comes first: a bought plan, an unpaid one and Pro days win, only
   }
   try {
     assert.equal(await db.getGuildSubscriptionTier(GUILD), "free", "off")
-    assert.equal(await db.tierWithoutOwnPlan(GUILD), "free", "off")
+    assert.deepEqual(await db.getServerTiers([GUILD]), {}, "off")
     assert.equal(asked, 0)
     Object.assign(process.env, ENV)
     assert.equal(await db.getGuildSubscriptionTier(GUILD), "enterprise")
-    assert.equal(await db.tierWithoutOwnPlan(GUILD), "enterprise")
+    assert.deepEqual(await db.getServerTiers([GUILD]), { [GUILD]: "enterprise" })
     for (const [status, tier, expected] of [["active", "starter", "starter"], ["active", "free", "free"], ["past_due", "pro", "free"], ["canceled", "pro", "enterprise"]] as const) {
       tables.subscription = [{ id: "sub_1", guildId: GUILD, status, tier, updatedAt: new Date() }]
       assert.equal(await db.getGuildSubscriptionTier(GUILD), expected, status)

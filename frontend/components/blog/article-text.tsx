@@ -4,6 +4,7 @@ import Link from "next/link"
 import ReactMarkdown, { type Components } from "react-markdown"
 import remarkBreaks from "remark-breaks"
 import remarkGfm from "remark-gfm"
+import { saidCommands } from "@/lib/command-names"
 import type { UiLanguage } from "@/lib/i18n/languages"
 import { CopyCommand } from "./copy-command"
 import { Scene } from "./scene"
@@ -31,8 +32,8 @@ export function ArticleText({ content, language }: { content: string; language: 
         // eslint-disable-next-line @next/next/no-img-element -- the team may link to any address
         : <img src={address} alt="" loading="lazy" className="h-auto w-full" />
       return (
-        <figure className="taped relative !my-12 lg:-mx-10">
-          <div className="border-[10px] border-white bg-white shadow-[0_18px_40px_rgba(26,11,2,.25)]">{picture}</div>
+        <figure className="relative !my-12 lg:-mx-10">
+          <div className="border-[10px] border-[#3b2270] bg-[#3b2270] shadow-[0_18px_40px_rgba(8,2,20,.42)]">{picture}</div>
           {alt && <figcaption className="mt-3 text-base opacity-75">{alt}</figcaption>}
         </figure>
       )
@@ -47,7 +48,7 @@ export function ArticleText({ content, language }: { content: string; language: 
       const words = plainOf(children).trim()
       if (!SKULL.test(words)) return <blockquote className="border-l-4 border-primary pl-6 text-[1.15em] font-medium">{children}</blockquote>
       return (
-        <aside className="relative !my-10 flex items-center gap-5 rounded-2xl bg-[#2a1156] py-6 pl-5 pr-7 text-white">
+        <aside className="relative !my-10 flex items-center gap-5 rounded-2xl bg-[#3b1d78] py-6 pl-5 pr-7 text-white">
           <Image src="/og/happy.png" alt={language === "de" ? "Der Totenkopf sagt" : "The skull says"} width={110} height={140} className="-my-8 w-20 shrink-0 self-end sm:w-28" />
           <p className="font-medium">{words.replace(SKULL, "")}</p>
         </aside>
@@ -56,7 +57,7 @@ export function ArticleText({ content, language }: { content: string; language: 
   }
   return (
     <div className="article-text text-[1.17rem] leading-[1.68]">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} urlTransform={(url) => (/^(shot|scene):[a-z-]+$/.test(url) || /^(https?:\/\/|\/|#|mailto:)/.test(url) ? url : "")} components={parts}>{content}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} urlTransform={(url) => (/^(shot|scene):[a-z-]+$/.test(url) || /^(https?:\/\/|\/|#|mailto:)/.test(url) ? url : "")} components={parts}>{saidCommands(content, language)}</ReactMarkdown>
     </div>
   )
 }

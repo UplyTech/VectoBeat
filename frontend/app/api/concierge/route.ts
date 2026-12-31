@@ -6,16 +6,16 @@ import {
   getConciergeUsage,
   getServerSettings,
   getUserSubscriptions,
-  type SubscriptionSummary,
 } from "@/lib/db"
-import type { MembershipTier } from "@/lib/memberships"
+import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 import { recipientLanguage } from "@/lib/email-language"
 import { renderDetailsEmail } from "@/lib/email-templates"
 import { pick, type Words } from "@/lib/i18n/translate"
 import { sendNotificationEmail } from "@/lib/mailer"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
+import { setting } from "@/lib/settings"
 
-const CONCIERGE_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "support@uplytech.de"
+const receiver = () => setting("SUCCESS_POD_EMAIL") || setting("SMTP_FROM") || "support@uplytech.de"
 
 const sanitize = (value?: string, max = 500) => {
   if (typeof value !== "string") return ""
@@ -34,24 +34,6 @@ type RouteDeps = {
   notify?: typeof sendNotificationEmail
 }
 
-const resolveMembershipForGuild = async (
-  discordId: string,
-  guildId: string,
-  fetchUserSubscriptions: typeof getUserSubscriptions,
-  fetchGuildTier: typeof getGuildSubscriptionTier,
-) => {
-  const subscriptions = await fetchUserSubscriptions(discordId)
-  const membership = subscriptions.find(
-    (sub: SubscriptionSummary) => sub.discordServerId === guildId && sub.status === "active",
-  )
-  if (membership) {
-    return { tier: membership.tier as MembershipTier, ok: true as const }
-  }
-  // Fall back to guild tier lookup while still signaling lack of membership for this user.
-  const guildTier = await fetchGuildTier(guildId)
-  return { tier: guildTier as MembershipTier, ok: false as const }
-}
-
 export const createConciergeHandlers = (deps: RouteDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
   const fetchUserSubscriptions = deps.fetchUserSubscriptions ?? getUserSubscriptions
@@ -68,15 +50,8 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       return NextResponse.json({ error: "guildId_and_discordId_required" }, { status: 400 })
     }
 
-    const auth = await verifyUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-    }
-
-    const membership = await resolveMembershipForGuild(discordId, guildId, fetchUserSubscriptions, fetchGuildTier)
-    if (!membership.ok) {
-      return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
-    }
+    const membership = await verifyControlPanelGuildAccess(request, discordId, guildId, { verifyUser, fetchSubscriptions: fetchUserSubscriptions, fetchTier: fetchGuildTier })
+    if (!membership.ok) return NextResponse.json({ error: membership.code }, { status: membership.status })
 
     const plan = getPlanCapabilities(membership.tier)
     if (!plan.features.concierge) {
@@ -100,15 +75,8 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
         return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
       }
 
-      const auth = await verifyUser(request, discordId)
-      if (!auth.valid) {
-        return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-      }
-
-      const membership = await resolveMembershipForGuild(discordId, guildId, fetchUserSubscriptions, fetchGuildTier)
-      if (!membership.ok) {
-        return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
-      }
+      const membership = await verifyControlPanelGuildAccess(request, discordId, guildId, { verifyUser, fetchSubscriptions: fetchUserSubscriptions, fetchTier: fetchGuildTier })
+      if (!membership.ok) return NextResponse.json({ error: membership.code }, { status: membership.status })
 
       const plan = getPlanCapabilities(membership.tier)
       if (!plan.features.concierge) {
@@ -137,7 +105,7 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
       hours,
     })
 
-    const language = await recipientLanguage({ email: CONCIERGE_EMAIL })
+    const language = await recipientLanguage({ email: receiver() })
     const say = <T,>(words: Words<T>) => pick(words, language)
     const title = say({ en: `Request for personal help: ${guildName}`, de: `Anfrage für persönliche Hilfe: ${guildName}` })
     const html = renderDetailsEmail({
@@ -159,7 +127,7 @@ export const createConciergeHandlers = (deps: RouteDeps = {}) => {
           : undefined
       await notify({
         about: "needed",
-        to: CONCIERGE_EMAIL,
+        to: receiver(),
         subject: title,
         preview: summary.slice(0, 120),
         html,

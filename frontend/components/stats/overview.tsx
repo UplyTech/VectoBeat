@@ -78,7 +78,7 @@ export function StatsOverview({ data, online }: { data: AnalyticsOverview; onlin
                         <span className="font-semibold group-hover:text-primary">{text(page.label)}</span>
                         <span className="tabular-nums text-foreground/70">{number(page.views)}</span>
                       </span>
-                      <span className="mt-2 block h-1.5 rounded-r-full" style={{ width: `${Math.max(1, (page.views / pages[0].views) * 100)}%`, background: VIOLET }} />
+                      <span className="bar-grow mt-2 block h-1.5 rounded-r-full" style={{ width: `${Math.max(1, (page.views / pages[0].views) * 100)}%`, background: VIOLET }} />
                     </Link>
                   </li>
                 ))}

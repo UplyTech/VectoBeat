@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import Link from "next/link"
 import { IdeaForm } from "@/components/community/idea-form"
 import { IdeaRow } from "@/components/community/idea-row"
@@ -44,21 +45,21 @@ export default async function IdeasPage() {
         />
 
         <section className="wrap pb-20">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "Vote", de: "Abstimmen" })}</h2>
+          <h2 className="text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "Vote", de: "Abstimmen" })}</Words></h2>
           {open.length > 0 ? <div className="mt-4">{rows(open)}</div> : <p className="mt-4 max-w-[52ch] text-lg text-foreground/75">{text({ en: "No idea is waiting for votes right now. Yours would be on top at once.", de: "Gerade wartet keine Idee auf Stimmen. Deine stünde sofort ganz oben." })}</p>}
         </section>
 
         {coming.length > 0 && (
           <section className="bg-[#251049] py-16">
             <div className="wrap">
-              <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "We are on it", de: "Wir sind dran" })}</h2>
+              <h2 className="text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "We are on it", de: "Wir sind dran" })}</Words></h2>
               <div className="mt-4">{rows(coming)}</div>
             </div>
           </section>
         )}
         {done.length > 0 && (
           <section id="done" className="wrap scroll-mt-20 py-16">
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "You wanted it, it is there", de: "Gewünscht und jetzt da" })}</h2>
+            <h2 className="text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "You wanted it, it is there", de: "Gewünscht und jetzt da" })}</Words></h2>
             <div className="mt-4">{rows(done)}</div>
           </section>
         )}

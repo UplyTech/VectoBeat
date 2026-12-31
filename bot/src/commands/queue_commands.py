@@ -22,6 +22,7 @@ from src.utils.tracks import LOOP_NAMES, load_kind, visible_song
 from src.utils.replies import send_short, short_answer
 from src.utils.progress import SlashProgress
 from src.utils.pagination import EmbedPaginator
+from src.utils.youtube import LINK_REFUSED, refused
 
 if TYPE_CHECKING:
     from src.services.dj_permission_service import DJPermissionManager
@@ -1173,6 +1174,8 @@ class QueueCommands(commands.Cog):
         await inter.response.defer(ephemeral=True)
         progress = SlashProgress(inter, t("Linking playlist", lang))
         await progress.start(t("One moment, please …", lang))
+        if refused(normalised_url):
+            return await progress.fail(t(LINK_REFUSED, lang))
         try:
             result = await self.bot.lavalink.get_tracks(normalised_url)
         except Exception as exc:  # pragma: no cover - network safeguard

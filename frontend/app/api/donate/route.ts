@@ -3,6 +3,7 @@ import { stripe } from "@/lib/stripe"
 import type Stripe from "stripe"
 import { getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { setting } from "@/lib/settings"
 
 /**
  * "Unterstützen": a voluntary one-off payment, outside the payment gate on
@@ -16,17 +17,16 @@ const appUrl =
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
 const normalizedAppUrl = appUrl.replace(/\/$/, "")
 
-const currency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
 const MIN_CENTS = 50
-const baseAmountCents = Math.max(MIN_CENTS, Number(process.env.DONATION_MIN_AMOUNT_CENTS || `${MIN_CENTS}`))
-const unitAmount = Math.floor(baseAmountCents)
+const currencyNow = () => (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
+const smallestAmount = () => Math.floor(Math.max(MIN_CENTS, Number(setting("DONATION_MIN_AMOUNT_CENTS")) || MIN_CENTS))
 
-const donationProduct = {
-  name: process.env.DONATION_TITLE || "VectoBeat unterstützen / Support VectoBeat",
+const productNow = () => ({
+  name: setting("DONATION_TITLE") || "VectoBeat unterstützen / Support VectoBeat",
   description:
-    process.env.DONATION_DESCRIPTION ||
+    setting("DONATION_DESCRIPTION") ||
     "Freiwillige Zahlung ohne Gegenleistung, keine Spendenquittung. Voluntary payment without anything in return, no donation receipt.",
-}
+})
 
 const allowedLocales = [
   "auto",
@@ -74,12 +74,12 @@ const allowedLocales = [
 
 const parseAmountToCents = (value?: unknown): number | null => {
   if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.max(unitAmount, Math.floor(value * 100))
+    return Math.max(smallestAmount(), Math.floor(value * 100))
   }
   if (typeof value === "string") {
     const parsed = Number(value.replace(",", "."))
     if (Number.isFinite(parsed)) {
-      return Math.max(unitAmount, Math.floor(parsed * 100))
+      return Math.max(smallestAmount(), Math.floor(parsed * 100))
     }
   }
   return null
@@ -87,7 +87,7 @@ const parseAmountToCents = (value?: unknown): number | null => {
 
 const resolveLocale = (input?: unknown): string => {
   const requested = typeof input === "string" ? input.trim().toLowerCase() : ""
-  const envLocale = typeof process.env.STRIPE_LOCALE === "string" ? process.env.STRIPE_LOCALE.trim().toLowerCase() : ""
+  const envLocale = setting("STRIPE_LOCALE")?.trim().toLowerCase() ?? ""
   return allowedLocales.find((entry) => entry === requested) ?? allowedLocales.find((entry) => entry === envLocale) ?? "de"
 }
 
@@ -149,7 +149,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Minimum donation is €0.50." }, { status: 400 })
     }
 
-    const effectiveAmountCents = amountCents && Number.isFinite(amountCents) ? amountCents : unitAmount
+    const currency = currencyNow()
+    const donationProduct = productNow()
+    const effectiveAmountCents = amountCents && Number.isFinite(amountCents) ? amountCents : smallestAmount()
 
     const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = {
       price_data: {

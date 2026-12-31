@@ -3,10 +3,11 @@ import { askUplytech, breaker, UplytechError, type ClientDeps, type Trouble } fr
 import { companyState, refreshCompany } from "./company"
 import { PRODUCT, setupOf, uplytech, type Env } from "./config"
 import { waitingEvents } from "./events"
-import { isGrant } from "./grant-id"
+import { hasNoEnd, isGrant } from "./grant-id"
 import { OWN_PLAN_STATUSES } from "./grants"
 import { centralPlans } from "./plans"
 import { NOTES, sharedStore, type Note, type Store } from "./store"
+import { settingsEnv } from "../settings"
 
 /** For the page of the team: what is switched on, when it last worked and what UplyTech decides. Never a secret. */
 export const PARTS = ["plans", "webhook", "central", "accounts", "events", "company", "sales"] as const
@@ -15,7 +16,7 @@ type NoteEntry = { at: string; detail: string }
 type Deps = { env?: Env; db?: Db; store?: Store; plans?: Pick<typeof centralPlans, "held"> }
 const SHOWN = 200
 
-export const readUplytech = async ({ env = process.env, db = teamDb(), store = sharedStore, plans = centralPlans }: Deps = {}) => {
+export const readUplytech = async ({ env = settingsEnv(), db = teamDb(), store = sharedStore, plans = centralPlans }: Deps = {}) => {
   const config = uplytech(env)
   const parts: Record<Part, boolean> = {
     plans: Boolean(config?.plans),
@@ -45,7 +46,7 @@ export const readUplytech = async ({ env = process.env, db = teamDb(), store = s
     last: { ok: last("ok"), trouble: last("trouble"), webhook: last("webhook"), central: last("central"), event: last("event"), planName: last("plan-name") },
     /** Licences from over there, and whether they count here. */
     licenses: held.slice(0, SHOWN).map((entry) => ({ ...entry, used: !overruled.has(entry.guildId) })),
-    grants: grants.filter((row) => isGrant(row.id)).map((row) => ({ guildId: row.guildId as string, name: (row.guildName as string | null) ?? null, tier: row.tier as string, until: new Date(row.currentPeriodEnd).toISOString() })),
+    grants: grants.filter((row) => isGrant(row.id)).map((row) => ({ guildId: row.guildId as string, name: (row.guildName as string | null) ?? null, tier: row.tier as string, until: hasNoEnd(row.currentPeriodEnd) ? null : new Date(row.currentPeriodEnd).toISOString() })),
     waiting,
     company: companyState(env),
     /** Null: nothing is set here, so UplyTech may decide. */
@@ -57,7 +58,7 @@ export type UplytechState = Awaited<ReturnType<typeof readUplytech>>
 export type Check = { what: "api" | "plans" | "keys" | "company"; result: "ok" | Trouble }
 
 /** Asks each side that is switched on once and says how it went. */
-export const checkUplytech = async ({ env = process.env, client = {} }: { env?: Env; client?: ClientDeps } = {}): Promise<Check[]> => {
+export const checkUplytech = async ({ env = settingsEnv(), client = {} }: { env?: Env; client?: ClientDeps } = {}): Promise<Check[]> => {
   const config = uplytech(env)
   if (!config) return []
   const attempt = async (what: Check["what"], work: () => Promise<unknown>): Promise<Check> => {

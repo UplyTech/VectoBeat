@@ -1,11 +1,12 @@
 "use client"
 
+import { commandLine, englishLine } from "@/lib/command-names"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Image from "next/image"
 import { Hash, Pause, Play, SkipForward, Square, Volume2 } from "lucide-react"
 import { SmartLink } from "./smart-link"
 import { LINKS } from "@/lib/site-links"
-import { useText } from "@/lib/ui-language"
+import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { deck } from "@/lib/sound/deck"
 import { inLoop } from "@/lib/sound/spin"
@@ -50,6 +51,7 @@ const Bars = ({ active, tint }: { active: boolean; tint: string }) => (
 /** A small Discord channel. Whoever types /play really hears music. */
 export function DiscordDemo({ className }: { className?: string }) {
   const text = useText()
+  const language = useUiLanguage()
   const [entries, setEntries] = useState<Entry[]>([])
   /** What comes after the song on the deck. */
   const [next, setNext] = useState<Tune[]>([])
@@ -79,7 +81,7 @@ export function DiscordDemo({ className }: { className?: string }) {
   // A link like /?song=low-tide puts that song into the box.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("song")
-    const command = `/play ${(tuneById(wanted) ?? TUNES[2]).title}`
+    const command = commandLine(`/play ${(tuneById(wanted) ?? TUNES[2]).title}`, language)
     if (calm()) {
       const now = window.setTimeout(() => {
         setLines(2)
@@ -92,7 +94,7 @@ export function DiscordDemo({ className }: { className?: string }) {
       timers.push(window.setTimeout(() => !touched.current && setValue(command.slice(0, i)), 3600 + i * 75))
     }
     return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [])
+  }, [language])
 
   // After a while of listening the bot itself asks whether it may come along.
   useEffect(() => {
@@ -128,12 +130,14 @@ export function DiscordDemo({ className }: { className?: string }) {
   const run = (raw: string) => {
     touched.current = true
     setLines(2)
-    const input = raw.trim()
-    if (!input) return
+    // Understood in the language of the page and in English, shown as Discord shows it.
+    const typed = raw.trim()
+    if (!typed) return
+    const input = englishLine(typed.startsWith("/") ? typed : `/${typed}`, language)
     const [name, ...rest] = input.replace(/^\//, "").split(/\s+/)
     const argument = rest.join(" ").toLowerCase()
     const queue = current ? [current, ...next] : []
-    add({ kind: "command", text: input.startsWith("/") ? input : `/${input}` })
+    add({ kind: "command", text: commandLine(input, language) })
     switch (name.toLowerCase()) {
       case "play": {
         const song = TUNES.find((entry) => argument && `${entry.title} ${entry.style.en}`.toLowerCase().includes(argument)) ?? TUNES.find((entry) => !queue.includes(entry)) ?? TUNES[0]
@@ -324,7 +328,7 @@ export function DiscordDemo({ className }: { className?: string }) {
                 }}
                 onChange={(event) => setValue(event.target.value)}
                 aria-label={text({ en: "Command", de: "Befehl" })}
-                placeholder="/play"
+                placeholder={commandLine("/play", language)}
                 autoComplete="off"
                 spellCheck={false}
                 className="min-w-0 flex-1 rounded-lg bg-white/8 px-3.5 py-2.5 text-base text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"

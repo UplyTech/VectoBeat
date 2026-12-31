@@ -1250,16 +1250,24 @@ export const getGuildSubscriptionTier = async (guildId: string): Promise<Members
   }
 }
 
-/**
- * For people who run a server without having bought its plan: a plan from UplyTech counts for them
- * too, as long as nobody has bought one here. Without the connection it is "free", as before.
- */
-export const tierWithoutOwnPlan = async (guildId: string): Promise<MembershipTier> => {
-  if (!uplytech()?.plans) return "free"
+/** The plans of several servers at once, without those on Free. */
+export const getServerTiers = async (guildIds: string[]): Promise<Record<string, MembershipTier>> => {
   const db = getPool()
-  if (!db) return "free"
-  const own = await db.subscription.count({ where: { guildId, status: { in: ["active", "trialing", "pending", "past_due", "unpaid", "paused"] } } }).catch(() => 1)
-  return own ? "free" : getGuildSubscriptionTier(guildId)
+  if (!db || !guildIds.length) return {}
+  try {
+    // With UplyTech any server can have a plan. Otherwise only those that stand in one of the two tables.
+    const wanted = uplytech()?.plans
+      ? guildIds
+      : [...new Set((await Promise.all([
+          db.subscription.findMany({ where: { guildId: { in: guildIds }, status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } }, select: { guildId: true } }),
+          db.proDay.findMany({ where: { guildId: { in: guildIds }, endsAt: { gt: new Date() } }, select: { guildId: true } }),
+        ])).flat().map((row) => row.guildId))]
+    const tiers = await Promise.all(wanted.map(async (id) => [id, await getGuildSubscriptionTier(id)] as const))
+    return Object.fromEntries(tiers.filter(([, tier]) => tier !== "free"))
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to load the plans of several servers:", error)
+    return {}
+  }
 }
 
 /** The command list as the bot last sent it, in its order. */

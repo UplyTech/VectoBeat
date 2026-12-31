@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { PanelShell, type PanelGroup } from "@/components/panel/shell"
 import { MyStats } from "@/components/panel/my-stats"
+import { useTranslatorLink } from "@/components/translate/use-translator-link"
 import { MusicServices } from "@/components/account/music-services"
 import { UplytechAccount } from "@/components/account/uplytech-account"
-import { isGrant } from "@/lib/uplytech/grant-id"
+import { hasNoEnd, isGrant } from "@/lib/uplytech/grant-id"
 import { MyGreeting } from "@/components/account/my-greeting"
 import { PushSettings } from "@/components/account/push-settings"
 import { CopyLink } from "@/components/panel/copy-link"
@@ -314,6 +315,7 @@ function Account() {
   const tr = useTr()
   const text = useText()
   const uiLanguage = useUiLanguage()
+  const translatorLink = useTranslatorLink(true)
   const setUiLanguage = useSetUiLanguage()
   const appRouter = useRouter()
   const locale = useLocale()
@@ -1322,7 +1324,7 @@ const profileShareUrl = profileShareSlug
         onSelect={setActiveTab}
         user={{ name: profileMeta.displayName || profileMeta.username, avatarUrl: profileMeta.avatarUrl }}
         onLogout={handleLogout}
-        links={[{ href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard }]}
+        links={[...translatorLink, { href: "/control-panel", label: "Control Panel", Icon: LayoutDashboard }]}
       >
         <ViewHeader title={tr(current?.label ?? "Account")} intro={ACCOUNT_INTRO[activeTab]} actions={userRole !== "member" && <RoleBadge role={userRole} />} />
         <div className="space-y-5">
@@ -1458,7 +1460,7 @@ const profileShareUrl = profileShareSlug
                         </p>
                         <p className={shouldShowRenewalPrompt(sub) && sub.status === "past_due" ? "text-amber-300" : "text-foreground/60"}>
                           {isGrant(sub.id)
-                            ? sub.status === "active" ? text({ en: `Runs until ${formatDate(sub.currentPeriodEnd)} and costs nothing.`, de: `Läuft bis ${formatDate(sub.currentPeriodEnd)} und kostet nichts.` }) : text({ en: "It has ended.", de: "Ist zu Ende." })
+                            ? sub.status === "active" ? hasNoEnd(sub.currentPeriodEnd) ? text({ en: "It costs nothing and does not end.", de: "Kostet nichts und läuft nicht ab." }) : text({ en: `Runs until ${formatDate(sub.currentPeriodEnd)} and costs nothing.`, de: `Läuft bis ${formatDate(sub.currentPeriodEnd)} und kostet nichts.` }) : text({ en: "It has ended.", de: "Ist zu Ende." })
                             : sub.status === "past_due"
                             ? text({ en: "The last payment did not work. Please check your payment method.", de: "Die letzte Zahlung hat nicht geklappt. Bitte prüfe deine Zahlungsart." })
                             : sub.status === "canceled"

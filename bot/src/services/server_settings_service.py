@@ -550,6 +550,11 @@ class ServerSettingsService:
             return cached[0]
         return self._default_state()
 
+    def known_tier(self, guild_id: int) -> Optional[str]:
+        """Return the plan as last heard, without waiting for it. None if nothing is known yet."""
+        cached = self._cache.get(guild_id)
+        return normalize_tier(cached[0].tier) if cached else None
+
     def branding_snapshot(self, guild_id: Optional[Union[int, str]]) -> Dict[str, str]:
         """Return accent color and prefix data for embeds."""
         resolved: Optional[int]

@@ -60,8 +60,13 @@ export function PlayerView({ server }: { server: PanelServer }) {
 function BotRows({ mayInvite }: { mayInvite: boolean }) {
   const text = useText()
   const { state, bot, pickBot } = usePlayer()
-  const rows = (state?.players ?? []).filter((row) => row.onServer || mayInvite)
-  if (rows.length < 2) return null
+  const players = state?.players ?? []
+  const rows = players.filter((row) => !row.locked && (row.onServer || mayInvite))
+  if (rows.length < 2) {
+    return mayInvite && players.some((row) => row.locked) ? (
+      <p className="mb-4 text-foreground/65">{text({ en: "With Pro, further VectoBeats play in other channels at the same time.", de: "Mit Pro spielen weitere VectoBeats gleichzeitig in anderen Kanälen." })} <Link href="/pricing#pro" className="font-semibold text-primary hover:underline">{text({ en: "Look at Pro", de: "Pro ansehen" })}</Link></p>
+    ) : null
+  }
   return (
     <ul aria-label={text({ en: "Players on this server", de: "Player auf diesem Server" })} className="mb-4 border-y border-border">
       {rows.map((row) => {

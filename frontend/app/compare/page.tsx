@@ -53,7 +53,7 @@ export default async function ComparePage() {
           </div>
           <Slips numbered items={move} className="mt-14" />
         </Band>
-        <ClosingCta title={text({ en: "The best test takes two minutes.", de: "Der beste Test dauert zwei Minuten." })} object="cassette" ground="orange" flush />
+        <ClosingCta title={text({ en: "The best test takes two minutes.", de: "Der beste Test dauert zwei Minuten." })} object="cassette" flush />
       </main>
       <Footer />
     </div>

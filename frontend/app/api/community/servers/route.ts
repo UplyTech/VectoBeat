@@ -4,6 +4,7 @@ import { agree, disagree, joinParty } from "@/lib/community/events"
 import { hasLaunchMonth, launchPlaces, takeLaunchMonth } from "@/lib/community/launch"
 import { redeem } from "@/lib/community/pro-days"
 import { signUpToTest } from "@/lib/community/testers"
+import { takeTranslatorDays } from "@/lib/community/translators"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 
 /** What the start still has for this server. */
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
     if (body?.step === "party") return joinParty(person, guild, body.eventId, body.on === true)
     if (body?.step === "month") return body.on === true ? agree(person, guild, body) : disagree(guild.id)
     if (body?.step === "launch") return takeLaunchMonth(person, guild)
+    if (body?.step === "translator-days") return takeTranslatorDays(person, guild)
     if (body?.step === "test") return signUpToTest({ id: person, name: access.user?.displayName || access.user?.username || "" }, guild, body)
     return redeem(person, guild, body?.days)
   })

@@ -7,6 +7,7 @@ import Navigation from "@/components/navigation"
 import { BotMessage } from "@/components/site/bot-message"
 import { Band, Head, Photo, SceneTile, type Tone } from "@/components/site/blocks"
 import { ClosingCta } from "@/components/site/closing-cta"
+import { Assemble } from "@/components/site/assemble"
 import { PageHeader } from "@/components/site/page-header"
 import { QueueList } from "@/components/site/queue-list"
 import { SmartLink } from "@/components/site/smart-link"
@@ -53,9 +54,9 @@ export default async function FeaturesPage() {
         />
 
         <section className="wrap grid items-start gap-5 pb-20 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <figure className="enter overflow-hidden rounded-xl border border-border bg-card">
-            <Shot name="panel-queue" alt={text({ en: "Queue in the Control Panel", de: "Warteschlange im Control Panel" })} className="w-full" />
-            <figcaption className="border-t border-border px-5 py-4 text-foreground/75">{text({ en: "In the browser: sort with the mouse, search, clear.", de: "Im Browser: mit der Maus sortieren, suchen, leeren." })}</figcaption>
+          <figure data-still>
+            <Assemble><Shot name="panel-queue" alt={text({ en: "Queue in the Control Panel", de: "Warteschlange im Control Panel" })} className="w-full" /></Assemble>
+            <figcaption className="px-1 py-4 text-foreground/75">{text({ en: "In the browser: sort with the mouse, search, clear.", de: "Im Browser: mit der Maus sortieren, suchen, leeren." })}</figcaption>
           </figure>
           <figure className="enter">
             <BotMessage command="/queue" title={text({ en: "Queue", de: "Warteschlange" })}>

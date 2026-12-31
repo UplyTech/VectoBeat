@@ -1,3 +1,4 @@
+import { periodEnd } from "./stripe-period"
 import type Stripe from "stripe"
 import { PROVIDER, SUPPORT_EMAIL } from "./legal/company"
 import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
@@ -65,14 +66,6 @@ type Ended = { subscriptionId: string; plan: string; endsAt: Date | null }
 
 const idOf = (value: unknown) =>
   typeof value === "string" ? value : value && typeof value === "object" && "id" in value ? String((value as { id: unknown }).id) : ""
-
-/** Period end: on the item since API 2025-03 (clover), on the subscription before. */
-const periodEnd = (subscription: Stripe.Subscription) => {
-  const raw =
-    (subscription.items?.data?.[0] as { current_period_end?: number } | undefined)?.current_period_end ??
-    (subscription as unknown as { current_period_end?: number }).current_period_end
-  return typeof raw === "number" ? new Date(raw * 1000) : null
-}
 
 /** Plan name from our own metadata only (never server names typed by users). */
 const planOf = (subscription: Stripe.Subscription) =>

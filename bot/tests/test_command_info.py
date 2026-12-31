@@ -9,8 +9,14 @@ import pytest_asyncio
 from discord import app_commands
 from discord.ext import commands
 
-from src.utils import command_info, i18n
+from src.utils import command_info, command_names, i18n
 from src.utils.command_info import PLAY, CommandLinks, about
+
+
+@pytest.fixture(autouse=True)
+def _no_numbers():
+    yield
+    command_names.numbers.clear()
 
 
 @pytest_asyncio.fixture
@@ -96,6 +102,7 @@ async def test_commands_can_be_tapped(bot):
     await links.refresh()
     await links.refresh()
     assert links.show(named(bot, "playlist save")) == "</playlist save:7>"
+    assert links.show(named(bot, "playlist save"), "de") == "</playlist speichern:7>"
     assert bot.tree.fetch_commands.await_count == 1
 
 

@@ -34,15 +34,22 @@ const world = () => {
 }
 const quiet = { language: async () => "de" as const, event: (async () => ({ delivered: true })) as never }
 
-test("the list shows open tickets, newest first, and who has the last word", async () => {
+test("the list puts first what waits for us, and who has the last word", async () => {
   const { db } = world()
   const { tickets, total } = await listTickets({}, "9", db)
-  assert.deepEqual(tickets.map((ticket) => [ticket.id, ticket.waiting, ticket.source]), [["a", false, "desk"], ["b", true, "desk"]])
+  assert.deepEqual(tickets.map((ticket) => [ticket.id, ticket.waiting, ticket.source]), [["b", true, "desk"], ["a", false, "desk"]])
   assert.equal(total, 2)
   assert.equal(await countWaiting(db), 1)
   assert.deepEqual((await listTickets({ status: "done" }, "9", db)).tickets.map((ticket) => ticket.id), ["c"])
   assert.deepEqual((await listTickets({ status: "all", q: "ADA@" }, "9", db)).tickets.map((ticket) => ticket.id), ["a"])
   assert.deepEqual((await listTickets({ who: "me" }, "9", db)).tickets, [])
+})
+
+test("paid plans stand in front, urgent ones before everybody, and the longest wait on top", async () => {
+  const at = (minutes: number) => new Date(Date.UTC(2027, 0, 1, 12, minutes))
+  const ticket = (id: string, minutes: number, more: Record<string, unknown> = {}) => ({ id, name: id, email: "", status: "open", priority: "normal", message: "Hallo", createdAt: at(minutes), updatedAt: at(minutes), ...more })
+  const db = createFakePrisma({ contactMessage: [ticket("late", 9), ticket("early", 1), ticket("payer", 5, { discordId: "7" }), ticket("server", 6, { guildId: "50" }), ticket("urgent", 8, { priority: "urgent" })], contactMessageThread: [], subscription: [{ id: "s1", discordId: "7", guildId: "1", status: "active", tier: "starter" }, { id: "s2", discordId: "1", guildId: "50", status: "active", tier: "pro" }] }) as never
+  assert.deepEqual((await listTickets({}, "9", db)).tickets.map((entry) => entry.id), ["urgent", "payer", "server", "early", "late"])
 })
 
 test("a ticket comes with its conversation, the servers and plans of the customer", async () => {

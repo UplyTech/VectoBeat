@@ -1,3 +1,4 @@
+import { Words } from "@/components/site/words"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { InquiryForm } from "@/components/forms/inquiry-form"
@@ -59,7 +60,7 @@ export default async function EnterprisePage() {
         </section>
         <section id="inquiry" className="wrap grid scroll-mt-20 gap-x-14 gap-y-8 pt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
           <div>
-            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Tell us about it", de: "Erzähl uns davon" })}</h2>
+            <h2 className="text-4xl font-extrabold sm:text-5xl"><Words>{text({ en: "Tell us about it", de: "Erzähl uns davon" })}</Words></h2>
             <p className="mt-4 text-lg text-foreground/70">{text({ en: "No sales call needed. You get an answer by email with a price and a date.", de: "Ohne Verkaufsgespräch. Du bekommst eine Antwort per E-Mail, mit Preis und Termin." })}</p>
           </div>
           <InquiryForm

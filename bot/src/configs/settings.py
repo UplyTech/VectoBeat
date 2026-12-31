@@ -14,6 +14,7 @@ import json
 import yaml
 from dotenv import find_dotenv, load_dotenv
 
+from . import managed
 from .schema import (
     AnalyticsConfig,
     AppConfig,
@@ -50,6 +51,10 @@ if not _loaded:
         load_dotenv(dotenv_path)
     else:
         load_dotenv()  # Allows local development without exporting environment variables.
+
+
+# From here on the values of the Control Panel are in the environment, see managed.py.
+managed.load_for_bot()
 
 
 def _expand_env_vars(content: str) -> str:
@@ -212,7 +217,7 @@ def require_lavalink_passwords(nodes: List[LavalinkConfig]) -> None:
         raise SystemExit(
             "VectoBeat: no Lavalink password for node(s) "
             + ", ".join(missing)
-            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES."
+            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES (Control Panel, Settings, Music)."
             " The bot does not start with an empty or default password."
         )
 
@@ -610,5 +615,5 @@ if success_ids or concierge_ids or compliance_ids:
 
 _discord_token = os.getenv("DISCORD_TOKEN")
 if not _discord_token:
-    raise RuntimeError("DISCORD_TOKEN missing in .env")
+    raise RuntimeError("DISCORD_TOKEN is missing. Enter it in the Control Panel under Settings, Discord")
 DISCORD_TOKEN: str = _discord_token

@@ -5,6 +5,8 @@ import { upsertSubscription, upsertUserContact, findDiscordIdByStripeCustomerId 
 import type Stripe from "stripe"
 import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
 import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
+import { setting } from "@/lib/settings"
+import { periodEnd, periodStart } from "@/lib/stripe-period"
 import { alarm } from "@/lib/team/alarm"
 
 /**
@@ -14,12 +16,7 @@ import { alarm } from "@/lib/team/alarm"
  * working. See docs/deployment.md.
  */
 
-type StripeSubscriptionWithPeriods = Stripe.Subscription & {
-  current_period_start?: number | null
-  current_period_end?: number | null
-}
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || ""
 
 const centsToMonthly = (unitAmount?: number | null, interval?: string) => {
   if (!unitAmount) return 0
@@ -34,7 +31,7 @@ const extractGuildId = (metadata: Record<string, string | undefined>, fallback: 
   return metadata.guildId || metadata.guild_id || metadata.discordGuildId || metadata.discordId || fallback
 }
 
-const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeriods) => {
+const handleSubscriptionUpsert = async (subscription: Stripe.Subscription) => {
   const metadata = subscription.metadata || {}
   const item = subscription.items?.data?.[0]
   const price = item?.price
@@ -66,9 +63,9 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
     status: subscription.status,
     monthlyPrice,
     currentPeriodStart:
-      typeof subscription.current_period_start === "number" ? new Date(subscription.current_period_start * 1000) : new Date(),
+      periodStart(subscription) ?? new Date(),
     currentPeriodEnd:
-      typeof subscription.current_period_end === "number" ? new Date(subscription.current_period_end * 1000) : new Date(),
+      periodEnd(subscription) ?? new Date(),
   })
 
   if (guildId) {
@@ -81,9 +78,9 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
         monthlyPrice,
         currency: price?.currency || "eur",
         periodEnd:
-          typeof subscription.current_period_end === "number" ? new Date(subscription.current_period_end * 1000) : null,
+          periodEnd(subscription),
         periodStart:
-          typeof subscription.current_period_start === "number" ? new Date(subscription.current_period_start * 1000) : null,
+          periodStart(subscription),
         stripeSubscriptionId: subscription.id,
         stripeCustomerId,
       },
@@ -109,13 +106,14 @@ const ensureSubscriptionRecord = async (subscriptionId?: string | null) => {
     const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
       expand: ["items.data.price.product"],
     })
-    await handleSubscriptionUpsert(subscription as StripeSubscriptionWithPeriods)
+    await handleSubscriptionUpsert(subscription)
   } catch (error) {
     console.error("[VectoBeat] Failed to synchronize subscription:", subscriptionId, error)
   }
 }
 
 export async function POST(request: NextRequest) {
+  const webhookSecret = setting("STRIPE_WEBHOOK_SECRET")
   if (!webhookSecret) {
     return NextResponse.json({ error: "webhook_not_configured" }, { status: 501 })
   }
@@ -137,7 +135,7 @@ export async function POST(request: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        const subscription = event.data.object as StripeSubscriptionWithPeriods
+        const subscription = event.data.object
         await handleSubscriptionUpsert(subscription)
         break
       }

@@ -15,13 +15,14 @@ from discord.ext import commands
 
 from src.services import seats
 from src.utils.embeds import EmbedFactory
-from src.utils.i18n import language_for, mark, t
+from src.utils.i18n import language_for, mark, names_of, t
 from src.utils.message_interaction import MessageInteraction, TidyInteraction
 from src.utils.permissions import permission_label
 from src.utils.prefix import (
     DEFAULT_PREFIX,
     PREFIX_COMMANDS,
     after_prefix,
+    chat_names,
     choice_names,
     description,
     find_command,
@@ -29,11 +30,13 @@ from src.utils.prefix import (
     read_arguments,
     similar_command,
     slash_command,
+    translated_name,
     typed_parameters,
 )
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
 from src.utils.tracks import visible_song
+from src.utils.youtube import LINK_REFUSED, refused
 
 MSG_NOTHING_PLAYING = mark("Nothing is playing right now.")
 SEARCH_SECONDS = 60.0
@@ -78,10 +81,11 @@ class PrefixEvents(commands.Cog):
         return (TidyInteraction if in_music_channel else MessageInteraction)(self.bot, message)
 
     async def _handle(self, inter: discord.Interaction, text: str, prefix: str) -> None:
-        name, rest = find_command(text)
+        lang = language_for(inter)
+        name, rest = find_command(text, lang)
         seats.choose(self.bot, inter)
         # Other bots listen to "!" too, so an unknown word is most likely for them.
-        meant = None if name or not self._has_session(inter) else similar_command(text.split()[0])
+        meant = None if name or not self._has_session(inter) else similar_command(text.split()[0], lang)
         if not (name or meant):
             return
         try:
@@ -90,7 +94,7 @@ class PrefixEvents(commands.Cog):
             if name:
                 await self._run(inter, name, rest, prefix)
                 return
-            hint = t("Did you mean `{command}`?", language_for(inter), command=f"{prefix}{meant}")
+            hint = t("Did you mean `{command}`?", lang, command=f"{prefix}{meant}")
             await inter.response.send_message(hint, ephemeral=True)
         except Exception as exc:
             await self.bot.tree.on_error(inter, exc)
@@ -119,7 +123,7 @@ class PrefixEvents(commands.Cog):
         return True
 
     async def _run(self, inter: discord.Interaction, name: str, rest: str, prefix: str) -> None:
-        about = find_command(rest)[0] if name == "help" else None
+        about = find_command(rest, language_for(inter))[0] if name == "help" else None
         if about or name == "playlist":
             await self._show_usage(inter, about or name, prefix)
             return
@@ -147,20 +151,21 @@ class PrefixEvents(commands.Cog):
             embed = factory.primary(t("Playlists", lang))
             for command in (entry for entry in PREFIX_COMMANDS if entry.startswith("playlist ")):
                 embed.add_field(
-                    name=self._usage(command, prefix), value=t(description(self.bot.tree, command), lang), inline=False
+                    name=self._usage(command, prefix, lang), value=t(description(self.bot.tree, command), lang), inline=False
                 )
         else:
-            embed = factory.primary(self._usage(name, prefix), t(description(self.bot.tree, name), lang))
+            embed = factory.primary(self._usage(name, prefix, lang), t(description(self.bot.tree, name), lang))
             for parameter in self._parameters(name):
                 about = " / ".join(choice_names(parameter, lang)) or t(str(parameter.description), lang)
-                embed.add_field(name=f"<{parameter.name}>", value=about, inline=False)
-            if PREFIX_COMMANDS[name]:
-                others = ", ".join(f"`{prefix}{other}`" for other in PREFIX_COMMANDS[name])
+                embed.add_field(name=f"<{names_of(lang).get(f'{parameter.name}:', parameter.name)}>", value=about, inline=False)
+            others = ", ".join(f"`{prefix}{other}`" for other in chat_names(name, lang)[1:])
+            if others:
                 embed.add_field(name=t("Also", lang), value=others, inline=False)
         await inter.response.send_message(embed=embed, ephemeral=True)
 
-    def _usage(self, name: str, prefix: str) -> str:
-        return " ".join((f"{prefix}{name}", *(f"<{parameter.name}>" for parameter in self._parameters(name))))
+    def _usage(self, name: str, prefix: str, lang: str) -> str:
+        names = names_of(lang)
+        return " ".join((f"{prefix}{translated_name(name, lang)}", *(f"<{names.get(f'{parameter.name}:', parameter.name)}>" for parameter in self._parameters(name))))
 
     # ------------------------------------------------------------------ commands without a slash command
     async def search(self, inter: discord.Interaction, query: str) -> None:
@@ -173,6 +178,9 @@ class PrefixEvents(commands.Cog):
         if not await controls._ensure_lavalink_available(inter, factory):
             return
         await inter.response.defer(ephemeral=True)
+        if refused(query):
+            await inter.followup.send(embed=factory.warning(t(LINK_REFUSED, lang)), ephemeral=True)
+            return
         results = await controls._resolve(query)
         found = [track for track in results.tracks or [] if track.uri]
         tracks, allowed = await controls._apply_source_policy(inter.guild, found)

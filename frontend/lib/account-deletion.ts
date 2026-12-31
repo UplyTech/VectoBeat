@@ -94,6 +94,7 @@ export const deleteUserAccount = async (
       "userConnection",
       "pushDevice",
       "uplytechAccount",
+      "settingAccess",
     ]
     for (const model of byUser) {
       deleted[model] = count(await tx[model].deleteMany({ where: { discordId } }))

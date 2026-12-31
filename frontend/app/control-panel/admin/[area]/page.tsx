@@ -14,6 +14,7 @@ import { PlansTool } from "@/components/team/tools/plans"
 import { PluginsTool } from "@/components/team/tools/plugins"
 import { PrivacyTool } from "@/components/team/tools/privacy"
 import { ServersTool } from "@/components/team/tools/servers"
+import { SettingsTool } from "@/components/team/tools/settings"
 import { SystemTool } from "@/components/team/tools/system"
 import { TranslationsTool } from "@/components/team/tools/translations"
 import { TestersTool } from "@/components/team/tools/testers"
@@ -40,6 +41,7 @@ const TOOLS: Partial<Record<TeamArea, Tool>> = {
   system: (role) => <SystemTool mayChange={may(role, "system", "change")} version={appPackage.version} />,
   logs: () => <LogsTool />,
   keys: () => <KeysTool />,
+  settings: () => <SettingsTool />,
   uplytech: () => <UplytechTool />,
 }
 

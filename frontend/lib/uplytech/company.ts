@@ -2,6 +2,7 @@ import { PROVIDER, SUPPORT_EMAIL } from "../legal/company"
 import { askUplytech, UplytechError, type ClientDeps, type Trouble } from "./client"
 import { PRODUCT, uplytech, type UplytechConfig } from "./config"
 import { sharedStore, type Store } from "./store"
+import { settingsEnv } from "../settings"
 
 /**
  * Company data and the release of paid plans, read from UplyTech if that is switched on.
@@ -76,7 +77,7 @@ export const refreshCompany = async (deps: Deps = {}): Promise<Trouble | null> =
 }
 
 /** Whether UplyTech lets plans be sold. Without a fresh answer of the last day: no. */
-export const centralSales = (env: Env = process.env, now = Date.now()): boolean => {
+export const centralSales = (env: Env = settingsEnv(), now = Date.now()): boolean => {
   const { sales } = known()
   return Boolean(sales?.allowed && now - sales.at < KEPT_MS && uplytech(env)?.sales)
 }
@@ -87,7 +88,7 @@ const issuerNow = (env: Env, now: number) => {
 }
 
 /** The tax line of the legal notice: ours, or what UplyTech says as long as ours is open. */
-export const vatLine = (own: string, language: "de" | "en", env: Env = process.env, now = Date.now()): string => {
+export const vatLine = (own: string, language: "de" | "en", env: Env = settingsEnv(), now = Date.now()): string => {
   if (!own.startsWith("[[OFFEN")) return own
   const issuer = issuerNow(env, now)
   if (!issuer) return own
@@ -97,7 +98,7 @@ export const vatLine = (own: string, language: "de" | "en", env: Env = process.e
 }
 
 export type CompanyState = { issuerAt: string | null; differs: Array<"name" | "street" | "city" | "email">; sales: { allowed: boolean; at: string } | null; trouble: Trouble | null }
-export const companyState = (env: Env = process.env, now = Date.now()): CompanyState => {
+export const companyState = (env: Env = settingsEnv(), now = Date.now()): CompanyState => {
   const issuer = issuerNow(env, now)
   const { sales, trouble } = known()
   const other = (theirs: string, ours: string) => Boolean(theirs) && theirs.toLowerCase() !== ours.toLowerCase()

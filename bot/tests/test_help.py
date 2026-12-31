@@ -64,7 +64,7 @@ async def test_a_command_with_a_second_word_is_explained(cog):
     inter = interaction("de")
     await cog.help.callback(cog, inter, "/playlist save")
     page = str(inter.response.send_message.await_args.kwargs["embed"].to_dict())
-    assert "/playlist save <name>" in page and "Beispiel" in page
+    assert "/playlist speichern <name>" in page and "Beispiel" in page
     inter = interaction()
     await cog.help.callback(cog, inter, "lauter")
     assert "/volume" in inter.response.send_message.await_args.args[0]

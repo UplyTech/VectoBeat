@@ -9,7 +9,7 @@ import type { Words } from "@/lib/i18n/translate"
 import { useText } from "@/lib/ui-language"
 import { Ago, AreaHeader, Heading, Line, State, SureButton, useTeamAction, useTeamData } from "../parts"
 
-type Data = { categories: ForumCategoryRecord[]; threads: ForumThreadRecord[]; posts: ForumPostRecord[]; events: ForumEventRecord[] }
+type Data = { categories: ForumCategoryRecord[]; threads: ForumThreadRecord[]; posts: ForumPostRecord[]; events: ForumEventRecord[]; startersWaiting?: number }
 const ACTIONS: Record<string, Words> = {
   create: { en: "wrote", de: "hat geschrieben" },
   update: { en: "changed", de: "hat geändert" },
@@ -27,6 +27,9 @@ export function ForumTool() {
     if (!done) return
     if (kind === "threadId") setThread(null)
     await reload()
+  }
+  const addStarters = async () => {
+    if (await run("/api/admin/forum", "POST", {}, text({ en: "They are online", de: "Sie sind online" }))) await reload()
   }
   if (thread) {
     const posts = data?.posts.filter((post) => post.threadId === thread.id) ?? []
@@ -55,6 +58,13 @@ export function ForumTool() {
     <>
       <AreaHeader area="forum" actions={<Link href="/community/moderation" className="btn btn-line">{text({ en: "Reported and held back", de: "Gemeldet und zurückgehalten" })}</Link>} />
       <State data={data} failed={failed} onRetry={reload}>
+        {Boolean(data?.startersWaiting) && (
+          <section className="mb-8 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <h2 className="text-xl font-semibold">{text({ en: "A first word from us", de: "Ein erstes Wort von uns" })}</h2>
+            <p className="mt-2 max-w-[68ch] text-foreground/75">{text({ en: "Questions for the forum and ideas to vote on, ready in both languages. They are signed “VectoBeat-Team” and start without votes. You can delete each of them later.", de: "Fragen fürs Forum und Ideen zum Abstimmen, fertig in beiden Sprachen. Sie stehen unter „VectoBeat-Team“ und fangen ohne Stimmen an. Löschen kannst du jeden Beitrag später einzeln." })}</p>
+            <button type="button" disabled={deleting} onClick={() => void addStarters()} className="btn btn-flow mt-5 disabled:opacity-60">{data?.startersWaiting === 1 ? text({ en: "Put 1 post online", de: "1 Beitrag online stellen" }) : text({ en: `Put ${data?.startersWaiting} posts online`, de: `${data?.startersWaiting} Beiträge online stellen` })}</button>
+          </section>
+        )}
         <label className="mb-3 grid max-w-xs gap-1.5">{text({ en: "Topic", de: "Thema" })}
           <select value={category} onChange={(event) => setCategory(event.target.value)} className="field">
             <option value="">{text({ en: "All topics", de: "Alle Themen" })}</option>

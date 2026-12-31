@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 import { getUserSubscriptions } from "./db"
 import { centralSales } from "./uplytech/company"
+import { settingsEnv } from "./settings"
 
 /**
  * Server-side switch for selling paid plans (owner decision 19.11.2026,
@@ -12,7 +13,7 @@ import { centralSales } from "./uplytech/company"
  * Only while the variable is empty and UPLYTECH_SALES is on does the
  * UplyTech API decide (lib/uplytech/company.ts).
  */
-export const paymentsEnabled = (env: Record<string, string | undefined> = process.env) => {
+export const paymentsEnabled = (env: Record<string, string | undefined> = settingsEnv()) => {
   const value = env.PAYMENTS_ENABLED?.trim().toLowerCase()
   if (!value) return centralSales(env)
   return value === "true" || value === "1"
@@ -36,7 +37,7 @@ export const paymentsDisabledResponse = () =>
  */
 export const PORTAL_STATUSES = new Set(["active", "trialing", "past_due", "unpaid"])
 
-export const portalAllowed = async (discordId: string, env: Record<string, string | undefined> = process.env) => {
+export const portalAllowed = async (discordId: string, env: Record<string, string | undefined> = settingsEnv()) => {
   if (paymentsEnabled(env)) return true
   const subscriptions = await getUserSubscriptions(discordId)
   return (
@@ -88,6 +89,8 @@ const findOrCreateRestricted = async (client: PortalConfigClient) => {
 }
 
 let restrictedConfiguration: Promise<string> | null = null
+/** The configuration belongs to one Stripe account, so a new key looks it up again. */
+let madeWith: string | undefined
 
 export const resetPortalConfigurationCache = () => {
   restrictedConfiguration = null
@@ -95,10 +98,11 @@ export const resetPortalConfigurationCache = () => {
 
 export const portalConfigurationFor = async (
   client: PortalConfigClient,
-  env: Record<string, string | undefined> = process.env,
+  env: Record<string, string | undefined> = settingsEnv(),
 ): Promise<{ configuration?: string }> => {
   if (paymentsEnabled(env)) return {}
-  if (!restrictedConfiguration) {
+  if (!restrictedConfiguration || madeWith !== env.STRIPE_SECRET_KEY) {
+    madeWith = env.STRIPE_SECRET_KEY
     restrictedConfiguration = findOrCreateRestricted(client)
     restrictedConfiguration.catch(() => {
       restrictedConfiguration = null

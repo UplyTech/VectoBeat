@@ -5,6 +5,7 @@ import { logError } from "../utils/error-handling"
 import { songNames } from "./names"
 import { KeyRefused, lastfmReady, lastfmScrobble, listenbrainzSubmit, twitchReady, twitchSay, type Net, type TwitchKeys } from "./services"
 import { open, type PersonService } from "./store"
+import { settingsEnv } from "../settings"
 
 /** Who wants to hear from the bot. It asks for this list every few minutes and tells nothing about anybody else. */
 export const wanted = async (db: Db = community()) => {
@@ -39,7 +40,7 @@ const heard = async (input: Db, { db = community(), now = () => new Date(), ...n
   const results = await Promise.all(
     rows.map(async (row) => {
       const key = open<{ key: string }>(row as never)?.key
-      if (!key || (row.service === "lastfm" && !lastfmReady(net.env ?? process.env))) return false
+      if (!key || (row.service === "lastfm" && !lastfmReady(net.env ?? settingsEnv()))) return false
       const submit: Record<PersonService, () => Promise<unknown>> = { lastfm: () => lastfmScrobble(key, { ...song, own: row.discordId === asked }, net), listenbrainz: () => listenbrainzSubmit(key, song, net) }
       try {
         await submit[row.service as PersonService]()
@@ -60,7 +61,7 @@ const heard = async (input: Db, { db = community(), now = () => new Date(), ...n
 const playing = async (input: Db, { db = community(), now = () => new Date(), ...net }: Deps) => {
   const guildId = String(input.guildId ?? "")
   const title = clean(input.title, 300)
-  if (!isDiscordId(guildId) || !title || !twitchReady(net.env ?? process.env)) return { sent: 0 }
+  if (!isDiscordId(guildId) || !title || !twitchReady(net.env ?? settingsEnv())) return { sent: 0 }
   const row: Db | null = await db.serverConnection.findFirst({ where: { guildId, service: "twitch", brokenAt: null } })
   const stored = row && open<TwitchKeys & { on?: boolean; language?: string }>(row as never)
   if (!row || !stored || stored.on === false) return { sent: 0 }

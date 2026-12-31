@@ -69,6 +69,7 @@ export function TicketList({ search = "" }: { search?: string }) {
                   </span>
                   <span className="mt-0.5 block truncate text-foreground/65">
                     {ticket.name}, {text(SOURCE_WORDS[ticket.source])}
+                    {ticket.paid && <span className="text-foreground">, {text({ en: "paid plan", de: "Bezahlplan" })}</span>}
                     {ticket.priority === "urgent" && <strong className="font-semibold text-amber-300">, {text({ en: "urgent", de: "dringend" })}</strong>}
                   </span>
                 </span>

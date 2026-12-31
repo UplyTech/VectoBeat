@@ -3,6 +3,7 @@ import { community, type Db } from "@/lib/community/core"
 import { may } from "./roles"
 import { countNewErrors } from "./sentry"
 import type { Env } from "./service"
+import { settingsEnv } from "@/lib/settings"
 
 /** What happened today: servers, setup, trouble, money. Sums only, no server is named. */
 const DAY_MS = 86_400_000
@@ -21,7 +22,7 @@ const amount = (value: string | undefined) => {
   return value?.trim() && Number.isFinite(number) && number >= 0 ? number : null
 }
 
-export const readNumbers = async (role: unknown, { db = community(), now = new Date(), env = process.env, servers = async () => parseGuildIds(await getBotStatus()), errors = () => countNewErrors({ env }) }: Deps = {}) => {
+export const readNumbers = async (role: unknown, { db = community(), now = new Date(), env = settingsEnv(), servers = async () => parseGuildIds(await getBotStatus()), errors = () => countNewErrors({ env }) }: Deps = {}) => {
   const sum = (rows: Db[]) => Math.round(rows.reduce((total, row) => total + Number(row.monthlyPrice), 0) * 100) / 100
   const since = dayOf(new Date(now.getTime() - (DAYS - 1) * DAY_MS))
   const [latest, before, days, ids, newErrors, plans]: [Db | null, Db | null, Db[], string[], number | null, Db[]] = await Promise.all([

@@ -7,13 +7,14 @@ import {
   type SuccessPodRequestRecord,
 } from "@/lib/db"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
+import { setting } from "@/lib/settings"
 import type { MembershipTier } from "@/lib/memberships"
 import { recipientLanguage } from "@/lib/email-language"
 import { renderDetailsEmail } from "@/lib/email-templates"
 import { pick, type Words } from "@/lib/i18n/translate"
 import { sendNotificationEmail } from "@/lib/mailer"
 
-const SUCCESS_POD_EMAIL = process.env.SUCCESS_POD_EMAIL || process.env.SMTP_FROM || "support@uplytech.de"
+const receiver = () => setting("SUCCESS_POD_EMAIL") || setting("SMTP_FROM") || "support@uplytech.de"
 
 const sanitize = (value?: string | null, max = 255) => {
   if (typeof value !== "string") return ""
@@ -120,7 +121,7 @@ export const notifySuccessPodEmail = async (
   mailer: typeof sendNotificationEmail = sendNotificationEmail,
 ) => {
   try {
-    const language = await recipientLanguage({ email: SUCCESS_POD_EMAIL })
+    const language = await recipientLanguage({ email: receiver() })
     const say = <T,>(words: Words<T>) => pick(words, language)
     const title = say({ en: `Request to the success pod: ${metadata.guildName}`, de: `Anfrage an das Betreuungsteam: ${metadata.guildName}` })
     const html = renderDetailsEmail({
@@ -136,7 +137,7 @@ export const notifySuccessPodEmail = async (
     })
     await mailer({
       about: "needed",
-      to: SUCCESS_POD_EMAIL,
+      to: receiver(),
       subject: title,
       preview: request.summary.slice(0, 120),
       html,

@@ -1,4 +1,4 @@
-import { LANGUAGE_CODES, isUiLanguage, type UiLanguage } from "./i18n/languages"
+import { LANGUAGE_CODES, isOnline, type UiLanguage } from "./i18n/languages"
 
 export type { UiLanguage } from "./i18n/languages"
 
@@ -7,7 +7,8 @@ export const LANGUAGE_KEY = "preferred_language"
 
 const known = (value: string | null | undefined): UiLanguage | null => {
   const code = (value ?? "").trim().toLowerCase().split(/[-_]/)[0]
-  return isUiLanguage(code) ? code : null
+  // One that is still being translated counts as unknown. Its preview is up to lib/ui-language-server.ts.
+  return isOnline(code) ? code : null
 }
 
 /**

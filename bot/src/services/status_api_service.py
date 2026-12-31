@@ -8,6 +8,8 @@ import hmac
 import json
 import logging
 from collections import deque
+import os
+import signal
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +32,7 @@ from src.services.lavalink_service import VectoPlayer
 from src.services.panel_service import PanelError
 from src.services.profile_service import start_volume
 from src.utils.command_info import reference, version
+from src.utils.i18n import texts_version
 from src.utils.tracks import visible_song
 
 
@@ -824,13 +827,23 @@ class StatusAPIService:
             await self._reload_commands()
         elif action in {"reload", "reload-config", "reload_config"}:
             await self._run_or_fallback(self.config.control_reload_cmd, self._reload_configuration)
+        elif action == "settings":
+            # Answers at once, the website has just sent this and is waiting.
+            if service := getattr(self.bot, "managed_settings", None):
+                self._settings_task = asyncio.create_task(service.refresh())
         elif action in {"restart-frontend", "restart_frontend"}:
+            if not self.config.control_restart_frontend_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_restart_frontend_cmd, self._noop)
         elif action in {"start", "start-bot", "start_bot"}:
+            if not self.config.control_start_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_start_cmd, self._noop)
         elif action in {"restart", "restart-bot", "restart_bot"}:
-            await self._run_or_fallback(self.config.control_restart_cmd, self._noop)
+            await self._run_or_fallback(self.config.control_restart_cmd, self._leave_soon)
         elif action in {"stop", "stop-bot", "stop_bot"}:
+            if not self.config.control_stop_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_stop_cmd, self._noop)
         elif action in {"hot-patch", "hot_patch"}:
             # Zero-downtime patch: reload config + extensions without restart.
@@ -926,6 +939,13 @@ class StatusAPIService:
         except Exception as exc:
             self.logger.warning("Control command error for '%s': %s", command, exc)
 
+    async def _leave_soon(self) -> None:
+        """End like `docker stop` does: everything is saved, and Docker starts the bot again.
+
+        The website waits for an answer, so the signal comes a moment later.
+        """
+        asyncio.get_running_loop().call_later(1.0, os.kill, os.getpid(), signal.SIGTERM)
+
     async def _noop(self) -> None:
         return None
 
@@ -1004,7 +1024,7 @@ class StatusAPIService:
         tree = getattr(self.bot, "tree", None)
         if not tree:
             return [], ""
-        loaded = tuple(id(command) for command in tree.walk_commands())
+        loaded = (texts_version(), *(id(command) for command in tree.walk_commands()))
         if loaded != self._commands_loaded:
             entries = reference(tree)
             self._commands_known, self._commands_loaded = (entries, version(entries)), loaded

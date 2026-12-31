@@ -1,3 +1,4 @@
+import { periodEnd, periodStart } from "@/lib/stripe-period"
 import { NextRequest, NextResponse } from "next/server"
 import { randomUUID } from "crypto"
 import { stripe } from "@/lib/stripe"
@@ -7,9 +8,10 @@ import { getUserContact, listAllSubscriptions, updateSubscriptionById, upsertSub
 import { normalizeTierId } from "@/lib/memberships"
 import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 import { requireTeam } from "@/lib/route-guards"
+import { setting } from "@/lib/settings"
 import { auditTeam } from "@/lib/team/audit"
 
-const defaultCurrency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
+const defaultCurrency = () => (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -107,7 +109,7 @@ export async function POST(request: NextRequest) {
         items: [
           {
             price_data: {
-              currency: defaultCurrency,
+              currency: defaultCurrency(),
               unit_amount: Math.round(monthlyPrice * 100),
               recurring: { interval: "month" },
               product: stripeProductId,
@@ -126,14 +128,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const currentPeriodStart =
-      typeof (stripeSubscription as any).current_period_start === "number"
-        ? new Date((stripeSubscription as any).current_period_start * 1000)
-        : parseDate(updates.currentPeriodStart) ?? new Date()
-    const currentPeriodEnd =
-      typeof (stripeSubscription as any).current_period_end === "number"
-        ? new Date((stripeSubscription as any).current_period_end * 1000)
-        : parseDate(updates.currentPeriodEnd) ?? new Date()
+    const currentPeriodStart = periodStart(stripeSubscription) ?? parseDate(updates.currentPeriodStart) ?? new Date()
+    const currentPeriodEnd = periodEnd(stripeSubscription) ?? parseDate(updates.currentPeriodEnd) ?? new Date()
 
     try {
       const subscription = await upsertSubscription({

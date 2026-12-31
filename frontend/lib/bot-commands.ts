@@ -1,4 +1,5 @@
-import { LANGUAGE_CODES, type UiLanguage } from "./i18n/languages"
+import { commandName, optionName } from "./command-names"
+import { LANGUAGES, type UiLanguage } from "./i18n/languages"
 import { pick, type Words } from "./i18n/translate"
 
 /**
@@ -39,7 +40,7 @@ export const readCommands = (feed: unknown): BotCommand[] =>
     const books = (entry.translations && typeof entry.translations === "object" ? entry.translations : {}) as Record<string, Record<string, unknown>>
     const words = (value: unknown): Words => {
       const en = string(value)
-      const others = LANGUAGE_CODES.filter((code) => code !== "en" && string(books[code]?.[en])).map((code) => [code, string(books[code][en])])
+      const others = (Object.keys(LANGUAGES) as UiLanguage[]).filter((code) => code !== "en" && string(books[code]?.[en])).map((code) => [code, string(books[code][en])])
       return { en, ...Object.fromEntries(others) }
     }
     return [
@@ -90,11 +91,11 @@ export const searchCommands = (commands: BotCommand[], wish: string, language: U
   if (!words.length) return commands
   return commands.filter((command) => {
     const texts = [command.description, command.category, ...command.parameters.flatMap((parameter) => [parameter.description, ...parameter.choices])]
-    const all = [command.name, command.words, ...command.chatNames, ...texts.map((text) => pick(text, language))].join(" ").toLowerCase()
+    const all = [command.name, commandName(command.name, language), command.words, ...command.chatNames, ...texts.map((text) => pick(text, language))].join(" ").toLowerCase()
     return words.every((word) => all.includes(word))
   })
 }
 
-/** The line as Discord shows it before sending. */
-export const writeCommand = (command: BotCommand, values: Record<string, string>) =>
-  [`/${command.name}`, ...command.parameters.filter((parameter) => values[parameter.name]?.trim()).map((parameter) => `${parameter.name}:${values[parameter.name].trim()}`)].join(" ")
+/** The line as Discord shows it before sending, with the names of the language. */
+export const writeCommand = (command: BotCommand, values: Record<string, string>, language: UiLanguage = "en") =>
+  [commandName(`/${command.name}`, language), ...command.parameters.filter((parameter) => values[parameter.name]?.trim()).map((parameter) => `${optionName(parameter.name, language)}:${values[parameter.name].trim()}`)].join(" ")

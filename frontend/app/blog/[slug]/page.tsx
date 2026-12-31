@@ -58,9 +58,9 @@ export default async function BlogPostPage({ params }: Props) {
           <StoryPicture article={article} priority sizes="100vw" className="max-h-[74svh] min-h-64 w-full object-[50%_40%] max-sm:aspect-[4/3] sm:aspect-video" />
         </header>
 
-        <div className="on-paper">
+        <div className="reading">
           <div className="wrap relative">
-            <div className="relative -mt-14 max-w-[58rem] bg-[#ff8a1e] p-6 shadow-[0_22px_50px_rgba(26,11,2,.3)] sm:-mt-28 sm:p-10 lg:-rotate-[0.7deg]">
+            <div className="relative -mt-14 max-w-[58rem] bg-[#4a2494] p-6 text-white shadow-[0_22px_50px_rgba(8,2,20,.42)] sm:-mt-28 sm:p-10 lg:-rotate-[0.7deg]">
               <p className="font-medium"><Link href="/blog" className="underline underline-offset-4">{text({ en: "B-Side", de: "B-Seite" })}</Link>{about && `, ${text(about)}`}</p>
               <h1 className="mt-3 text-[2.1rem] font-extrabold leading-[1.04] [overflow-wrap:anywhere] sm:text-6xl">{article.title}</h1>
               <p className="mt-5 max-w-[56ch] text-xl leading-snug sm:text-2xl">{article.excerpt}</p>

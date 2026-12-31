@@ -111,6 +111,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
 
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
+  "app/api/i18n/[language]/route.ts GET": "texts of the website in one language, as a script for every visitor; no personal data",
   "app/api/overlay/[secret]/route.ts GET": "overlay for a stream: the 192-bit secret in the address is the permission, answers only title, artist and cover (connections.test.ts)",
   "app/api/reviews/route.ts GET": "public list of reviews that staff have approved",
   "app/api/status-summary/route.ts GET": "public: whether the bot runs and how fast it answers, no per-guild data",
@@ -125,7 +126,6 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   "app/api/blog/[id]/route.ts GET": "public published post; a staff caller also sees scheduled posts",
   "app/api/blog/[id]/reactions/route.ts GET": "public reaction counts; a verified caller also gets their own reaction",
   "app/api/forum/threads/route.ts GET": "public forum threads",
-  "app/api/translate/route.ts GET": "public list of sentences to translate; a verified caller also sees their own suggestions",
   "app/api/donate/route.ts POST": "public donation checkout; a verified caller gets their saved billing name and address",
 }
 

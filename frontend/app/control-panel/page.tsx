@@ -35,7 +35,7 @@ import {
   Globe,
 } from "lucide-react"
 import { DISCORD_BOT_INVITE_URL, buildDiscordLoginUrl } from "@/lib/config"
-import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { higherTier, MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { TIER_SEQUENCE } from "@/lib/server-settings"
 import { CommandsView } from "@/components/panel/commands-view"
 import { ApiKeysView } from "@/components/panel/api-keys-view"
@@ -73,6 +73,7 @@ import { SavedNote, useServerSettings } from "@/components/panel/use-server-sett
 import { PageHeader } from "@/components/site/page-header"
 import { Waiting } from "@/components/trouble/waiting"
 import { T } from "@/components/site/t"
+import { useTranslatorLink } from "@/components/translate/use-translator-link"
 import { useText, useTr } from "@/lib/ui-language"
 
 import { PluginMarketplace, usePluginsOffered } from "@/components/plugin-marketplace"
@@ -97,6 +98,7 @@ export default function ControlPanelPage() {
   const router = useRouter()
   const text = useText()
   const [user, setUser] = useState<any>(null)
+  const translatorLink = useTranslatorLink(Boolean(user))
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [adminGuilds, setAdminGuilds] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -139,6 +141,7 @@ export default function ControlPanelPage() {
 
   /** Until then no plan is named: a wrong "Free" would frighten people who pay. */
   const [plansKnown, setPlansKnown] = useState(false)
+  const [serverTiers, setServerTiers] = useState<Record<string, MembershipTier>>({})
   const fetchSubscriptionsForUser = useCallback(async (discordId: string) => {
     try {
       const payload = await apiClient<any>(`/api/subscriptions?userId=${discordId}`, {
@@ -156,6 +159,7 @@ export default function ControlPanelPage() {
           discordServerId: sub.discordServerId || sub.guild_id,
         })),
       )
+      setServerTiers(payload?.serverTiers ?? {})
       setPlansKnown(true)
     } catch (error) {
       console.error("Failed to load subscriptions:", error)
@@ -241,8 +245,10 @@ export default function ControlPanelPage() {
     subscriptions.forEach((sub) => {
       map.set(sub.discordServerId, sub.tier as MembershipTier)
     })
+    // The plan belongs to the server, so it counts whoever pays for it.
+    for (const [id, tier] of Object.entries(serverTiers)) map.set(id, higherTier(map.get(id) ?? "free", tier))
     return map
-  }, [subscriptions])
+  }, [subscriptions, serverTiers])
   const selectedGuildTier: MembershipTier = selectedGuildId
     ? subscriptionTierByGuild.get(selectedGuildId) ?? "free"
     : "free"
@@ -517,6 +523,7 @@ export default function ControlPanelPage() {
         user={{ name: user?.discordUsername, avatarUrl: user?.avatar }}
         onLogout={handleLogout}
         links={[
+          ...translatorLink,
           { href: "/account", label: text({ en: "Account", de: "Konto" }), Icon: Settings },
           { href: "/support-desk", label: text({ en: "Support", de: "Support" }), Icon: LifeBuoy },
         ]}

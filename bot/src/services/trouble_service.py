@@ -18,6 +18,7 @@ from lavalink.errors import RequestError
 
 from src.services.bot_options import may_note
 from src.utils.i18n import guild_language, mark, t
+from src.utils.youtube import MIRRORED, SONG_LEFT_OUT, YOUTUBE, youtube_enabled
 
 logger = logging.getLogger("VectoBeat.Trouble")
 
@@ -129,11 +130,20 @@ class Troubles:
         await self._tell(player, SKIPPED, first)
 
     # ------------------------------------------------------------------ the same song elsewhere
+    async def elsewhere(self, player: Any, song: Any) -> Any:
+        """Return the same song from a service that does not need YouTube, or None."""
+        return await self._find(player, song, [song.track])
+
+    async def left_out(self, player: Any, song: Any) -> None:
+        await self._tell(player, SONG_LEFT_OUT, song)
+
     async def _find(self, player: Any, song: Any, tried: List[str]) -> Any:
         words = str(song.title) if _words(song.author) <= _words(song.title) else f"{song.author} {song.title}"
         broken = str(song.source_name or "").lower()
         # Another service first, then another upload on the same one.
-        for search, _source in sorted(SOURCES, key=lambda entry: entry[1] == broken):
+        closed = frozenset() if youtube_enabled() else YOUTUBE | MIRRORED
+        sources = [entry for entry in SOURCES if entry[1] not in closed]
+        for search, _source in sorted(sources, key=lambda entry: entry[1] == broken):
             try:
                 result = await asyncio.wait_for(self.bot.lavalink.get_tracks(f"{search}:{words}"), SEARCH_SECONDS)
             except Exception as exc:  # a source that is not switched on answers with an error

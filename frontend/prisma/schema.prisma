@@ -1394,9 +1394,11 @@ model TranslationSuggestion {
   source     String    @db.Text
   sourceHash String    @map("source_hash") @db.VarChar(64)
   text       String    @db.Text
-  /// waiting | accepted | declined
+  /// waiting | accepted | declined | replaced | draft (from an import, nobody has checked it)
   status     String    @default("waiting") @db.VarChar(8)
-  /// Empty once the account is deleted.
+  /// Why the team declined it. The person reads it.
+  reason     String?   @db.VarChar(500)
+  /// Empty once the account is deleted, and for drafts.
   authorId   String?   @map("author_id") @db.VarChar(32)
   /// Only set when the person wants to be named on the list of helpers.
   authorName String?   @map("author_name") @db.VarChar(60)
@@ -1408,6 +1410,37 @@ model TranslationSuggestion {
   @@unique([language, sourceHash, authorId], name: "translation_suggestions_once")
   @@index([status, language], name: "translation_suggestions_status_idx")
   @@map("translation_suggestions")
+}
+
+/// People who translate VectoBeat with us, one entry for each language.
+model Translator {
+  discordId String    @map("discord_id") @db.VarChar(32)
+  language  String    @db.VarChar(12)
+  name      String    @db.VarChar(80)
+  /// Why they would like to, in their own words.
+  wish      String    @default("") @db.VarChar(1000)
+  /// May stand by name on /translate.
+  showName  Boolean   @default(false) @map("show_name")
+  /// waiting | in | out
+  state     String    @default("waiting") @db.VarChar(8)
+  /// What the team wrote with its decision.
+  message   String    @default("") @db.VarChar(1000)
+  decidedBy String?   @map("decided_by") @db.VarChar(32)
+  decidedAt DateTime? @map("decided_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@id([discordId, language])
+  @@index([state, language], name: "translators_state_idx")
+  @@map("translators")
+}
+
+/// Languages that everybody can choose. English and German are always there and have no entry.
+model OnlineLanguage {
+  language String   @id @db.VarChar(12)
+  since    DateTime @default(now())
+
+  @@map("online_languages")
 }
 
 /// Last.fm or ListenBrainz of one person. The key of the service is encrypted (lib/encryption.ts).
@@ -1532,6 +1565,81 @@ model UplytechEvent {
 
   @@index([nextAt], name: "uplytech_events_next_idx")
   @@map("uplytech_events")
+}
+
+/// One value of the Control Panel (docs/settings.md), encrypted with the name of the setting as additional data.
+model SettingValue {
+  key       String   @id @db.VarChar(64)
+  payload   String   @db.Text
+  iv        String   @db.VarChar(32)
+  tag       String   @db.VarChar(32)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("setting_values")
+}
+
+/// Changes that nobody has applied yet. Without a payload the setting goes back to its standard.
+model SettingDraft {
+  key       String   @id @db.VarChar(64)
+  payload   String?  @db.Text
+  iv        String?  @db.VarChar(32)
+  tag       String?  @db.VarChar(32)
+  /// Taken back from the history, from before this version.
+  before    Int?
+  actorId   String   @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("setting_drafts")
+}
+
+/// What was applied together. The version counts up with every one of them.
+model SettingRevision {
+  version   Int      @id
+  kind      String   @db.VarChar(16)
+  actorId   String?  @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "setting_revisions_created_idx")
+  @@map("setting_revisions")
+}
+
+/// The value of one setting before and after a revision, both encrypted. Null: the standard counted.
+model SettingChange {
+  version       Int
+  key           String  @db.VarChar(64)
+  beforePayload String? @map("before_payload") @db.Text
+  beforeIv      String? @map("before_iv") @db.VarChar(32)
+  beforeTag     String? @map("before_tag") @db.VarChar(32)
+  afterPayload  String? @map("after_payload") @db.Text
+  afterIv       String? @map("after_iv") @db.VarChar(32)
+  afterTag      String? @map("after_tag") @db.VarChar(32)
+
+  @@id([version, key])
+  @@map("setting_changes")
+}
+
+/// A single row. `takenOver` holds the names that were already copied from the .env once.
+model SettingState {
+  id         Int      @id
+  version    Int      @default(0)
+  takenOver  Json     @map("taken_over")
+  /// The version with which the bot has started.
+  botVersion Int?     @map("bot_version")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("setting_state")
+}
+
+/// Sessions that have confirmed a 2FA code for the settings, for ten minutes.
+model SettingAccess {
+  sessionHash String   @id @map("session_hash") @db.VarChar(128)
+  discordId   String   @map("discord_id") @db.VarChar(32)
+  until       DateTime
+
+  @@index([until], name: "setting_access_until_idx")
+  @@map("setting_access")
 }
 
 /// Servers that came and went, per day (Berlin). Only numbers.

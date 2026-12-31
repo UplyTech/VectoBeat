@@ -21,7 +21,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 import discord
 from discord import app_commands
 
-from src.utils.i18n import ENGLISH, languages, mark, t
+from src.utils import command_names
+from src.utils.i18n import ENGLISH, languages, mark, names_of, t
 from src.utils.permissions import permission_label
 from src.utils.prefix import PREFIX_COMMANDS, SLASH_NAMES
 
@@ -90,8 +91,16 @@ class CommandInfo:
 
     @property
     def usage(self) -> str:
+        return self.usage_in(ENGLISH)
+
+    def slash_in(self, lang: str) -> str:
+        """The name in a language, such as ``/playlist speichern``."""
+        return f"/{command_names.path_in(self.name, names_of(lang))}"
+
+    def usage_in(self, lang: str) -> str:
         """The command with everything that can follow, such as ``/loop <mode>`` or ``/help [command]``."""
-        return " ".join([self.slash, *(f"<{entry.name}>" if entry.required else f"[{entry.name}]" for entry in self.parameters)])
+        said = [(names_of(lang).get(f"{entry.name}:", entry.name), entry.required) for entry in self.parameters]
+        return " ".join([self.slash_in(lang), *(f"<{name}>" if required else f"[{name}]" for name, required in said)])
 
 
 def _area(command: app_commands.Command[Any, ..., Any]) -> Tuple[str, int, bool]:
@@ -205,7 +214,6 @@ class CommandLinks:
 
     def __init__(self, tree: Any) -> None:
         self.tree = tree
-        self.numbers: Dict[str, int] = {}
         self._known: Tuple[str, ...] = ()
 
     async def refresh(self) -> None:
@@ -213,9 +221,8 @@ class CommandLinks:
         names = tuple(sorted(command.name for command in self.tree.get_commands()))
         if names == self._known:
             return
-        self.numbers = {command.name: command.id for command in await self.tree.fetch_commands()}
+        command_names.remember_numbers(await self.tree.fetch_commands())
         self._known = names
 
-    def show(self, entry: CommandInfo) -> str:
-        number = self.numbers.get(entry.name.split()[0])
-        return f"</{entry.name}:{number}>" if number else f"**{entry.slash}**"
+    def show(self, entry: CommandInfo, lang: str = ENGLISH) -> str:
+        return command_names.link(entry.name, names_of(lang)) or f"**{entry.slash_in(lang)}**"

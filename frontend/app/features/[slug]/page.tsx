@@ -1,12 +1,14 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import { notFound } from "next/navigation"
 import { Plus } from "lucide-react"
 import { CopyCommand } from "@/components/blog/copy-command"
 import type { SceneId } from "@/components/blog/scenes"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
-import { Band, Head, Photo, SceneTile } from "@/components/site/blocks"
+import { Band, Head, SceneTile } from "@/components/site/blocks"
+import { Assemble } from "@/components/site/assemble"
 import { PageHeader } from "@/components/site/page-header"
 import { Shot } from "@/components/site/shot"
 import { SmartLink } from "@/components/site/smart-link"
@@ -68,9 +70,10 @@ export default async function FunctionPage({ params }: Props) {
 
         <section className="wrap grid items-center gap-x-14 gap-y-12 pb-20 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           {entry.shot && (
-            <Photo tilt={-1} caption={text({ en: `“${text(entry.name)}” in the Control Panel`, de: `„${text(entry.name)}“ im Control Panel` })}>
-              <Shot name={`blog/${entry.shot}`} alt="" className="w-full" />
-            </Photo>
+            <figure data-still className={entry.talk ? undefined : "lg:col-span-2 lg:mx-auto lg:w-10/12"}>
+              <Assemble><Shot name={`blog/${entry.shot}`} alt="" className="w-full" /></Assemble>
+              <figcaption className="mt-3 text-foreground/75">{text({ en: `“${text(entry.name)}” in the Control Panel`, de: `„${text(entry.name)}“ im Control Panel` })}</figcaption>
+            </figure>
           )}
           <div className={entry.shot ? undefined : "lg:col-span-2 lg:max-w-2xl"}>
             {entry.talk && (
@@ -82,7 +85,7 @@ export default async function FunctionPage({ params }: Props) {
           </div>
         </section>
 
-        <Band tone="paper">
+        <Band tone="violet">
           <Head title={text({ en: "How to do it", de: "So geht's" })} />
           <ol className="mt-11 grid gap-x-12 gap-y-12 lg:grid-cols-3">
             {entry.steps.map((step, i) => (
@@ -96,7 +99,7 @@ export default async function FunctionPage({ params }: Props) {
           </ol>
         </Band>
 
-        <Band tone="violet">
+        <section className="wrap py-20 md:py-28">
           <Head title={text({ en: "What else it can do", de: "Was noch drinsteckt" })} />
           <div className="mt-11 gap-x-14 md:columns-2">
             {entry.details.map((detail) => (
@@ -106,7 +109,7 @@ export default async function FunctionPage({ params }: Props) {
               </div>
             ))}
           </div>
-        </Band>
+        </section>
 
         <Band tone="violet" className="border-t border-white/10">
           <p className="font-display max-w-[24ch] text-4xl font-extrabold leading-[1.05] sm:text-6xl">
@@ -138,7 +141,7 @@ export default async function FunctionPage({ params }: Props) {
           </ul>
           {reading.length > 0 && (
             <>
-              <h2 className="mt-20 text-3xl font-extrabold sm:text-4xl">{text({ en: "From the blog", de: "Aus dem Blog" })}</h2>
+              <h2 className="mt-20 text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "From the blog", de: "Aus dem Blog" })}</Words></h2>
               <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {reading.map((article) => <li key={article.slug}><SceneTile href={`/blog/${article.slug}`} scene={(article.picture ?? entry.scene) as SceneId} title={article.title} body={article.excerpt} className="h-full" /></li>)}
               </ul>

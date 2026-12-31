@@ -3,6 +3,7 @@
 import { useDeferredValue, useMemo, useState } from "react"
 import { Check, ChevronDown, Copy, Search } from "lucide-react"
 import { groupCommands, searchCommands, writeCommand, type BotCommand, type CommandParameter } from "@/lib/bot-commands"
+import { commandName, optionName } from "@/lib/command-names"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 
@@ -16,12 +17,15 @@ function Allowed({ parameter }: { parameter: CommandParameter }) {
 
 function Details({ command }: { command: BotCommand }) {
   const text = useText()
-  const example = command.example && command.parameters[0] ? writeCommand(command, { [command.parameters[0].name]: command.example }) : null
+  const language = useUiLanguage()
+  const [first] = command.parameters
+  const choice = first?.choices.find((entry) => entry.en === command.example)
+  const example = command.example && first ? writeCommand(command, { [first.name]: choice ? text(choice) : command.example }, language) : null
   return (
     <dl className="grid gap-x-6 gap-y-3 pb-3 pt-2 text-base md:grid-cols-[auto_minmax(0,1fr)]">
       {command.parameters.map((parameter) => (
         <div key={parameter.name} className="contents">
-          <dt className="font-mono font-semibold">{parameter.name}</dt>
+          <dt className="font-mono font-semibold">{optionName(parameter.name, language)}{optionName(parameter.name, language) !== parameter.name && <span lang="en" className="block text-sm font-normal text-foreground/60">{parameter.name}</span>}</dt>
           <dd className="text-foreground/75">
             {text(parameter.description)} {!parameter.required && <span className="text-foreground/60">{text({ en: "(optional)", de: "(kann fehlen)" })}</span>}
             <span className="block text-foreground/60">
@@ -39,7 +43,7 @@ function Details({ command }: { command: BotCommand }) {
       {command.chatNames.length > 0 && (
         <div className="contents">
           <dt className="font-semibold">{text({ en: "As a chat message", de: "Als Chatnachricht" })}</dt>
-          <dd className="font-mono text-foreground/75">{command.chatNames.map((name) => `!${name}`).join(", ")}</dd>
+          <dd className="font-mono text-foreground/75">{[...new Set([commandName(command.name, language), ...command.chatNames])].map((name) => `!${name}`).join(", ")}</dd>
         </div>
       )}
       {command.needs.length > 0 && (
@@ -115,12 +119,12 @@ export function CommandBrowser({ commands }: { commands: BotCommand[] }) {
           </h2>
           <ul className="mt-5 border-t border-border">
             {group.commands.map((command) => {
-              const name = `/${command.name}`
+              const name = commandName(`/${command.name}`, language)
               const more = command.parameters.length > 0 || command.chatNames.length > 0 || command.needs.length > 0
               return (
                 <li key={command.name} className="grid items-start gap-x-6 border-b border-border py-3 md:grid-cols-[290px_minmax(0,1fr)]">
-                  <button type="button" onClick={() => void copy(name)} className="group flex min-h-9 items-center gap-2.5 justify-self-start text-left font-mono text-[17px] font-semibold text-primary" aria-label={text({ en: `Copy ${name}`, de: `${name} kopieren` })}>
-                    <span className="break-words">{name}</span>
+                  <button type="button" onClick={() => void copy(name)} className="group flex min-h-9 items-center gap-2.5 justify-self-start text-left font-mono max-md:mb-1.5 text-[17px] font-semibold text-primary" aria-label={text({ en: `Copy ${name}`, de: `${name} kopieren` })}>
+                    <span className="min-w-0 break-words">{name}{name !== `/${command.name}` && <span lang="en" className="block text-sm font-normal text-foreground/60">/{command.name}</span>}</span>
                     {copied === name ? <Check size={16} className="shrink-0 text-emerald-400" /> : <Copy size={15} className="shrink-0 text-foreground/35 transition-colors group-hover:text-foreground" />}
                   </button>
                   {more ? (

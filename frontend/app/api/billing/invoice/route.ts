@@ -1,3 +1,4 @@
+import { periodEnd } from "@/lib/stripe-period"
 import { NextRequest, NextResponse } from "next/server"
 import { PDFDocument, StandardFonts, rgb, type Color } from "pdf-lib"
 import { stripe } from "@/lib/stripe"
@@ -49,15 +50,11 @@ const retrieveFromCheckout = async (sessionId: string) => {
     expand: ["line_items", "customer_details.address"],
   })
   if (!session) return null
-  const sessionSubscription = (typeof session.subscription === "object" ? session.subscription : null) as any
-  const periodEnd =
-    typeof sessionSubscription?.current_period_end === "number"
-      ? new Date(sessionSubscription.current_period_end * 1000).toISOString()
-      : new Date().toISOString()
+  const paidUntil = periodEnd(typeof session.subscription === "object" ? session.subscription : null) ?? new Date()
   return {
     invoiceNumber: session.id,
     issueDate: new Date().toISOString(),
-    dueDate: periodEnd,
+    dueDate: paidUntil.toISOString(),
     customerName: session.customer_details?.name || null,
     customerEmail: session.customer_details?.email || "",
     customerAddress: session.customer_details?.address,

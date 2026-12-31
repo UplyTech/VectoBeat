@@ -1,5 +1,6 @@
 import { changed, remembered } from "./site-cache"
 import { clean, community, CommunityError, orEmpty, type Db } from "./community/core"
+import { settingsEnv } from "./settings"
 
 export type Review = { id: string; name: string; server: string | null; rating: number; message: string; usesBot: boolean; createdAt: string }
 type Row = { id: string; name: string; server: string | null; rating: number; message: string; usesBot: boolean; status: string; refusal: string | null; createdAt: Date }
@@ -58,7 +59,7 @@ const address = (value: string | undefined) => {
 }
 
 /** Other places for reviews. They only appear once their address is set. */
-export const reviewPlaces = (env: Record<string, string | undefined> = process.env) =>
+export const reviewPlaces = (env: Record<string, string | undefined> = settingsEnv()) =>
   [
     { name: "Trustpilot", url: address(env.TRUSTPILOT_URL) },
     { name: "top.gg", url: address(env.TOPGG_URL) },

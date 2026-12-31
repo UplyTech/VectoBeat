@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server"
-import { isUiLanguage } from "./i18n/languages"
+import { isOnline, isStandard, isUiLanguage } from "./i18n/languages"
 import { getPrismaClient } from "./prisma"
 import { LANGUAGE_KEY, detectUiLanguage, type UiLanguage } from "./ui-language-detect"
+import { loadLanguage } from "./translations"
 import { logError } from "./utils/error-handling"
 
 type LanguageRequest = Pick<NextRequest, "headers" | "cookies" | "nextUrl">
@@ -9,7 +10,7 @@ type LanguageRequest = Pick<NextRequest, "headers" | "cookies" | "nextUrl">
 /** Language of a download or answer: `?lang=`, then the visitor's choice, then the browser. */
 export const requestLanguage = (request: LanguageRequest): UiLanguage => {
   const wanted = request.nextUrl.searchParams.get("lang")
-  if (isUiLanguage(wanted)) return wanted
+  if (isOnline(wanted)) return wanted
   return detectUiLanguage(request.cookies.get(LANGUAGE_KEY)?.value, request.headers.get("accept-language"))
 }
 
@@ -42,4 +43,8 @@ export const recipientLanguage = async ({
   discordId?: string | null
   email?: string | null
   request?: LanguageRequest
-}): Promise<UiLanguage> => (await storedLanguage(discordId, email)) ?? (request ? requestLanguage(request) : "de")
+}): Promise<UiLanguage> => {
+  const language = (await storedLanguage(discordId, email)) ?? (request ? requestLanguage(request) : "de")
+  if (!isStandard(language)) await loadLanguage(language)
+  return language
+}

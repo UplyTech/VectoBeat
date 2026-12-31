@@ -44,6 +44,10 @@ NOTES = {
     "always-on": mark("The bot now stays around the clock on **{server}**, also when nobody is in the channel. That holds until plans go on sale."),
     "always-off": mark("The bot does not stay around the clock on **{server}**. If something changes, just ask again."),
 }
+TRANSLATOR = {
+    "in": mark("You now translate VectoBeat into **{language}** with us. Thank you! In the Control Panel you find every text that is still open."),
+    "out": mark("This time it did not work out with **{language}**. You can still send suggestions on the website, or sign up again later."),
+}
 STATES = {
     "open": mark("Open"),
     "planned": mark("Planned"),
@@ -81,6 +85,8 @@ class CommunityService:
             "delete": self._delete,
             "support-answer": self._support_answer,
             "support-note": self._support_note,
+            "translations": self._translations,
+            "translator": self._translator,
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -328,6 +334,20 @@ class CommunityService:
         view.add_item(discord.ui.Button(label=t("Open the Control Panel", lang), url=self._link(data)))
         text = t(NOTES[data["note"]], lang, server=discord.utils.escape_markdown(data.get("server") or t("your server", lang)))
         await self._tell(data["userId"], embed=EmbedFactory(None, lang).primary(t("From our support", lang), text), view=view)
+
+    # ------------------------------------------------------------------ translators
+    async def _translations(self, _home: Any, _data: Dict[str, Any]) -> None:
+        await self.bot.translations.refresh()
+
+    async def _translator(self, home: Any, data: Dict[str, Any]) -> None:
+        """What became of a sign-up as a translator, with a few words from the team."""
+        lang = guild_language(self.bot, home)
+        text = t(TRANSLATOR["in" if data.get("on") else "out"], lang, language=str(data.get("language") or ""))
+        if data.get("message"):
+            text += f"\n\n>>> {discord.utils.escape_mentions(short(data['message'], 1000))}"
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(label=t("Open the translations", lang), url=self._link(data)))
+        await self._tell(data["userId"], embed=EmbedFactory(None, lang).primary(t("Your sign-up as a translator", lang), text), view=view)
 
     # ------------------------------------------------------------------ listening party
     async def _party(self, party: Dict[str, Any]) -> None:

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { Words } from "@/components/site/words"
 import Link from "next/link"
 import { Check, Minus } from "lucide-react"
 import Footer from "@/components/footer"
@@ -124,7 +125,7 @@ export default async function PricingPage() {
         />
 
         <section className="wrap">
-          <h2 className="sr-only">{text({ en: "Plans", de: "Pläne" })}</h2>
+          <h2 className="sr-only"><Words>{text({ en: "Plans", de: "Pläne" })}</Words></h2>
           <Plans paymentsEnabled={paymentsEnabled()} />
           <p className="mt-5 text-base text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
         </section>
@@ -136,7 +137,7 @@ export default async function PricingPage() {
         </section>
 
         <Band tone="violet" id="compare" className="mt-24">
-          <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Side by side", de: "Im Vergleich" })}</h2>
+          <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Side by side", de: "Im Vergleich" })}</Words></h2>
           <table className="mt-10 hidden w-full table-fixed text-left text-lg md:table">
             <thead>
               <tr className="border-b border-border">
@@ -189,7 +190,7 @@ export default async function PricingPage() {
 
         <section className="wrap grid gap-x-14 gap-y-8 pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
           <div>
-            <h2 className="text-4xl font-extrabold sm:text-5xl">{text({ en: "Before you pay", de: "Bevor du zahlst" })}</h2>
+            <h2 className="text-4xl font-extrabold sm:text-5xl"><Words>{text({ en: "Before you pay", de: "Bevor du zahlst" })}</Words></h2>
             <p className="mt-4 text-lg text-foreground/70">
               {text({ en: "Something else on your mind? ", de: "Noch etwas anderes? " })}
               <Link href="/support-desk#faq" className="font-medium text-primary underline underline-offset-4">
@@ -200,7 +201,7 @@ export default async function PricingPage() {
           <Faq items={FAQ_GROUPS[0].items} />
         </section>
 
-        <ClosingCta title={text({ en: "Start free. Decide later.", de: "Fang gratis an. Entscheide später." })} object="record" ground="orange" />
+        <ClosingCta title={text({ en: "Start free. Decide later.", de: "Fang gratis an. Entscheide später." })} object="record" />
       </main>
       <Footer />
     </div>

@@ -1,3 +1,4 @@
+import { Words } from "@/components/site/words"
 import Image from "next/image"
 import Link from "next/link"
 import { Scene } from "@/components/blog/scene"
@@ -30,17 +31,17 @@ export default async function BlogPage() {
     <div className="overflow-x-clip">
       <Navigation />
       <main>
-        <section className="on-paper pb-16 pt-24 sm:pb-24 md:pt-28">
+        <section className="pb-16 pt-28 sm:pb-24 md:pt-36">
           <div className="wrap">
-            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b-[6px] border-[#1a0b02] pb-3">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b-[6px] border-primary pb-3">
               <h1 className="text-[clamp(4.2rem,17vw,14.5rem)] font-black leading-[0.8] tracking-[-0.04em]">{text({ en: "B-Side", de: "B-Seite" })}</h1>
               <p className="max-w-[24ch] pb-1 text-lg font-medium leading-snug sm:text-xl">{text({ en: "The VectoBeat blog. A new record every two days.", de: "Der Blog von VectoBeat. Alle zwei Tage eine neue Platte." })}</p>
             </div>
 
             {cover ? (
               <Link href={linkOf(cover)} className="group relative mt-10 block sm:mt-14">
-                <span className="taped relative block border-[10px] border-white bg-white shadow-[0_26px_60px_rgba(26,11,2,.3)] sm:border-[16px] lg:mr-[14%] lg:-rotate-[0.6deg]"><StoryPicture article={cover} priority sizes="(min-width: 1024px) 1100px, 100vw" className="aspect-[4/3] w-full sm:aspect-video" /></span>
-                <span className="relative -mt-10 ml-4 mr-2 block bg-[#ff8a1e] p-6 shadow-[0_18px_40px_rgba(26,11,2,.28)] transition-transform duration-300 group-hover:-translate-y-1.5 motion-reduce:transition-none sm:ml-[34%] sm:p-9 lg:absolute lg:bottom-[-3.5rem] lg:right-0 lg:ml-0 lg:mt-0 lg:w-[46%] lg:rotate-[1.2deg]">
+                <span className="relative block border-[10px] border-[#3b2270] bg-[#3b2270] sm:border-[16px] lg:mr-[14%]"><StoryPicture article={cover} priority sizes="(min-width: 1024px) 1100px, 100vw" className="aspect-[4/3] w-full sm:aspect-video" /></span>
+                <span className="relative -mt-10 ml-4 mr-2 block bg-[#4a2494] p-6 text-white shadow-[0_18px_40px_rgba(8,2,20,.42)] transition-transform duration-300 group-hover:-translate-y-1.5 motion-reduce:transition-none sm:ml-[34%] sm:p-9 lg:absolute lg:bottom-[-3.5rem] lg:right-0 lg:ml-0 lg:mt-0 lg:w-[46%]">
                   <span className="font-display block text-3xl font-extrabold leading-[1.04] [text-wrap:balance] sm:text-5xl">{cover.title}</span>
                   <span className="mt-4 block text-lg leading-snug sm:text-xl">{cover.excerpt}</span>
                   <span className="mt-5 block font-medium">{text(AUTHOR_WORDS[cover.author] ?? { en: cover.author })}, {day.format(new Date(cover.publishedAt))}, {minutesOf(cover.minutes, text)}</span>
@@ -56,9 +57,9 @@ export default async function BlogPage() {
         </section>
 
         {fresh.length > 0 && (
-          <section className="bg-[#ff8a1e] py-20 text-[#1a0b02] sm:py-28">
+          <section className="bg-[#251049] py-20 sm:py-28">
             <div className="wrap">
-              <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "Fresh pressings", de: "Frisch gepresst" })}</h2>
+              <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Fresh pressings", de: "Frisch gepresst" })}</Words></h2>
               <div className="mt-10 grid gap-x-10 gap-y-14 lg:grid-cols-12">
                 {fresh.map((article, index) => <Story key={article.slug} article={article} text={text} big={index === 0} className={index === 0 ? "lg:col-span-7 lg:row-span-2" : index < 3 ? "lg:col-span-5" : "lg:col-span-6"} />)}
               </div>
@@ -86,13 +87,13 @@ export default async function BlogPage() {
             <div className="wrap">
               {rest.length > 0 && (
                 <>
-                  <h2 className="text-4xl font-extrabold sm:text-6xl">{text({ en: "The whole shelf", de: "Das ganze Regal" })}</h2>
+                  <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "The whole shelf", de: "Das ganze Regal" })}</Words></h2>
                   <Shelf articles={articles} />
                 </>
               )}
               {soon.length > 0 && (
                 <div className={rest.length > 0 ? "mt-24" : undefined}>
-                  <h2 className="text-3xl font-extrabold sm:text-5xl">{text({ en: "Still in the press", de: "Noch in der Presse" })}</h2>
+                  <h2 className="text-3xl font-extrabold sm:text-5xl"><Words>{text({ en: "Still in the press", de: "Noch in der Presse" })}</Words></h2>
                   <ul className="mt-9 grid grid-cols-2 gap-x-6 gap-y-12 sm:gap-x-9 lg:grid-cols-4">
                     {soon.map((article) => <li key={article.slug}><SleeveCard soon article={article} note={article.at ? text({ en: `comes on ${weekday.format(new Date(article.at))}`, de: `kommt am ${weekday.format(new Date(article.at))}` }) : text({ en: "comes soon", de: "kommt bald" })} /></li>)}
                   </ul>
@@ -102,9 +103,9 @@ export default async function BlogPage() {
           </section>
         )}
 
-        <section className="on-paper py-16 sm:py-24">
+        <section className="bg-[#251049] py-16 sm:py-24">
           <div className="wrap grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <Scene id="mail" text={text} sizes="(min-width: 1024px) 620px, 100vw" className="aspect-video w-full -rotate-1 border-[10px] border-white shadow-[0_20px_44px_rgba(26,11,2,.25)]" />
+            <Scene id="mail" text={text} sizes="(min-width: 1024px) 620px, 100vw" className="aspect-video w-full border-[10px] border-[#3b2270]" />
             <NewsletterSignup />
           </div>
           <p className="wrap mt-10 text-lg">{text({ en: "You read with a feed reader? ", de: "Du liest mit einem Feed-Reader? " })}<a href={`/blog/feed.xml?lang=${text.language}`} className="font-semibold text-primary underline underline-offset-4">{text({ en: "Here is the RSS feed", de: "Hier ist der RSS-Feed" })}</a>.</p>

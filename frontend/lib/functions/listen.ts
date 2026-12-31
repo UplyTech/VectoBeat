@@ -303,7 +303,7 @@ export const LISTEN: FunctionPage[] = [
       { title: { en: "After a restart", de: "Nach einem Neustart" }, body: { en: "If the bot has to restart, it comes back into the empty channel as well and goes on where it was.", de: "Muss der Bot neu starten, kommt er auch in den leeren Kanal zurück und macht dort weiter, wo er war." } },
     ],
     questions: [
-      { q: { en: "Does it play in several channels at once?", de: "Spielt er in mehreren Kanälen gleichzeitig?" }, a: { en: "Discord allows a bot one voice channel per server. So around the clock means: around the clock in one room.", de: "Discord erlaubt einem Bot einen Sprachkanal pro Server. Rund um die Uhr heißt also: rund um die Uhr in einem Raum." } },
+      { q: { en: "Does it play in several channels at once?", de: "Spielt er in mehreren Kanälen gleichzeitig?" }, a: { en: "Discord allows a bot one voice channel per server. With Pro, further VectoBeats come along, each in a channel of its own. Around the clock then holds for each of them.", de: "Discord erlaubt einem Bot einen Sprachkanal pro Server. Mit Pro kommen weitere VectoBeats dazu, jeder in seinem eigenen Kanal. Rund um die Uhr gilt dann für jeden." } },
       { q: { en: "Is it worth it for a small group?", de: "Lohnt sich das für eine kleine Runde?" }, a: { en: "If you meet twice a week, rather not. It comes within seconds when you type /play.", de: "Trefft ihr euch zweimal die Woche, eher nicht. Er ist in Sekunden da, wenn du /play tippst." } },
     ],
     articles: ["a-study-room-that-stays-open", "sunday-morning-radio"],

@@ -27,7 +27,7 @@ export function SongSources({ guildId }: { guildId: string }) {
     <Block className="mt-5" title={text({ en: "Where the songs come from", de: "Woher die Lieder kommen" })}>
       <div aria-hidden className="flex h-4 gap-0.5 overflow-hidden rounded-full">
         {shares.map(([id, count], i) => (
-          <span key={id} style={{ width: `${(count / total) * 100}%`, background: COLOURS[i] }} />
+          <span key={id} className="bar-grow" style={{ width: `${(count / total) * 100}%`, background: COLOURS[i] }} />
         ))}
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-2">

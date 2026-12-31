@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { Plus, Trash2 } from "lucide-react"
 import { MATCHES, RULE_LIMIT, complete, isComplete, type Rule, type RuleBoard, type RuleThen, type RuleWhen } from "./rules"
-import { Block, Switch } from "./ui"
+import { Block, PlanLock, Switch } from "./ui"
 import { useBot, useBotAction } from "./use-bot"
 import { useLocale, useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
@@ -13,7 +13,7 @@ const VOLUMES = [10, 20, 30, 40, 50, 60, 70, 80]
 const inline = "field inline-block w-auto max-w-full align-baseline leading-normal"
 
 /** Rules that read like a sentence. Every change is saved at once. */
-export function RulesBlock({ guildId }: { guildId: string }) {
+export function RulesBlock({ guildId, locked }: { guildId: string; locked: boolean }) {
   const text = useText()
   const { value: board, error, loading, reload } = useBot<RuleBoard>(guildId, "rules")
   const { run, say } = useBotAction(guildId)
@@ -42,7 +42,7 @@ export function RulesBlock({ guildId }: { guildId: string }) {
       title={text({ en: "When this happens", de: "Wenn, dann" })}
       note={text({ en: "Rules the bot follows. Read them like a sentence.", de: "Regeln, an die sich der Bot hält. Lies sie wie einen Satz." })}
       actions={
-        board && count < RULE_LIMIT && (
+        board && !locked && count < RULE_LIMIT && (
           <button type="button" className="btn btn-line" onClick={() => setDrafts((all) => [...all, { when: "join", then: "greeting", enabled: true }])}>
             <Plus size={18} /> {text({ en: "New rule", de: "Neue Regel" })}
           </button>
@@ -51,7 +51,14 @@ export function RulesBlock({ guildId }: { guildId: string }) {
     >
       {error && <p role="alert" className="text-amber-300">{error}</p>}
       {loading && !board && <p role="status" className="text-foreground/60">{text({ en: "Loading …", de: "Wird geladen …" })}</p>}
-      {board && count === 0 && (
+      {board && locked && (
+        <PlanLock plan="starter">
+          {count > 0
+            ? text({ en: "Your rules are still here and rest until this server has Starter again.", de: "Deine Regeln sind noch da und ruhen, bis dieser Server wieder Starter hat." })
+            : text({ en: "Write down what the bot should do on its own. For example: when somebody joins, then play their greeting.", de: "Schreib auf, was der Bot von selbst tun soll. Zum Beispiel: Wenn jemand dazukommt, dann läuft die Begrüßung dieser Person." })}
+        </PlanLock>
+      )}
+      {board && !locked && count === 0 && (
         <p className="max-w-[60ch] text-foreground/65">
           {text({ en: "No rules yet. A good first one: when the queue is empty, then play something calm.", de: "Noch keine Regel. Eine gute erste: Wenn die Warteschlange leer ist, dann läuft etwas Ruhiges." })}
         </p>

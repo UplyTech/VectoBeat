@@ -63,6 +63,7 @@ class ExtraBot(discord.AutoShardedClient):
         await self.lavalink_manager.connect()
         client = self.lavalink
         client.seat, client.rescue = self, self.troubles.rescue
+        client.elsewhere, client.left_out = self.troubles.elsewhere, self.troubles.left_out
         # The same services listen to the players of all bots.
         client._event_hooks = self.main.lavalink._event_hooks
         self._running = asyncio.create_task(self.connect(reconnect=True))
@@ -162,6 +163,10 @@ class ExtraBots:
         taken = until > time.monotonic() and wanted != channel_id
         return not taken and extra.player(guild_id) is None and extra.may_join(guild_id, channel_id)
 
+    def allowed(self, guild_id: int) -> bool:
+        """Further bots come with Pro. While the plan is not known yet, nobody is sent away."""
+        return self.main.server_settings.known_tier(guild_id) not in ("free", "starter")
+
     def pick(self, guild: Any, channel_id: Optional[int], *, starting: bool = False, reserve: bool = False) -> Optional[ExtraBot]:
         """Return the bot for somebody in this channel, None for VectoBeat itself.
 
@@ -174,7 +179,7 @@ class ExtraBots:
         main = self._main_player(guild.id)
         if not starting or channel_id is None:
             return None if main else next((extra for extra in self.bots if extra.player(guild.id)), None)
-        if main is None:
+        if main is None or not self.allowed(guild.id):
             return None
         extra = next((entry for entry in self.bots if self._free(entry, guild.id, channel_id)), None)
         if extra and reserve:  # two people in two channels may ask at the same moment
@@ -206,5 +211,6 @@ class ExtraBots:
                 "channelId": str(player.channel_id) if player else None,
                 "song": getattr(song, "title", None),
                 "paused": bool(player.paused) if player else False,
+                "locked": seat is not None and player is None and not self.allowed(guild.id),
             })
         return rows

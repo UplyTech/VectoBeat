@@ -1,27 +1,30 @@
 import nodemailer from "nodemailer"
 import { mailAllowed, type MailReason } from "./mail-consent"
+import { settingsEnv, type Env } from "./settings"
 import { logError } from "./utils/error-handling"
 
-const smtpHost = process.env.SMTP_HOST
-const smtpPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587
-const smtpSecure = process.env.SMTP_SECURE === "true"
-const smtpUser = process.env.SMTP_USER
-const smtpPass = process.env.SMTP_PASS
-const smtpFrom = process.env.SMTP_FROM || "VectoBeat <support@uplytech.de>"
+const setupOf = (env: Env) => {
+  const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASS: pass } = env
+  return host && user && pass ? { host, port: Number(env.SMTP_PORT) || 587, secure: env.SMTP_SECURE === "true", auth: { user, pass } } : null
+}
+const senderOf = (env: Env) => env.SMTP_FROM || "VectoBeat <support@uplytech.de>"
 
-const canSendMail = Boolean(smtpHost && smtpUser && smtpPass)
+// Made again when the settings change (lib/settings).
+let made: { setup: string; transporter: ReturnType<typeof nodemailer.createTransport> } | null = null
+const transporterNow = () => {
+  const setup = setupOf(settingsEnv())
+  if (!setup) return null
+  const text = JSON.stringify(setup)
+  if (made?.setup !== text) made = { setup: text, transporter: nodemailer.createTransport(setup) }
+  return made.transporter
+}
 
-const transporter = canSendMail
-  ? nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpSecure,
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
-  })
-  : null
+/** One mail with values that do not count yet. Throws what went wrong. */
+export const deliverMail = async (env: Env, mail: { to: string; subject: string; text: string; html: string }) => {
+  const setup = setupOf(env)
+  if (!setup) throw new Error("no mail server")
+  await nodemailer.createTransport({ ...setup, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12_000 }).sendMail({ from: senderOf(env), ...mail })
+}
 
 export interface NotificationEmailPayload {
   /** Why the mail is sent. A topic is checked against the switches in the account of the reader. */
@@ -49,13 +52,14 @@ export const sendNotificationEmail = async (payload: NotificationEmailPayload) =
   if (payload.about !== "needed" && payload.about !== "asked" && !(await mailAllowed(payload.to, payload.about, { askedAt: payload.askedAt }))) {
     return { delivered: false, reason: "opted_out" }
   }
+  const transporter = transporterNow()
   if (!transporter) {
     return { delivered: false, reason: "Transport unavailable" }
   }
 
   try {
     await transporter.sendMail({
-      from: payload.from || smtpFrom,
+      from: payload.from || senderOf(settingsEnv()),
       to: payload.to,
       subject: payload.subject,
       text: payload.text || payload.preview || "",

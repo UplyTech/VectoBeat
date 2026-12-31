@@ -56,7 +56,7 @@ export const MUSIC_ACTIONS: Record<string, MembershipTier> = {
   "schedule-delete": "pro",
   "schedule-options": "pro",
   rules: "free",
-  "rule-save": "free",
+  "rule-save": "starter",
   "rule-delete": "free",
 }
 

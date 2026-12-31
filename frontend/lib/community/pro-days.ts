@@ -2,6 +2,7 @@ import { paymentsEnabled } from "../payments"
 import { community, CommunityError, type Db } from "./core"
 import { DAY_CHOICES, POINTS_PER_DAY } from "./point-rules"
 import { account } from "./points"
+import { settingsEnv } from "../settings"
 
 const DAY_MS = 86_400_000
 
@@ -9,13 +10,13 @@ const DAY_MS = 86_400_000
  * Points can be exchanged once plans are sold, or earlier as trial days if COMMUNITY_TRIAL_DAYS is on.
  * Both give the same Pro days in the table `pro_days`. No contract comes with them and nothing renews.
  */
-export const redeeming = (env: Record<string, string | undefined> = process.env): "plan" | "trial" | null =>
+export const redeeming = (env: Record<string, string | undefined> = settingsEnv()): "plan" | "trial" | null =>
   paymentsEnabled(env) ? "plan" : ["1", "true"].includes(env.COMMUNITY_TRIAL_DAYS?.trim().toLowerCase() ?? "") ? "trial" : null
 
 export const proDaysUntil = async (guildId: string, db: Db = community(), now = new Date()): Promise<Date | null> =>
   (await db.proDay.findMany({ where: { guildId, startsAt: { lte: now }, endsAt: { gt: now } }, orderBy: { endsAt: "desc" }, take: 1 }))[0]?.endsAt ?? null
 
-export const redeem = async (discordId: string, guild: { id: string; name: string }, days: unknown, db: Db = community(), env: Record<string, string | undefined> = process.env, now = new Date()) => {
+export const redeem = async (discordId: string, guild: { id: string; name: string }, days: unknown, db: Db = community(), env: Record<string, string | undefined> = settingsEnv(), now = new Date()) => {
   if (!redeeming(env)) throw new CommunityError("not_yet", 409)
   if (!DAY_CHOICES.includes(days as (typeof DAY_CHOICES)[number])) throw new CommunityError("invalid_days")
   const cost = Number(days) * POINTS_PER_DAY

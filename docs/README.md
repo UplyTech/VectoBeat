@@ -48,6 +48,7 @@ You can find the main system architecture diagram in [`docs/system_architecture.
 
 ### Deployment
 - [`docs/deployment.md`](./deployment.md): Compose layout, environment loading rules (`.env` at repo root only), production overrides, and Dockerfile boundaries.
+- [`docs/settings.md`](./settings.md): Settings in the Control Panel, what stays in `.env`, backup and change of the main key.
 - [`docs/INSTALL_LAVALINK.md`](./INSTALL_LAVALINK.md): Provisioning Lavalink nodes for local and production.
 - [`docs/development.md`](./development.md): Local iteration workflow, codegen, and lint/test entry points.
 - [`docs/local_sandbox.md`](./local_sandbox.md): Running a fully local stack (bot + control panel + Lavalink + MySQL/Redis).
