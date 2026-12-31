@@ -20,7 +20,7 @@ from lavalink.server import EndReason, LoadResult, LoadType
 
 from src.configs.schema import LavalinkConfig
 from src.services import seats
-from src.utils import youtube
+from src.utils import addresses, youtube
 
 
 STARTING_SECONDS = 5.0
@@ -47,6 +47,8 @@ class MusicClient(lavalink.Client["VectoPlayer"]):
 
     async def get_tracks(self, query: str, node: lavalink.Node | None = None, check_local: bool = False) -> LoadResult:
         """Search and open links. While YouTube is switched off, nothing is asked there and nothing from there comes back."""
+        if addresses.is_link(query) and not await addresses.leads_outside(query):
+            return LoadResult.empty()
         if youtube.youtube_enabled():
             return await super().get_tracks(query, node, check_local)
         if youtube.is_youtube_link(query):

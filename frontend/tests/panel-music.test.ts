@@ -8,11 +8,11 @@ const request = {} as NextRequest
 const MEMBER = "123456789012345678"
 const base = { guildId: "42", discordId: MEMBER }
 
-const setup = (options: { manager?: boolean; signedIn?: boolean; team?: boolean; tier?: string } = {}) => {
+const setup = (options: { manager?: boolean; signedIn?: boolean; team?: boolean; left?: boolean; tier?: string } = {}) => {
   const calls: unknown[][] = []
   const handler = createMusicHandler({
     verifyManager: (async () => (options.manager ? { ok: true } : { ok: false, status: options.signedIn === false ? 401 : 403, code: options.signedIn === false ? "unauthorized" : "guild_not_accessible" })) as any,
-    verifyUser: (async () => ({ valid: options.signedIn !== false })) as any,
+    verifyUser: (async () => ({ valid: options.signedIn !== false, user: { guilds: options.left ? [] : [{ id: "42" }] } })) as any,
     teamMember: async () => options.team ?? false,
     fetchTier: (async () => options.tier ?? "free") as any,
     call: async (...args) => {
@@ -50,6 +50,12 @@ test("team members use the music but do not change DJ roles or the schedule", as
   for (const action of ["dj-set", "schedule-save", "schedule-delete", "schedule-options", "recap-options"]) {
     assert.deepEqual((await handler(request, { ...base, action })).body, { error: "managers_only" })
   }
+})
+
+test("whoever has left the Discord server is out of the team as well", async () => {
+  const { handler, calls } = setup({ team: true, left: true })
+  assert.equal((await handler(request, { ...base, action: "skip" })).status, 403)
+  assert.equal(calls.length, 0)
 })
 
 test("playlists need Starter and the schedule needs Pro", async () => {

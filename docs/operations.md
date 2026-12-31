@@ -75,6 +75,7 @@ redis-cli DEL storage:moved vectobeat:storage:moved
 ## Backups & data safety
 - Take regular MySQL backups (subscriptions, concierge requests, audit logs) and verify restore with a staging compose stack.
 - Redis is not only a cache: favorites, own greetings and personal statistics exist nowhere else. Back it up (`appendonly yes` or RDB) and do not flush it.
+- Back up the volume `website-uploads` (pictures of the blog from the team area). Without Docker the folder is `frontend/uploads/blog`, or `BLOG_UPLOAD_DIR`.
 - Keep `bot/data/` under volume/backups if you store analytics or histories there in your deployment.
 
 ## Incidents & troubleshooting

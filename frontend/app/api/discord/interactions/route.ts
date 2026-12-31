@@ -1,6 +1,7 @@
 import { createPublicKey, verify as verifySignature } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { buildDiscordLoginUrl } from "@/lib/config"
+import { pick, type Words } from "@/lib/i18n/translate"
 import { setting } from "@/lib/settings"
 
 export const runtime = "nodejs"
@@ -41,8 +42,9 @@ const isRequestVerified = (body: string, signature: string | null, timestamp: st
   }
   try {
     // Discord signs the raw request body with the Ed25519 public key. The timestamp is prepended.
+    // Ed25519 brings its own hash, so no name may stand here: with one Node refuses every signature.
     return verifySignature(
-      "ed25519",
+      null,
       Buffer.from(timestamp + body),
       key,
       Buffer.from(signature, "hex")
@@ -101,14 +103,13 @@ export async function POST(request: NextRequest) {
   }
 
   const loginUrl = buildLoginUrl(interaction)
-  const user = interaction?.member?.user || interaction?.user
-  const greeting = user?.username ? `Hey ${user.username}!` : "Hey there!"
+  const say = (words: Words) => pick(words, String(interaction?.locale ?? "").startsWith("de") ? "de" : "en")
 
   return NextResponse.json({
     type: 4,
     data: {
       flags: 64,
-      content: `${greeting} Authenticate with VectoBeat to finish managing your Discord music automation.`,
+      content: say({ en: "Sign in with Discord, then you can manage your server.", de: "Melde dich mit Discord an, dann kannst du deinen Server verwalten." }),
       components: [
         {
           type: 1,
@@ -116,7 +117,7 @@ export async function POST(request: NextRequest) {
             {
               type: 2,
               style: 5,
-              label: "Open VectoBeat Control Center",
+              label: say({ en: "Open the Control Panel", de: "Control Panel öffnen" }),
               url: loginUrl,
             },
           ],

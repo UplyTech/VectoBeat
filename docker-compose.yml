@@ -35,6 +35,9 @@ services:
       PORT: "3060"
       HOSTNAME: "0.0.0.0"
       BOT_API_BASE_URL: "http://bot:3061"
+    volumes:
+      # Pictures of the blog from the team area.
+      - website-uploads:/app/uploads
     networks:
       - internal
       - db
@@ -107,7 +110,7 @@ services:
       - db
       - proxy
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:3061/status',timeout=5).status < 500 else sys.exit(1)\""]
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:3061/health',timeout=5).status < 500 else sys.exit(1)\""]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -130,6 +133,7 @@ services:
 
 volumes:
   bot-data:
+  website-uploads:
 
 networks:
   # Bot and control panel talk to each other here, not over the proxy network.

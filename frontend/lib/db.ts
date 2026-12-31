@@ -38,6 +38,17 @@ const PROFILE_HANDLE_MAX = 32
 const PROFILE_HANDLE_MIN = 3
 
 export const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "pending"] as const
+/**
+ * A payment that did not work does not end a plan at once: Stripe tries again for two weeks, and the terms
+ * (§ 15) allow blocking only 14 days after a reminder. Counted from the last thing Stripe has told us.
+ */
+const RUNNING = new Set<string>([...ACTIVE_SUBSCRIPTION_STATUSES, "past_due"])
+/** Whether somebody pays for this server, also while a payment is late. */
+export const isRunningStatus = (status: string) => RUNNING.has(status)
+export const PAYMENT_GRACE_DAYS = 28
+export const runningPlan = (now = new Date()): Prisma.SubscriptionWhereInput => ({
+  OR: [{ status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } }, { status: "past_due", updatedAt: { gt: new Date(now.getTime() - PAYMENT_GRACE_DAYS * 86_400_000) } }],
+})
 export const provisionDefaultsForTier = (
   existing: ServerFeatureSettings | null,
   tier: MembershipTier,
@@ -1252,7 +1263,7 @@ export const getGuildSubscriptionTier = async (guildId: string): Promise<Members
     const record = await db.subscription.findFirst({
       where: {
         guildId,
-        status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
+        ...runningPlan(),
       },
       orderBy: { updatedAt: "desc" },
     })
@@ -1277,7 +1288,7 @@ export const getServerTiers = async (guildIds: string[]): Promise<Record<string,
     const wanted = uplytech()?.plans
       ? guildIds
       : [...new Set((await Promise.all([
-          db.subscription.findMany({ where: { guildId: { in: guildIds }, status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } }, select: { guildId: true } }),
+          db.subscription.findMany({ where: { guildId: { in: guildIds }, ...runningPlan() }, select: { guildId: true } }),
           db.proDay.findMany({ where: { guildId: { in: guildIds }, endsAt: { gt: new Date() } }, select: { guildId: true } }),
         ])).flat().map((row) => row.guildId))]
     const tiers = await Promise.all(wanted.map(async (id) => [id, await getGuildSubscriptionTier(id)] as const))
@@ -4201,7 +4212,7 @@ export const listActiveSubscriptionTiers = async (): Promise<Map<string, Members
       return result
     }
     const records = await db.subscription.findMany({
-      where: { status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } },
+      where: runningPlan(),
       select: { guildId: true, tier: true },
     })
     records.forEach((record) => {

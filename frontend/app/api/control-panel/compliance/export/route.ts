@@ -1,5 +1,3 @@
-"use server"
-
 import { NextResponse, type NextRequest } from "next/server"
 import { listQueueActionsForExport, listModerationEventsForExport, listBillingEntriesForExport } from "@/lib/db"
 import type { MembershipTier } from "@/lib/memberships"
@@ -16,7 +14,9 @@ const toJsonl = (records: Record<string, any>[]) =>
 
 const escapeCsv = (value: unknown) => {
   if (value === null || value === undefined) return ""
-  const str = typeof value === "string" ? value : JSON.stringify(value)
+  const text = typeof value === "string" ? value : JSON.stringify(value)
+  // Titles and names come from strangers. A spreadsheet would run them as a formula.
+  const str = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`
   }

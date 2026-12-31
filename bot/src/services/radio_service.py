@@ -6,15 +6,15 @@ Only the typed text is sent there, nothing about the person or the server. The d
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 import random
 import time
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
 
 import aiohttp
+
+from src.utils.addresses import is_public
 
 POOL = "all.api.radio-browser.info"
 FALLBACK = "de1.api.radio-browser.info"
@@ -34,18 +34,6 @@ class Station:
     url: str
     country: str
     homepage: str
-
-
-def is_public(url: str) -> bool:
-    """Return whether an address leads into the internet. The list is open to everybody, so it is checked."""
-    parsed = urlparse(url)
-    host = parsed.hostname or ""
-    if parsed.scheme not in ("http", "https") or not host:
-        return False
-    try:
-        return ipaddress.ip_address(host).is_global
-    except ValueError:
-        return "." in host and not host.endswith((".local", ".internal", ".localhost", ".lan", ".home", ".arpa"))
 
 
 class RadioService:

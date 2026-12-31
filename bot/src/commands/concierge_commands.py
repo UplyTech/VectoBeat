@@ -57,10 +57,8 @@ class ConciergeCommands(commands.Cog):
         user = inter.user if isinstance(inter.user, discord.abc.User) else None
         if has_scope(user, SensitiveScope.CONCIERGE):
             return True
-        if not inter.guild or not user:
-            return False
-        member = inter.guild.get_member(user.id)
-        return bool(member and member.guild_permissions.manage_guild)
+        # The bot keeps no members in memory, but Discord sends the one who asks along.
+        return isinstance(user, discord.Member) and user.guild_permissions.manage_guild
 
     def _log(self, inter: discord.Interaction, action: str, metadata: Optional[Dict[str, Any]] = None) -> None:
         log_sensitive_action(

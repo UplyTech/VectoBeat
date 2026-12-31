@@ -36,6 +36,9 @@ from src.utils.i18n import texts_version
 from src.utils.tracks import visible_song
 
 
+PRIVATE_PARTS = frozenset(("guildIds", "knownGuildIds", "guilds", "servers", "playersDetail", "listenerDetail", "nodes"))
+
+
 class StatusAPIService:
     """Serve JSON snapshots of guild, player, and command data for the frontend."""
 
@@ -70,7 +73,8 @@ class StatusAPIService:
         self._usage_endpoint = config.usage_endpoint or (f"{cp_base_url.rstrip('/')}/api/bot/usage" if cp_base_url else None)
         self._usage_token = config.usage_token or config.event_token or config.push_token or config.api_key or cp_api_key
         self._push_task: Optional[asyncio.Task[None]] = None
-        self._event_queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+        # While the website is away, the latest events are dropped instead of filling the memory.
+        self._event_queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue(maxsize=5000)
         self._event_worker: Optional[asyncio.Task[None]] = None
         self._http_session: Optional[ClientSession] = None
         self._usage_sync_task: Optional[asyncio.Task[None]] = None
@@ -88,6 +92,7 @@ class StatusAPIService:
         self._app = web.Application()
         self._app.router.add_get("/", self._handle_status)
         self._app.router.add_get("/status", self._handle_status)
+        self._app.router.add_get("/health", self._handle_health)
         self._app.router.add_post("/reconcile-routing", self._handle_reconcile)
         self._app.router.add_post("/reconcile-settings", self._handle_reconcile_settings)
         self._app.router.add_post("/reconcile-defaults", self._handle_reconcile_defaults)
@@ -201,7 +206,14 @@ class StatusAPIService:
             return web.json_response({"error": "unauthorized"}, status=401)
 
         payload = await self._snapshot()
+        if not self._authorized(request):
+            # Without the key only numbers: which servers there are and what they hear is nobody else's business.
+            payload = {key: value for key, value in payload.items() if key not in PRIVATE_PARTS}
         return web.json_response(payload)
+
+    async def _handle_health(self, _request: web.Request) -> web.Response:
+        """For the check of the container. Says nothing but that the bot is there."""
+        return web.json_response({"ok": True})
 
     async def _snapshot(self) -> Dict[str, Any]:
         loop = asyncio.get_running_loop()

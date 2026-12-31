@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server"
 import { verifyRequestForUser } from "./auth"
-import { ACTIVE_SUBSCRIPTION_STATUSES, getGuildSubscriptionTier, getUserSubscriptions, type StoredUserProfile, type SubscriptionSummary } from "./db"
+import { isRunningStatus, getGuildSubscriptionTier, getUserSubscriptions, type StoredUserProfile, type SubscriptionSummary } from "./db"
 import { higherTier, type MembershipTier } from "./memberships"
 
 export type VerifyDeps = {
@@ -47,7 +47,7 @@ export const verifyControlPanelGuildAccess = async (
   const activeMembership = subscriptions.find(
     (entry: SubscriptionSummary) =>
       entry.discordServerId === trimmedGuildId &&
-      ACTIVE_SUBSCRIPTION_STATUSES.includes(entry.status as (typeof ACTIVE_SUBSCRIPTION_STATUSES)[number]),
+      isRunningStatus(entry.status),
   )
 
   // The plan belongs to the server: it counts for everybody who may manage it, not only for who pays.

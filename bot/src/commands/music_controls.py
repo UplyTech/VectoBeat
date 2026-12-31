@@ -558,19 +558,12 @@ class MusicControls(commands.Cog):
         if manager and inter.guild:
             await manager.record_action(inter.guild.id, inter.user, action, details=details)
 
-    def _requester_name(self, guild: Optional[discord.Guild], track: lavalink.AudioTrack) -> Optional[str]:
-        """Return the display name for the stored requester if available."""
+    def _requester_name(self, track: lavalink.AudioTrack, lang: str) -> Optional[str]:
+        """Return who asked for the song. The bot keeps no members in memory, so Discord fills in the name."""
         requester_id = getattr(track, "requester", None)
         if not requester_id:
             return None
-        if guild:
-            member = guild.get_member(requester_id)
-            if member:
-                return member.display_name
-        user = self.bot.get_user(requester_id)
-        if user:
-            return user.display_name
-        return str(requester_id)
+        return t("Autoplay", lang) if requester_id == getattr(self.bot.user, "id", None) else f"<@{int(requester_id)}>"
 
     @staticmethod
     def _progress_bar(position: int, duration: int, length: int = 24) -> str:
@@ -637,7 +630,7 @@ class MusicControls(commands.Cog):
             author=track.author,
             duration=duration,
             url=track.uri,
-            requester=self._requester_name(guild, track),
+            requester=self._requester_name(track, lang),
             thumbnail=getattr(track, "artwork_url", None),
             footer_extra=f"{bar} • {progress} / {duration}",
         )

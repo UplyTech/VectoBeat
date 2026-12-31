@@ -380,6 +380,7 @@ test("step 3: the Stripe webhook does not copy the checkout email into the conta
       },
     },
   }
+  patch(stripe.subscriptions, "retrieve", async () => event.data.object)
   const payload = JSON.stringify(event)
   const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET })
    

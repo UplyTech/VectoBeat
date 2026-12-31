@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
-import { ACTIVE_SUBSCRIPTION_STATUSES, getUserSubscriptions, type SubscriptionSummary } from "@/lib/db"
+import { isRunningStatus, getUserSubscriptions, type SubscriptionSummary } from "@/lib/db"
 import { getAnalyticsOverview, toPublicAnalytics } from "@/lib/metrics"
 import type { MembershipTier } from "@/lib/memberships"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
@@ -40,7 +40,7 @@ export const createIntegrationAnalyticsHandler = (deps: IntegrationAnalyticsDeps
     const ownGuildIds = new Set(
       subscriptions
         .filter((sub) =>
-          ACTIVE_SUBSCRIPTION_STATUSES.includes(sub.status as (typeof ACTIVE_SUBSCRIPTION_STATUSES)[number]),
+          isRunningStatus(sub.status),
         )
         .map((sub) => sub.discordServerId),
     )

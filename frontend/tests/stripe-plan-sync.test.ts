@@ -79,3 +79,13 @@ test("a server with a paid plan gets no second one", async () => {
   assert.deepEqual(await order("1"), [409, "plan_exists"])
   assert.deepEqual(await order("2"), [409, "plan_of_someone_else"])
 })
+
+test("a late payment keeps the plan for a while, as § 15 of the terms says", () => {
+  const { runningPlan, isRunningStatus, PAYMENT_GRACE_DAYS } = require("@/lib/db") as typeof import("@/lib/db")
+  const now = new Date("2027-03-01T00:00:00Z")
+  const late = (runningPlan(now).OR as Array<{ status: unknown; updatedAt?: { gt: Date } }>).find((part) => part.status === "past_due")
+  assert.equal(late?.updatedAt?.gt.getTime(), now.getTime() - PAYMENT_GRACE_DAYS * 86_400_000)
+  // 14 days of Stripe trying again, then 14 days after the reminder.
+  assert.ok(PAYMENT_GRACE_DAYS >= 28)
+  assert.deepEqual(["active", "trialing", "past_due", "unpaid", "canceled", "incomplete"].map(isRunningStatus), [true, true, true, false, false, false])
+})

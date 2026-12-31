@@ -96,7 +96,9 @@ export const createMusicHandler = (deps: Deps = {}) => {
     if (!manager.ok) {
       if (manager.code !== "guild_not_accessible") return { status: manager.status, body: { error: manager.code } }
       const signedIn = await verifyUser(request, discordId)
-      if (!signedIn.valid || !(await teamMember(guildId, discordId))) return { status: 403, body: { error: "guild_not_accessible" } }
+      // Whoever has left the Discord server or was removed from it is out of the team as well.
+      const onServer = signedIn.user?.guilds?.some((guild) => String(guild.id) === guildId)
+      if (!signedIn.valid || !onServer || !(await teamMember(guildId, discordId))) return { status: 403, body: { error: "guild_not_accessible" } }
       if (MANAGER_ONLY.has(action)) return { status: 403, body: { error: "managers_only" } }
     }
 

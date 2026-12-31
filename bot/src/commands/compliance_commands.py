@@ -1,4 +1,4 @@
-"\"\"\"Compliance export commands with scoped permissions.\"\"\""
+"""Compliance export commands with scoped permissions."""
 
 from __future__ import annotations
 
@@ -48,10 +48,8 @@ class ComplianceCommands(commands.Cog):
         user = inter.user if isinstance(inter.user, discord.abc.User) else None
         if has_scope(user, SensitiveScope.COMPLIANCE_EXPORT):
             return True
-        if not inter.guild or not user:
-            return False
-        member = inter.guild.get_member(user.id)
-        return bool(member and member.guild_permissions.administrator)
+        # The bot keeps no members in memory, but Discord sends the one who asks along.
+        return isinstance(user, discord.Member) and user.guild_permissions.administrator
 
     def _log(self, inter: discord.Interaction, action: str, metadata: Optional[Dict[str, Any]] = None) -> None:
         log_sensitive_action(

@@ -14,6 +14,7 @@ A message with Components V2 has nothing but components. So an edit always sends
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, List, Optional, Sequence, TypeVar
 
 import discord
@@ -86,7 +87,9 @@ def _fields(embed: discord.Embed) -> List[str]:
 def _container(embed: discord.Embed, files: Sequence[discord.File]) -> Dict[str, Any]:
     theme = CONFIG.theme
     title = _one_line(embed.title)
-    head = f"### [{title}]({embed.url})" if title and embed.url else f"### {title}" if title else ""
+    # With an address it is the title of a song, written by a stranger. It must not bring a link of its own.
+    song = re.sub(r"([\[\]])", r"\\\1", discord.utils.escape_markdown(title))
+    head = f"### [{song}]({embed.url})" if title and embed.url else f"### {title}" if title else ""
     # The name and the logo of VectoBeat already stand next to every message.
     author = _one_line(embed.author.name)
     if author and author != theme.author_name:

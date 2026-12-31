@@ -129,6 +129,8 @@ class VectoBeat(commands.AutoShardedBot):
             shard_ids=CONFIG.bot.shard_ids,  # type: ignore[arg-type]
             chunk_guilds_at_startup=False,
             member_cache_flags=MEMBER_CACHE_FLAGS,
+            # Titles and names come from strangers. In Components V2 an "@everyone" in them would ring everywhere.
+            allowed_mentions=discord.AllowedMentions.none(),
             max_messages=None,  # What people write is not kept, not even in memory.
             enable_raw_presences=INTENTS.presences,
             tree_cls=SeatedTree,

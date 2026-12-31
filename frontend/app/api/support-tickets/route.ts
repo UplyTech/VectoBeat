@@ -8,6 +8,9 @@ import {
 import { verifyRequestForUser } from "@/lib/auth"
 import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
+import { answer, clean, slowDown } from "@/lib/community/core"
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -42,12 +45,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const name = typeof body?.name === "string" ? body.name.trim() : ""
+    const name = clean(body?.name, 120)
     const discordId = typeof body?.discordId === "string" ? body.discordId.trim() : ""
-    const category = typeof body?.category === "string" ? body.category.trim() : "General"
-    const priority = typeof body?.priority === "string" ? body.priority.trim() : "normal"
-    const message = typeof body?.message === "string" ? body.message.trim() : ""
-    const subjectInput = typeof body?.subject === "string" ? body.subject.trim() : ""
+    const category = clean(body?.category, 80) || "General"
+    const priority = clean(body?.priority, 20) || "normal"
+    const message = clean(body?.message, 10_000)
+    const subjectInput = clean(body?.subject, 190)
 
     if (!name || !discordId || !message) {
       return NextResponse.json({ error: "Name, discordId, and message are required" }, { status: 400 })
@@ -58,9 +61,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    const tooFast = await answer(() => slowDown(discordId))
+    if (!tooFast.ok) return tooFast
+
     const contact = await getUserContact(discordId)
-    const email = (contact.email || body?.email || "").trim().toLowerCase()
-    if (!email) {
+    const own = (contact.email || auth.user?.email || "").trim().toLowerCase()
+    const email = own || clean(body?.email, 190).toLowerCase()
+    if (!EMAIL.test(email)) {
       return NextResponse.json({ error: "Please add an email to your account before submitting tickets." }, { status: 400 })
     }
 
@@ -76,7 +83,8 @@ export async function POST(request: NextRequest) {
       status: isPartner ? "waiting" : undefined,
       source: "desk",
     })
-    if (ticket) {
+    if (!ticket) return NextResponse.json({ error: "Unable to submit ticket" }, { status: 503 })
+    {
       // Store the initial customer message in the thread to distinguish tickets from general contact entries.
       await appendContactMessageThread({
         ticketId: ticket.id,
@@ -86,9 +94,10 @@ export async function POST(request: NextRequest) {
         body: message,
         attachments: null,
       })
-      if (ticket.email) {
+      // An address typed into the form may belong to somebody else, so nothing is sent there on its own.
+      if (own) {
         void sendTicketEventEmail({
-          to: ticket.email,
+          to: own,
           customerName: ticket.name,
           ticketId: ticket.id,
           subject: ticket.subject,

@@ -37,6 +37,7 @@ class ExtraBot(discord.AutoShardedClient):
             intents=discord.Intents(guilds=True, voice_states=True),
             member_cache_flags=discord.MemberCacheFlags.none(),
             chunk_guilds_at_startup=False,
+            allowed_mentions=discord.AllowedMentions.none(),
             max_messages=None,
             activity=discord.Activity(type=discord.ActivityType.listening, name="/play"),
         )

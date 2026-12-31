@@ -1457,9 +1457,9 @@ const profileShareUrl = profileShareSlug
                           {isGrant(sub.id)
                             ? sub.status === "active" ? hasNoEnd(sub.currentPeriodEnd) ? text({ en: "It costs nothing and does not end.", de: "Kostet nichts und läuft nicht ab." }) : text({ en: `Runs until ${formatDate(sub.currentPeriodEnd)} and costs nothing.`, de: `Läuft bis ${formatDate(sub.currentPeriodEnd)} und kostet nichts.` }) : text({ en: "It has ended.", de: "Ist zu Ende." })
                             : sub.status === "past_due"
-                            ? text({ en: "The last payment did not work. Please check your payment method.", de: "Die letzte Zahlung hat nicht geklappt. Bitte prüfe deine Zahlungsart." })
+                            ? text({ en: "The last payment did not work. Your plan goes on for now, please check your payment method.", de: "Die letzte Zahlung hat nicht geklappt. Dein Plan läuft erst einmal weiter, bitte prüfe deine Zahlungsart." })
                             : sub.status === "canceled"
-                              ? text({ en: `Cancelled, runs until ${formatDate(sub.currentPeriodEnd)}.`, de: `Gekündigt, läuft bis ${formatDate(sub.currentPeriodEnd)}.` })
+                              ? text({ en: "It has ended.", de: "Ist zu Ende." })
                               : text({ en: `Paid until ${formatDate(sub.currentPeriodEnd)}.`, de: `Bezahlt bis ${formatDate(sub.currentPeriodEnd)}.` })}
                         </p>
                       </div>

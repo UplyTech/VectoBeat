@@ -67,7 +67,7 @@ COPY --from=builder /app/lib/database-url.mjs ./lib/database-url.mjs
 RUN DATABASE_URL="mysql://dummy:dummy@localhost:3306/dummy" node node_modules/prisma/build/index.js generate && \
     rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /opt/yarn*
 
-RUN addgroup -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs && chown -R nextjs:nodejs /app
+RUN mkdir -p uploads/blog && addgroup -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs && chown -R nextjs:nodejs /app
 USER nextjs
 
 EXPOSE 3060

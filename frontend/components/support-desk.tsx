@@ -1,7 +1,8 @@
 "use client"
 
 import { T } from "@/components/site/t"
-import { useTr } from "@/lib/ui-language"
+import { FILE_TYPES, refuseFile } from "@/lib/team/files"
+import { useText, useTr } from "@/lib/ui-language"
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import type { TicketDetail, TicketMessage } from "@/lib/types/support"
@@ -154,6 +155,7 @@ type TicketConversationEntry = TicketMessage & {
 
 export function SupportDeskPanel() {
   const tr = useTr()
+  const text = useText()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [subject, setSubject] = useState("")
@@ -480,6 +482,8 @@ export function SupportDeskPanel() {
       ])
 
       try {
+        const refused = refuseFile(file.name, file.size)
+        if (refused) throw new Error(refused === "size" ? text({ en: "Larger than 10 MB", de: "Größer als 10 MB" }) : text({ en: "We do not take this kind of file", de: "Diese Art von Datei nehmen wir nicht an" }))
         const scanResult = await performAttachmentScan(file)
         if (scanResult.allowed) {
           setAttachmentPreviews((prev) =>
@@ -521,7 +525,7 @@ export function SupportDeskPanel() {
     }
 
     setAttachmentInputKey((value) => value + 1)
-  }, [])
+  }, [text])
 
   const handleRemoveAttachment = useCallback((id: string) => {
     setAttachmentPreviews((prev) => {
@@ -598,7 +602,7 @@ export function SupportDeskPanel() {
           Authorization: `Bearer ${getAuthToken()}`,
         },
         credentials: "include",
-      }).catch(() => null)
+      })
       setReplyMessage("")
       setReplyAttachments([])
       setAttachmentPreviews((prev) => {
@@ -1116,11 +1120,12 @@ export function SupportDeskPanel() {
                         id="ticket-attachments"
                         type="file"
                         multiple
+                        accept={[...FILE_TYPES.keys()].map((ending) => `.${ending}`).join(",")}
                         className="hidden"
                         onChange={handleAttachmentChange}
                       />
                       <p className="text-sm text-foreground/60">
-                        <T>Attachments run through an automated malware scan before they reach support.</T>
+                        {text({ en: "Up to 5 files of 10 MB each: pictures, PDF, text, CSV or JSON. We check them before they reach support.", de: "Bis zu 5 Dateien mit je 10 MB: Bilder, PDF, Text, CSV oder JSON. Wir prüfen sie, bevor sie beim Support ankommen." })}
                       </p>
                       <select aria-label={tr("Status")}
                         value={replyStatus}

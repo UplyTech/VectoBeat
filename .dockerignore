@@ -24,6 +24,9 @@
 **/*.egg-info
 **/*.egg
 
+# Uploaded pictures
+frontend/uploads
+
 # Logs
 **/*.log
 npm-debug.log*

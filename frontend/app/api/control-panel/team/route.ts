@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
     if (!auth.valid) return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     const [guilds, status] = await Promise.all([listTeamGuilds(discordId), getBotStatus().catch(() => null)])
     const names = new Map<string, string>((Array.isArray(status?.guilds) ? status.guilds : []).map((guild: { id: string; name: string }) => [String(guild.id), guild.name]))
-    return NextResponse.json({ guilds: guilds.map((guild) => ({ ...guild, name: names.get(guild.id) ?? guild.id })) })
+    const mine = guilds.filter(({ id }) => auth.user?.guilds?.some((guild) => String(guild.id) === id))
+    return NextResponse.json({ guilds: mine.map((guild) => ({ ...guild, name: names.get(guild.id) ?? guild.id })) })
   }
   const access = await verifyControlPanelGuildAccess(request, discordId, guildId)
   if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })

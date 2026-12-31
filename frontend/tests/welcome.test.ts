@@ -134,7 +134,7 @@ test("the bot learns who is only in the team, and nobody can hide it", async () 
   const handler = (manager: boolean) =>
     createMusicHandler({
       verifyManager: (async () => (manager ? { ok: true } : { ok: false, status: 403, code: "guild_not_accessible" })) as any,
-      verifyUser: (async () => ({ valid: true })) as any,
+      verifyUser: (async () => ({ valid: true, user: { guilds: [{ id: base.guildId }] } })) as any,
       teamMember: async () => true,
       fetchTier: (async () => "free") as any,
       call: async (_guildId, _action, data) => (sent.push(data), { status: 200, body: {} }),

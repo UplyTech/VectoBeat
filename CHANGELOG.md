@@ -107,6 +107,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Security: a sign-in with Discord only counts in the browser that has started it, also when the bot is added. Sessions end after seven days, and the rights on servers come fresh from Discord every five minutes.
+- Security: links into the own network never reach the music server, whether they come from `/play`, a playlist or the website.
+- Security: `GET /status` of the bot without a key shows numbers only, no servers and no songs. `GET /health` is new for the check of the container, which failed before as soon as the status was closed.
+- Security: files in support tickets are checked on the server too (kind, 10 MB, five at once), and whoever has left the Discord server is out of its team in the Control Panel.
+- A payment that did not work no longer ends a plan at once. It goes on while Stripe tries again, as § 15 of the terms says. A server cannot get a second plan next to a running one, and the state always comes from Stripe itself.
+- Pictures of the blog that were uploaded while the website is running are shown, and stay after an update (volume `website-uploads`).
+- A message from a form that could not be stored is no longer reported as sent, and an answer in the support area is not lost when sending fails.
+- Administrators can use `/compliance` and the Concierge even if a list of the team is set up. Titles of songs cannot ring a server or bring links of their own, and `/nowplaying` names who asked for the song.
+- Discord's signature on `/api/discord/interactions` is accepted.
 - While the bot restarts, servers no longer look as if it was missing there. The last answer counts for a day.
 - On phones the playlists and the commands in the Control Panel were a little wider than the screen.
 - The English name next to a German command is really the English one.

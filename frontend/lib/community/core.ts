@@ -48,11 +48,14 @@ export const clean = (value: unknown, limit: number) =>
 export const isDiscordId = (value: unknown): value is string => typeof value === "string" && /^\d{5,20}$/.test(value)
 
 // Loaded on the first request, because the module opens a connection to Redis.
-const withinLimit = (key: string) => import("../rate-limit").then(({ apiRateLimiter }) => apiRateLimiter.consume(key, 5)).then(() => true, () => false)
+const withinLimit = (key: string, cost = 5) => import("../rate-limit").then(({ apiRateLimiter }) => apiRateLimiter.consume(key, cost)).then(() => true, () => false)
 
 /** Twenty changes per person and minute. */
 export const slowDown = async (discordId: string) => {
   if (!(await withinLimit(`community:${discordId}`))) throw new CommunityError("too_many_requests", 429)
 }
+
+/** Five messages per address and minute, for forms without sign-in. */
+export const mayWriteFrom = (address: string) => withinLimit(`form:${address}`, 20)
 
 export const isDuplicate = (error: unknown) => (error as { code?: unknown } | null)?.code === "P2002"

@@ -22,7 +22,9 @@ export const safeFileName = (name: string) =>
     .replace(/[\u0000-\u001f\u007f"\\/:*?<>|\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "_")
     .replace(/^\.+/, "_")
     .trim()
-    .slice(-120) || "file"
+    .slice(-120)
+    // Half of an emoji at the cut would break the header.
+    .toWellFormed() || "file"
 
 /** Why a file is not kept, null when it is fine. */
 export const refuseFile = (name: string, size: number): "type" | "size" | null => (!FILE_TYPES.has(extensionOf(name)) ? "type" : size > FILE_LIMIT ? "size" : null)

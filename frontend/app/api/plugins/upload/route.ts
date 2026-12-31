@@ -1,5 +1,6 @@
 
 import { auditTeam } from "@/lib/team/audit"
+import { safeFileName } from "@/lib/team/files"
 import { may } from "@/lib/team/roles"
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestForUser } from "@/lib/auth";
@@ -49,6 +50,10 @@ export async function POST(request: NextRequest) {
     
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    }
+
+    if (file.size > 1024 * 1024) {
+      return NextResponse.json({ error: "The file is too large (1 MB at most)." }, { status: 413 })
     }
 
     // 3. Validation
@@ -112,7 +117,7 @@ export async function POST(request: NextRequest) {
           sources: {
             create: {
               language,
-              filename: file.name,
+              filename: safeFileName(file.name),
               content,
               entryPoint: true
             }
