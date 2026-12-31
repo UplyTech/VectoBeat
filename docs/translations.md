@@ -42,7 +42,7 @@ German and English are part of every page. All other languages come with one scr
 
 ## Drafts
 
-A file with prepared texts (English to translation, the same form as the download) becomes drafts with "Read in drafts". They appear nowhere and count for nothing until the team accepts them or somebody sends a better version. Texts that break a rule are left out, and the page says how many. The names of the commands in French, Spanish, Polish, Turkish, Dutch and Italian are already in `frontend/lib/i18n/drafts`; the button "Take over prepared drafts" reads them in. More texts can be added to the same files.
+A file with prepared texts (English to translation, the same form as the download) becomes drafts with "Read in drafts". They appear nowhere and count for nothing until the team accepts them or somebody sends a better version. Texts that break a rule are left out, and the page says how many. The names of the commands and about 560 of the most used texts (menu, home page, prices, player, answers of the bot) are already in `frontend/lib/i18n/drafts`, in French, Spanish, Portuguese, Italian, Dutch, Polish and Turkish. Nobody who grew up with these languages has read them yet; the button "Take over prepared drafts" reads them in. More texts can be added to the same files.
 
 ## What translators get
 

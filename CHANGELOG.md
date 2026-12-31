@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- First drafts of the most used texts in French, Spanish, Portuguese, Italian, Dutch, Polish and Turkish. Portuguese is new. They count only after the team has checked them.
 - Every message of the bot uses Components V2, in the orange of the brand. A test reads the code and refuses classic embeds.
 - Tests in a real browser (`e2e/`): sign-in, choosing a server, what is locked without a plan, ordering with a test key of Stripe, WCAG 2.2 AA with axe on every kind of page and every part of the Control Panel, and loading speed.
 - A load test without further tools (`load/`), every night against a fresh copy, with a report to look at. It refuses the real website.
@@ -65,6 +66,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Functions and blog have a search. The functions page jumps to each chapter.
 - Phones: the links at the end of a page fold by topic, plans stand side by side, functions and guide are compact lists, words in the glossary and older versions in the changelog open on demand. Nothing is wider than the page any more.
 - Control Panel: music comes first in the overview, notes after it. The bar on phones names the server. The month of Pro for the first hundred servers is only offered to servers without Pro.
 - The status page shows times in the clock of the reader.

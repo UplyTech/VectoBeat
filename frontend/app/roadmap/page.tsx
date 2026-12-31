@@ -25,12 +25,12 @@ export default async function RoadmapPage() {
 
   const now: Item[] = text({
     en: [
-      { title: "More languages", body: "French, Spanish, Polish, Turkish, Dutch and Italian are drafted. People who speak them read through every text, and a language goes online at 80 percent.", href: "/translate" },
+      { title: "More languages", body: "The most important texts are drafted in French, Spanish, Portuguese, Italian, Dutch, Polish and Turkish. People who speak them check and add the rest, and a language goes online at 80 percent.", href: "/translate" },
       { title: "Start of the paid plans", body: "Starter and Pro are built. They open once the business behind them is registered and every legal text has been checked.", href: "/pricing" },
       { title: "Connection to UplyTech", body: "Link your UplyTech account if you like. VectoBeat also works without it." },
     ],
     de: [
-      { title: "Mehr Sprachen", body: "Französisch, Spanisch, Polnisch, Türkisch, Niederländisch und Italienisch gibt es als Entwurf. Wer sie spricht, liest jeden Text gegen, und ab 80 Prozent geht eine Sprache online.", href: "/translate" },
+      { title: "Mehr Sprachen", body: "Die wichtigsten Texte liegen als Entwurf auf Französisch, Spanisch, Portugiesisch, Italienisch, Niederländisch, Polnisch und Türkisch bereit. Wer eine davon spricht, prüft sie und ergänzt den Rest. Ab 80 Prozent geht eine Sprache online.", href: "/translate" },
       { title: "Start der bezahlten Pläne", body: "Starter und Pro sind gebaut. Sie öffnen, sobald das Unternehmen dahinter angemeldet ist und jeder Rechtstext geprüft wurde.", href: "/pricing" },
       { title: "Verbindung mit UplyTech", body: "Verbinde dein UplyTech-Konto, wenn du magst. VectoBeat läuft auch ohne." },
     ],
