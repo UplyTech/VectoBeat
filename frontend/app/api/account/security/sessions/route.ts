@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getActiveSessions, revokeUserSession, getUserContact } from "@/lib/db"
+import { getActiveSessions, revokeUserSession } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 
 export async function GET(request: NextRequest) {

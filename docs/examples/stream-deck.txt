@@ -1,0 +1,20 @@
+Every key
+  Method   POST
+  Headers  Authorization: Bearer YOUR_KEY
+
+Pause
+  URL      https://vectobeat.uplytech.de/api/v1/player/pause
+Go on
+  URL      https://vectobeat.uplytech.de/api/v1/player/resume
+Next song
+  URL      https://vectobeat.uplytech.de/api/v1/player/skip
+
+Volume to 40 %
+  URL           https://vectobeat.uplytech.de/api/v1/player/volume
+  Content Type  application/json
+  Body          {"volume": 40}
+
+Play a song
+  URL           https://vectobeat.uplytech.de/api/v1/queue/tracks
+  Content Type  application/json
+  Body          {"query": "Eye of the Tiger"}

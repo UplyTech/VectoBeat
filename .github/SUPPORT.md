@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="https://raw.githubusercontent.com/UplyTech/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Support Runbook</h1>
   <p><strong>Pathways for getting help, triaging incidents, and sharing diagnostics.</strong></p>
 </div>
@@ -21,24 +21,29 @@
     <tr>
       <th>Channel</th>
       <th>Use For</th>
-      <th>SLA (Business Hours)</th>
+      <th>Answer</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><a href="https://discord.gg/DtHPAEHxZk">Discord Support</a></td>
-      <td>Live troubleshooting, roadmap Q&amp;A, architecture coaching</td>
-      <td>Typical response &lt; 2h</td>
+      <td><a href="https://discord.gg/RkZWWHW9hk">Discord Support</a></td>
+      <td>Live troubleshooting, roadmap Q&amp;A, help with running it</td>
+      <td>Whoever is there. No promise of a time.</td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/UplyTech/VectoBeat/discussions">GitHub Discussions</a></td>
+      <td>Questions and answers that others should find as well</td>
+      <td>Whoever is there</td>
     </tr>
     <tr>
       <td>GitHub Issues</td>
       <td>Bugs, feature requests, and documentation gaps (use templates)</td>
-      <td>Initial triage &lt; 48h</td>
+      <td>Usually within 2 working days</td>
     </tr>
     <tr>
-      <td>timhauke@uplytech.de</td>
+      <td><a href="mailto:security@uplytech.de">security@uplytech.de</a></td>
       <td>Confidential vulnerability disclosure (see <code>SECURITY.md</code>)</td>
-      <td>Acknowledgement &lt; 24h</td>
+      <td>See <code>SECURITY.md</code></td>
     </tr>
   </tbody>
 </table>
@@ -86,7 +91,7 @@
 <ol>
   <li><strong>Community Support:</strong> Discord thread with diagnostics + reproduction steps.</li>
   <li><strong>GitHub Issue:</strong> If the problem requires a code change, open a templated issue and link the Discord context.</li>
-  <li><strong>Maintainer Escalation:</strong> Ping <code>@VectoDE/maintainers</code> on the issue for blockers or incident-level events.</li>
+  <li><strong>Maintainer Escalation:</strong> Ping <code>@UplyTech/maintainers</code> on the issue for blockers or incident-level events.</li>
 </ol>
 
 <p align="center"><em>High-quality diagnostics accelerate fixes. Thank you for keeping requests actionable and sanitized.</em></p>

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -8,14 +7,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "system", "see", discordId)
+  if (!guard.ok) return guard.response
 
   return NextResponse.json({
     nodeVersion: process.version,

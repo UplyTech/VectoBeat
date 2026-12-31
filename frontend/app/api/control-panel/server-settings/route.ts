@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { authorizeRequest } from "@/lib/api-auth"
-import { getServerSettings, updateServerSettings, getGuildSubscriptionTier } from "@/lib/db"
-import { sanitizeSettingsForTier } from "@/app/api/bot/server-settings/route"
-import type { ServerFeatureSettings } from "@/lib/server-settings"
+import { getServerSettings, recordAutomationAction, updateServerSettings } from "@/lib/db"
+import { saveGuildSettings, settingsWith } from "@/lib/settings-save"
 import type { MembershipTier } from "@/lib/memberships"
 import { notifySettingsChange, triggerRoutingRebalance } from "@/lib/bot-status"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
@@ -20,26 +19,18 @@ const isAuthorizedByToken = async (request: NextRequest) => {
   })
 }
 
-const sanitizeForGuild = async (
-  guildId: string,
-  updates?: Partial<ServerFeatureSettings>,
-  tierOverride?: MembershipTier,
-): Promise<{ tier: MembershipTier; settings: ServerFeatureSettings }> => {
-  const [tier, current] = await Promise.all([
-    tierOverride ? Promise.resolve(tierOverride) : getGuildSubscriptionTier(guildId),
-    getServerSettings(guildId),
-  ])
-  const merged: ServerFeatureSettings = { ...current, ...(updates || {}) }
-  const settings = sanitizeSettingsForTier(merged, tier)
-  return { tier, settings }
-}
-
 type RouteDeps = {
   verifyAccess?: typeof verifyControlPanelGuildAccess
+  readSettings?: typeof getServerSettings
+  saveSettings?: typeof updateServerSettings
+  log?: typeof recordAutomationAction
 }
 
 export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
   const verifyAccess = deps.verifyAccess ?? verifyControlPanelGuildAccess
+  const readSettings = deps.readSettings ?? getServerSettings
+  const saveSettings = deps.saveSettings ?? updateServerSettings
+  const log = deps.log ?? recordAutomationAction
 
   const getHandler = async (request: NextRequest) => {
     try {
@@ -56,11 +47,11 @@ export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
         if (!access.ok) {
           return NextResponse.json({ error: access.code || "forbidden" }, { status: access.status || 403 })
         }
-        const { settings, tier } = await sanitizeForGuild(guildId!, undefined, access.tier)
+        const { settings, tier } = await settingsWith(guildId!, undefined, access.tier)
         return NextResponse.json({ settings, tier })
       }
 
-      const { settings, tier } = await sanitizeForGuild(guildId!)
+      const { settings, tier } = await settingsWith(guildId!)
       return NextResponse.json({ settings, tier })
     } catch (error) {
       console.error("[VectoBeat] Failed to load server settings via API:", error)
@@ -82,12 +73,14 @@ export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
       }
 
       let tierOverride: MembershipTier | undefined
+      let actorName: string | null = null
       if (!tokenAuthorized) {
         const access = await verifyAccess(request, discordId, guildId)
         if (!access.ok) {
           return NextResponse.json({ error: access.code }, { status: access.status })
         }
         tierOverride = access.tier
+        actorName = access.user?.displayName ?? access.user?.username ?? null
       }
       const actorId = discordId || (tokenAuthorized ? "panel-system" : "")
       if (!actorId) {
@@ -95,8 +88,7 @@ export const createServerSettingsHandlers = (deps: RouteDeps = {}) => {
       }
       const includesRegionUpdate =
         settings && typeof settings === "object" && Object.prototype.hasOwnProperty.call(settings, "lavalinkRegion")
-      const { settings: sanitized, tier } = await sanitizeForGuild(guildId, settings, tierOverride)
-      const merged = await updateServerSettings(guildId, actorId, sanitized)
+      const { settings: merged, tier } = await saveGuildSettings({ guildId, actor: { id: actorId, name: actorName }, updates: settings, tier: tierOverride }, { readSettings, saveSettings, log })
       emitServerSettingsUpdate(guildId, merged, tier).catch((error) =>
         console.error("[VectoBeat] Failed to emit server settings update:", error),
       )

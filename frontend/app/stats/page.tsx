@@ -1,41 +1,33 @@
 export const dynamic = "force-dynamic"
+export { generateMetadata } from "./metadata"
 
-import Navigation from "@/components/navigation"
+import Link from "next/link"
 import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { PageHeader } from "@/components/site/page-header"
 import { StatsControlPanel } from "@/components/stats-control-panel"
-import { type AnalyticsOverview } from "@/lib/metrics"
-import { apiClient } from "@/lib/api-client"
-
-const getInternalBaseUrl = () =>
-  process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-
-const fetchAnalyticsData = async (): Promise<AnalyticsOverview | null> => {
-  try {
-    return await apiClient<AnalyticsOverview>(`${getInternalBaseUrl()}/api/metrics?scope=analytics`, { cache: "no-store" })
-  } catch (error) {
-    console.error("[VectoBeat] Failed to load analytics from API:", error)
-    return null
-  }
-}
+import { hasNumbers } from "@/components/stats/data"
+import { LINKS } from "@/lib/site-links"
+import { getSiteNumbers } from "@/lib/site-numbers"
+import { getText } from "@/lib/ui-language-server"
 
 export default async function StatsPage() {
-  const analytics = await fetchAnalyticsData()
-
+  const [text, numbers] = await Promise.all([getText(), getSiteNumbers()])
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <Navigation />
-      {analytics ? (
-        <StatsControlPanel initialData={analytics} />
-      ) : (
-        <section className="w-full py-32 px-4 text-center">
-          <div className="max-w-xl mx-auto">
-            <h1 className="text-4xl font-bold mb-4">Analytics unavailable</h1>
-            <p className="text-foreground/70">
-              We were unable to load the current analytics feed. Please try again later or verify the API/database connection.
-            </p>
-          </div>
-        </section>
-      )}
+      <main>
+        {numbers && hasNumbers(numbers.stats) ? (
+          <StatsControlPanel data={numbers.stats} online={numbers.online} measuredAt={numbers.measuredAt} />
+        ) : (
+          <PageHeader
+          scene="sound" form="split"
+          title={text({ en: "The numbers", de: "Die Zahlen" })}
+            intro={text({ en: "We cannot load the numbers at the moment, please try again in a few minutes.", de: "Wir können die Zahlen gerade nicht laden, versuch es in ein paar Minuten noch einmal." })}
+            actions={<Link href={LINKS.status.href} className="btn btn-flow">{text({ en: "Is the bot running?", de: "Läuft der Bot?" })}</Link>}
+          />
+        )}
+      </main>
       <Footer />
     </div>
   )

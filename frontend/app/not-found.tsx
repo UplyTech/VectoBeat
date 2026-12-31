@@ -1,63 +1,33 @@
 import Link from "next/link"
-import { ArrowLeft, Compass } from "lucide-react"
-import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
+import { SmartLink } from "@/components/site/smart-link"
+import { SkipGamePanel } from "@/components/trouble/skip-game"
+import { TorchRoom } from "@/components/trouble/torch-room"
+import { LINKS } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
 
-export default function NotFound() {
+export default async function NotFound() {
+  const text = await getText()
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <Navigation />
-
-      <section className="relative w-full pt-58 pb-24 px-4 border-b border-border overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-16 right-12 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-30" />
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-secondary/20 rounded-full blur-3xl opacity-20" />
-        </div>
-        <div className="relative max-w-3xl mx-auto text-center space-y-6">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-            <Compass className="text-primary" size={28} />
-          </div>
-          <h1 className="text-5xl md:text-6xl font-bold">Page Not Found</h1>
-          <p className="text-foreground/70 text-lg">
-            The URL you requested does not exist or has been moved. Please return to the control panel or explore one of
-            the highlighted areas below.
+      <main>
+        <TorchRoom>
+          <h1 className="max-w-[15ch] text-4xl font-extrabold text-white sm:text-7xl">{text({ en: "Who switched the light off?", de: "Wer hat hier das Licht ausgemacht?" })}</h1>
+          <p className="mt-4 max-w-[50ch] text-lg text-white/85">
+            {text({ en: "There is no page at this address. It has a typing error in it, or the page has moved.", de: "Unter dieser Adresse gibt es keine Seite. Entweder ist ein Tippfehler drin, oder sie ist umgezogen." })}
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-            >
-              <ArrowLeft size={18} />
-              Back to Home
-            </Link>
-            <Link
-              href="/support-desk"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-primary/30 text-primary font-semibold hover:bg-primary/5 transition-colors"
-            >
-              Contact Support
-            </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/" className="btn btn-lg btn-flow">{text({ en: "To the home page", de: "Zur Startseite" })}</Link>
+            <SmartLink link={LINKS.guide} className="btn btn-lg btn-line bg-black/60" />
+            <SmartLink link={LINKS.support} className="btn btn-lg btn-line bg-black/60" />
           </div>
-        </div>
-      </section>
-
-      <section className="w-full py-16 px-4">
-        <div className="max-w-4xl mx-auto grid gap-4 md:grid-cols-3">
-          {[
-            { label: "Features", href: "/features" },
-            { label: "Pricing", href: "/pricing" },
-            { label: "Statistics", href: "/stats" },
-          ].map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-xl border border-border/60 bg-card/40 p-4 text-center text-foreground/80 hover:border-primary/40 transition-colors"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </section>
-
+        </TorchRoom>
+        <section className="wrap pt-24">
+          <SkipGamePanel />
+        </section>
+      </main>
       <Footer />
     </div>
   )

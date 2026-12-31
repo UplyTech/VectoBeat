@@ -62,13 +62,12 @@ test("production img-src lists the used hosts instead of any https source", () =
   }
 })
 
-test("fixed server IP and localhost are only allowed for connections in development", () => {
+test("localhost is only allowed for connections in development", () => {
   const prodConnect = directive(productionCsp(), "connect-src")
-  assert.ok(!prodConnect.some((source) => /45\.84\.196\.19|localhost|127\.0\.0\.1/.test(source)))
+  assert.ok(!prodConnect.some((source) => /localhost|127\.0\.0\.1|\/\/\d+\.\d+\./.test(source)))
   const devCsp = loadHeaderRules("development")[0].headers.find((h) => h.key === "Content-Security-Policy")!.value
   const devConnect = directive(devCsp, "connect-src")
   assert.ok(devConnect.includes("ws://localhost:*"))
-  assert.ok(devConnect.includes("https://45.84.196.19:3060"))
 })
 
 test("lib/security.ts uses the same policy as the site header", async () => {
@@ -102,4 +101,24 @@ test("an extra image origin set at build time ends up in img-src", () => {
     (h) => h.key === "Content-Security-Policy",
   )!.value
   assert.ok(directive(csp, "img-src").includes("https://img.example.org"))
+})
+
+test("every address of ours in the policy is one that docker-compose.yml gives to the website", () => {
+  const compose = fs.readFileSync(path.resolve(frontendRoot, "..", "docker-compose.yml"), "utf8")
+  const website = [...compose.matchAll(/routers\.vectobeat-frontend\.rule=Host\(`([^`]+)`\)/g)].map((match) => match[1])
+  assert.ok(website.length > 0)
+  const ours = [...productionCsp().matchAll(/\b(?:https|wss):\/\/([a-z0-9.-]*uplytech\.de)/g)].map((match) => match[1])
+  assert.ok(ours.length > 0)
+  for (const host of ours) assert.ok(website.includes(host), `${host} is not served by the website`)
+})
+
+test("the public settings reach the build of the website", () => {
+  const dockerfile = fs.readFileSync(path.join(frontendRoot, "Dockerfile"), "utf8")
+  const compose = fs.readFileSync(path.resolve(frontendRoot, "..", "docker-compose.yml"), "utf8")
+  const builder = dockerfile.split(/^FROM .* AS runner$/m)[0]
+  assert.match(builder, /^ARG NEXT_PUBLIC_URL=https:\/\/vectobeat\.uplytech\.de$/m)
+  for (const [, name] of builder.matchAll(/^ARG (NEXT_PUBLIC_\w+)/gm)) assert.match(compose, new RegExp(`^ +${name}: \\$\\{${name}`, "m"), name)
+  // The program of the image moves the database, never whatever npx would fetch.
+  assert.match(dockerfile.trim().split("\n").at(-1)!, /node scripts\/migrate\.mjs && exec node/)
+  assert.doesNotMatch(dockerfile, /db push/)
 })

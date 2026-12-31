@@ -1,391 +1,209 @@
 export const dynamic = "force-dynamic"
 
-import Navigation from "@/components/navigation"
+import { Words } from "@/components/site/words"
+import Link from "next/link"
+import { Check, Minus } from "lucide-react"
 import Footer from "@/components/footer"
-import Script from "next/script"
-import { DISCORD_BOT_INVITE_URL } from "@/lib/config"
-import { fetchHomeMetrics } from "@/lib/fetch-home-metrics"
-import { formatCountWithPlus } from "@/lib/format-number"
-import { HomePlanCarousel } from "@/components/home-plan-carousel"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
+import Navigation from "@/components/navigation"
+import { Plans } from "@/components/plans"
+import { ClosingCta } from "@/components/site/closing-cta"
+import { Faq } from "@/components/site/faq"
+import { Band, Head, Slips } from "@/components/site/blocks"
+import { PageHeader } from "@/components/site/page-header"
+import { T } from "@/components/site/t"
+import { FAQ_GROUPS } from "@/lib/faq"
+import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
+import { paymentsEnabled } from "@/lib/payments"
+import { jsonLd } from "@/lib/json-ld"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
+import { getText } from "@/lib/ui-language-server"
+import { cn } from "@/lib/utils"
 
-const formatTemplate = (template?: string, vars: Record<string, string | number> = {}) => {
-  if (!template) return ""
-  return Object.entries(vars).reduce(
-    (text, [token, value]) => text.replaceAll(`{{${token}}}`, String(value)),
-    template,
-  )
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: text({ en: "Pricing | VectoBeat, the Discord music bot", de: "Preise | VectoBeat, der Musikbot für Discord" }),
+    description: text({ en: "Free for €0, Starter for €6.99, Pro for €14.99 a month and Enterprise on request. Compare what each plan brings to your Discord server.", de: "Free für 0 €, Starter für 6,99 €, Pro für 14,99 € im Monat, Enterprise auf Anfrage. Vergleiche, was jeder Plan deinem Discord-Server bringt." }),
+    path: "/pricing",
+    keywords: ["vectobeat pricing", "discord music bot price", "free discord music bot", "discord bot premium"],
+    language: text.language,
+  })
 }
 
-export const metadata = buildPageMetadata({
-  title: "Pricing | VectoBeat Plans for Discord Music and Analytics",
-  description:
-    "Compare VectoBeat plans for Discord: premium audio streaming, automation, analytics, and support tiers for every community size.",
-  path: "/pricing",
-  keywords: [
-    "vectobeat pricing",
-    "discord music bot pricing",
-    "discord analytics pricing",
-    "premium discord bot",
-    "discord server monetization",
-    "discord automation pricing",
-    "lavalink v4 pricing",
-    "discord music subscription",
-  ],
-  image: {
-    url: "/discord-music-bot-dashboard-interface-with-wavefor.jpg",
-    width: 1200,
-    height: 630,
-    alt: "VectoBeat pricing dashboard with Discord music analytics",
-  },
-})
+const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 
-const PRICING_FAQ = [
+/** The only plan comparison on the site. */
+const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, string | boolean> }> = [
   {
-    question: "Is there still a free tier?",
-    answer:
-      "Yes. The Free plan includes the Discord bot, essential music sources, and community support. Paid tiers unlock premium routing, automation, billing exports, and concierge onboarding.",
+    feature: "Music sources",
+    tiers: { free: "5 sources", starter: "15 sources", pro: "All sources", enterprise: "All sources" },
   },
   {
-    question: "How fast does VectoBeat respond?",
-    answer:
-      "Live telemetry averages {{latency}} command times thanks to our EU-hosted Lavalink v4 cluster, redundant routing, and automatic failover.",
+    feature: "Queue length",
+    tiers: { free: "100 songs", starter: "50,000 songs", pro: "50,000 songs", enterprise: "50,000 songs" },
   },
   {
-    question: "Can I change or cancel my plan anytime?",
-    answer:
-      "Absolutely. Upgrades apply instantly, downgrades take effect at the end of the billing cycle, and you can cancel without penalties inside the Control Panel.",
+    feature: "Longest song",
+    tiers: { free: "10 minutes", starter: "12 minutes", pro: "No limit", enterprise: "No limit" },
   },
   {
-    question: "Which payment methods and currency do you support?",
-    answer:
-      "All pricing is denominated in EUR (€). Stripe processes major credit and debit cards, SEPA Direct Debit, Apple Pay, and Google Pay. Enterprise invoices can be settled via bank transfer.",
+    feature: "Sound",
+    tiers: { free: "Soft, with less treble", starter: "Soft, with less treble", pro: "Full, with all the treble", enterprise: "Full, with all the treble" },
   },
   {
-    question: "How do I get help if something breaks?",
-    answer:
-      "Start with the Support Desk live chat for real-time ticketing, or email support@uplytech.de for escalations. Paid tiers include guaranteed response windows and proactive incident alerts.",
+    feature: "Saved playlists",
+    tiers: { free: false, starter: "50", pro: "Unlimited", enterprise: "Unlimited" },
   },
   {
-    question: "Is there an API or webhook access?",
-    answer:
-      "Starter and higher tiers receive REST + webhook access for automation, event notifications, and billing callbacks. SDKs ship with examples for Node.js and Python.",
+    feature: "Automatic actions and suggestions",
+    tiers: { free: "Manual", starter: "Manual", pro: "All of it", enterprise: "Set up with you" },
+  },
+  {
+    feature: "Analytics and exports",
+    tiers: { free: "Server totals", starter: "Per server", pro: "API, CSV and JSON export", enterprise: "Made to fit" },
+  },
+  {
+    feature: "Own prefix and colours",
+    tiers: { free: false, starter: true, pro: true, enterprise: true },
+  },
+  {
+    feature: "API access",
+    tiers: { free: false, starter: false, pro: true, enterprise: true },
+  },
+  {
+    feature: "Your own name and logo",
+    tiers: { free: false, starter: false, pro: false, enterprise: true },
+  },
+  {
+    feature: "Support answers you first",
+    tiers: { free: false, starter: true, pro: true, enterprise: true },
   },
 ]
 
+const Value = ({ value }: { value: string | boolean }) => {
+  if (value === true) return <Check aria-label="Yes" size={20} className="text-primary" />
+  if (value === false) return <Minus aria-label="No" size={20} className="text-foreground/60" />
+  return <T>{value}</T>
+}
+
 export default async function PricingPage() {
-  const metrics = await fetchHomeMetrics()
-
-  const serverCountDisplay = formatCountWithPlus(metrics?.totals.serverCount)
-  const userCountDisplay = formatCountWithPlus(metrics?.totals.activeUsers)
-  const streamsDisplay = formatCountWithPlus(metrics?.totals.totalStreams)
-  const uptimeValue = metrics?.totals.uptimeLabel ?? "0%"
-  const responseTimeValue = metrics?.totals.responseTimeMs
-  const avgResponse =
-    typeof responseTimeValue === "number" && Number.isFinite(responseTimeValue)
-      ? `${Math.max(Math.round(responseTimeValue), 0)}ms`
-      : "0ms"
-
-  const templateVars = {
-    servers: serverCountDisplay,
-    listeners: userCountDisplay,
-    streams: streamsDisplay,
-    latency: avgResponse,
-    uptime: uptimeValue,
+  const text = await getText()
+  const currency = (process.env.NEXT_PUBLIC_PRICING_CURRENCY || "EUR").toUpperCase()
+  // Only plans with a fixed price are offers; Enterprise is priced on request.
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "VectoBeat plans",
+    description: "Music bot for Discord with a free plan and paid upgrades per server.",
+    url: `${siteUrl}/pricing`,
+    offers: TIERS.filter((id) => MEMBERSHIP_TIERS[id].monthlyPrice !== null).map((id) => ({
+      "@type": "Offer",
+      name: MEMBERSHIP_TIERS[id].name,
+      price: String(MEMBERSHIP_TIERS[id].monthlyPrice ?? 0),
+      priceCurrency: currency,
+      description: MEMBERSHIP_TIERS[id].description,
+      availability: id === "free" || paymentsEnabled() ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+      url: `${siteUrl}/pricing#${id}`,
+    })),
   }
 
-  const render = (template?: string, extraVars?: Record<string, string | number>) =>
-    formatTemplate(template, { ...templateVars, ...extraVars })
-
-  const pricingCurrency = (process.env.NEXT_PUBLIC_PRICING_CURRENCY || "EUR").toUpperCase()
-  const formatPrice = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: pricingCurrency }).format(amount)
-  const tierEntries = Object.entries(MEMBERSHIP_TIERS)
-  const resolvedFaqs = PRICING_FAQ.map((faq) => ({
-    question: faq.question,
-    answer: render(faq.answer),
-  }))
-  const planOffers = tierEntries.map(([tierKey, tier]) => ({
-    "@type": "Offer",
-    name: `${tier.name} Plan`,
-    price: String(tier.monthlyPrice ?? 0),
-    priceCurrency: pricingCurrency,
-    description: tier.description,
-    availability: "https://schema.org/InStock",
-    url: `${siteUrl}/pricing#${tierKey}`,
-  }))
-  const structuredData = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: "VectoBeat Discord Music Bot Plans",
-      description:
-        "Premium Discord music bot subscriptions with hi-fi streaming, automation, and analytics.",
-      url: `${siteUrl}/pricing`,
-      offers: planOffers,
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: resolvedFaqs.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer,
-        },
-      })),
-    },
-  ]
-  const comparisonRows = [
-    {
-      label: "Lossless Discord playback",
-      tiers: { free: "Basic quality", starter: "Enhanced", pro: "Lossless", growth: "Lossless", scale: "Lossless", enterprise: "Lossless + regional routing" },
-    },
-    {
-      label: "Automation toolkit & queue AI",
-      tiers: { free: "Manual", starter: "Preset flows", pro: "Full toolkit", growth: "Full toolkit", scale: "Advanced", enterprise: "Custom playbooks" },
-    },
-    {
-      label: "Analytics & exports",
-      tiers: { free: "Community stats", starter: "Guild insights", pro: "CSV/JSON export", growth: "API + exports", scale: "BI-ready", enterprise: "Custom data feeds" },
-    },
-    {
-      label: "Support coverage",
-      tiers: { free: "Community", starter: "Standard", pro: "Priority", growth: "Priority", scale: "Priority+", enterprise: "Concierge" },
-    },
+  const picks: Array<{ tier: MembershipTier; who: string; why: string }> = [
+    { tier: "free", who: text({ en: "You and your friends", de: "Du und deine Freunde" }), why: text({ en: "One evening, one queue, up to 100 songs. That is all most groups ever need.", de: "Ein Abend, eine Warteschlange, bis zu 100 Lieder. Mehr brauchen die meisten Runden nie." }) },
+    { tier: "starter", who: text({ en: "A study group or a clan", de: "Eine Lerngruppe oder ein Clan" }), why: text({ en: "Saved playlists, a queue for up to 50,000 songs, and your own colour.", de: "Gespeicherte Playlists, eine Warteschlange für bis zu 50.000 Lieder und eine eigene Farbe." }) },
+    { tier: "pro", who: text({ en: "Streams, events, big communities", de: "Streams, Events, große Communitys" }), why: text({ en: "Actions that run by themselves, exports and the API.", de: "Aktionen, die von selbst laufen, Exporte und die API." }) },
+    { tier: "enterprise", who: text({ en: "Several servers, one team", de: "Mehrere Server, ein Team" }), why: text({ en: "Your name and logo, help with moving over, and direct contact with the developer.", de: "Dein Name und Logo, Hilfe beim Umzug und direkter Kontakt zum Entwickler." }) },
   ]
 
   return (
-    <div className="min-h-screen bg-background">
-      <Script id="vectobeat-pricing-schema" type="application/ld+json" strategy="afterInteractive">
-        {JSON.stringify(structuredData)}
-      </Script>
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
       <Navigation />
+      <main>
+        <PageHeader
+          scene="coins" form="split"
+          title={text({ en: "Start free.", de: "Fang kostenlos an." })}
+          intro={text({ en: "A plan belongs to one server. Upgrade when you miss something, cancel in the Control Panel when you no longer need it.", de: "Ein Plan gehört zu einem Server. Buch dazu, wenn dir etwas fehlt, und kündige im Control Panel, wenn du es nicht mehr brauchst." })}
+        />
 
-      <section className="relative w-full pt-32 pb-16 px-4 border-b border-border overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
-        </div>
-        <div className="relative max-w-6xl mx-auto text-center space-y-6">
-          <h1 className="text-5xl md:text-6xl font-bold">Simple, transparent pricing</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            {render(
-              "Trusted by {{servers}} live servers with {{latency}} average response time and {{uptime}} uptime. Every plan taps into the same telemetry-driven infrastructure—just decide which controls your community needs.",
-            )}
-          </p>
-        </div>
-      </section>
+        <section className="wrap">
+          <h2 className="sr-only"><Words>{text({ en: "Plans", de: "Pläne" })}</Words></h2>
+          <Plans paymentsEnabled={paymentsEnabled()} />
+          <p className="mt-5 text-base text-foreground/60">{text({ en: "All prices are total prices. Payment runs through Stripe. We usually reply to support requests within 2 working days; paid plans are answered first.", de: "Alle Preise sind Endpreise. Die Bezahlung läuft über Stripe. Supportanfragen beantworten wir meist innerhalb von 2 Werktagen, bezahlte Pläne zuerst." })}</p>
+        </section>
 
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto space-y-6 text-center">
-          <div>
-            <h2 className="text-4xl font-bold mb-4">Choose the plan built for your community</h2>
-            <p className="text-sm text-foreground/60">
-              Slides rotate every 5 seconds. Hover to pause or drag/swipe to inspect each tier.
-            </p>
-          </div>
-          <HomePlanCarousel />
-        </div>
-      </section>
 
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">What you get with each plan</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {Object.entries(MEMBERSHIP_TIERS).map(([tierKey, tier]) => (
-              <div
-                key={tierKey}
-                className="p-8 rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all duration-300"
-              >
-                <h3 className="text-xl font-bold mb-1">{tier.name}</h3>
-                <p className="text-foreground/60 text-sm mb-6">{tier.description}</p>
-                <ul className="space-y-3">
-                  {tier.value.map((bullet, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <span className="text-primary mt-0.5">✓</span>
-                      <span className="text-foreground/70 text-sm">{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <section className="wrap pt-24">
+          <Head title={text({ en: "Who is which plan for?", de: "Welcher Plan passt zu wem?" })} className="mb-10" />
+          <Slips items={picks.map((pick) => [pick.who, <span key={pick.tier}><strong>{MEMBERSHIP_TIERS[pick.tier].name}.</strong> {pick.why}</span>])} />
+        </section>
 
-      <section className="sr-only" aria-labelledby="feature-comparison-heading">
-        <div className="max-w-6xl mx-auto space-y-6">
-          <h2 id="feature-comparison-heading" className="text-3xl font-bold text-center">Feature comparison at a glance</h2>
-          <p className="text-center text-foreground/60 max-w-3xl mx-auto">
-            Scan the controls unlocked at every tier. Each column lines up with the pricing cards above so you can verify hi-fi audio,
-            automation, analytics, and support coverage in seconds.
-          </p>
-          <div className="overflow-x-auto rounded-2xl border border-border/50 bg-background/70">
-            <table className="min-w-[720px] w-full text-sm">
-              <thead className="bg-card/60">
-                <tr>
-                  <th scope="col" className="text-left px-4 py-3 font-semibold text-foreground/70">
-                    Capability
+        <Band tone="violet" id="compare" className="mt-24">
+          <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Side by side", de: "Im Vergleich" })}</Words></h2>
+          <table className="mt-10 hidden w-full table-fixed text-left text-lg md:table">
+            <thead>
+              <tr className="border-b border-border">
+                <th scope="col" className="w-[30%] py-4 pr-4 font-medium text-foreground/60">{text({ en: "What you get", de: "Was du bekommst" })}</th>
+                {TIERS.map((id) => (
+                  <th key={id} scope="col" className={cn("px-4 py-4 font-display text-xl font-extrabold", id === "pro" && "text-primary")}>
+                    {MEMBERSHIP_TIERS[id].name}
                   </th>
-                  {tierEntries.map(([tierKey, tier]) => (
-                    <th key={tierKey} scope="col" className="px-4 py-3 text-left font-semibold text-foreground">
-                      {tier.name}
-                    </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARISON_ROWS.map((row) => (
+                <tr key={row.feature} className="border-b border-border/70">
+                  <th scope="row" className="py-4 pr-4 font-semibold">
+                    <T>{row.feature}</T>
+                  </th>
+                  {TIERS.map((id) => (
+                    <td key={id} className={cn("px-4 py-4 text-foreground/75", id === "pro" && "bg-black/25 font-medium text-foreground")}>
+                      <Value value={row.tiers[id]} />
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {comparisonRows.map((row) => (
-                  <tr key={row.label} className="border-t border-border/40">
-                    <th scope="row" className="text-left px-4 py-3 font-semibold text-foreground">
-                      {row.label}
-                    </th>
-                    {tierEntries.map(([tierKey, tier]) => {
-                      const detail = row.tiers[tierKey as keyof typeof row.tiers] ?? "—"
-                      const highlight = tier.highlighted ? "text-primary font-semibold" : "text-foreground/70"
-                      return (
-                        <td key={`${row.label}-${tierKey}`} className={`px-4 py-3 ${highlight}`}>
-                          {detail}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Why premium plans pay for themselves</h2>
-          <div className="space-y-6">
-            {[
-              {
-                title: "Gaming community",
-                benefit: "Latency-sensitive events stay synchronized even under peak loads.",
-                value: render("Pro ({{price}}) keeps response times near {{latency}} throughout tournaments.", {
-                  price: formatPrice(MEMBERSHIP_TIERS.pro.monthlyPrice),
-                }),
-              },
-              {
-                title: "Study group",
-                benefit: "Curated playlists and scheduling for collaborative sessions.",
-                value: render("Starter ({{price}}) enables group-wide focus sessions with reliable queue management.", {
-                  price: formatPrice(MEMBERSHIP_TIERS.starter.monthlyPrice),
-                }),
-              },
-              {
-                title: "Creator network",
-                benefit: "Content insights and stream-ready automations for public shows.",
-                value: render("Pro ({{price}}) includes analytics tied to {{streams}} tracked broadcasts.", {
-                  price: formatPrice(MEMBERSHIP_TIERS.pro.monthlyPrice),
-                }),
-              },
-              {
-                title: "Large organization",
-                benefit: "Support requests answered first, plus enterprise telemetry for branded experiences.",
-                value: render("Enterprise ({{price}}) adds concierge support. Contact us for details.", {
-                  price: formatPrice(MEMBERSHIP_TIERS.enterprise.monthlyPrice),
-                }),
-              },
-            ].map((card) => (
-              <div key={card.title} className="p-6 rounded-lg border border-primary/30 bg-primary/5">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <p className="font-semibold text-lg">{card.title}</p>
-                    <span className="text-sm text-primary font-semibold">{card.value}</span>
-                  </div>
-                  <p className="text-foreground/70 text-sm">{card.benefit}</p>
-                </div>
-              </div>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-6 space-y-3 md:hidden">
+            {TIERS.map((id) => (
+              <details key={id} open={id === "pro"} className="group bg-black/25 px-5">
+                <summary className="font-display flex min-h-14 cursor-pointer list-none items-center justify-between text-xl font-extrabold [&::-webkit-details-marker]:hidden">
+                  {MEMBERSHIP_TIERS[id].name}
+                  <span className="text-primary transition-transform group-open:rotate-180">▾</span>
+                </summary>
+                <dl className="border-t border-border pb-3">
+                  {COMPARISON_ROWS.map((row) => (
+                    <div key={row.feature} className="flex items-center justify-between gap-4 border-b border-border/50 py-3 last:border-0">
+                      <dt className="text-foreground/75">
+                        <T>{row.feature}</T>
+                      </dt>
+                      <dd className="shrink-0 text-right font-medium">
+                        <Value value={row.tiers[id]} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             ))}
           </div>
-        </div>
-      </section>
+        </Band>
 
-
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-5xl mx-auto space-y-10">
-          <div className="text-center">
-            <h2 className="text-4xl font-bold">Support coverage included</h2>
-            <p className="text-foreground/70 mt-3">
-              Every plan connects to the Support Desk. Pick the response window your moderators rely on.
+        <section className="wrap grid gap-x-14 gap-y-8 pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+          <div>
+            <h2 className="text-4xl font-extrabold sm:text-5xl"><Words>{text({ en: "Before you pay", de: "Bevor du zahlst" })}</Words></h2>
+            <p className="mt-4 text-lg text-foreground/70">
+              {text({ en: "Something else on your mind? ", de: "Noch etwas anderes? " })}
+              <Link href="/support-desk#faq" className="font-medium text-primary underline underline-offset-4">
+                {text({ en: "All questions", de: "Alle Fragen" })}
+              </Link>
             </p>
           </div>
-          <div className="grid gap-6 md:grid-cols-2">
-            {[
-              {
-                title: "Standard Care",
-                subtitle: "Included with Free & Starter",
-                bullets: [
-                  "Email + Support Desk ticketing",
-                  "Reply usually within 2 working days",
-                  "Access to the public incident feed",
-                ],
-              },
-              {
-                title: "Priority Care",
-                subtitle: "Included with Pro, Growth, Scale & Enterprise",
-                bullets: [
-                  "Dedicated escalation channel",
-                  "Support requests answered first",
-                  "Quarterly health review with recommendations",
-                ],
-              },
-            ].map((tier) => (
-              <div key={tier.title} className="rounded-2xl border border-border/50 bg-background/60 p-6 space-y-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary/70">{tier.subtitle}</p>
-                  <h3 className="text-2xl font-bold">{tier.title}</h3>
-                </div>
-                <ul className="space-y-2 text-sm text-foreground/70">
-                  {tier.bullets.map((bullet, index) => (
-                    <li key={index} className="flex gap-2">
-                      <span className="text-primary">•</span>
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+          <Faq items={FAQ_GROUPS[0].items} />
+        </section>
 
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Frequently asked questions</h2>
-          <div className="space-y-6">
-            {resolvedFaqs.map((faq, index) => (
-              <div key={`${faq.question}-${index}`} className="p-6 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                <h3 className="font-semibold text-lg mb-3">{faq.question}</h3>
-                <p className="text-foreground/70">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h2 className="text-4xl font-bold">Ready to start?</h2>
-          <p className="text-xl text-foreground/70">
-            {render("Join {{servers}} communities already streaming with VectoBeat every day.")}
-          </p>
-          <a
-            href={DISCORD_BOT_INVITE_URL}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors"
-          >
-            Add to Discord
-          </a>
-        </div>
-      </section>
-
+        <ClosingCta title={text({ en: "Start free. Decide later.", de: "Fang gratis an. Entscheide später." })} object="record" />
+      </main>
       <Footer />
     </div>
   )

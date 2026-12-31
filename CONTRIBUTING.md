@@ -46,7 +46,7 @@
 
 <h2>🚀 Getting Started</h2>
 <ol>
-  <li><strong>Clone</strong> (private repository; ask a maintainer for access)
+  <li><strong>Clone</strong>
     <pre><code>git clone https://github.com/UplyTech/VectoBeat.git
 cd VectoBeat</code></pre>
   </li>
@@ -54,14 +54,14 @@ cd VectoBeat</code></pre>
     <pre><code>cp .env.example .env
 python3 scripts/validate_env.py  # catches missing keys</code></pre>
   </li>
-  <li><strong>Bot dev (Python 3.12)</strong>
+  <li><strong>Bot dev (Python 3.14)</strong>
     <pre><code>cd bot
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install --require-hashes -r requirements-dev.txt
 set -a && source ../.env && set +a
 python -m src.main</code></pre>
   </li>
-  <li><strong>Frontend dev (Node 22, port 3050)</strong>
+  <li><strong>Frontend dev (Node 26, port 3050)</strong>
     <pre><code>cd frontend
 npm install
 set -a && source ../.env && set +a
@@ -98,6 +98,7 @@ npm run dev -p 3050</code></pre>
       <ul>
         <li><code>python -m compileall src</code> and <code>pytest -q</code> from <code>bot/</code>.</li>
         <li><code>npm run lint</code>, <code>npm run type-check</code>, <code>npm test</code> and <code>npm run build</code> from <code>frontend/</code>.</li>
+        <li><strong>Tests:</strong> every new function and every corrected bug comes with a test that fails without the change. How all tests work: <a href="docs/testing.md"><code>docs/testing.md</code></a>.</li>
         <li>Run the scenario harness if playback logic changed: <code>python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml</code>.</li>
         <li>Regenerate docs when applicable: <code>python scripts/generate_command_reference.py</code>, <code>npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png ...</code>.</li>
       </ul>
@@ -154,7 +155,7 @@ npm run dev -p 3050</code></pre>
 <h2>🧪 Continuous Integration</h2>
 <ul>
   <li><code>ci.yml</code> runs lint, type check, tests and build of the control panel, compile check and tests of the bot, and builds both images. <code>security.yml</code> (gitleaks, npm audit, pip-audit), <code>quality.yml</code> (yamllint, actionlint) and <code>scorecard.yml</code> run next to it. <code>release.yml</code> publishes signed releases from <code>v*</code> tags, <code>deploy.yml</code> deploys by hand.</li>
-  <li>Everything runs on the organisation's own runner and only after a merge to <code>main</code>: the runner is root-equivalent, so pull requests are not built automatically. Run the checks above locally before you open a PR.</li>
+  <li><code>pr-ci.yml</code> runs types, lint, tests and a build for every pull request on GitHub-hosted runners. Run the checks above locally before you open a PR, that saves you waiting.</li>
 </ul>
 
 <hr />

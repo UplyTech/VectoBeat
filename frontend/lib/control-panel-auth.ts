@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server"
 import { verifyRequestForUser } from "./auth"
-import { ACTIVE_SUBSCRIPTION_STATUSES, getUserSubscriptions, type StoredUserProfile, type SubscriptionSummary } from "./db"
-import type { MembershipTier } from "./memberships"
+import { isRunningStatus, getGuildSubscriptionTier, getUserSubscriptions, type StoredUserProfile, type SubscriptionSummary } from "./db"
+import { higherTier, type MembershipTier } from "./memberships"
 
-type VerifyDeps = {
+export type VerifyDeps = {
   verifyUser?: typeof verifyRequestForUser
   fetchSubscriptions?: typeof getUserSubscriptions
+  fetchTier?: typeof getGuildSubscriptionTier
 }
 
 type GuildAccessSuccess = {
@@ -46,23 +47,27 @@ export const verifyControlPanelGuildAccess = async (
   const activeMembership = subscriptions.find(
     (entry: SubscriptionSummary) =>
       entry.discordServerId === trimmedGuildId &&
-      ACTIVE_SUBSCRIPTION_STATUSES.includes(entry.status as (typeof ACTIVE_SUBSCRIPTION_STATUSES)[number]),
+      isRunningStatus(entry.status),
   )
+
+  // The plan belongs to the server: it counts for everybody who may manage it, not only for who pays.
+  const serverTier = deps.fetchTier ?? getGuildSubscriptionTier
 
   if (!activeMembership) {
     const userGuilds = verification.user?.guilds || []
     const guildInfo = userGuilds.find((g) => g.id === trimmedGuildId)
 
     if (guildInfo && guildInfo.isAdmin) {
+      const tier = await serverTier(trimmedGuildId)
       return {
         ok: true,
-        tier: "free",
+        tier,
         subscription: {
           id: `free-${trimmedGuildId}`,
           discordId: trimmedDiscordId,
           discordServerId: trimmedGuildId,
           name: guildInfo.name,
-          tier: "free",
+          tier,
           status: "active",
           stripeCustomerId: null,
           pricePerMonth: 0,
@@ -78,7 +83,7 @@ export const verifyControlPanelGuildAccess = async (
 
   return {
     ok: true,
-    tier: activeMembership.tier as MembershipTier,
+    tier: higherTier(activeMembership.tier as MembershipTier, await serverTier(trimmedGuildId)),
     subscription: activeMembership,
     user: verification.user ?? null,
   }

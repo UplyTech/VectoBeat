@@ -1,3 +1,6 @@
+import { NextRequest } from "next/server"
+import { challengeOf, encodeState, newVerifier, VERIFIER_COOKIE } from "@/lib/login-state"
+
 /**
  * Replaces global fetch with a stand-in for the three Discord endpoints the
  * OAuth callback calls. Every other URL throws, so no test reaches the
@@ -16,4 +19,12 @@ export const installDiscordStub = (user: DiscordStubUser, accessToken: string) =
     if (url === "https://discord.com/api/users/@me/guilds") return json([])
     throw new Error(`network access is disabled in this test (${url})`)
   }) as typeof fetch
+}
+
+/** The way back from Discord in the browser that began the login: matching state and cookie. */
+export const returnFromDiscord = (wanted?: string, extra: Record<string, string> = {}, origin = "https://vectobeat.example") => {
+  const verifier = newVerifier()
+  const url = new URL("/api/auth/discord/callback", origin)
+  url.search = new URLSearchParams({ code: "abc", state: encodeState({ n: challengeOf(verifier), r: `${origin}/api/auth/discord/callback`, ...(wanted && { u: wanted }) }), ...extra }).toString()
+  return new NextRequest(new Request(url, { headers: { cookie: `${VERIFIER_COOKIE}=${verifier}` } }))
 }

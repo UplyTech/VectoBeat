@@ -20,7 +20,6 @@ const analytics = {
     { path: "/account", views: 1 },
     { path: "/pricing#plans", views: 2 },
   ],
-  referrerHosts: [{ host: "example.com", views: 3 }],
   referrerPaths: [{ host: "example.com", path: "/r?session=xyz", views: 3 }],
   botSummary: [],
   botHistory: [],
@@ -30,7 +29,8 @@ const analytics = {
   pageViews24h: 0,
   uniqueVisitors24h: 0,
   forumStats: {} as AnalyticsOverview["forumStats"],
-  forumEvents: [],
+  forumEvents: [{ id: "e1", action: "thread_created", entityType: "thread", entityId: "t1", actorId: "800", actorName: "Forum Person", actorRole: "member", categorySlug: null, threadId: "t1", metadata: null, createdAt: "" }],
+  referrerHosts: [{ host: "example.com", views: 3 }],
   updatedAt: new Date().toISOString(),
 } as AnalyticsOverview
 
@@ -52,9 +52,9 @@ test("public analytics carries voice counts only and paths without query", () =>
     { path: "/account", views: 5 },
     { path: "/pricing", views: 2 },
   ])
-  assert.deepEqual(result.referrerPaths, [{ host: "example.com", path: "/r", views: 3 }])
+  assert.deepEqual([result.referrerPaths, result.referrerHosts, result.forumEvents], [[], [], []])
   const raw = JSON.stringify(result)
-  for (const secret of ["Private Guild", "Secret Lounge", "111", "token=abc", "session=xyz"]) {
+  for (const secret of ["Private Guild", "Secret Lounge", "111", "token=abc", "session=xyz", "Forum Person", "example.com"]) {
     assert.ok(!raw.includes(secret), `public payload leaks ${secret}`)
   }
 })

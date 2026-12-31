@@ -9,22 +9,16 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import lavalink
 
 from src.services.server_settings_service import ServerSettingsService
+from src.services.song_rules import PLAN_SONG_MS
 
 
 class QueueCopilotService:
     """Maintains healthy queues and smoother playback across guilds."""
 
-    PREMIUM_TIERS = {"pro", "growth", "scale", "enterprise"}
+    PREMIUM_TIERS = {"pro", "enterprise"}
     DEFAULT_TARGET_VOLUME = 100
     PREMIUM_SLOTS = 2
-    TRACK_LIMITS_MS = {
-        "free": 10 * 60 * 1000,
-        "starter": 12 * 60 * 1000,
-        "pro": 20 * 60 * 1000,
-        "growth": None,
-        "scale": None,
-        "enterprise": None,
-    }
+    TRACK_LIMITS_MS = PLAN_SONG_MS
 
     def __init__(self, settings: ServerSettingsService) -> None:
         self.settings = settings
@@ -66,7 +60,7 @@ class QueueCopilotService:
         trimmed = 0
         for track in queue:
             duration = getattr(track, "duration", 0) or 0
-            if duration and duration > limit_ms:
+            if duration and duration > limit_ms and not getattr(track, "is_stream", False):
                 trimmed += 1
                 continue
             kept.append(track)

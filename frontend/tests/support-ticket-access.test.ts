@@ -8,6 +8,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 import * as db from "@/lib/db"
+import * as core from "@/lib/community/core"
+import * as audit from "@/lib/team/audit"
 import * as notifications from "@/lib/email-notifications"
 
 const OWNER = "111111111111111111"
@@ -66,6 +68,8 @@ test.beforeEach(() => {
     effects.roles.push(role)
   })
   patch(dbExports, "recordBotActivityEvent", async () => undefined)
+  patch(core as unknown as Patchable, "slowDown", async () => undefined)
+  patch(audit as unknown as typeof dbExports, "auditTeam", async () => "entry")
   patch(mailExports, "sendTicketEventEmail", async () => undefined)
 })
 
@@ -96,7 +100,7 @@ const post = (discordId: string, key: string | undefined, status: string) => {
   )
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = () => require("@/app/api/support-tickets/[id]/route")
 
 test("ticket GET without a valid session is refused even with a discordId", async () => {

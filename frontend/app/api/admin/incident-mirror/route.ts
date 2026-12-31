@@ -1,18 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole, getServerSettings, getGuildSubscriptionTier, createIncidentMirror } from "@/lib/db"
-
-const ensureAdmin = async (request: NextRequest, discordId: string) => {
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return { ok: false, status: 401 as const, error: "unauthorized" }
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return { ok: false, status: 403 as const, error: "forbidden" }
-  }
-  return { ok: true as const }
-}
+import { getServerSettings, getGuildSubscriptionTier, createIncidentMirror } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
@@ -25,10 +14,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "discordId and sourceGuildId are required" }, { status: 400 })
   }
 
-  const guard = await ensureAdmin(request, discordId)
-  if (!guard.ok) {
-    return NextResponse.json({ error: guard.error }, { status: guard.status })
-  }
+  const guard = await requireTeam(request, "servers", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "servers", "copy_settings", sourceGuildId)
 
   try {
     const [settings, tier] = await Promise.all([getServerSettings(sourceGuildId), getGuildSubscriptionTier(sourceGuildId)])

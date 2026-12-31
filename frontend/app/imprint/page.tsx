@@ -13,5 +13,5 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 export default async function ImprintPage({ searchParams }: PageProps) {
   const lang = resolveLegalLanguage((await searchParams).lang)
-  return <LegalDocumentPage documents={imprint} lang={lang} path="/imprint" />
+  return <LegalDocumentPage documents={imprint} lang={lang} path="/imprint" pdf="imprint" />
 }

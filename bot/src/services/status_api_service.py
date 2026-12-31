@@ -8,6 +8,8 @@ import hmac
 import json
 import logging
 from collections import deque
+import os
+import signal
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,15 +20,23 @@ import time
 
 import aiofiles
 import discord
-from discord import app_commands
 import lavalink
 from aiohttp import ClientSession, web, ClientTimeout
 from lavalink.events import TrackStartEvent
 
 from src.configs.schema import StatusAPIConfig
 from src.configs.settings import CONFIG
+from src.services import seats
 from src.services.health_service import HealthState
 from src.services.lavalink_service import VectoPlayer
+from src.services.panel_service import PanelError
+from src.services.profile_service import start_volume
+from src.utils.command_info import reference, version
+from src.utils.i18n import texts_version
+from src.utils.tracks import visible_song
+
+
+PRIVATE_PARTS = frozenset(("guildIds", "knownGuildIds", "guilds", "servers", "playersDetail", "listenerDetail", "nodes"))
 
 
 class StatusAPIService:
@@ -46,6 +56,8 @@ class StatusAPIService:
         self._command_events: deque[float] = deque()
         self._incident_events: deque[float] = deque()
         self._listener_events: deque[Tuple[float, int]] = deque()
+        self._commands_known: Tuple[List[Dict[str, Any]], str] = ([], "")
+        self._commands_loaded: Optional[Tuple[int, ...]] = None
         self._commands_total = 0
         self._incidents_total = 0
         self._usage_storage_path = Path(__file__).resolve().parents[2] / "data" / "bot_usage_totals.json"
@@ -61,7 +73,8 @@ class StatusAPIService:
         self._usage_endpoint = config.usage_endpoint or (f"{cp_base_url.rstrip('/')}/api/bot/usage" if cp_base_url else None)
         self._usage_token = config.usage_token or config.event_token or config.push_token or config.api_key or cp_api_key
         self._push_task: Optional[asyncio.Task[None]] = None
-        self._event_queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+        # While the website is away, the latest events are dropped instead of filling the memory.
+        self._event_queue: asyncio.Queue[Dict[str, Any]] = asyncio.Queue(maxsize=5000)
         self._event_worker: Optional[asyncio.Task[None]] = None
         self._http_session: Optional[ClientSession] = None
         self._usage_sync_task: Optional[asyncio.Task[None]] = None
@@ -79,10 +92,12 @@ class StatusAPIService:
         self._app = web.Application()
         self._app.router.add_get("/", self._handle_status)
         self._app.router.add_get("/status", self._handle_status)
+        self._app.router.add_get("/health", self._handle_health)
         self._app.router.add_post("/reconcile-routing", self._handle_reconcile)
         self._app.router.add_post("/reconcile-settings", self._handle_reconcile_settings)
         self._app.router.add_post("/reconcile-defaults", self._handle_reconcile_defaults)
         self._app.router.add_post("/control/{action}", self._handle_control_action)
+        self._app.router.add_post("/guild/{guild_id}/{action}", self._handle_guild_action)
 
         self._runner = web.AppRunner(self._app)
         await self._runner.setup()
@@ -191,7 +206,14 @@ class StatusAPIService:
             return web.json_response({"error": "unauthorized"}, status=401)
 
         payload = await self._snapshot()
+        if not self._authorized(request):
+            # Without the key only numbers: which servers there are and what they hear is nobody else's business.
+            payload = {key: value for key, value in payload.items() if key not in PRIVATE_PARTS}
         return web.json_response(payload)
+
+    async def _handle_health(self, _request: web.Request) -> web.Response:
+        """For the check of the container. Says nothing but that the bot is there."""
+        return web.json_response({"ok": True})
 
     async def _snapshot(self) -> Dict[str, Any]:
         loop = asyncio.get_running_loop()
@@ -266,6 +288,8 @@ class StatusAPIService:
 
         lavalink_client = getattr(self.bot, "lavalink", None)
         players = list(lavalink_client.player_manager.players.values()) if lavalink_client else []
+        for extra in seats.extras(self.bot):
+            players += extra.lavalink.player_manager.players.values()
         active_players = sum(1 for player in players if getattr(player, "is_playing", False))
         queue_tracks = sum(len(getattr(player, "queue", [])) for player in players)
         voice_connections, listener_count, listener_detail = self._voice_snapshot()
@@ -273,7 +297,7 @@ class StatusAPIService:
         listener_peak_24h, listener_sum_24h = self._listener_window()
         latency_avg_ms, latency_best_ms, latency_p95_ms, shard_lookup, loop_lag_ms = self._latency_snapshot()
         shards, shards_online, shards_total = self._build_shard_snapshot(shard_lookup)
-        commands, categories = self._command_reference()
+        commands, commands_version = self._command_reference()
         uptime_seconds = round(HealthState.uptime(), 2)
         uptime_percent = round(HealthState.uptime_percent(), 2)
         listener_map = {int(detail["guildId"]): detail["listeners"] for detail in listener_detail}
@@ -328,8 +352,7 @@ class StatusAPIService:
             "commandCount24h": commands_24h,
             "commandsTotal": self._commands_total,
             "commands": commands,
-            "commandReference": categories,
-            "commandCategories": categories,
+            "commandsVersion": commands_version,
             "playersDetail": player_states,
             "listenerDetail": listener_detail,
             "isOnline": True,
@@ -624,6 +647,12 @@ class StatusAPIService:
             await self._reapply_guild_server_policies(player.guild_id)
 
     async def _reapply_guild_server_policies(self, guild_id: int) -> None:
+        """Apply current control-panel settings to every player of a guild."""
+        for seat in seats.seats_on(self.bot, guild_id):
+            with seats.acting(seat):
+                await self._reapply_to_player(guild_id)
+
+    async def _reapply_to_player(self, guild_id: int) -> None:
         """Apply current control-panel settings (volume/quality/queue) to a guild's player."""
         lavalink_client = getattr(self.bot, "lavalink", None)
         if not lavalink_client:
@@ -656,15 +685,12 @@ class StatusAPIService:
                 self.logger.debug("Failed to reapply playback quality for guild %s: %s", guild_id, exc)
 
         # Volume defaults
-        desired_volume = None
-        if settings_service:
-            desired_volume = settings_service.global_default_volume()
-        if desired_volume is None and profile_manager:
+        desired_volume = settings_service.global_default_volume() if settings_service else None
+        if profile_manager:
             try:
-                profile = profile_manager.get(guild_id)
-                desired_volume = getattr(profile, "default_volume", None)
-            except Exception:
-                desired_volume = None
+                desired_volume = start_volume(self.bot, guild_id)
+            except Exception as exc:  # pragma: no cover - best effort
+                self.logger.debug("Failed to read the volume of guild %s: %s", guild_id, exc)
         if desired_volume is not None and player.volume != desired_volume:
             try:
                 await player.set_volume(int(desired_volume))
@@ -696,7 +722,7 @@ class StatusAPIService:
         settings_service = getattr(self.bot, "server_settings", None)
         for player in players:
             guild = self.bot.get_guild(player.guild_id)
-            track = getattr(player, "current", None)
+            track = visible_song(player)
             listeners = listener_map.get(player.guild_id, 0)
             node = getattr(player, "node", None)
             desired_region = None
@@ -813,13 +839,23 @@ class StatusAPIService:
             await self._reload_commands()
         elif action in {"reload", "reload-config", "reload_config"}:
             await self._run_or_fallback(self.config.control_reload_cmd, self._reload_configuration)
+        elif action == "settings":
+            # Answers at once, the website has just sent this and is waiting.
+            if service := getattr(self.bot, "managed_settings", None):
+                self._settings_task = asyncio.create_task(service.refresh())
         elif action in {"restart-frontend", "restart_frontend"}:
+            if not self.config.control_restart_frontend_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_restart_frontend_cmd, self._noop)
         elif action in {"start", "start-bot", "start_bot"}:
+            if not self.config.control_start_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_start_cmd, self._noop)
         elif action in {"restart", "restart-bot", "restart_bot"}:
-            await self._run_or_fallback(self.config.control_restart_cmd, self._noop)
+            await self._run_or_fallback(self.config.control_restart_cmd, self._leave_soon)
         elif action in {"stop", "stop-bot", "stop_bot"}:
+            if not self.config.control_stop_cmd:
+                return web.json_response({"error": "not_set_up"}, status=409)
             await self._run_or_fallback(self.config.control_stop_cmd, self._noop)
         elif action in {"hot-patch", "hot_patch"}:
             # Zero-downtime patch: reload config + extensions without restart.
@@ -829,6 +865,27 @@ class StatusAPIService:
             return web.json_response({"error": "unknown_action"}, status=400)
 
         return web.json_response({"ok": True, "action": action, "payload": payload})
+
+    async def _handle_guild_action(self, request: web.Request) -> web.Response:
+        """Music control from the Control Panel for one server."""
+        if not self._authorized(request):
+            return web.json_response({"error": "unauthorized"}, status=401)
+        guild_id = str(request.match_info.get("guild_id") or "")
+        if not guild_id.isdigit():
+            return web.json_response({"error": "invalid_guild"}, status=400)
+        try:
+            data = await request.json()
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            data = {}
+        try:
+            result = await self.bot.panel.handle(
+                int(guild_id), str(request.match_info.get("action") or ""), data if isinstance(data, dict) else {}
+            )
+        except PanelError as exc:
+            return web.json_response({"error": exc.code}, status=exc.status)
+        except (TypeError, ValueError):
+            return web.json_response({"error": "invalid_value"}, status=400)
+        return web.json_response({"ok": True, "result": result})
 
     async def _reload_configuration(self) -> None:
         """Invalidate caches/config and reconcile routing without full restart."""
@@ -893,6 +950,13 @@ class StatusAPIService:
                 self.logger.warning("Control command failed (%s) exit=%s", command, proc.returncode)
         except Exception as exc:
             self.logger.warning("Control command error for '%s': %s", command, exc)
+
+    async def _leave_soon(self) -> None:
+        """End like `docker stop` does: everything is saved, and Docker starts the bot again.
+
+        The website waits for an answer, so the signal comes a moment later.
+        """
+        asyncio.get_running_loop().call_later(1.0, os.kill, os.getpid(), signal.SIGTERM)
 
     async def _noop(self) -> None:
         return None
@@ -967,48 +1031,19 @@ class StatusAPIService:
             return round(value, 6)
         return value
 
-    def _command_reference(self) -> Tuple[List[Dict[str, str]], Dict[str, List[Dict[str, str]]]]:
-        commands: List[Dict[str, str]] = []
-        categories: Dict[str, List[Dict[str, str]]] = {}
+    def _command_reference(self) -> Tuple[List[Dict[str, Any]], str]:
+        """Return the public commands and a mark that changes with them. The tree is read again only if it is another one."""
         tree = getattr(self.bot, "tree", None)
         if not tree:
-            return commands, categories
+            return [], ""
+        loaded = (texts_version(), *(id(command) for command in tree.walk_commands()))
+        if loaded != self._commands_loaded:
+            entries = reference(tree)
+            self._commands_known, self._commands_loaded = (entries, version(entries)), loaded
+        return self._commands_known
 
-        for command in tree.walk_commands():
-            name = f"/{command.qualified_name}"
-            description = command.description or ""
-            category = self._derive_category(command)
-            entry = {
-                "name": name,
-                "description": description,
-                "category": category,
-            }
-            commands.append(entry)
-            categories.setdefault(category, []).append(
-                {
-                    "name": name,
-                    "description": description,
-                }
-            )
-
-        commands.sort(key=lambda item: item["name"])
-        for values in categories.values():
-            values.sort(key=lambda item: item["name"])
-        return commands, categories
-
-    @staticmethod
-    def _derive_category(command: app_commands.Command) -> str:
-        cog_name = getattr(command, "cog_name", None)
-        if isinstance(cog_name, str) and cog_name:
-            return cog_name.replace("_", " ").title()
-        module = getattr(command, "module", None)
-        if isinstance(module, str) and module:
-            suffix = module.split(".")[-1]
-            if suffix:
-                return suffix.replace("_", " ").title()
-        return "General"
     def _voice_snapshot(self) -> Tuple[int, int, List[Dict[str, Any]]]:
-        voice_clients: List[discord.VoiceClient] = list(getattr(self.bot, "voice_clients", []))
+        voice_clients: List[Any] = [client for bot in (self.bot, *seats.extras(self.bot)) for client in getattr(bot, "voice_clients", [])]
         connections = len(voice_clients)
         listener_total = 0
         detail_map: Dict[Tuple[int, int], Dict[str, Any]] = {}

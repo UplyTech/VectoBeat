@@ -1,6 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
 import {
-  getUserRole,
   saveBlogPost,
   deleteBlogPost,
   getBlogPostByIdentifier,
@@ -11,8 +10,12 @@ import {
   type BlogReactionSummary,
   type BlogComment,
 } from "@/lib/db"
-import { verifyRequestForUser } from "@/lib/auth"
-import { claimedDiscordId, requireStaff } from "@/lib/route-guards"
+import { allArticles } from "@/lib/blog/articles"
+import { publicArticle } from "@/lib/blog/public"
+import { requestLanguage } from "@/lib/email-language"
+import { claimedDiscordId, requireTeam } from "@/lib/route-guards"
+import { audited } from "@/lib/team/audit"
+import { TeamError, teamAnswer } from "@/lib/team/errors"
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -28,8 +31,16 @@ const sanitizeIdentifier = (value: string) => {
 // everyone else gets published posts only.
 const callerIsStaff = async (request: NextRequest) => {
   if (!claimedDiscordId(request)) return false
-  const guard = await requireStaff(request)
+  const guard = await requireTeam(request, "blog", "see")
   return guard.ok
+}
+
+/** An article of the plan in the shape of our own ones. */
+const plannedPost = async (slug: string, request: NextRequest): Promise<BlogPost | null> => {
+  const article = await publicArticle(slug, requestLanguage(request))
+  if (!article) return null
+  const { title, excerpt, content, author, category, views, publishedAt, image, minutes } = article
+  return { id: article.slug, slug: article.slug, title, excerpt, content, author, category, views, publishedAt, updatedAt: publishedAt, image, readTime: `${minutes} min read`, featured: false }
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -39,7 +50,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "missing identifier" }, { status: 400 })
   }
 
-  const post = await getBlogPostByIdentifier(identifier, { includeScheduled: await callerIsStaff(request) })
+  const post = await getBlogPostByIdentifier(identifier, { includeScheduled: await callerIsStaff(request) }) ?? await plannedPost(identifier, request)
   if (!post) {
     return NextResponse.json({ error: "not_found" }, { status: 404 })
   }
@@ -79,22 +90,13 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+    const guard = await requireTeam(request, "blog", "change", discordId)
+    if (!guard.ok) return guard.response
 
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
-
-    const success = await deleteBlogPost(identifier)
-    if (!success) {
-      return NextResponse.json({ error: "Post not found or delete failed" }, { status: 404 })
-    }
-
-    return NextResponse.json({ success: true })
+    return teamAnswer(() => audited({ actor: guard, area: "blog", action: "delete_post", target: identifier }, async () => {
+      if (!(await deleteBlogPost(identifier))) throw new TeamError(404, "not_found")
+      return { success: true }
+    }))
   } catch (error) {
     console.error("[VectoBeat] Blog DELETE error:", error)
     return NextResponse.json({ error: "internal_error" }, { status: 500 })
@@ -116,22 +118,17 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "discordId is required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    const guard = await requireTeam(request, "blog", "change", discordId)
+    if (!guard.ok) return guard.response
+    if (allArticles().some((article) => article.slug === updates.slug)) {
+      return NextResponse.json({ error: "slug_taken" }, { status: 409 })
     }
 
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
-
-    const post = await saveBlogPost({ id: identifier, ...updates } as any)
-    if (!post) {
-      return NextResponse.json({ error: "Update failed" }, { status: 404 })
-    }
-
-    return NextResponse.json({ post })
+    return teamAnswer(() => audited({ actor: guard, area: "blog", action: "save_post", target: identifier }, async () => {
+      const post = await saveBlogPost({ id: identifier, ...updates } as any)
+      if (!post) throw new TeamError(404, "not_found")
+      return { post }
+    }))
   } catch (error) {
     console.error("[VectoBeat] Blog PATCH error:", error)
     return NextResponse.json({ error: "internal_error" }, { status: 500 })

@@ -62,8 +62,18 @@ async def load_plan_capabilities_async() -> None:
         _PLAN_CAPABILITIES = _DEFAULT_CAPABILITIES.copy()
 
 
+# Plans sold before the switch to four plans; cached or stored settings may still carry these ids.
+LEGACY_TIERS = {"growth": "pro", "scale": "enterprise"}
+
+
+def normalize_tier(tier: str | None) -> str:
+    """Return the current plan id for ``tier`` (retired plans map to their successor)."""
+    normalized = str(tier or "free").strip().lower() or "free"
+    return LEGACY_TIERS.get(normalized, normalized)
+
+
 @lru_cache(maxsize=None)
 def get_plan_capabilities(tier: str) -> dict[str, Any]:
     """Return capability snapshot for ``tier`` (defaults to Free)."""
-    normalized = (tier or "free").lower()
+    normalized = normalize_tier(tier)
     return _PLAN_CAPABILITIES.get(normalized, _PLAN_CAPABILITIES.get("free", _DEFAULT_CAPABILITIES["free"]))

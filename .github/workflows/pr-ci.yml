@@ -1,17 +1,10 @@
-# Pull-request validation on the own runner (label uplytech-ci).
+# Pull-request validation on GitHub-hosted runners, which are free for public repositories.
 #
-# This repository is private and GitHub-hosted runners are not available for it, so PR checks run
-# on the dedicated PR runner `uplytech-ci`. That runner is separate from the main runner
-# (`server-main`, which only ever runs main). Until the isolation work in server-main#90 is rolled
-# out, the following guards apply to every job:
-#   - Forks are excluded: only branches of this repository run (head repo == this repo).
-#   - Dependabot is excluded (github.actor != 'dependabot[bot]'). TEMPORARY: remove this condition
-#     in a follow-up PR once server-main#90 is rolled out.
-#   - No secrets: the workflow uses only the automatic GITHUB_TOKEN with `contents: read`.
-#   - `pull_request` (never `pull_request_target`).
-#   - Frontend install runs with --ignore-scripts so dependency lifecycle scripts do not execute.
-#     Not possible for the bot: pip builds sdists via build backends (setup.py / PEP 517 hooks)
-#     and has no switch to disable them; see the comment in the bot job.
+# Code from a pull request, also from a fork, never touches our own server:
+#   - every job gets a fresh machine that is thrown away afterwards,
+#   - `pull_request` (never `pull_request_target`), so forks see no secrets,
+#   - the automatic GITHUB_TOKEN may only read,
+#   - npm installs with --ignore-scripts.
 name: PR CI
 
 on:
@@ -28,8 +21,7 @@ concurrency:
 jobs:
   frontend:
     name: Control panel
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
-    runs-on: [self-hosted, uplytech-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,11 +29,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - name: Install (exactly the lockfile)
         working-directory: frontend
-        # --ignore-scripts: no dependency lifecycle scripts on the shared runner. The only packages
-        # that need one are @prisma/client, @prisma/engines and prisma (engine download and client
+        # --ignore-scripts: no dependency lifecycle scripts. The only packages
+        # that need one are @prisma/client, @prisma/engines and prisma (engine for migrations and client
         # generation); the explicit "Prisma client" step below covers exactly that.
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prisma client
@@ -99,10 +91,57 @@ jobs:
           DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npm run build
 
+  database:
+    name: Database (${{ matrix.server }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Production uses MySQL. MariaDB is what many people have at home.
+        server: ["mysql:8.4", "mariadb:11.8"]
+    services:
+      database:
+        image: ${{ matrix.server }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: vectobeat
+        ports: ["3306:3306"]
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Migrations, drift, concurrency
+        working-directory: frontend
+        env:
+          CI: "true"
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/vectobeat
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx prisma generate
+          bash ../.github/scripts/database-check.sh
+
+      - name: The bot against a real Redis
+        working-directory: bot
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379/2
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pytest -q tests/test_storage.py
+
   bot:
     name: Bot
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
-    runs-on: [self-hosted, uplytech-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,17 +149,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install
         working-directory: bot
         # pip cannot be told to skip build hooks: if a dependency ships only an sdist, its build
-        # backend (setup.py / PEP 517) runs. Mitigations: PR runner is isolated, forks and
-        # Dependabot are excluded, no secrets in reach.
-        run: pip install -r requirements.txt
+        # backend (setup.py / PEP 517) runs. The machine is thrown away and holds no secrets.
+        run: pip install --require-hashes -r requirements-dev.txt
       - name: Compile
         working-directory: bot
         run: python -m compileall -q src
       - name: pytest
         if: ${{ !cancelled() }}
         working-directory: bot
-        run: pytest -q
+        run: |
+          pytest -q --cov=src --cov-report=
+          { echo '<details><summary>Covered by tests</summary>'; echo; coverage report --format=markdown; echo; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"

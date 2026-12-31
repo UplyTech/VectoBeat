@@ -1,0 +1,48 @@
+name: ZAP
+
+# A passive look at a running test copy of the website (OWASP ZAP baseline). Only by hand and only against
+# our own hosts: the address has to be one of the names below. Production is not among them on purpose.
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "Our test copy"
+        required: true
+        type: choice
+        options:
+          - staging-vectobeat.uplytech.de
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zap
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    name: Baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: The test copy answers
+        env:
+          HOST: ${{ inputs.host }}
+        run: curl -fsS -o /dev/null -m 20 "https://$HOST/"
+
+      # -I: warnings do not fail the job, only rules set to FAIL. The report is what counts.
+      - name: ZAP baseline
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "https://$HOST/" -m 5 -I -J report.json -r report.html
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: zap
+          path: zap/
+          retention-days: 90

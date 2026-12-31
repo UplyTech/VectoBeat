@@ -3,11 +3,8 @@ name: CI
 # Control panel (Next.js) and Discord bot (Python), then both container builds.
 # Every step can fail; nothing is allowed a `|| true`.
 #
-# Runs on the own runner, which is root-equivalent on the host (Docker socket).
-# Pull requests are therefore not validated automatically: code from a branch,
-# Dependabot included, must not run there before a human has read and merged it.
-# Validation happens on main after the merge. Tools run in pinned official images
-# (see .github/scripts/ci-docker.sh); the host has no node or python.
+# Runs on GitHub-hosted runners. Pull requests have their own workflow (pr-ci.yml).
+# Tools run in pinned official images (see .github/scripts/ci-docker.sh).
 
 on:
   push:
@@ -26,7 +23,7 @@ concurrency:
 jobs:
   frontend:
     name: Control panel
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +34,7 @@ jobs:
       # connects to a database or to Stripe.
       - name: Lint, types, tests, build
         run: |
-          bash .github/scripts/ci-docker.sh node:22-bookworm-slim frontend <<'SH'
+          bash .github/scripts/ci-docker.sh node:26-bookworm-slim frontend <<'SH'
           export NEXT_TELEMETRY_DISABLED=1
           export DATABASE_URL="mysql://ci:ci@127.0.0.1:3306/vectobeat"
           export STRIPE_SECRET_KEY="dummy_stripe_key"
@@ -52,7 +49,7 @@ jobs:
 
   bot:
     name: Bot
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,16 +58,64 @@ jobs:
 
       - name: Compile, pytest
         run: |
-          bash .github/scripts/ci-docker.sh python:3.12-slim bot <<'SH'
-          pip install -r requirements.txt
+          bash .github/scripts/ci-docker.sh python:3.14-slim bot <<'SH'
+          pip install --require-hashes -r requirements-dev.txt
           python -m compileall -q src
           pytest -q
           SH
 
+  database:
+    name: Database (${{ matrix.server }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Production uses MySQL. MariaDB is what many people have at home.
+        server: ["mysql:8.4", "mariadb:11.8"]
+    services:
+      database:
+        image: ${{ matrix.server }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: vectobeat
+        ports: ["3306:3306"]
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Migrations, drift, concurrency
+        working-directory: frontend
+        env:
+          CI: "true"
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/vectobeat
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx prisma generate
+          bash ../.github/scripts/database-check.sh
+
+      - name: The bot against a real Redis
+        working-directory: bot
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379/2
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pytest -q tests/test_storage.py
+
   images:
     name: Build containers
-    runs-on: [self-hosted, server-main, docker]
-    needs: [frontend, bot]
+    runs-on: ubuntu-latest
+    needs: [frontend, bot, database]
     timeout-minutes: 30
     # Build only, do not publish: publishing hangs off a tag and lives in
     # release.yml. The question here is whether the Dockerfiles still build.
@@ -80,7 +125,11 @@ jobs:
           persist-credentials: false
 
       - name: Control panel
-        run: docker build -f frontend/Dockerfile -t vectobeat-frontend:ci .
+        run: docker build -f frontend/Dockerfile --build-arg NEXT_PUBLIC_URL=http://127.0.0.1:3060 -t vectobeat-frontend:ci .
+
+      # The image with a database and a Redis, started twice: migrations, pages, bot interface.
+      - name: Start the control panel
+        run: bash .github/scripts/smoke.sh vectobeat-frontend:ci
 
       - name: Bot
         run: |

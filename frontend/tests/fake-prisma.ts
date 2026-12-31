@@ -1,7 +1,7 @@
 /**
  * In-memory stand-in for the Prisma client, enough for the queries in
  * lib/db.ts that the tests reach: equality, OR, lt/lte/gt/gte/not, `in`,
- * `increment`, findMany/findFirst/findUnique/count/create/update/updateMany/
+ * `increment`, findMany/findFirst/findUnique/count/create/createMany/update/updateMany/
  * upsert/deleteMany and an interactive $transaction. `update` throws a P2025
  * error when no record matches and returns a copy of the updated record.
  */
@@ -14,10 +14,12 @@ export const matches = (row: Row, where: Row = {}): boolean =>
     if (key === "NOT") return !matches(row, condition as Row)
     if (condition !== null && typeof condition === "object" && !(condition instanceof Date)) {
       const value = row[key]
-      if (!("lt" in condition || "lte" in condition || "gt" in condition || "gte" in condition || "not" in condition || "in" in condition)) {
+      if (!("lt" in condition || "lte" in condition || "gt" in condition || "gte" in condition || "not" in condition || "in" in condition || "startsWith" in condition || "contains" in condition)) {
         // Compound unique key (e.g. user_sessions_discord_id_session_hash_key).
         return matches(row, condition)
       }
+      if ("startsWith" in condition && !(typeof value === "string" && value.startsWith(condition.startsWith))) return false
+      if ("contains" in condition && !(typeof value === "string" && value.toLowerCase().includes(String(condition.contains).toLowerCase()))) return false
       if ("in" in condition && !(condition.in as unknown[]).includes(value)) return false
       if ("lt" in condition && !(value !== null && value !== undefined && value < condition.lt)) return false
       if ("lte" in condition && !(value !== null && value !== undefined && value <= condition.lte)) return false
@@ -47,13 +49,22 @@ export const createFakePrisma = (tables: Record<string, Row[]>, defaults: Record
     return {
       findUnique: async ({ where }: Row) => rows().find((row) => matches(row, where)) ?? null,
       findFirst: async ({ where }: Row = {}) => rows().find((row) => matches(row, where)) ?? null,
-      findMany: async ({ where }: Row = {}) => rows().filter((row) => matches(row, where)),
+      findMany: async ({ where, orderBy, skip = 0, take }: Row = {}) => {
+        const found = rows().filter((row) => matches(row, where))
+        const [field, direction] = Object.entries((Array.isArray(orderBy) ? orderBy[0] : orderBy) ?? {})[0] ?? []
+        if (field) found.sort((a, b) => (a[field] < b[field] ? -1 : a[field] > b[field] ? 1 : 0) * (direction === "desc" ? -1 : 1))
+        return take === undefined && !skip ? found : found.slice(skip, take === undefined ? undefined : skip + take)
+      },
       count: async ({ where }: Row = {}) => rows().filter((row) => matches(row, where)).length,
       create: async ({ data }: Row) => {
         counter += 1
         const row = applyData({ id: `${name}-${counter}`, ...(defaults[name] ?? {}) }, data)
         rows().push(row)
         return row
+      },
+      createMany: async ({ data }: Row) => {
+        for (const entry of data as Row[]) rows().push(applyData({ ...(defaults[name] ?? {}) }, entry))
+        return { count: data.length }
       },
       update: async ({ where, data }: Row) => {
         const row = rows().find((entry) => matches(entry, where))

@@ -1,7 +1,7 @@
 bot:
   intents:
     members: true
-    message_content: true
+    message_content: true # for commands like !play, see docs/bot.md; BOT_MESSAGE_CONTENT overrides it
   presence:
     status: "online"
     activity_type: "listening"
@@ -10,15 +10,16 @@ bot:
   shard_count: 1
 
 theme:
-  color_primary: 5793266 # 0x5865F2
-  color_success: 5763719 # green-ish
-  color_warning: 16763904 # yellow-ish
-  color_error: 15548997 # red-ish
+  # The orange of VectoBeat, and the same colours for good, careful and wrong as in the Control Panel.
+  color_primary: 16747038 # 0xFF8A1E
+  color_success: 3462041 # 0x34D399
+  color_warning: 16569165 # 0xFCD34D
+  color_error: 14427686 # 0xDC2626
   footer_text: "VectoBeat"
-  footer_icon_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
+  footer_icon_url: "https://vectobeat.uplytech.de/logo.png"
   author_name: "VectoDE"
-  author_icon_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
-  thumbnail_url: "https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png"
+  author_icon_url: "https://vectobeat.uplytech.de/logo.png"
+  thumbnail_url: "https://vectobeat.uplytech.de/logo.png"
 
 branding:
   guild_overrides: {} # future: per-guild brand overrides
@@ -66,6 +67,7 @@ redis:
   # Redis playlist persistence backend
   host: "${REDIS_HOST:redis}"
   port: ${REDIS_PORT:6379}
+  username: "${REDIS_USERNAME}"
   # No fallback: the bot stops when REDIS_PASSWORD is empty or a known default.
   password: "${REDIS_PASSWORD}"
   db: ${REDIS_DB:0}

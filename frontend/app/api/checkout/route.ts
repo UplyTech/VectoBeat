@@ -1,13 +1,17 @@
+import { periodEnd } from "@/lib/stripe-period"
 import Stripe from "stripe"
 import { stripe } from "@/lib/stripe"
 import { resolveStripePrice } from "@/lib/stripe-prices"
 import { type NextRequest, NextResponse } from "next/server"
-import { MEMBERSHIP_TIERS } from "@/lib/memberships"
+import { MEMBERSHIP_TIERS, isMembershipTier, isSelfServiceTier } from "@/lib/memberships"
 import { upsertUserContact, getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
 import { logError } from "@/lib/utils/error-handling"
-import { checkoutAgeNotice } from "@/lib/legal/checkout"
+import { checkoutSubmitNotice } from "@/lib/legal/checkout"
+import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
+import { setting } from "@/lib/settings"
+import { paidPlanOf } from "@/lib/stripe-tier"
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -24,11 +28,14 @@ const normalizeCountry = (value?: string | null): string | undefined => {
 type CheckoutDeps = {
   verifyUser?: typeof verifyRequestForUser
   ensureCustomer?: typeof ensureStripeCustomerForUser
+  paymentsOn?: () => boolean
+  paidPlan?: typeof paidPlanOf
 }
 
 export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
   const verifyUser = deps.verifyUser ?? verifyRequestForUser
   const ensureCustomer = deps.ensureCustomer ?? ensureStripeCustomerForUser
+  const paymentsOn = deps.paymentsOn ?? (() => paymentsEnabled())
 
   const POST = async (request: NextRequest) => {
   try {
@@ -46,10 +53,19 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       successPath,
       cancelPath,
       ageConfirmed,
+      earlyStartConfirmed,
     } = body
 
     if (!tierId || typeof tierId !== "string") {
       return NextResponse.json({ error: "Missing or invalid tierId" }, { status: 400 })
+    }
+
+    if (!isMembershipTier(tierId)) {
+      return NextResponse.json({ error: "Unknown tier selected" }, { status: 400 })
+    }
+    const selectedTier = tierId.trim().toLowerCase() as keyof typeof MEMBERSHIP_TIERS
+    if (!isSelfServiceTier(selectedTier)) {
+      return NextResponse.json({ error: "tier_not_self_service" }, { status: 400 })
     }
 
     if (!["monthly", "yearly"].includes(billingCycle)) {
@@ -71,10 +87,19 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 })
     }
     const discordId = claimedDiscordId.trim()
+    // Paid plans are switched off on the server until #80 is done; no Stripe session is created.
+    if (!paymentsOn()) {
+      return paymentsDisabledResponse()
+    }
     if (typeof guildId === "string" && guildId.length > 0) {
       const ownGuild = (auth.user?.guilds ?? []).find((guild) => guild.id === guildId)
       if (!ownGuild?.isAdmin) {
         return NextResponse.json({ error: "guild_not_accessible" }, { status: 403 })
+      }
+      // A second subscription would be charged on top of the first. Plans are changed in the customer portal (terms § 5).
+      const running = await (deps.paidPlan ?? paidPlanOf)(guildId)
+      if (running) {
+        return NextResponse.json({ error: running.discordId === discordId ? "plan_exists" : "plan_of_someone_else", tier: running.tier }, { status: 409 })
       }
     }
 
@@ -85,20 +110,24 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     }
     const ageConfirmedAt = new Date().toISOString()
 
-    const priceResolution = resolveStripePrice(tierId, billingCycle)
+    // Start before the withdrawal period ends, knowing that compensation is
+    // owed on withdrawal (§ 356 Abs. 4, § 357a Abs. 2 BGB; review H2).
+    if (earlyStartConfirmed !== true) {
+      return NextResponse.json({ error: "early_start_confirmation_required" }, { status: 400 })
+    }
+    const earlyStartConfirmedAt = ageConfirmedAt
+
+    const priceResolution = resolveStripePrice(selectedTier, billingCycle)
     const priceId: string | null = priceResolution.type === "id" ? priceResolution.value : null
 
-    const tierConfig = MEMBERSHIP_TIERS[tierId as keyof typeof MEMBERSHIP_TIERS]
-    if (!tierConfig) {
-      return NextResponse.json({ error: "Unknown tier selected" }, { status: 400 })
-    }
+    const tierConfig = MEMBERSHIP_TIERS[selectedTier]
 
     const amount =
       billingCycle === "monthly"
         ? tierConfig.monthlyPrice
         : tierConfig.yearlyPrice && tierConfig.yearlyPrice > 0
           ? tierConfig.yearlyPrice
-          : tierConfig.monthlyPrice * 12
+          : (tierConfig.monthlyPrice ?? 0) * 12
     if (!amount || Number.isNaN(amount)) {
       return NextResponse.json({ error: "Unable to determine plan price" }, { status: 400 })
     }
@@ -158,7 +187,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     const targetGuildId = typeof guildId === "string" && guildId.length > 0 ? guildId : discordId
     const billingInterval: "month" | "year" = billingCycle === "monthly" ? "month" : "year"
 
-    const currency = (process.env.STRIPE_DEFAULT_CURRENCY || "eur").toLowerCase()
+    const currency = (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
     const allowedLocales = [
       "auto",
       "bg",
@@ -203,7 +232,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       "zh-tw",
     ]
     const requestedLocale = typeof requestLocale === "string" ? requestLocale.trim().toLowerCase() : ""
-    const envLocale = typeof process.env.STRIPE_LOCALE === "string" ? process.env.STRIPE_LOCALE.trim().toLowerCase() : ""
+    const envLocale = setting("STRIPE_LOCALE")?.trim().toLowerCase() ?? ""
     const locale =
       allowedLocales.find((entry) => entry === requestedLocale) ??
       allowedLocales.find((entry) => entry === envLocale) ??
@@ -236,7 +265,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
     const successUrl = `${normalizedAppUrl}${successUrlPath}?session_id={CHECKOUT_SESSION_ID}`
     const cancelUrl = `${normalizedAppUrl}${cancelUrlPath}?session_id={CHECKOUT_SESSION_ID}`
     const checkoutMetadata = {
-      tierId,
+      tierId: selectedTier,
       tierName: tierConfig.name,
       billingCycle,
       discordId: discordId || "",
@@ -246,11 +275,16 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       customerName: customerName || "",
       locale,
       ageConfirmedAt,
+      earlyStartConfirmedAt,
       ...(normalizedAddress?.country ? { billingCountry: normalizedAddress.country } : {}),
     }
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
+      // § 312j Abs. 3 BGB: Stripe's button reads "Abonnieren"/"Subscribe";
+      // the free text cannot be set, so custom_text.submit states right above
+      // it that the click places an order with obligation to pay.
+      submit_type: "subscribe",
       customer: customerId,
       customer_update: {
         // Always allow Stripe to attach/overwrite the address so tax ID collection works for fresh customers.
@@ -278,7 +312,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
         enabled: true,
       },
       custom_text: {
-        submit: { message: checkoutAgeNotice(locale) },
+        submit: { message: checkoutSubmitNotice(locale, billingCycle) },
       },
       consent_collection: {
         terms_of_service: "required",
@@ -329,15 +363,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       return NextResponse.json({ error: "Checkout session not found" }, { status: 404 })
     }
 
-    const subscription =
-      typeof session.subscription === "string"
-        ? null
-        : (session.subscription as Stripe.Subscription & { current_period_end?: number | null }) ?? null
-
-    const nextBilling =
-      subscription?.current_period_end != null && typeof subscription.current_period_end === "number"
-        ? new Date(subscription.current_period_end * 1000).toISOString()
-        : null
+    const nextBilling = periodEnd(typeof session.subscription === "string" ? null : session.subscription)?.toISOString() ?? null
 
     return NextResponse.json({
       id: session.id,
@@ -347,7 +373,7 @@ export const createCheckoutHandlers = (deps: CheckoutDeps = {}) => {
       currency: session.currency,
       customerEmail: session.customer_details?.email ?? session.customer_email ?? null,
       customerName: session.customer_details?.name ?? null,
-      subscriptionId: subscription?.id ?? (typeof session.subscription === "string" ? session.subscription : null),
+      subscriptionId: typeof session.subscription === "string" ? session.subscription : (session.subscription?.id ?? null),
       nextBilling,
       metadata: session.metadata ?? {},
       tierId: session.metadata?.tierId ?? session.metadata?.tier ?? null,

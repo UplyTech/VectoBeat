@@ -1,61 +1,32 @@
+import { AnswerFinder } from "@/components/site/answer-finder"
+import { HelpTree } from "@/components/site/help-tree"
+import { FAQ_GROUPS } from "@/lib/faq"
+import { jsonLd, questionPage } from "@/lib/json-ld"
+import { getText, getTr } from "@/lib/ui-language-server"
+import { PageHeader } from "@/components/site/page-header"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
+import { ContactSections } from "@/components/contact-sections"
 import { SupportDeskPanel } from "@/components/support-desk"
-import Link from "next/link"
 
-export default function SupportDeskPage() {
+export { generateMetadata } from "./metadata"
+
+export default async function SupportDeskPage() {
+  const [text, tr] = await Promise.all([getText(), getTr()])
+  const questions = FAQ_GROUPS.flatMap((group) => group.items).map(({ question, answer }) => ({ question: tr(question), answer: tr(answer) }))
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(questionPage(questions))} />
       <Navigation />
 
-      <section className="relative w-full pt-32 pb-16 px-4 border-b border-border overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-16 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-30" />
-        </div>
-        <div className="relative max-w-5xl mx-auto text-center space-y-4">
-          <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Support Desk</p>
-          <h1 className="text-4xl md:text-5xl font-bold">We’re here to help</h1>
-          <p className="text-foreground/70 text-lg">
-            Submit new tickets, track existing cases, or escalate incidents. We usually reply within 2 working days; requests about paid plans are answered first.
-          </p>
-        </div>
-      </section>
-
-      <section className="w-full py-16 px-4">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <SupportDeskPanel />
-
-          <div className="grid gap-4 md:grid-cols-3 text-sm">
-            {[
-              {
-                title: "Status & uptime",
-                body: "Review live telemetry and regional uptime guarantees.",
-                href: "/stats",
-              },
-              {
-                title: "Incident policy",
-                body: "Learn how we communicate and resolve outages.",
-                href: "/imprint",
-              },
-              {
-                title: "Privacy & data",
-                body: "Understand how we handle user data during support.",
-                href: "/privacy",
-              },
-            ].map((card) => (
-              <Link
-                key={card.title}
-                href={card.href}
-                className="rounded-2xl border border-border/40 bg-card/40 p-4 hover:border-primary/40 transition-colors"
-              >
-                <p className="text-sm font-semibold text-primary">{card.title}</p>
-                <p className="text-foreground/70 mt-2">{card.body}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      <main>
+        <PageHeader scene="mail" form="photo" title={text({ en: "What is stuck?", de: "Wo klemmt es?" })} />
+        <section id="faq" className="wrap scroll-mt-20 pb-20">
+          <AnswerFinder />
+        </section>
+        <div className="wrap pb-24"><HelpTree /></div>
+        <ContactSections desk={<SupportDeskPanel />} />
+      </main>
       <Footer />
     </div>
   )

@@ -1,17 +1,28 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { resolveRateLimitIp } from "@/lib/client-ip"
+import { clean, mayWriteFrom } from "@/lib/community/core"
 import { createContactMessage } from "@/lib/db"
+import { rateLimitBucket } from "@/lib/ip-truncate"
 
-export async function POST(request: NextRequest) {
-  try {
-    const { name, email, subject, message, priority, topic, company } = await request.json()
-    if (!name || !email || !message || !priority || !topic) {
-      return NextResponse.json({ error: "Name, email, topic, priority, and message are required" }, { status: 400 })
-    }
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type Deps = { allow?: typeof mayWriteFrom; save?: typeof createContactMessage }
 
-    await createContactMessage({ name, email, subject, message, priority, topic, company })
-    return NextResponse.json({ success: true })
-  } catch (error) {
-    console.error("[VectoBeat] Failed to create contact message:", error)
-    return NextResponse.json({ error: "Unable to send message right now" }, { status: 500 })
+/** The forms without sign-in. Whoever sees "It is with us" can rely on it, so nothing fails silently here. */
+export const createContactHandler = ({ allow = mayWriteFrom, save = createContactMessage }: Deps = {}) => async (request: NextRequest) => {
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  const input = {
+    name: clean(body?.name, 120),
+    email: clean(body?.email, 190),
+    company: clean(body?.company, 120) || null,
+    topic: clean(body?.topic, 80),
+    subject: clean(body?.subject, 190) || null,
+    message: clean(body?.message, 10_000),
   }
+  if (!input.name || !EMAIL.test(input.email) || !input.topic || !input.message) return NextResponse.json({ error: "Name, email, topic and message are required" }, { status: 400 })
+  if (!(await allow(rateLimitBucket(resolveRateLimitIp(request.headers)) ?? "unknown"))) return NextResponse.json({ error: "too_many_requests" }, { status: 429 })
+  // How urgent it is, the team decides.
+  const saved = await save({ ...input, priority: "normal", source: "form" })
+  return saved ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Unable to send message right now" }, { status: 503 })
 }
+
+export const POST = createContactHandler()

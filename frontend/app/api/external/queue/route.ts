@@ -4,7 +4,7 @@ import { getServerSettings, getGuildSubscriptionTier, recordApiTokenEvent } from
 import { getQueueSnapshot } from "@/lib/queue-sync-store"
 import type { MembershipTier } from "@/lib/memberships"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
-import { resolveClientIp, resolveClientLocation } from "@/lib/request-metadata"
+import { isExpiredToken } from "@/lib/api-scopes"
 import { authBypassEnabled } from "@/lib/auth"
 
 const normalizeToken = (header: string | null) => {
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const tokens = Array.isArray((settings as any)?.apiTokens) ? ((settings as any).apiTokens as any[]) : []
   const hashed = createHash("sha256").update(token).digest("hex")
   const match = tokens.find((entry) => typeof entry?.hash === "string" && entry.hash === hashed)
-  if (!match) {
+  if (!match || isExpiredToken(match)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
   const scopes = Array.isArray(match.scopes) && match.scopes.length ? match.scopes : ["queue.read"]
@@ -46,10 +46,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
   }
 
-  const ipAddress = resolveClientIp(request)
-  const location = resolveClientLocation(request)
-  const userAgent = request.headers.get("user-agent") || null
-
+  // Data minimisation: a token use is logged with time and token name only,
+  // no IP address, place or browser of the caller.
   await recordApiTokenEvent({
     guildId,
     tokenId: match.id,
@@ -60,9 +58,6 @@ export async function GET(request: NextRequest) {
       endpoint: "/api/external/queue",
       scopes: ["queue.read"],
       tokenLabel: match.label,
-      ipAddress,
-      location,
-      userAgent,
     },
   })
 

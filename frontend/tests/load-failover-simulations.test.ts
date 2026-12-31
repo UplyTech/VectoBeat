@@ -11,7 +11,7 @@ const buildRequest = (url: string, init?: RequestInit) => new NextRequest(new Re
 test("queue-sync survives multiple writers with recency wins", async () => {
   let persisted: any = null
   const store = createQueueStore({
-    fetchTier: async () => "growth",
+    fetchTier: async () => "pro",
     load: async () => persisted,
     persist: async (snapshot, tier, expiresAt) => {
       persisted = { snapshot, tier, expiresAt }
@@ -72,17 +72,17 @@ test("concierge handles concurrent creation attempts", async () => {
       {
         discordServerId: "g1",
         status: "active",
-        tier: "scale",
+        tier: "enterprise",
         id: "s1",
         discordId: "u1",
-        name: "Scale Plan",
+        name: "Enterprise Plan",
         stripeCustomerId: "cus_1",
         pricePerMonth: 99,
         currentPeriodStart: new Date().toISOString(),
         currentPeriodEnd: new Date().toISOString(),
       },
     ],
-    fetchGuildTier: async () => "scale",
+    fetchGuildTier: async () => "enterprise",
     fetchUsage: async () => ({ remaining: 10, total: 10, used: 0 }),
     saveRequest,
     fetchSettings: async () => ({} as any),

@@ -4,6 +4,12 @@ type TierFeature = {
   included: boolean
 }
 
+/**
+ * The four plans, in display order. A plan without `monthlyPrice` and
+ * `yearlyPrice` (Enterprise) is sold on request and never goes through checkout.
+ */
+export const PRICE_ON_REQUEST_LABEL = "On request"
+
 export const MEMBERSHIP_TIERS = {
   free: {
     name: "Free",
@@ -11,26 +17,26 @@ export const MEMBERSHIP_TIERS = {
     period: "",
     monthlyPrice: 0,
     yearlyPrice: 0,
-    description: "Perfect for individuals and small communities",
-    tagline: "Best for getting started",
+    description: "For you and your friends",
+    tagline: "To get started",
     value: [
-      "Basic music streaming from 5 sources",
-      "Queue management (up to 100 tracks)",
-      "Community analytics dashboard",
-      "Support desk, reply usually within 2 working days",
+      "Music from 5 sources",
+      "Up to 100 songs in the queue",
+      "Control Panel with statistics",
+      "Support, usually within 2 working days",
     ],
     features: [
-      { name: "Streaming sources", value: "5", included: true },
-      { name: "Queue management", value: "100 tracks", included: true },
-      { name: "Analytics dashboard", included: true },
-      { name: "Support response time", value: "Usually within 2 working days", included: true },
-      { name: "Custom prefix & branding", included: false },
-      { name: "Playlist storage", value: "Redis synced", included: false },
-      { name: "API access & integrations", included: false },
-      { name: "Dedicated account manager", included: false },
+      { name: "Music sources", value: "5", included: true },
+      { name: "Queue", value: "100 songs", included: true },
+      { name: "Statistics", included: true },
+      { name: "Support answers", value: "Usually within 2 working days", included: true },
+      { name: "Own prefix and colours", included: false },
+      { name: "Saved playlists", value: "not included", included: false },
+      { name: "API and webhooks", included: false },
+      { name: "Direct contact with the developer", included: false },
     ] satisfies TierFeature[],
     highlighted: false,
-    cta: "Add to Discord",
+    cta: "Get it on my server",
   },
   starter: {
     name: "Starter",
@@ -38,24 +44,26 @@ export const MEMBERSHIP_TIERS = {
     period: "/month",
     monthlyPrice: 6.99,
     yearlyPrice: 69.99,
-    description: "For growing communities with advanced needs",
-    tagline: "Best for growing communities",
+    description: "For groups that meet every week",
+    tagline: "For regulars",
     value: [
-      "All Free features",
-      "15 streaming sources",
-      "Unlimited queue management",
-      "Advanced analytics & reports",
-      "Support desk, reply usually within 2 working days",
+      "Everything in Free",
+      "Music from 15 sources",
+      "Up to 50,000 songs in the queue",
+      "Around the clock in the channel",
+      "Rules: when this happens, then that",
+      "Support, usually within 2 working days, first in line",
     ],
     features: [
-      { name: "Streaming sources", value: "15", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "Advanced analytics & reports", included: true },
-      { name: "Support response time", value: "Usually within 2 working days", included: true },
-      { name: "Custom prefix & branding", included: true },
-      { name: "Playlist storage", value: "50+ Redis lists", included: true },
-      { name: "API access & integrations", included: false },
-      { name: "Dedicated account manager", included: false },
+      { name: "Music sources", value: "15", included: true },
+      { name: "Queue", value: "50,000 songs", included: true },
+      { name: "Around the clock", included: true },
+      { name: "Rules you write like a sentence", included: true },
+      { name: "Support answers", value: "Usually within 2 working days, first in line", included: true },
+      { name: "Own prefix and colours", included: true },
+      { name: "Saved playlists", value: "50", included: true },
+      { name: "API and webhooks", included: false },
+      { name: "Direct contact with the developer", included: false },
     ] satisfies TierFeature[],
     highlighted: false,
     cta: "Choose Starter",
@@ -66,115 +74,69 @@ export const MEMBERSHIP_TIERS = {
     period: "/month",
     monthlyPrice: 14.99,
     yearlyPrice: 149.99,
-    description: "For established communities with premium features",
-    tagline: "Most popular - Best value",
+    description: "For streams, events and big servers",
+    tagline: "Recommended for most servers",
     value: [
-      "All Starter features",
-      "Unlimited everything",
-      "Real-time queue synchronization",
-      "AI-powered recommendations",
-      "Support requests answered first",
+      "Everything in Starter",
+      "All sources, the full sound",
+      "Music on a schedule",
+      "Suggestions that fit your history",
+      "Several voice channels at the same time",
+      "Support answers you first",
     ],
     features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom prefix & branding", included: true },
-      { name: "Playlist storage", value: "Unlimited Redis lists", included: true },
-      { name: "API access & integrations", included: true },
-      { name: "Dedicated account manager", included: false },
+      { name: "Music sources", value: "All sources", included: true },
+      { name: "Queue", value: "50,000 songs", included: true },
+      { name: "Suggestions and automatic actions", included: true },
+      { name: "Several voice channels at once", included: true },
+      { name: "Support answers", value: "Usually within 2 working days, first in line", included: true },
+      { name: "Own prefix and colours", included: true },
+      { name: "Saved playlists", value: "Unlimited", included: true },
+      { name: "API, webhooks and exports", included: true },
+      { name: "Direct contact with the developer", included: false },
     ] satisfies TierFeature[],
     highlighted: true,
     cta: "Choose Pro",
   },
-  growth: {
-    name: "Growth",
-    price: "€21.99",
-    period: "/month",
-    monthlyPrice: 21.99,
-    yearlyPrice: 219.99,
-    description: "For communities running multiple shards with automation needs",
-    tagline: "Best for cross-server orchestration",
-    value: [
-      "All Pro features",
-      "Shard-aware automation",
-      "Advanced command throttling",
-      "Enhanced analytics exports",
-      "Limited concierge access",
-    ],
-    features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "Automation engine", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom prefix & branding", included: true },
-      { name: "Playlist storage", value: "Global Redis clusters", included: true },
-      { name: "API access & webhook triggers", included: true },
-      { name: "Concierge hours per month", value: "2", included: true },
-    ] satisfies TierFeature[],
-    highlighted: false,
-    cta: "Upgrade to Growth",
-  },
-  scale: {
-    name: "Scale",
-    price: "€29.99",
-    period: "/month",
-    monthlyPrice: 29.99,
-    yearlyPrice: 299.99,
-    description: "For fast-growing communities with multiple shards",
-    tagline: "Best for scaling operations",
-    value: [
-      "All Pro features",
-      "Dedicated success pod",
-      "Regional Lavalink routing",
-      "Advanced automation hooks",
-      "Limited white-label options",
-    ],
-    features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom prefix & white-label branding", included: true },
-      { name: "Playlist storage", value: "Global Redis clusters", included: true },
-      { name: "API access & custom integrations", included: true },
-      { name: "Dedicated account manager", included: true },
-    ] satisfies TierFeature[],
-    highlighted: false,
-    cta: "Upgrade to Scale",
-  },
   enterprise: {
     name: "Enterprise",
-    price: "€64.99",
-    period: "/month",
-    monthlyPrice: 64.99,
-    yearlyPrice: 649.99,
-    description: "For regulated industries and large networks",
-    tagline: "Mission-critical reliability",
+    price: PRICE_ON_REQUEST_LABEL,
+    period: "",
+    monthlyPrice: null,
+    yearlyPrice: null,
+    description: "For several servers and your own brand",
+    tagline: "Made to fit",
     value: [
-      "All Scale features",
-      "Telemetry exports",
-      "Dedicated incident bridge",
-      "Full white-label experience",
-      "Security & compliance desk",
+      "Everything in Pro",
+      "Direct contact with the developer",
+      "Help with moving over and events",
+      "Your name, your logo",
+      "Papers for data protection",
     ],
     features: [
-      { name: "Streaming sources", value: "Unlimited", included: true },
-      { name: "Queue management", value: "Unlimited", included: true },
-      { name: "AI-powered recommendations", included: true },
-      { name: "Support response time", value: "Usually within 2 working days, answered first", included: true },
-      { name: "Custom API & white-label", included: true },
-      { name: "Global clusters", value: "EU/US/APAC", included: true },
-      { name: "Security compliance pack", included: true },
-      { name: "Named TAM & quarterly reviews", included: true },
+      { name: "Music sources", value: "All sources", included: true },
+      { name: "Queue", value: "50,000 songs", included: true },
+      { name: "Help with moving over and events", included: true },
+      { name: "Support answers", value: "Usually within 2 working days, first in line", included: true },
+      { name: "Your name, your logo", included: true },
+      { name: "Papers for data protection", included: true },
+      { name: "Direct contact with the developer", included: true },
     ] satisfies TierFeature[],
     highlighted: false,
-    cta: "Contact Sales",
+    cta: "Ask for a price",
   },
 }
 
 export type MembershipTier = keyof typeof MEMBERSHIP_TIERS
+
+/** Plans sold before the switch to four plans. Stored rows and Stripe metadata may still carry these ids. */
+export const LEGACY_TIER_MAP: Record<string, MembershipTier> = {
+  growth: "pro",
+  scale: "enterprise",
+}
+
+/** Plans a customer can buy without talking to us. */
+export const isSelfServiceTier = (tier: MembershipTier) => (MEMBERSHIP_TIERS[tier].monthlyPrice ?? 0) > 0
 
 const MEMBERSHIP_TIER_KEYS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
 const MEMBERSHIP_TIER_SET = new Set<MembershipTier>(MEMBERSHIP_TIER_KEYS)
@@ -187,10 +149,14 @@ export const isMembershipTier = (value?: string | null): value is MembershipTier
   return MEMBERSHIP_TIER_SET.has(normalized as MembershipTier)
 }
 
+const ORDER: MembershipTier[] = ["free", "starter", "pro", "enterprise"]
+export const higherTier = (one: MembershipTier, other: MembershipTier): MembershipTier => (ORDER.indexOf(one) >= ORDER.indexOf(other) ? one : other)
+
 export const normalizeTierId = (value?: string | null): MembershipTier => {
   if (!value || typeof value !== "string") {
     return "free"
   }
   const normalized = value.trim().toLowerCase()
-  return isMembershipTier(normalized) ? (normalized as MembershipTier) : "free"
+  if (isMembershipTier(normalized)) return normalized as MembershipTier
+  return Object.hasOwn(LEGACY_TIER_MAP, normalized) ? LEGACY_TIER_MAP[normalized] : "free"
 }

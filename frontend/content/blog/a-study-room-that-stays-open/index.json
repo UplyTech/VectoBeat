@@ -1,0 +1,9 @@
+{
+  "order": 24,
+  "category": "server",
+  "author": "team",
+  "long": true,
+  "picture": "desk",
+  "music": "lofi",
+  "needs": "starter"
+}

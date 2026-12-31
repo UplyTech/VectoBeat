@@ -1,0 +1,12 @@
+[
+  { "name": "home", "path": "/", "note": "numbers from the mock bot; there is no database" },
+  { "name": "home-de", "path": "/?lang=de" },
+  { "name": "features", "path": "/features" },
+  { "name": "pricing", "path": "/pricing" },
+  { "name": "commands", "path": "/commands", "note": "the list comes from the mock bot" },
+  { "name": "roadmap", "path": "/roadmap" },
+  { "name": "blog", "path": "/blog" },
+  { "name": "community", "path": "/community", "note": "needs the database, expect an empty state" },
+  { "name": "control-panel", "path": "/control-panel", "note": "signed out" },
+  { "name": "account", "path": "/account", "note": "signed out" }
+]

@@ -22,7 +22,7 @@ The landing page is structured with multiple sections that guide users through a
 │                                                 │
 │ [Invite Bot] [View Features]                   │
 │                                                 │
-│ Trusted by 50,000+ servers ⭐ 4.9/5 rating    │
+│ Free to start, paid plans for more features    │
 │                                                 │
 └─────────────────────────────────────────────────┘
 ```
@@ -38,54 +38,29 @@ The landing page is structured with multiple sections that guide users through a
 │ └─────────┘ └─────────┘ └─────────┘ └─────────┘ │
 │                                                 │
 │ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ │
-│ │🎮 Games │ │📊 Stats │ │🌍 Multi │ │💬 24/7  │ │
-│ │ & Fun  │ │ & Data │ │Language │ │Support  │ │
+│ │🎮 Games │ │📊 Stats │ │🌍 Multi │ │💬 Help  │ │
+│ │ & Fun  │ │ & Data │ │Language │ │& Docs   │ │
 │ └─────────┘ └─────────┘ └─────────┘ └─────────┘ │
 └─────────────────────────────────────────────────┘
 ```
 
 ### Statistics Section
-```
-┌─────────────────────────────────────────────────┐
-│              Proven Results                     │
-│                                                 │
-│ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ │
-│ │   50,000+    │ │  1,000,000+  │ │    99.9%     │ │
-│ │   Servers    │ │    Users     │ │   Uptime     │ │
-│ │   Trust Us   │ │  Enjoy Music │ │  Reliability │ │
-│ └──────────────┘ └──────────────┘ └──────────────┘ │
-└─────────────────────────────────────────────────┘
-```
-
-### Testimonials Section
-```
-┌─────────────────────────────────────────────────┐
-│           What Users Say                      │
-│                                                 │
-│ ┌───────────────────────────────────────────┐ │
-│ │ "Best music bot I've ever used!"         │ │
-│ │ - Server Admin, Gaming Community         │ │
-│ └───────────────────────────────────────────┘ │
-│                                                 │
-│ ┌───────────────────────────────────────────┐ │
-│ │ "Amazing audio quality and features!"    │ │
-│ │ - Community Manager, Music Server        │ │
-│ └───────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────┘
-```
+Live numbers only: server count and uptime come from the bot's status API and
+the public status page. No fixed or invented figures, no testimonials unless a
+real, attributable quote with consent exists (issue #55).
 
 ### Call-to-Action Section
 ```
 ┌─────────────────────────────────────────────────┐
 │         Ready to Get Started?                 │
 │                                                 │
-│ Join thousands of servers already using       │
-│ VectoBeat for their music needs.               │
+│ Add VectoBeat to your server in a minute.      │
+│                                                │
 │                                                 │
 │         [Invite VectoBeat Now]                │
 │                                                 │
 │ • Free to start • Premium features available  │
-│ • 24/7 support • Regular updates              │
+│ • Support by email • Regular updates           │
 └─────────────────────────────────────────────────┘
 ```
 
@@ -155,7 +130,7 @@ The landing page guides users through a structured journey from initial arrival 
 ### Meta Tags
 ```html
 <title>VectoBeat - Your Ultimate Music Bot for Discord</title>
-<meta name="description" content="Transform your Discord server with VectoBeat's high-quality music streaming, advanced moderation tools, and seamless integration. Trusted by 50,000+ servers.">
+<meta name="description" content="Transform your Discord server with VectoBeat's high-quality music streaming, advanced moderation tools, and seamless integration.">
 <meta name="keywords" content="discord music bot, vectobeat, music streaming, discord bot, audio quality">
 ```
 

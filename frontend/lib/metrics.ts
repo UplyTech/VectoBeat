@@ -1,3 +1,4 @@
+import { TINTS } from "./tints"
 import { format } from "date-fns"
 import {
   getBlogPosts,
@@ -13,7 +14,10 @@ import {
   type ForumEventRecord,
   getBotUsageTotals,
 } from "./db"
+import { publicArticles } from "./blog/public"
 import { getBotStatus } from "./bot-status"
+
+type CountedPost = Pick<BlogPost, "views" | "publishedAt" | "featured">
 
 type BaseTotals = {
   totalViews: number
@@ -32,7 +36,7 @@ type BaseTotals = {
 }
 
 type BaseMetrics = {
-  posts: BlogPost[]
+  posts: CountedPost[]
   totals: BaseTotals
   traffic: Awaited<ReturnType<typeof getSiteTrafficSummary>>
   activeVoiceConnections: Array<{ guildId: string; guildName?: string; channelId: string; channelName?: string; listeners: number }>
@@ -117,8 +121,9 @@ const mergeByKey = <T extends { views: number }>(rows: T[], keyOf: (row: T) => s
 
 /**
  * What anonymous visitors and sockets get: voice connections only as counts
- * (no guild or channel ids or names), page and referrer paths without query
- * strings. The full overview stays for verified admins.
+ * (no guild or channel ids or names), page paths without query strings, nothing
+ * about who wrote in the forum or where visitors came from. The full overview
+ * stays for verified admins.
  */
 export const toPublicAnalytics = (analytics: AnalyticsOverview): AnalyticsOverview => {
   const voice = Array.isArray(analytics.activeVoiceConnections) ? analytics.activeVoiceConnections : []
@@ -133,10 +138,9 @@ export const toPublicAnalytics = (analytics: AnalyticsOverview): AnalyticsOvervi
       (analytics.topPages ?? []).map((row) => ({ path: stripQuery(row.path), views: row.views })),
       (row) => row.path,
     ),
-    referrerPaths: mergeByKey(
-      (analytics.referrerPaths ?? []).map((row) => ({ host: row.host, path: stripQuery(row.path), views: row.views })),
-      (row) => `${row.host} ${row.path}`,
-    ),
+    referrerHosts: [],
+    referrerPaths: [],
+    forumEvents: [],
   }
 }
 
@@ -151,7 +155,7 @@ export const toPublicCombined = (metrics: CombinedMetrics): CombinedMetrics => (
   analytics: toPublicAnalytics(metrics.analytics),
 })
 
-const palette = ["#FF8C00", "#6B46C1", "#1DB954", "#FF4D6D", "#0EA5E9", "#F97316", "#22C55E", "#8B5CF6", "#F43F5E"]
+const palette = TINTS
 
 const parseReferrerParts = (value?: string | null) => {
   if (!value) {
@@ -183,7 +187,7 @@ const normalizeNumber = (value: unknown): number =>
 
 const buildBaseMetrics = async (): Promise<BaseMetrics> => {
   const [postsResult, botStatusResult, trafficResult, forumStatsResult, forumEventsResult, usageTotalsResult] = await Promise.allSettled([
-    getBlogPosts(),
+    Promise.all([getBlogPosts(), publicArticles("en")]).then(([own, all]) => [...own, ...all.filter((article) => article.source === "plan").map((article) => ({ ...article, featured: false }))]),
     getBotStatus(),
     getSiteTrafficSummary(),
     getForumStats(),
@@ -383,7 +387,7 @@ const buildBaseMetrics = async (): Promise<BaseMetrics> => {
   }
 }
 
-const getMonthBuckets = (posts: BlogPost[]) => {
+const getMonthBuckets = (posts: CountedPost[]) => {
   const buckets = new Map<
     string,
     {
@@ -631,7 +635,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
       label: "Active Servers",
       value: shortNumber(totals.serverCount),
       change: totals.activeUsers ? `${shortNumber(totals.activeUsers)} listeners` : "Bot telemetry pending",
-      detail: "Reported guilds",
+      detail: "Reported servers",
     },
     {
       label: "Commands Processed",
@@ -717,7 +721,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
       detail: latestMonthly ? latestMonthly.label : "No data recorded",
     },
     {
-      metric: "Streams / Guild",
+      metric: "Streams per server",
       value: avgStreamsPerGuild,
       detail: latestBotSnapshot ? "Last snapshot" : "Average lifetime",
     },
@@ -735,7 +739,7 @@ const generateAnalytics = (base: BaseMetrics, botHistory: BotMetricHistoryEntry[
 
   const botSummary = [
     {
-      label: "Guilds Online",
+      label: "Servers online",
       value: shortNumber(latestBotSnapshot?.guildCount ?? totals.serverCount),
       detail: "Reported via bot telemetry",
     },

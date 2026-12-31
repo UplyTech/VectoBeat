@@ -13,16 +13,16 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
-import { installDiscordStub } from "./discord-stub"
+import { installDiscordStub, returnFromDiscord } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
 const callback = require("@/app/api/auth/discord/callback/route") as { GET: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "777777777777777777"
 const tables: Record<string, Row[]> = {}
@@ -57,17 +57,17 @@ test("2FA on without a secret counts as off and asks for a new setup", async () 
 })
 
 test("the Discord login gives such an account a usable session instead of a challenge it cannot pass", async () => {
-  const res = await callback.GET(new NextRequest(new Request("https://vectobeat.example/api/auth/discord/callback?code=abc")))
+  const res = await callback.GET(returnFromDiscord())
   assert.ok(res.status >= 300 && res.status < 400)
   assert.ok(!String(res.headers.get("location")).includes("/two-factor"), "sent to a challenge without a secret")
   assert.equal(await db.resolveSessionState(OWNER, hashSessionToken("owner-token")), "active")
 })
 
 test("a migration turns 2FA off where the secret is missing, marks the account and releases its pending sessions", () => {
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const sql = fs
     .readdirSync(dir)
-    .filter((name) => name > "20261118120000")
+    .filter((name) => /^\d{14}_/.test(name) && name > "20261118120000")
     .map((name) => fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8"))
     .join("\n")
   const flat = sql.replace(/\s+/g, " ")

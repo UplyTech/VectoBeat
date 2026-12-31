@@ -2,6 +2,7 @@ import type { MembershipTier } from "./memberships"
 import type { ServerFeatureSettings } from "./server-settings"
 import { getApiKeySecret } from "./api-keys"
 import { apiClient } from "./api-client"
+import type { QueueSnapshot } from "@/types/queue-sync"
 import { logError } from "./utils/error-handling"
 
 const getInternalBaseUrl = () =>
@@ -15,8 +16,19 @@ const resolveBroadcastToken = async () => {
   return statusPushKey ?? ""
 }
 
-const postWithAuth = async (path: string, body: Record<string, unknown>): Promise<boolean> => {
-  const token = await resolveBroadcastToken()
+/** Every key the bot may use for its queue. One of them exists wherever the queue arrives. */
+export const QUEUE_KEY_TYPES = ["queue_sync", "control_panel", "status_api", "status_events"]
+
+const resolveQueueToken = async () => {
+  for (const type of QUEUE_KEY_TYPES) {
+    const key = await getApiKeySecret(type, { includeEnv: true })
+    if (key) return key
+  }
+  return ""
+}
+
+const postWithAuth = async (path: string, body: Record<string, unknown>, resolveToken = resolveBroadcastToken): Promise<boolean> => {
+  const token = await resolveToken()
   const endpoint = `${getInternalBaseUrl()}${path}`
   try {
     await apiClient<any>(endpoint, {
@@ -45,3 +57,5 @@ export const emitServerSettingsUpdate = async (
 
 export const emitBotDefaultsUpdate = async (discordId: string, settings: Record<string, unknown>): Promise<boolean> =>
   postWithAuth("/api/bot-defaults-broadcast", { discordId, settings })
+
+export const emitQueueUpdate = async (snapshot: QueueSnapshot): Promise<boolean> => postWithAuth("/api/queue-broadcast", { snapshot }, resolveQueueToken)

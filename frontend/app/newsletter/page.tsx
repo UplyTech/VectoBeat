@@ -1,3 +1,6 @@
+import { NewsletterSignup } from "@/components/newsletter-signup"
+import { getText } from "@/lib/ui-language-server"
+import { PageHeader } from "@/components/site/page-header"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { buildPageMetadata } from "@/lib/seo"
@@ -5,15 +8,19 @@ import { buildPageMetadata } from "@/lib/seo"
 // Landing page of the links in newsletter mails. The token comes in the URL;
 // the change itself needs the button (POST), so link scanners in mail
 // programs do not confirm or unsubscribe by opening the link.
-export const metadata = {
-  ...buildPageMetadata({
-    title: "Newsletter | VectoBeat",
-    description: "Newsletter bestätigen oder abmelden.",
-    path: "/newsletter",
-    noindex: true,
-  }),
-  // The URL carries a token; do not send it to other sites.
-  referrer: "no-referrer" as const,
+export async function generateMetadata() {
+  const text = await getText()
+  return {
+    ...buildPageMetadata({
+      title: "Newsletter | VectoBeat",
+      description: text({ en: "Confirm or cancel the newsletter.", de: "Newsletter bestätigen oder abbestellen." }),
+      path: "/newsletter",
+      noindex: true,
+      language: text.language,
+    }),
+    // The URL carries a token; do not send it to other sites.
+    referrer: "no-referrer" as const,
+  }
 }
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -48,36 +55,29 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
         : { endpoint: "/api/newsletter/unsubscribe", de: "Vom Newsletter abmelden", en: "Unsubscribe from the newsletter" }
       : null
 
+  const text = await getText()
+
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <Navigation />
-      <main className="w-full px-4 pt-32 pb-20">
-        <div className="mx-auto max-w-xl rounded-xl border border-border/50 bg-card/40 p-8">
-          <h1 className="text-3xl font-bold mb-4">Newsletter</h1>
+      <main>
+        <PageHeader
+          scene="mail" form="split"
+          title="Newsletter"
+          intro={text({ en: "On Fridays one mail with the new articles. When there are none, no mail comes.", de: "Freitags eine Mail mit den neuen Artikeln. Gab es keine, kommt auch keine Mail." })}
+        />
+        <div className="wrap pb-10">
           {message ? (
-            <div className="space-y-3" role="status">
-              <p lang="de">{message.de}</p>
-              <p lang="en" className="text-foreground/70">{message.en}</p>
-            </div>
+            <p role="status" className="max-w-[60ch] text-xl">{text(message)}</p>
           ) : form ? (
-            <form method="post" action={form.endpoint} className="space-y-4">
+            <form method="post" action={form.endpoint}>
               <input type="hidden" name="token" value={token} />
-              <p lang="de">Ein Klick genügt.</p>
-              <p lang="en" className="text-foreground/70">One click is enough.</p>
-              <button
-                type="submit"
-                className="px-4 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-              >
-                <span lang="de">{form.de}</span>
-                <span className="sr-only"> / </span>
-                <span lang="en" className="block text-xs font-normal opacity-80">{form.en}</span>
+              <button type="submit" className="btn btn-lg btn-flow">
+                {text(form)}
               </button>
             </form>
           ) : (
-            <div className="space-y-3">
-              <p lang="de">Diese Seite öffnest du über den Link in einer Newsletter-Mail.</p>
-              <p lang="en" className="text-foreground/70">Open this page through the link in a newsletter mail.</p>
-            </div>
+            <NewsletterSignup />
           )}
         </div>
       </main>

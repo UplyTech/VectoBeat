@@ -7,6 +7,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 import * as db from "@/lib/db"
+import * as core from "@/lib/community/core"
+import * as audit from "@/lib/team/audit"
 import * as notifications from "@/lib/email-notifications"
 
 const OWNER = "111111111111111111"
@@ -56,6 +58,8 @@ test.beforeEach(() => {
     effects.roles.push(role)
   })
   patch(dbx, "recordBotActivityEvent", async () => undefined)
+  patch(core as unknown as Patchable, "slowDown", async () => undefined)
+  patch(audit as unknown as Patchable, "auditTeam", async () => "entry")
   patch(notifications as unknown as Patchable, "sendTicketEventEmail", async (mail: Record<string, unknown>) => {
     effects.mails.push(mail)
   })
@@ -79,7 +83,7 @@ const post = (discordId: string, fields: Record<string, string>) => {
     }),
   )
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = () => require("@/app/api/support-tickets/[id]/route")
 
 test("staff accepting a partner ticket grants the role once", async () => {

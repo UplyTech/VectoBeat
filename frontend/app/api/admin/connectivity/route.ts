@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
 import fs from "fs/promises"
 import path from "path"
 import dotenv from "dotenv"
 import { apiClient } from "@/lib/api-client"
+import { requireTeam } from "@/lib/route-guards"
 
 type Service = { label: string; key: string; url?: string | null; status: "online" | "offline" | "missing" }
 
@@ -58,6 +57,15 @@ const readEnvFile = async (target: "frontend" | "bot") => {
   return {}
 }
 
+/** Addresses can carry a user name and a password (mysql://user:password@host), so only the host leaves the server. */
+const hostOf = (address: string) => {
+  try {
+    return new URL(address).host || null
+  } catch {
+    return null
+  }
+}
+
 const getServiceAuthHeaderKey = (envKey: string) => {
   if (envKey === "BOT_STATUS_API_URL") return "BOT_STATUS_API_KEY"
   if (envKey === "SERVER_SETTINGS_API_URL") return "SERVER_SETTINGS_API_KEY"
@@ -105,14 +113,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (!["admin", "operator"].includes(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "system", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const [botEnv, frontendEnv] = await Promise.all([readEnvFile("bot"), readEnvFile("frontend")])
 
@@ -120,15 +122,12 @@ export async function GET(request: NextRequest) {
     SERVICE_KEYS.map(async (service) => {
       const fromBot = BOT_ENV_KEYS.has(service.envKey)
       let envVal = process.env[service.envKey] || null
-      let origin = "process.env"
 
       if (!envVal) {
         if (fromBot && botEnv[service.envKey]) {
           envVal = botEnv[service.envKey]
-          origin = "bot .env"
         } else if (frontendEnv[service.envKey]) {
           envVal = frontendEnv[service.envKey]
-          origin = "frontend .env"
         }
       }
 
@@ -148,10 +147,7 @@ export async function GET(request: NextRequest) {
 
       const online = await fetchWithTimeout(envVal, envAuth || null, extraHeaders)
 
-      // eslint-disable-next-line no-console
-      console.log(`[Connectivity] ${service.label} (${service.key}): ${online ? "online" : "offline"} - Origin: ${origin} - URL: ${envVal?.substring(0, 30)}...`)
-
-      return { label: service.label, key: service.key, url: envVal, status: online ? "online" : "offline" }
+      return { label: service.label, key: service.key, url: hostOf(envVal), status: online ? "online" : "offline" }
     }),
   )
 

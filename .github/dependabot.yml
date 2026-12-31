@@ -1,8 +1,6 @@
 version: 2
 
-# Dependabot opens pull requests, but no workflow runs on pull requests (the own
-# runner is root-equivalent on the host). A Dependabot change is validated by
-# CI only after a human has read and merged it.
+# Every pull request of Dependabot runs pr-ci.yml on a fresh machine of GitHub. A person reads and merges it.
 updates:
   - package-ecosystem: "pip"
     directory: "/bot"
@@ -96,3 +94,19 @@ updates:
     labels:
       - "dependencies"
       - "container"
+
+  - package-ecosystem: "npm"
+    directory: "/e2e"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "deps"
+      include: scope
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+    groups:
+      e2e:
+        patterns: ["*"]

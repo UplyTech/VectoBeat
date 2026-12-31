@@ -1,0 +1,19 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build or play? / Was hast du gebaut oder gespielt?
+      description: An evening, a setup, a tool with the API, a playlist. / Ein Abend, ein Aufbau, ein Werkzeug mit der API, eine Playlist.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can others do the same? / Wie machen andere das nach?
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send it / Bevor du es abschickst
+      options:
+        - label: Everybody shown or named has agreed. / Alle, die zu sehen sind oder genannt werden, sind einverstanden.
+          required: true

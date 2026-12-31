@@ -3,13 +3,21 @@ import { headers } from "next/headers"
 import { type NextRequest, NextResponse } from "next/server"
 import { upsertSubscription, upsertUserContact, findDiscordIdByStripeCustomerId } from "@/lib/db"
 import type Stripe from "stripe"
+import { deliverTelemetryWebhook } from "@/lib/telemetry-webhooks"
+import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
+import { setting } from "@/lib/settings"
+import { periodEnd, periodStart } from "@/lib/stripe-period"
+import { tierOfSubscription } from "@/lib/stripe-tier"
+import { alarm } from "@/lib/team/alarm"
 
-type StripeSubscriptionWithPeriods = Stripe.Subscription & {
-  current_period_start?: number | null
-  current_period_end?: number | null
-}
+/**
+ * The one Stripe webhook handler (security review F4). Register
+ * https://vectobeat.uplytech.de/api/webhooks/stripe in Stripe;
+ * /api/stripe/webhook re-exports this handler so an older registration keeps
+ * working. See docs/deployment.md.
+ */
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || ""
+
 
 const centsToMonthly = (unitAmount?: number | null, interval?: string) => {
   if (!unitAmount) return 0
@@ -24,13 +32,13 @@ const extractGuildId = (metadata: Record<string, string | undefined>, fallback: 
   return metadata.guildId || metadata.guild_id || metadata.discordGuildId || metadata.discordId || fallback
 }
 
-const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeriods) => {
+const handleSubscriptionUpsert = async (subscription: Stripe.Subscription) => {
   const metadata = subscription.metadata || {}
   const item = subscription.items?.data?.[0]
   const price = item?.price
 
   const monthlyPrice = centsToMonthly(price?.unit_amount, price?.recurring?.interval)
-  const tierId = metadata.tierId || metadata.tier || price?.nickname || price?.id || "starter"
+  const tierId = tierOfSubscription(subscription as Parameters<typeof tierOfSubscription>[0])
   const stripeCustomerId =
     typeof subscription.customer === "string"
       ? subscription.customer
@@ -56,10 +64,30 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
     status: subscription.status,
     monthlyPrice,
     currentPeriodStart:
-      typeof subscription.current_period_start === "number" ? new Date(subscription.current_period_start * 1000) : new Date(),
+      periodStart(subscription) ?? new Date(),
     currentPeriodEnd:
-      typeof subscription.current_period_end === "number" ? new Date(subscription.current_period_end * 1000) : new Date(),
+      periodEnd(subscription) ?? new Date(),
   })
+
+  if (guildId) {
+    void deliverTelemetryWebhook({
+      guildId,
+      event: "billing_usage",
+      payload: {
+        status: subscription.status,
+        tier: tierId,
+        monthlyPrice,
+        currency: price?.currency || "eur",
+        periodEnd:
+          periodEnd(subscription),
+        periodStart:
+          periodStart(subscription),
+        stripeSubscriptionId: subscription.id,
+        stripeCustomerId,
+      },
+      source: "billing",
+    })
+  }
 
   if (discordId || guildId) {
     await upsertUserContact({
@@ -71,21 +99,25 @@ const handleSubscriptionUpsert = async (subscription: StripeSubscriptionWithPeri
   }
 }
 
-const ensureSubscriptionRecord = async (subscriptionId?: string | null) => {
-  if (!subscriptionId || typeof subscriptionId !== "string") {
-    return
-  }
-  try {
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-      expand: ["items.data.price.product"],
-    })
-    await handleSubscriptionUpsert(subscription as StripeSubscriptionWithPeriods)
-  } catch (error) {
-    console.error("[VectoBeat] Failed to synchronize subscription:", subscriptionId, error)
-  }
+/**
+ * Asks Stripe for the present state. Messages arrive late and out of order: an old "updated" after the
+ * end of a plan would bring it back. If Stripe does not answer, the message fails and comes again.
+ */
+const syncSubscription = async (subscriptionId?: string | null) => {
+  if (!subscriptionId) return
+  await handleSubscriptionUpsert(await stripe.subscriptions.retrieve(subscriptionId, { expand: ["items.data.price.product"] }))
 }
 
+const idOf = (value: unknown): string | null => (typeof value === "string" ? value : value && typeof value === "object" && "id" in value ? String(value.id) : null)
+/** Since API version 2025-03 an invoice names its subscription under `parent`. */
+const subscriptionOfInvoice = (invoice: Stripe.Invoice) =>
+  idOf(invoice.parent?.subscription_details?.subscription) ?? idOf((invoice as { subscription?: unknown }).subscription)
+
 export async function POST(request: NextRequest) {
+  const webhookSecret = setting("STRIPE_WEBHOOK_SECRET")
+  if (!webhookSecret) {
+    return NextResponse.json({ error: "webhook_not_configured" }, { status: 501 })
+  }
   const body = await request.text()
   const headersList = await headers()
   const signature = headersList.get("stripe-signature") || ""
@@ -104,8 +136,7 @@ export async function POST(request: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        const subscription = event.data.object as StripeSubscriptionWithPeriods
-        await handleSubscriptionUpsert(subscription)
+        await syncSubscription(event.data.object.id)
         break
       }
 
@@ -113,29 +144,35 @@ export async function POST(request: NextRequest) {
       case "checkout.session.async_payment_succeeded":
       case "checkout.session.async_payment_failed": {
         const checkoutSession = event.data.object as Stripe.Checkout.Session
-        await ensureSubscriptionRecord(checkoutSession.subscription as string | null)
+        await syncSubscription(idOf(checkoutSession.subscription))
+        if (event.type === "checkout.session.completed" && checkoutSession.mode === "subscription") {
+          await runCheckoutDuties(checkoutSession, stripe)
+        }
         break
       }
 
+      case "invoice.paid":
       case "invoice.payment_succeeded": {
-        const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
-        await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)
+        const invoice = event.data.object as Stripe.Invoice
+        await syncSubscription(subscriptionOfInvoice(invoice))
         break
       }
 
       case "invoice.payment_failed": {
-        const invoice = event.data.object as Stripe.Invoice & { subscription?: string | null }
-        await ensureSubscriptionRecord(typeof invoice.subscription === "string" ? invoice.subscription : null)
+        const invoice = event.data.object as Stripe.Invoice
+        await syncSubscription(subscriptionOfInvoice(invoice))
+        void alarm("payment", { key: invoice.id ?? "" })
         break
       }
 
       default:
-        console.log("[VectoBeat] Unhandled webhook event type:", event.type)
+        console.info("[VectoBeat] Unhandled webhook event type:", event.type)
     }
 
     return NextResponse.json({ received: true })
   } catch (error) {
     console.error("Webhook processing error:", error)
+    void alarm("payment", { key: "webhook" })
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 })
   }
 }

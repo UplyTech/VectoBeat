@@ -1,477 +1,229 @@
-"use client"
-
-import { useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
 import Link from "next/link"
-import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { buildDiscordLoginUrl } from "@/lib/config"
-import { apiClient } from "@/lib/api-client"
+import Navigation from "@/components/navigation"
+import { CodeBlock } from "@/components/site/code-block"
+import { PageHeader } from "@/components/site/page-header"
+import { SmartLink } from "@/components/site/smart-link"
+import { LINKS } from "@/lib/site-links"
+import { getText } from "@/lib/ui-language-server"
+import { API_BASE, ENDPOINTS, ERRORS, ERROR_EXAMPLE, JS_EXAMPLE, PYTHON_EXAMPLE, VERIFY_JS, VERIFY_PYTHON, WEBHOOK_EVENTS, WEBHOOK_EXAMPLE } from "./reference"
 
-type SessionUser = {
-  id: string
-  username: string
-  email?: string
+const Code = ({ children }: { children: ReactNode }) => <code className="break-words font-mono text-[0.9em] text-primary">{children}</code>
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-24 border-t border-border py-14 first:border-t-0 first:pt-0">
+      <h2 className="text-4xl font-extrabold sm:text-5xl">{title}</h2>
+      {children}
+    </section>
+  )
 }
 
-const restEndpoints = [
-  {
-    method: "GET",
-    path: "/api/v1/queues",
-    scope: "queue.read",
-    description: "List active queues + metadata for your authenticated guilds.",
-  },
-  {
-    method: "POST",
-    path: "/api/v1/queues/{guildId}/tracks",
-    scope: "queue.write",
-    description: "Inject tracks into the guild queue from your automation.",
-  },
-  {
-    method: "DELETE",
-    path: "/api/v1/queues/{guildId}/tracks/{trackId}",
-    scope: "queue.write",
-    description: "Remove a track or cancel an upcoming automation task.",
-  },
-  {
-    method: "POST",
-    path: "/api/v1/webhooks/test",
-    scope: "integrations.manage",
-    description: "Send a signed test event to validate your webhook endpoint.",
-  },
-]
-
-const webhookEvents = [
-  {
-    name: "queue.updated",
-    payload: ["guildId", "version", "tracks", "nowPlaying", "triggeredBy"],
-    note: "Emitted whenever the queue changes or automation trims tracks.",
-  },
-  {
-    name: "automation.fired",
-    payload: ["guildId", "action", "metadata", "timestamp", "shardId"],
-    note: "Records automation actions for audit + analytics exports.",
-  },
-  {
-    name: "concierge.escalated",
-    payload: ["guildId", "summary", "contact", "hours", "priority"],
-    note: "Growth/Scale concierge desk requests.",
-  },
-]
-
-const rateLimits = [
-  { bucket: "REST - standard", limit: "200 requests / min", reset: "Rolling window per API token" },
-  { bucket: "REST - automation", limit: "600 requests / min", reset: "Requires queue.write scope" },
-  { bucket: "Webhook delivery", limit: "Retries x5 with exponential backoff", reset: "Drops after 24h" },
-  { bucket: "Portal downloads", limit: "5 compliance exports / hr", reset: "Per guild" },
-]
-
-const sdkGuides = [
-  {
-    name: "TypeScript SDK",
-    install: "npm install @vectobeat/sdk",
-    snippet: `import { VectoClient } from "@vectobeat/sdk"
-
-const client = new VectoClient({ token: process.env.VECTO_TOKEN })
-const queues = await client.queues.list()
-await client.queues.addTrack(guildId, { url: "https://youtu.be/123", requestedBy: "automation" })`,
-  },
-  {
-    name: "Python SDK",
-    install: "pip install vectobeat-sdk",
-    snippet: `from vectobeat import VectoClient
-
-client = VectoClient(token=os.environ["VECTO_TOKEN"])
-metrics = client.analytics.rate_limits()
-client.webhooks.send_test(target="https://example.com/hooks")`,
-  },
-]
-
-const planGates = [
-  {
-    capability: "REST API (queue.read/write)",
-    tiers: ["starter", "pro", "growth", "scale", "enterprise"],
-    notes: "Starter inherits read-only scopes. Write access unlocks from Pro upward.",
-  },
-  {
-    capability: "Webhook subscriptions",
-    tiers: ["pro", "growth", "scale", "enterprise"],
-    notes: "Includes signed events + replay protection.",
-  },
-  {
-    capability: "Automation audit + compliance exports",
-    tiers: ["growth", "scale", "enterprise"],
-    notes: "Includes JSONL export + snapshot downloads via portal.",
-  },
-  {
-    capability: "Concierge + success pod APIs",
-    tiers: ["scale", "enterprise"],
-    notes: "Workflows for dedicated success pods.",
-  },
-]
-
-export default function DeveloperPortalPage() {
-  const [loading, setLoading] = useState(true)
-  const [isAuthorized, setIsAuthorized] = useState(false)
-  const [user, setUser] = useState<SessionUser | null>(null)
-  const [betaAllowed, setBetaAllowed] = useState(false)
-  const [betaLoading, setBetaLoading] = useState(true)
-  const [betaError, setBetaError] = useState<string | null>(null)
-
-  const loginHref = useMemo(() => {
-    if (typeof window === "undefined") {
-      return buildDiscordLoginUrl()
-    }
-    return buildDiscordLoginUrl(`${window.location.origin}/api/auth/discord/callback`)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const verify = async () => {
-      try {
-        const payload = await apiClient<any>("/api/verify-session", { credentials: "include" })
-        if (cancelled) return
-        if (payload?.authenticated) {
-          setIsAuthorized(true)
-          setUser({
-            id: payload.id,
-            username: payload.displayName || payload.username,
-            email: payload.email,
-          })
-        } else {
-          setIsAuthorized(false)
-          setUser(null)
-        }
-      } catch {
-        if (!cancelled) {
-          setIsAuthorized(false)
-          setUser(null)
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-    void verify()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!isAuthorized || !user) {
-      setBetaLoading(false)
-      setBetaAllowed(false)
-      return
-    }
-    let cancelled = false
-    const loadNotifications = async () => {
-      setBetaLoading(true)
-      setBetaError(null)
-      try {
-        const payload = await apiClient<any>(`/api/account/notifications?discordId=${user.id}`, {
-          credentials: "include",
-        })
-        if (!cancelled) {
-          setBetaAllowed(Boolean(payload.betaProgram))
-        }
-      } catch (error) {
-        console.error("Failed to load notification preferences:", error)
-        if (!cancelled) {
-          setBetaAllowed(false)
-          setBetaError(error instanceof Error ? error.message : "Unable to verify beta access.")
-        }
-      } finally {
-        if (!cancelled) {
-          setBetaLoading(false)
-        }
-      }
-    }
-    void loadNotifications()
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthorized, user])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center py-24">
-          <div className="text-center space-y-3">
-            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin mx-auto" />
-            <p className="text-foreground/60 text-sm">Opening developer portal…</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
-  }
-
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center px-4 py-24">
-          <div className="max-w-md text-center space-y-4">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Developer portal</p>
-            <h1 className="text-3xl font-bold">Sign in to continue</h1>
-            <p className="text-foreground/70">
-              The developer portal hosts private API tokens, webhook secrets, and compliance exports. Sign in with your
-              VectoBeat control-panel account to access the docs.
-            </p>
-            <a
-              href={loginHref}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Sign in with Discord
-            </a>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
-  }
-
-  if (betaLoading) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center py-24">
-          <div className="text-center space-y-3">
-            <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin mx-auto" />
-            <p className="text-foreground/60 text-sm">Checking beta access…</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
-  }
-
-  if (!betaAllowed) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center px-4 py-24">
-          <div className="max-w-md text-center space-y-4 border border-border/60 rounded-xl p-6 bg-card/40">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Beta required</p>
-            <h1 className="text-3xl font-bold">Enable alerts access</h1>
-            <p className="text-foreground/70">
-              The developer portal is limited to beta participants. Enable the “Beta Program” toggle under Alerts in
-              your account to proceed.
-            </p>
-            {betaError && <p className="text-sm text-destructive">{betaError}</p>}
-            <Link
-              href="/account#alerts"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Open alerts settings
-            </Link>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
-  }
+export default async function DeveloperPage() {
+  const text = await getText()
+  const answer = (status: string) => text({ en: `Answer, status ${status}`, de: `Antwort, Status ${status}` })
+  const paragraph = "mt-4 max-w-[62ch] text-lg leading-relaxed text-foreground/75"
+  const sections = [
+    { id: "start", title: text({ en: "Get started", de: "Loslegen" }) },
+    { id: "calls", title: text({ en: "All calls", de: "Alle Anfragen" }) },
+    { id: "examples", title: text({ en: "In your code", de: "In deinem Code" }) },
+    { id: "errors", title: text({ en: "Errors and limits", de: "Fehler und Grenzen" }) },
+    { id: "webhooks", title: "Webhooks" },
+  ]
+  const [start, calls, examples, errors, webhooks] = sections
+  const steps = text({
+    en: [
+      "Open the Control Panel, choose your server and go to “API keys”.",
+      "Give the token a name, tick what it may do and generate it. You see it only once, so save it right away.",
+      "Send it with every call in the Authorization header.",
+    ],
+    de: [
+      "Öffne das Control Panel, wähle deinen Server und geh zu „API-Schlüssel“.",
+      "Gib dem Schlüssel einen Namen, hake an, was er darf, und erstelle ihn. Du siehst ihn nur einmal, also speichere ihn gleich.",
+      "Schick ihn bei jeder Anfrage im Header Authorization mit.",
+    ],
+  })
+  const scopes = text({
+    en: [
+      ["queue.read", "Read the queue and the history"],
+      ["queue.write", "Add and remove songs, control the player"],
+      ["integrations.manage", "Send a test event to your webhook"],
+    ],
+    de: [
+      ["queue.read", "Warteschlange und Verlauf lesen"],
+      ["queue.write", "Lieder hinzufügen und entfernen, den Player steuern"],
+      ["integrations.manage", "Ein Testereignis an deinen Webhook schicken"],
+    ],
+  })
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="overflow-x-clip">
       <Navigation />
-      <main className="flex-1 w-full pt-24 pb-16 px-4">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <section className="rounded-2xl border border-border/50 bg-card/40 p-8 shadow-2xl">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Developer portal</p>
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-4">
-                <h1 className="text-4xl font-bold">Build on top of VectoBeat.</h1>
-                <p className="text-foreground/70 max-w-2xl">
-                  Access unified docs for REST endpoints, webhook schemas, SDK snippets, and rate limits. Everything honours your
-                  control-panel plan gating, so the behaviour documented here mirrors production. Need an API key? Request it via
-                  Support and we&apos;ll mint a developer token tied to your account.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    href="#rest"
-                    className="px-5 py-2 rounded-lg bg-primary/10 text-primary font-semibold border border-primary/40 hover:bg-primary/15 transition-colors text-sm"
-                  >
-                    REST reference
-                  </Link>
-                  <Link
-                    href="#webhooks"
-                    className="px-5 py-2 rounded-lg border border-border/60 text-sm font-semibold text-foreground/80 hover:border-primary/40 hover:text-primary transition-colors"
-                  >
-                    Webhook schemas
-                  </Link>
-                  <Link
-                    href="/support-desk?category=Developer%20API%20Key&priority=high"
-                    className="px-5 py-2 rounded-lg border border-primary/50 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors"
-                  >
-                    Request developer key
-                  </Link>
-                </div>
-              </div>
-              <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 w-full max-w-sm">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Signed in</p>
-                <p className="text-lg font-semibold text-foreground">{user?.username}</p>
-                <p className="text-sm text-foreground/70">{user?.email || "No email attached"}</p>
-                <p className="text-xs text-foreground/60 mt-4">
-                  Tokens minted from this portal inherit your control-panel scopes. Keep them secret; they grant all REST
-                  scopes unlocked for your plan.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section id="webhooks" className="space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Webhook schemas</p>
-                <h2 className="text-2xl font-bold">Event payloads + signing</h2>
-              </div>
-              <span className="text-xs text-foreground/60">All payloads are signed with HMAC SHA256</span>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {webhookEvents.map((event) => (
-                <div key={event.name} className="rounded-xl border border-border/50 bg-card/30 p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold">{event.name}</p>
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-foreground/50">JSON</span>
-                  </div>
-                  <p className="text-xs text-foreground/60">{event.note}</p>
-                  <p className="text-[11px] text-foreground/50 font-mono">
-                    {event.payload.map((field) => `.${field}`).join(" · ")}
-                  </p>
-                </div>
+      <main>
+        <PageHeader
+          scene="desk" form="split"
+          title={text({ en: "Control the music from your code.", de: "Steuere die Musik aus deinem Code." })}
+          intro={text({
+            en: "Read the queue, add songs and get a message when something happens on your server. The API is part of Pro and Enterprise.",
+            de: "Lies die Warteschlange, füge Lieder hinzu und bekomm eine Nachricht, wenn auf deinem Server etwas passiert. Die API gehört zu Pro und Enterprise.",
+          })}
+          actions={
+            <Link href="/control-panel?view=api" className="btn btn-lg btn-flow">
+              {text({ en: "Create a token", de: "Schlüssel erstellen" })}
+            </Link>
+          }
+        />
+        <div className="wrap grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_220px]">
+          <nav aria-label={text({ en: "On this page", de: "Auf dieser Seite" })} className="lg:sticky lg:top-28 lg:order-2 lg:self-start">
+            <ul className="flex flex-wrap gap-x-6 border-y border-border py-1 lg:block lg:border-y-0 lg:border-l lg:py-0">
+              {sections.map((section) => (
+                <li key={section.id}>
+                  <a href={`#${section.id}`} className="flex min-h-11 items-center text-foreground/65 hover:text-foreground lg:pl-4">
+                    {section.title}
+                  </a>
+                </li>
               ))}
-            </div>
-            <div className="rounded-xl border border-border/50 bg-card/20 p-4">
-              <p className="text-sm font-semibold mb-2">Verification example</p>
-              <pre className="bg-background/60 border border-border/40 rounded-lg p-4 text-xs overflow-auto">
-{`const digest = crypto
-  .createHmac("sha256", process.env.VECTO_WEBHOOK_SECRET)
-  .update(rawBody)
-  .digest("hex")
+            </ul>
+          </nav>
 
-if (digest !== req.headers["x-vectobeat-signature"]) {
-  return res.status(401).send("invalid signature")
-}`}
-              </pre>
-            </div>
-          </section>
-
-          <section id="rest" className="space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-primary/70">REST endpoints</p>
-                <h2 className="text-2xl font-bold">Authenticated routes + scopes</h2>
-              </div>
-              <span className="text-xs text-foreground/60">Bearer tokens are issued from the Control Panel → API</span>
-            </div>
-            <div className="overflow-x-auto rounded-xl border border-border/50 bg-card/20">
-              <table className="w-full text-sm">
-                <thead className="text-left text-foreground/60 text-xs uppercase tracking-[0.2em]">
-                  <tr>
-                    <th className="px-4 py-3">Method</th>
-                    <th className="px-4 py-3">Path</th>
-                    <th className="px-4 py-3">Scope</th>
-                    <th className="px-4 py-3">Description</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {restEndpoints.map((endpoint) => (
-                    <tr key={`${endpoint.method}-${endpoint.path}`} className="border-t border-border/40">
-                      <td className="px-4 py-3 font-mono text-xs text-primary">{endpoint.method}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{endpoint.path}</td>
-                      <td className="px-4 py-3 text-foreground/70">{endpoint.scope}</td>
-                      <td className="px-4 py-3 text-foreground/70">{endpoint.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-6 space-y-4">
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Rate limits</p>
-              <h3 className="text-xl font-semibold">Protecting shared capacity</h3>
-              <div className="space-y-3">
-                {rateLimits.map((row) => (
-                  <div
-                    key={row.bucket}
-                    className="flex items-center justify-between text-sm border border-border/40 rounded-lg px-3 py-2 bg-background/40"
-                  >
-                    <div>
-                      <p className="font-semibold">{row.bucket}</p>
-                      <p className="text-xs text-foreground/60">{row.reset}</p>
-                    </div>
-                    <span className="text-xs font-semibold text-primary">{row.limit}</span>
-                  </div>
+          <div className="min-w-0">
+            <Section {...start}>
+              <ol className="mt-6 grid gap-4">
+                {steps.map((step, index) => (
+                  <li key={step} className="grid grid-cols-[36px_minmax(0,1fr)] text-lg leading-relaxed text-foreground/75">
+                    <span className="font-display text-2xl font-extrabold text-primary">{index + 1}</span>
+                    <span className="max-w-[60ch]">{step}</span>
+                  </li>
                 ))}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-6 space-y-4">
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">SDK quickstarts</p>
-              <h3 className="text-xl font-semibold">Ship faster with our official clients</h3>
-              <div className="space-y-4">
-                {sdkGuides.map((sdk) => (
-                  <div key={sdk.name} className="border border-border/40 rounded-lg p-4 bg-background/40 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold">{sdk.name}</p>
-                      <code className="text-xs bg-card/60 border border-border/40 rounded px-2 py-1">{sdk.install}</code>
-                    </div>
-                    <pre className="bg-background/60 border border-border/30 rounded-lg p-3 text-xs overflow-auto">{sdk.snippet}</pre>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-primary/70">Plan gating</p>
-              <h2 className="text-2xl font-bold">Capabilities unlocked per tier</h2>
-              <p className="text-sm text-foreground/60">
-                These gates mirror the Control Panel → Membership configuration, so portal behaviour stays in sync with
-                your marketing promises.
+              </ol>
+              <CodeBlock className="mt-8" title={text({ en: "Your first call", de: "Deine erste Anfrage" })} code={`export VECTOBEAT_TOKEN="vb_..."\n\n${ENDPOINTS[0].curl}`} />
+              <p className={paragraph}>
+                {text({
+                  en: "A token belongs to exactly one server, so you never have to send a server ID. Use it only in programs that run on your own machine or server. Anyone who can read it in a website or an app can control your music.",
+                  de: "Ein Schlüssel gehört zu genau einem Server, deshalb musst du nie eine Server-ID mitschicken. Benutze ihn nur in Programmen, die auf deinem eigenen Rechner oder Server laufen. Wer ihn in einer Website oder App lesen kann, kann deine Musik steuern.",
+                })}
               </p>
-            </div>
-            <div className="overflow-x-auto rounded-xl border border-border/50 bg-card/20">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-[0.2em] text-foreground/60">
-                  <tr>
-                    <th className="px-4 py-3">Capability</th>
-                    <th className="px-4 py-3">Included tiers</th>
-                    <th className="px-4 py-3">Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {planGates.map((gate) => (
-                    <tr key={gate.capability} className="border-t border-border/40">
-                      <td className="px-4 py-3 font-semibold text-foreground">{gate.capability}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {["starter", "pro", "growth", "scale", "enterprise"].map((tier) => (
-                            <span
-                              key={tier}
-                              className={`px-2 py-1 rounded-full text-[11px] uppercase tracking-wide border ${
-                                gate.tiers.includes(tier)
-                                  ? "bg-primary/10 border-primary/40 text-primary"
-                                  : "bg-transparent border-border/40 text-foreground/40"
-                              }`}
-                            >
-                              {tier}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-foreground/70">{gate.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+              <h3 className="mt-10 text-2xl font-bold">{text({ en: "What a token may do", de: "Was ein Schlüssel darf" })}</h3>
+              <dl className="mt-4 border-t border-border">
+                {scopes.map(([scope, meaning]) => (
+                  <div key={scope} className="grid gap-x-6 gap-y-1 border-b border-border py-3 sm:grid-cols-[220px_minmax(0,1fr)]">
+                    <dt>
+                      <Code>{scope}</Code>
+                    </dt>
+                    <dd className="text-foreground/75">{meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+
+            <Section {...calls}>
+              <p className={paragraph}>
+                {text({ en: "You send and get JSON. All addresses start with ", de: "Du schickst und bekommst JSON. Alle Adressen beginnen mit " })}
+                <Code>{API_BASE}</Code>
+              </p>
+              {ENDPOINTS.map((endpoint) => (
+                <article key={endpoint.id} id={endpoint.id} className="scroll-mt-24 pt-12">
+                  <h3 className="break-words font-mono text-xl font-semibold sm:text-2xl">
+                    <span className="text-primary">{endpoint.method}</span> {endpoint.path}
+                  </h3>
+                  <p className="mt-3 max-w-[62ch] text-lg leading-relaxed text-foreground/75">{text(endpoint.body)}</p>
+                  <p className="mt-2 text-foreground/65">
+                    {text({ en: "Needs ", de: "Braucht " })}
+                    <Code>{endpoint.scope}</Code>
+                  </p>
+                  <CodeBlock className="mt-5" title="curl" code={endpoint.curl} />
+                  <CodeBlock className="mt-3" title={answer(endpoint.status)} code={endpoint.answer} copy={false} />
+                </article>
+              ))}
+            </Section>
+
+            <Section {...examples}>
+              <p className={paragraph}>{text({ en: "Both examples add a song and then read the queue. You do not need a package from us.", de: "Beide Beispiele fügen ein Lied hinzu und lesen dann die Warteschlange. Ein Paket von uns brauchst du nicht." })}</p>
+              <CodeBlock className="mt-6" title={text({ en: "JavaScript, Node.js 18 or newer", de: "JavaScript, ab Node.js 18" })} code={JS_EXAMPLE} />
+              <CodeBlock className="mt-6" title={text({ en: "Python with requests", de: "Python mit requests" })} code={PYTHON_EXAMPLE} />
+            </Section>
+
+            <Section {...errors}>
+              <p className={paragraph}>
+                {text({
+                  en: "You can send 100 calls per minute with one token, and 100 per minute from one IP address. If something goes wrong, you get a code for your program and a message for people.",
+                  de: "Du kannst mit einem Schlüssel 100 Anfragen pro Minute schicken, und von einer IP-Adresse ebenfalls 100 pro Minute. Geht etwas schief, bekommst du einen Code für dein Programm und eine Meldung für Menschen. Die Meldungen sind auf Englisch.",
+                })}
+              </p>
+              <CodeBlock className="mt-6" title={answer("409")} code={ERROR_EXAMPLE} copy={false} />
+              <dl className="mt-8 border-t border-border">
+                {ERRORS.map((error) => (
+                  <div key={error.status} className="grid grid-cols-[52px_minmax(0,1fr)] border-b border-border py-4">
+                    <dt className="font-mono text-lg font-semibold">{error.status}</dt>
+                    <dd>
+                      <p className="text-foreground/80">{text(error.body)}</p>
+                      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-base">
+                        {error.codes.map((code) => (
+                          <Code key={code}>{code}</Code>
+                        ))}
+                      </p>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+
+            <Section {...webhooks}>
+              <p className={paragraph}>
+                {text({
+                  en: "With a webhook you do not have to ask again and again. We send a POST request to your address when something happens. In the Control Panel under “Data and events”, switch on “Send events” and enter your address and a secret. Under “Automation” you choose the events. If you choose none, you get all of them.",
+                  de: "Mit einem Webhook musst du nicht immer wieder nachfragen. Wir schicken eine POST-Anfrage an deine Adresse, wenn etwas passiert. Schalte dafür im Control Panel unter „Daten und Ereignisse“ die Option „Ereignisse senden“ ein und trag deine Adresse und ein Geheimnis ein. Unter „Automatisierung“ wählst du die Ereignisse. Wählst du keins, bekommst du alle.",
+                })}
+              </p>
+              <CodeBlock className="mt-6" title={text({ en: "What arrives", de: "Was ankommt" })} code={WEBHOOK_EXAMPLE} copy={false} />
+              <p className={paragraph}>
+                {text({
+                  en: "ts is the time of sending in milliseconds. shardId can be null. What is in data depends on the event and on “Level of detail” in the Control Panel. The example shows “Per song and person”. With “Totals” the fields are flat, for example track_title instead of track.title. With “With trends and forecasts” there is an extra field called predictive.",
+                  de: "ts ist die Sendezeit in Millisekunden. shardId kann null sein. Was in data steht, hängt vom Ereignis und von der „Genauigkeit“ im Control Panel ab. Das Beispiel zeigt „Pro Lied und Person“. Bei „Gesamtzahlen“ sind die Felder flach, zum Beispiel track_title statt track.title. Bei „Mit Trends und Prognosen“ kommt ein Feld namens predictive dazu.",
+                })}
+              </p>
+
+              <h3 className="mt-12 text-2xl font-bold">{text({ en: "Events", de: "Ereignisse" })}</h3>
+              <dl className="mt-4 border-t border-border">
+                {WEBHOOK_EVENTS.map((event) => (
+                  <div key={event.name} className="grid gap-x-6 gap-y-1 border-b border-border py-4 sm:grid-cols-[180px_minmax(0,1fr)]">
+                    <dt>
+                      <Code>{event.name}</Code>
+                    </dt>
+                    <dd>
+                      <p className="text-foreground/80">{text(event.when)}</p>
+                      <p className="mt-1 break-words font-mono text-sm leading-relaxed text-foreground/60">{event.data}</p>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <h3 className="mt-12 text-2xl font-bold">{text({ en: "Check that it comes from us", de: "Prüfen, ob es von uns kommt" })}</h3>
+              <p className={paragraph}>
+                {text({
+                  en: "If you have saved a secret, every request has the header x-vectobeat-signature. It is the HMAC-SHA256 of the raw body with your secret, written as hex. Calculate it over the body exactly as it arrives, before you parse the JSON.",
+                  de: "Hast du ein Geheimnis gespeichert, trägt jede Anfrage den Header x-vectobeat-signature. Er enthält den HMAC-SHA256 des unveränderten Inhalts mit deinem Geheimnis, als Hex geschrieben. Berechne ihn über den Inhalt genau so, wie er ankommt, bevor du das JSON einliest.",
+                })}
+              </p>
+              <CodeBlock className="mt-6" title="Node.js" code={VERIFY_JS} />
+              <CodeBlock className="mt-6" title="Python" code={VERIFY_PYTHON} />
+
+              <h3 className="mt-12 text-2xl font-bold">{text({ en: "What your address has to do", de: "Was deine Adresse tun muss" })}</h3>
+              <p className={paragraph}>
+                {text({
+                  en: "Answer with a status from 200 to 299 within 5 seconds. We send each event once, do not try again and do not follow redirects. The address has to be reachable from the internet.",
+                  de: "Antworte innerhalb von 5 Sekunden mit einem Status von 200 bis 299. Wir schicken jedes Ereignis einmal, versuchen es nicht noch einmal und folgen keinen Weiterleitungen. Die Adresse muss aus dem Internet erreichbar sein.",
+                })}
+              </p>
+              <p className={paragraph}>
+                {text({ en: "Something does not work? ", de: "Etwas klappt nicht? " })}
+                <SmartLink link={LINKS.support} className="font-medium text-primary underline underline-offset-4">
+                  {text({ en: "Write to us.", de: "Schreib uns." })}
+                </SmartLink>
+              </p>
+            </Section>
+          </div>
         </div>
       </main>
       <Footer />

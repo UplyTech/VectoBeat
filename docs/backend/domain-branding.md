@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Domain Branding feature allows "Growth" tier customers (and above) to white-label the VectoBeat experience. This includes:
+The Domain Branding feature allows Pro and Enterprise customers to white-label the VectoBeat experience. This includes:
 
 1.  **Custom CNAME**: Users can point their own domain (e.g., `music.living-bots.net`) to the VectoBeat dashboard.
 2.  **Branded Embeds**: Discord bot embeds (now playing, queue, etc.) reflect the guild's brand color, logo, and footer.
@@ -30,7 +30,7 @@ To enable this feature locally or in production:
 
 2.  **Permissions**:
     - The Discord user must have `MANAGE_GUILD` permissions.
-    - The guild must have an active subscription to the "Growth" tier or higher.
+    - The guild must have an active subscription to the Pro or Enterprise plan.
 
 ## Security
 

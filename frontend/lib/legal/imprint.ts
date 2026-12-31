@@ -1,4 +1,5 @@
 import { COMPANY_WEBSITE, COMPANY_WEBSITE_LABEL, LEGAL_UPDATED, OPEN, PRIVACY_EMAIL, PROVIDER, SUPPORT_EMAIL, mailLink } from "./company"
+import { vatLine } from "../uplytech/company"
 import { p, type LegalDocumentSet } from "./types"
 
 export const imprint: LegalDocumentSet = {
@@ -12,7 +13,6 @@ export const imprint: LegalDocumentSet = {
         title: "Anbieter",
         blocks: [
           p(`${PROVIDER.name}\n${PROVIDER.tradeName}\n${PROVIDER.street}\n${PROVIDER.postalCity}\n${PROVIDER.countryDe}`),
-          p(`Rechtsform: ${OPEN.legalFormDe}`),
           p(`VectoBeat ist ein Projekt von UplyTech: [${COMPANY_WEBSITE_LABEL}](${COMPANY_WEBSITE})`),
         ],
       },
@@ -28,7 +28,10 @@ export const imprint: LegalDocumentSet = {
       {
         id: "umsatzsteuer",
         title: "Umsatzsteuer",
-        blocks: [p(OPEN.vatDe)],
+        // Asked each time, because UplyTech can fill in what is still open here.
+        get blocks() {
+          return [p(vatLine(OPEN.vatDe, "de"))]
+        },
       },
       {
         id: "redaktion",
@@ -69,7 +72,6 @@ export const imprint: LegalDocumentSet = {
         title: "Provider",
         blocks: [
           p(`${PROVIDER.name}\n${PROVIDER.tradeName}\n${PROVIDER.street}\n${PROVIDER.postalCity}\n${PROVIDER.countryEn}`),
-          p(`Legal form: ${OPEN.legalFormEn}`),
           p(`VectoBeat is a project of UplyTech: [${COMPANY_WEBSITE_LABEL}](${COMPANY_WEBSITE})`),
         ],
       },
@@ -85,7 +87,9 @@ export const imprint: LegalDocumentSet = {
       {
         id: "umsatzsteuer",
         title: "VAT",
-        blocks: [p(OPEN.vatEn)],
+        get blocks() {
+          return [p(vatLine(OPEN.vatEn, "en"))]
+        },
       },
       {
         id: "redaktion",

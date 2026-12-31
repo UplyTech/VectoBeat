@@ -5,8 +5,9 @@ import { getServerSettings, updateServerSettings, recordApiTokenEvent } from "@/
 import type { MembershipTier } from "@/lib/memberships"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import { DEFAULT_API_SCOPES, sanitizeScopes } from "@/lib/api-scopes"
+import { recipientLanguage } from "@/lib/email-language"
+import { apiTokenMail, type ApiTokenMailEvent } from "@/lib/email-notifications"
 import { sendNotificationEmail } from "@/lib/mailer"
-import { escapeHtml } from "@/lib/email-templates"
 import { verifyControlPanelGuildAccess } from "@/lib/control-panel-auth"
 import { getApiKeySecrets } from "@/lib/api-keys"
 
@@ -64,9 +65,10 @@ const toMaskedToken = (token: StoredToken) => ({
 
 const ensureApiAccess = (tier: MembershipTier) => getPlanCapabilities(tier).features.apiTokens
 
-const notify = async (email: string | undefined | null, subject: string, html: string) => {
+const notify = async (email: string | undefined | null, event: ApiTokenMailEvent, label: unknown) => {
   if (!email) return
-  await sendNotificationEmail({ to: email, subject, html, preview: subject })
+  const language = await recipientLanguage({ email })
+  await sendNotificationEmail({ about: event === "expired" || event === "revoked" || event === "mark_leak" ? "needed" : "securityNotifications", to: email, ...apiTokenMail({ event, label: String(label ?? ""), language }) })
 }
 
 const disableExpiredTokens = async (
@@ -111,11 +113,7 @@ const disableExpiredTokens = async (
       }),
     ),
   )
-  await notify(
-    email,
-    "VectoBeat API token expired",
-    "<p>Your API token was automatically disabled after reaching its expiration date.</p>",
-  )
+  await notify(email, "expired", expired.map((token) => token.label).join(", "))
   return nextTokens
 }
 
@@ -132,7 +130,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
   const fetchSettings = deps.fetchSettings ?? getServerSettings
   const saveSettings = deps.saveSettings ?? updateServerSettings
   const recordEvent = deps.recordEvent ?? recordApiTokenEvent
-  const email = deps.email ?? sendNotificationEmail
 
   const getHandler = async (request: NextRequest) => {
     const guildId = request.nextUrl.searchParams.get("guildId")
@@ -170,7 +167,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
     if (!guildId || !label || (!discordId && !tokenAuthorized)) {
       return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
     }
-    let tier: MembershipTier | undefined
     const actorDiscordId = discordId || "system"
     let actorName = actorDiscordId
     let actorId = actorDiscordId
@@ -182,7 +178,6 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
       if (!ensureApiAccess(access.tier)) {
         return NextResponse.json({ error: "plan_required" }, { status: 403 })
       }
-      tier = access.tier
       actorName = access.user?.username || access.user?.email || actorDiscordId
       actorId = access.user?.id || actorDiscordId
     }
@@ -266,11 +261,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
         actorName,
         metadata: { label: target.label },
       })
-      await notify(
-        undefined,
-        "VectoBeat API token revoked",
-        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was revoked.</p>`,
-      )
+      await notify(undefined, "revoked", target.label)
     }
     return NextResponse.json({ ok: true })
   }
@@ -339,11 +330,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
         actorName,
         metadata: { label: target.label },
       })
-      await notify(
-        undefined,
-        `API token ${action}`,
-        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was ${action}.</p>`,
-      )
+      await notify(undefined, action, target.label)
     } else if (action === "mark_leak" || action === "clear_leak") {
       const leakDetected = action === "mark_leak"
       nextTokens = applyUpdate((token) => ({
@@ -359,11 +346,7 @@ export const createApiTokenHandlers = (deps: RouteDeps = {}) => {
         actorName,
         metadata: { label: target.label },
       })
-      await notify(
-        undefined,
-        leakDetected ? "API token leak reported" : "API token leak cleared",
-        `<p>The token <strong>${escapeHtml(String(target.label ?? ""))}</strong> was ${leakDetected ? "marked as leaked" : "cleared"}.</p>`,
-      )
+      await notify(undefined, action, target.label)
     } else if (action === "set_expiry") {
       const expiresAt = typeof body?.expiresAt === "string" ? body.expiresAt : null
       nextTokens = applyUpdate((token) => ({ ...token, expiresAt }))

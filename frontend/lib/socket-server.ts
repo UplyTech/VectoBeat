@@ -1,18 +1,8 @@
 import type { NextApiResponse } from "next"
 import { NextRequest } from "next/server"
 import { Server as IOServer } from "socket.io"
-import { getAllMetrics, toPublicCombined } from "@/lib/metrics"
 import { verifyControlPanelGuildAccess, type GuildAccessResult } from "@/lib/control-panel-auth"
 import { logError } from "./utils/error-handling"
-
-type SocketMeta = {
-  metricsInterval?: NodeJS.Timeout | null
-}
-
-type WithServer = {
-  io?: IOServer
-  meta?: SocketMeta
-}
 
 const SOCKET_PATH = "/api/socket"
 
@@ -201,12 +191,6 @@ export const deliverToGuildRoom = async (
   return delivered
 }
 
-const ensureMeta = (server: WithServer) => {
-  if (!server.meta) {
-    server.meta = {}
-  }
-  return server.meta
-}
 
 const originOf = (value: string | null | undefined) => {
   if (!value) return null
@@ -258,7 +242,6 @@ export const isAllowedSocketOrigin = (
 
 export const ensureSocketServer = async (
   res: NextApiResponse,
-  options: { withMetrics?: boolean } = {},
 ): Promise<IOServer> => {
   const socket = res.socket as any
   if (!socket || !socket.server) {
@@ -281,26 +264,9 @@ export const ensureSocketServer = async (
     })
 
     socket.server.io = io
-    socket.server.meta = { metricsInterval: null }
+    socket.server.meta = {}
   }
 
   const io: IOServer = socket.server.io
-  const meta = ensureMeta(socket.server)
-
-  if (options.withMetrics && !meta.metricsInterval) {
-    const broadcastMetrics = async () => {
-      try {
-        // Every socket gets this, signed in or not: public view only.
-        const payload = toPublicCombined(await getAllMetrics())
-        io.emit("stats:update", payload)
-      } catch (error) {
-        logError("Failed to broadcast analytics", error)
-      }
-    }
-
-    void broadcastMetrics()
-    meta.metricsInterval = setInterval(broadcastMetrics, 30_000)
-  }
-
   return io
 }

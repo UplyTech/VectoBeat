@@ -70,19 +70,18 @@ components/
 ### Feature Components
 ```
 components/
-├── cookie-banner.tsx       # GDPR-compliant cookie consent
+├── cookie-banner.tsx       # Opt-in cookie consent banner
 ├── plugin-marketplace.tsx  # Plugin discovery and management
 ├── support-desk.tsx        # Support ticket system
 ├── site-analytics.tsx      # Privacy-compliant analytics
 ├── stats.tsx              # Statistics display component
 ├── stats-control-panel.tsx # Statistics control interface
-├── queue-sync-panel.tsx   # Queue synchronization interface
 ├── admin-plugin-manager.tsx # Plugin administration
 ├── features.tsx           # Feature showcase
 ├── hero.tsx               # Hero section component
 ├── cta.tsx                # Call-to-action component
 ├── home-metrics.tsx       # Homepage metrics display
-├── home-plan-carousel.tsx # Pricing plan carousel
+├── plans.tsx              # The four plans and the order dialog
 ├── newsletter-signup.tsx  # Newsletter subscription
 ├── discord-widget.tsx     # Discord server widget
 ├── markdown-content.tsx   # Markdown content renderer

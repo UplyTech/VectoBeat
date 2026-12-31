@@ -4,9 +4,6 @@
       "queue": 100,
       "conciergeHours": 0
     },
-    "concierge": {
-      "slaMinutes": null
-    },
     "serverSettings": {
       "multiSourceStreaming": false,
       "maxSourceAccessLevel": "core",
@@ -32,9 +29,6 @@
       "queue": null,
       "conciergeHours": 0
     },
-    "concierge": {
-      "slaMinutes": null
-    },
     "serverSettings": {
       "multiSourceStreaming": true,
       "maxSourceAccessLevel": "extended",
@@ -48,7 +42,7 @@
       "exportWebhooks": false
     },
     "features": {
-      "apiTokens": true,
+      "apiTokens": false,
       "webhookExports": false,
       "successPod": false,
       "regionalRouting": false,
@@ -60,18 +54,15 @@
       "queue": null,
       "conciergeHours": 0
     },
-    "concierge": {
-      "slaMinutes": null
-    },
     "serverSettings": {
       "multiSourceStreaming": true,
       "maxSourceAccessLevel": "unlimited",
       "maxPlaybackQuality": "hires",
       "playlistSync": true,
-      "maxAnalyticsMode": "advanced",
+      "maxAnalyticsMode": "predictive",
       "aiRecommendations": true,
-      "maxAutomationLevel": "smart",
-      "allowAutomationWindow": false,
+      "maxAutomationLevel": "full",
+      "allowAutomationWindow": true,
       "allowedLavalinkRegions": ["auto"],
       "exportWebhooks": true
     },
@@ -83,70 +74,11 @@
       "concierge": false
     }
   },
-  "growth": {
-    "limits": {
-      "queue": null,
-      "conciergeHours": 2
-    },
-    "concierge": {
-      "slaMinutes": 240
-    },
-    "serverSettings": {
-      "multiSourceStreaming": true,
-      "maxSourceAccessLevel": "unlimited",
-      "maxPlaybackQuality": "hires",
-      "playlistSync": true,
-      "maxAnalyticsMode": "predictive",
-      "aiRecommendations": true,
-      "maxAutomationLevel": "full",
-      "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto"],
-      "exportWebhooks": true
-    },
-    "features": {
-      "apiTokens": true,
-      "webhookExports": true,
-      "successPod": false,
-      "regionalRouting": false,
-      "concierge": true
-    }
-  },
-  "scale": {
-    "limits": {
-      "queue": null,
-      "conciergeHours": null
-    },
-    "concierge": {
-      "slaMinutes": 60
-    },
-    "serverSettings": {
-      "multiSourceStreaming": true,
-      "maxSourceAccessLevel": "unlimited",
-      "maxPlaybackQuality": "hires",
-      "playlistSync": true,
-      "maxAnalyticsMode": "predictive",
-      "aiRecommendations": true,
-      "maxAutomationLevel": "full",
-      "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto", "us", "eu", "apac"],
-      "exportWebhooks": true
-    },
-    "features": {
-      "apiTokens": true,
-      "webhookExports": true,
-      "successPod": true,
-      "regionalRouting": true,
-      "concierge": true
-    }
-  },
   "enterprise": {
     "limits": {
       "queue": null,
       "conciergeHours": null
     },
-    "concierge": {
-      "slaMinutes": 30
-    },
     "serverSettings": {
       "multiSourceStreaming": true,
       "maxSourceAccessLevel": "unlimited",
@@ -156,7 +88,7 @@
       "aiRecommendations": true,
       "maxAutomationLevel": "full",
       "allowAutomationWindow": true,
-      "allowedLavalinkRegions": ["auto", "us", "eu", "apac"],
+      "allowedLavalinkRegions": ["auto", "eu"],
       "exportWebhooks": true
     },
     "features": {

@@ -13,12 +13,13 @@ class LifecycleEvents(commands.Cog):
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+        # Everyone sees the same status, whatever their language, so it has no words to translate.
         self._status_templates = [
             "🎵 /play | Shard {shard}/{total}",
-            "📡 {latency} ms ping",
-            "🏠 Serving {guilds} guilds",
-            "❔ Need help? /help",
-            "👥 Serving {users} users",
+            "📡 {latency} ms",
+            "🏠 {guilds}",
+            "❔ /help",
+            "👥 {users}",
         ]
         self._status_index = 0
         self._ready = asyncio.Event()

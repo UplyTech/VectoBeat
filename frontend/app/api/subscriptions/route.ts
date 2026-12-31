@@ -1,6 +1,9 @@
+import { tierOfSubscription } from "@/lib/stripe-tier"
+import { periodEnd, periodStart } from "@/lib/stripe-period"
 import { type NextRequest, NextResponse } from "next/server"
 import { verifyRequestForUser } from "@/lib/auth"
 import {
+  getServerTiers,
   getUserSubscriptions,
   getUserContact,
   upsertSubscription,
@@ -54,12 +57,9 @@ export const syncSubscriptionsFromStripe = async (discordId: string) => {
       const price = item?.price
       const metadata = subscription.metadata || {}
       const monthlyPrice = centsToMonthly(price?.unit_amount, price?.recurring?.interval)
-      const tierId = metadata.tierId || metadata.tier || price?.nickname || price?.id || "starter"
+      const tierId = tierOfSubscription(subscription)
       const guildId = metadata.guildId || metadata.guild_id || discordId
       const guildName = metadata.guildName || metadata.guild_name || price?.nickname || null
-
-      const currentPeriodStartTs = (subscription as any)?.current_period_start
-      const currentPeriodEndTs = (subscription as any)?.current_period_end
 
       return upsertSubscription({
         id: subscription.id,
@@ -70,14 +70,8 @@ export const syncSubscriptionsFromStripe = async (discordId: string) => {
         tier: tierId,
         status: subscription.status,
         monthlyPrice,
-        currentPeriodStart:
-          typeof currentPeriodStartTs === "number"
-            ? new Date(currentPeriodStartTs * 1000)
-            : new Date(),
-        currentPeriodEnd:
-          typeof currentPeriodEndTs === "number"
-            ? new Date(currentPeriodEndTs * 1000)
-            : new Date(),
+        currentPeriodStart: periodStart(subscription) ?? new Date(),
+        currentPeriodEnd: periodEnd(subscription) ?? new Date(),
       })
     }),
   )
@@ -113,10 +107,13 @@ export const createSubscriptionsHandlers = (deps: RouteDeps = {}) => {
         console.error("[VectoBeat] Failed to sync Stripe subscriptions:", syncError)
       }
 
-      const subscriptions = await fetchSubscriptions(userId)
+      const managed = (auth.user?.guilds ?? []).filter((guild) => guild.isAdmin).map((guild) => String(guild.id))
+      const [subscriptions, serverTiers] = await Promise.all([fetchSubscriptions(userId), getServerTiers(managed)])
 
       return NextResponse.json({
         subscriptions,
+        /** Plans of the servers this person manages, whoever pays for them. */
+        serverTiers,
         total: subscriptions.length,
         activeCount: subscriptions.filter((sub: SubscriptionSummary) => sub.status === "active").length,
       })

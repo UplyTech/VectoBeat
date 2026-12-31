@@ -1,7 +1,10 @@
 
+import { auditTeam } from "@/lib/team/audit"
+import { safeFileName } from "@/lib/team/files"
+import { may } from "@/lib/team/roles"
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestForUser } from "@/lib/auth";
-import { getUserRole, getPrismaClient, handlePrismaError } from "@/lib/db";
+import { getUserRole, getPrismaClient } from "@/lib/db";
 import { verifyPluginSource } from "@/lib/plugin-verifier";
 import { PluginLanguage, VerificationStatus } from "@prisma/client";
 import { z } from "zod";
@@ -37,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     const role = await getUserRole(discordId);
-    if (!["admin", "developer", "operator"].includes(role)) {
+    if (!may(role, "plugins", "change")) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
@@ -47,6 +50,10 @@ export async function POST(request: NextRequest) {
     
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    }
+
+    if (file.size > 1024 * 1024) {
+      return NextResponse.json({ error: "The file is too large (1 MB at most)." }, { status: 413 })
     }
 
     // 3. Validation
@@ -69,11 +76,13 @@ export async function POST(request: NextRequest) {
 
     const { name, description, version, author, price, language, requiresDedicatedShard } = parseResult.data;
 
+    await auditTeam({ discordId, name: auth.user?.displayName }, "plugins", "upload_plugin", name)
+
     // 4. File Content Verification
     let content: string;
     try {
       content = await file.text();
-    } catch (e) {
+    } catch {
       return NextResponse.json({ error: "Failed to read file content" }, { status: 400 });
     }
 
@@ -108,7 +117,7 @@ export async function POST(request: NextRequest) {
           sources: {
             create: {
               language,
-              filename: file.name,
+              filename: safeFileName(file.name),
               content,
               entryPoint: true
             }

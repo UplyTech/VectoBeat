@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getUserRole, listContactMessages, updateContactMessage } from "@/lib/db"
-import { verifyRequestForUser } from "@/lib/auth"
+import { listContactMessages, updateContactMessage } from "@/lib/db"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendContactReplyEmail } from "@/lib/email-notifications"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -9,14 +11,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-  const role = await getUserRole(discordId)
-  if (role !== "admin" && role !== "operator") {
-    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "tickets", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const messages = await listContactMessages({ scope: "contact" })
   return NextResponse.json({ messages })
@@ -29,14 +25,9 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "discordId and messageId are required" }, { status: 400 })
     }
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "tickets", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "tickets", "answer_message", messageId)
 
     const updated = await updateContactMessage(messageId, {
       status,
@@ -53,6 +44,8 @@ export async function PUT(request: NextRequest) {
         name: updated.name,
         subject: updated.subject,
         message: response,
+        // Staff sends this request, so its language says nothing about the reader.
+        language: await recipientLanguage({ email: updated.email }),
       })
     }
     return NextResponse.json({ message: updated })

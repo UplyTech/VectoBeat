@@ -9,7 +9,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
-import { authenticator } from "otplib"
+import { authenticator } from "./authenticator"
 import { createFakePrisma, type Row } from "./fake-prisma"
 
 globalThis.fetch = (async () => {
@@ -17,14 +17,14 @@ globalThis.fetch = (async () => {
 }) as typeof fetch
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const mailer = require("@/lib/mailer") as Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
 const twoFactor = require("@/lib/two-factor-check") as typeof import("@/lib/two-factor-check")
 const route = (path: string) => require(`@/app/api/${path}/route`) as Record<string, (req: NextRequest) => Promise<Response>>
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "171717171717171717"
 const SECRET = authenticator.generateSecret()

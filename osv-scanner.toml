@@ -1,0 +1,6 @@
+# Advisories we knowingly live with. Each entry needs a reason and an end date:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-03-31
+# reason = "Only a tool for building, never runs with foreign input."

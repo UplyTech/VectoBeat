@@ -1,10 +1,9 @@
 import { randomBytes } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole, rotateApiCredential } from "@/lib/db"
-
-const isPrivileged = (role: string) => role === "admin" || role === "operator"
+import { rotateApiCredential } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 type RequestPayload = {
   ticketId?: string | null
@@ -20,15 +19,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-
-  const role = await getUserRole(discordId)
-  if (!isPrivileged(role)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "keys", "change", discordId)
+  if (!guard.ok) return guard.response
+  await auditTeam(guard, "keys", "create_developer_key")
 
   const body = (await request.json().catch(() => null)) as RequestPayload | null
   const ticketId = typeof body?.ticketId === "string" ? body.ticketId.trim() : null

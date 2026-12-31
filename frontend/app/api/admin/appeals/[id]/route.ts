@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getUserRole } from "@/lib/db"
 import { getPrismaClient } from "@/lib/prisma"
-
-const isPrivileged = (role: string) => role === "admin" || role === "operator"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function PATCH(
     request: NextRequest,
@@ -21,15 +19,9 @@ export async function PATCH(
             return NextResponse.json({ error: "Invalid status" }, { status: 400 })
         }
 
-        const auth = await verifyRequestForUser(request, discordId)
-        if (!auth.valid) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-        }
-
-        const role = await getUserRole(discordId)
-        if (!isPrivileged(role)) {
-            return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-        }
+        const guard = await requireTeam(request, "appeals", "change", discordId)
+        if (!guard.ok) return guard.response
+        await auditTeam(guard, "appeals", "decide_appeal", id, { status })
 
         const prisma = getPrismaClient()
         if (!prisma) {

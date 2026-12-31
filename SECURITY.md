@@ -44,8 +44,8 @@
   <li><strong>Contact the security desk:</strong>
     <ul>
       <li>Email: <a href="mailto:security@uplytech.de">security@uplytech.de</a></li>
-      <li>GitHub: a private security advisory in <code>UplyTech/VectoBeat</code> (repository members)</li>
-      <li>Discord: DM any maintainer in <a href="https://discord.gg/DtHPAEHxZk">VectoBeat Support</a></li>
+      <li>GitHub: <a href="https://github.com/UplyTech/VectoBeat/security/advisories/new">Security, Report a vulnerability</a>. Only the maintainers see it.</li>
+      <li>Discord: DM any maintainer in <a href="https://discord.gg/RkZWWHW9hk">VectoBeat Support</a></li>
     </ul>
   </li>
   <li><strong>Provide actionable evidence:</strong>
@@ -117,7 +117,7 @@
       <h3>Identity &amp; Secrets</h3>
       <ul>
         <li>Rotate Discord tokens, Lavalink credentials, and Redis passwords at least quarterly.</li>
-        <li>Store secrets in a vault (1Password, AWS Secrets Manager, etc.) instead of `.env` committed files.</li>
+        <li>Store secrets in a password manager or secret store instead of committed `.env` files.</li>
         <li>Enable Discord application presence and command auditing to detect unauthorized usage.</li>
       </ul>
     </td>
@@ -138,9 +138,9 @@
 <ul>
   <li>Dependabot (<code>.github/dependabot.yml</code>) raises weekly PRs for npm, pip, Docker, and GitHub Actions.</li>
   <li>The <code>security.yml</code> workflow runs gitleaks over the full history, <code>npm audit</code> and <code>pip-audit</code> on every push to <code>main</code> and weekly. OpenSSF Scorecard runs weekly (<code>scorecard.yml</code>).</li>
-  <li>All workflows run on the organisation's own runner. Pull requests are not built automatically, because the runner is root-equivalent: code from a branch runs there only after a human has merged it.</li>
+  <li>Checks for pull requests and for <code>main</code> run on GitHub-hosted runners, without access to secrets. Only releases and the deployment use our own server.</li>
   <li>Releases are signed: image digests, <code>SHA256SUMS</code> and the SLSA provenance carry signatures that verify against <code>release-signing.pub</code> (see README).</li>
-  <li>When adding new dependencies, run <code>pip install --upgrade -r requirements.txt</code>, regenerate lock files if applicable, and capture the reasoning in your PR.</li>
+  <li>When adding new dependencies, add it to <code>bot/requirements.in</code>, run <code>bash scripts/lock_bot.sh</code> (exact versions with checksums), and capture the reasoning in your PR.</li>
 </ul>
 
 <hr />

@@ -13,12 +13,20 @@ import {
   type SerializedContactMessageThread,
 } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendTicketEventEmail } from "@/lib/email-notifications"
+import { supportAnswered } from "@/lib/push/messages"
+import { logError } from "@/lib/utils/error-handling"
 import { normalizeTierId } from "@/lib/memberships"
+import { auditTeam } from "@/lib/team/audit"
+import { isTeamRole, may } from "@/lib/team/roles"
 import { memberMaySetTicketStatus } from "@/lib/ticket-status"
+import { answer, slowDown } from "@/lib/community/core"
+import { extensionOf, FILE_TYPES, refuseFile, safeFileName } from "@/lib/team/files"
 
-// Staff see and answer every ticket; everyone else only their own.
-const STAFF_ROLES = new Set(["admin", "operator"])
+const FILES_AT_ONCE = 5
+
+// Who may answer tickets sees and answers every ticket (lib/team/roles.ts); everyone else only their own.
 
 type VerifiedUser = Awaited<ReturnType<typeof verifyRequestForUser>>["user"]
 
@@ -28,7 +36,7 @@ const authenticate = async (request: NextRequest) => {
   const auth = await verifyRequestForUser(request, discordId)
   if (!auth.valid) return null
   const role = await getUserRole(discordId)
-  return { discordId, role, isStaff: STAFF_ROLES.has(role), user: auth.user }
+  return { discordId, role, isStaff: may(role, "tickets", "change"), user: auth.user }
 }
 
 const ownsTicket = async (
@@ -73,7 +81,7 @@ export async function GET(
     try {
       const subs = await getUserSubscriptions(requesterId)
       const activeStatuses = new Set(["active", "trialing", "pending"])
-      const tierOrder = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+      const tierOrder = ["free", "starter", "pro", "enterprise"]
       let best = "free"
       let bestServer: string | null = null
       for (const sub of subs as SubscriptionSummary[]) {
@@ -134,14 +142,22 @@ export async function POST(
     ticket.topic?.toLowerCase().includes("partner") ||
     ticket.subject?.toLowerCase().includes("partner") ||
     ticket.status?.toLowerCase() === "waiting"
+  if (!caller.isStaff) {
+    const tooFast = await answer(() => slowDown(discordId))
+    if (!tooFast.ok) return tooFast
+  }
   const attachments: Array<{ name: string; type: string; size: number; content: string }> = []
 
   for (const [key, value] of body.entries()) {
     if (value instanceof File && key.startsWith("attachment_")) {
+      // The check in the browser is only a courtesy. What may be kept is decided here.
+      const name = safeFileName(value.name)
+      const refused = attachments.length >= FILES_AT_ONCE ? "count" : refuseFile(name, value.size)
+      if (refused) return NextResponse.json({ error: `attachment_${refused}`, name }, { status: 400 })
       const buffer = Buffer.from(await value.arrayBuffer())
       attachments.push({
-        name: value.name,
-        type: value.type,
+        name,
+        type: FILE_TYPES.get(extensionOf(name))!,
         size: value.size,
         content: buffer.toString("base64"),
       })
@@ -151,6 +167,8 @@ export async function POST(
   if (!normalizedMessage && !attachments.length && !statusUpdate) {
     return NextResponse.json({ error: "Add a message, attachment, or status change." }, { status: 400 })
   }
+
+  if (caller.isStaff) await auditTeam({ discordId, name: caller.user?.displayName }, "tickets", "answer_ticket", ticketId, statusUpdate ? { status: statusUpdate } : undefined)
 
   // Staff may sign with a free-text name; everyone else is named from their
   // own profile, so a member cannot post as "VectoBeat Support".
@@ -176,8 +194,8 @@ export async function POST(
 
   // The "reply from support" mail is decided by the caller's DB role, not by
   // anything in the form: only staff replies send it.
+  if (entry && caller.isStaff) void supportAnswered(ticketId).catch((error) => logError("[VectoBeat] Push message about an answer failed:", error))
   if (entry && ticket.email && caller.isStaff) {
-    const preview = normalizedMessage || (attachments.length ? "New attachments shared via Support Desk." : "")
     void sendTicketEventEmail({
       to: ticket.email,
       customerName: ticket.name,
@@ -186,7 +204,8 @@ export async function POST(
       status: ticket.status,
       event: "response",
       responder: authorName || "VectoBeat Support",
-      messagePreview: preview.slice(0, 400),
+      messagePreview: normalizedMessage.slice(0, 400) || null,
+      language: await recipientLanguage({ email: ticket.email }),
     })
   }
 
@@ -198,7 +217,8 @@ export async function POST(
       try {
         const fullTicket = await getContactMessageThread(ticketId)
         const requester = fullTicket?.messages?.find((msg: any) => msg.role === "member" && msg.authorId)?.authorId
-        if (requester) {
+        // Somebody of the team keeps the team role.
+        if (requester && !isTeamRole(await getUserRole(requester))) {
           await setUserRole(requester, "partner")
         }
       } catch (error) {
@@ -213,6 +233,8 @@ export async function POST(
         subject: ticket.subject,
         status: statusUpdate,
         event: "status",
+        // Members change only their own tickets, so their request tells the language.
+        language: await recipientLanguage(caller.isStaff ? { email: ticket.email } : { discordId, request }),
       })
     }
   }

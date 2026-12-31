@@ -15,18 +15,20 @@ const blocked = () => {
 ;(https as unknown as Record<string, unknown>).request = blocked
 ;(http as unknown as Record<string, unknown>).request = blocked
 process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder_for_tests"
+// These tests cover the routes with sales on; the switch itself: payments-gate.test.ts.
+process.env.PAYMENTS_ENABLED = "true"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const { stripe } = require("@/lib/stripe") as { stripe: any }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const VICTIM = "999999999999999999"
 const OWNER_KEY = `vbk_${OWNER}_signature`
 
-type Calls = { portal: string[]; listed: number; created: Array<Record<string, unknown>>; prefs: string[] }
-const calls: Calls = { portal: [], listed: 0, created: [], prefs: [] }
+type Calls = { portal: string[]; listed: number; created: Array<Record<string, unknown>>; prefs: string[]; sessions: Array<Record<string, any>> }
+const calls: Calls = { portal: [], listed: 0, created: [], prefs: [], sessions: [] }
 const originals: Array<[Record<string, unknown>, string, unknown]> = []
 const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
   originals.push([target, name, target[name]])
@@ -38,6 +40,7 @@ test.beforeEach(() => {
   calls.listed = 0
   calls.created = []
   calls.prefs = []
+  calls.sessions = []
   patch(db, "verifyUserApiKey", (key: string, id: string) => key === OWNER_KEY && id === OWNER)
   patch(db, "getStoredUserProfile", async (id: string) => ({ id, email: null, guilds: [] }))
   patch(db, "getUserContact", async (id: string) => ({ email: null, phone: null, stripeCustomerId: `cus_${id}` }))
@@ -60,7 +63,10 @@ test.beforeEach(() => {
   patch(stripe.customers, "update", async () => {
     throw new Error("donations must not update customers")
   })
-  patch(stripe.checkout.sessions, "create", async () => ({ url: "https://checkout.example.test/donation" }))
+  patch(stripe.checkout.sessions, "create", async (params: Record<string, any>) => {
+    calls.sessions.push(params)
+    return { url: "https://checkout.example.test/donation" }
+  })
 })
 test.afterEach(() => {
   while (originals.length) {
@@ -78,7 +84,7 @@ const post = (url: string, body: Record<string, unknown>, key?: string) =>
     }),
   )
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const load = (path: string) => require(path)
 
 test("billing portal refuses a request without the account's session", async () => {
@@ -99,8 +105,10 @@ test("a donation never adopts or edits a customer found by email, nor reads a fo
   assert.equal(res.status, 200)
   assert.equal(calls.listed, 0)
   assert.deepEqual(calls.prefs, [], "another account's saved address was read")
-  assert.equal(calls.created.length, 1)
-  assert.equal(calls.created[0].address, undefined)
+  assert.equal(calls.created.length, 0, "without a sign-in nobody creates customers at Stripe")
+  assert.equal(calls.sessions[0].customer_email, "victim@example.test")
+  assert.equal(calls.sessions[0].customer_update, undefined, "Stripe refuses it without a customer")
+  assert.deepEqual(calls.sessions[0].payment_method_types, ["card"])
 })
 
 test("a signed-in donor still gets their own saved address", async () => {
@@ -108,6 +116,25 @@ test("a signed-in donor still gets their own saved address", async () => {
   const res = await POST(post("https://vectobeat.example/api/donate", { email: "me@example.test", discordId: OWNER, amount: 5 }, OWNER_KEY))
   assert.equal(res.status, 200)
   assert.deepEqual(calls.prefs, [OWNER])
+  assert.equal(calls.created.length, 1)
+  assert.equal(calls.created[0].name, "Saved Name")
+  assert.deepEqual(calls.sessions[0].customer_update, { address: "auto", name: "auto" })
+})
+
+test("what Stripe says about a failure stays on the server", async () => {
+  patch(stripe.checkout.sessions, "create", async () => {
+    throw new Error("No such account acct_secret")
+  })
+  const { POST } = load("@/app/api/donate/route")
+  const original = console.error
+  console.error = () => undefined
+  try {
+    const res = await POST(post("https://vectobeat.example/api/donate", { amount: 5 }))
+    assert.equal(res.status, 500)
+    assert.doesNotMatch(await res.text(), /acct_/)
+  } finally {
+    console.error = original
+  }
 })
 
 test("the stripe portal only returns to a path on this site", async () => {

@@ -1,9 +1,7 @@
 const FALLBACK_DISCORD_CLIENT_ID = "1435859299028172901"
 const FALLBACK_DISCORD_INVITE = "https://discord.com/developers/applications"
-const DISCORD_BOT_PERMISSIONS = "8"
-const DISCORD_LOGIN_SCOPES = "identify%20guilds%20email"
 export const DISCORD_LOGIN_SCOPE_STRING = "identify guilds email"
-const DISCORD_BOT_SCOPE = `${DISCORD_LOGIN_SCOPES}%20bot%20applications.commands`
+export const DISCORD_BOT_SCOPE_STRING = `${DISCORD_LOGIN_SCOPE_STRING} bot applications.commands`
 
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
@@ -15,17 +13,13 @@ export const DEFAULT_DISCORD_REDIRECT_URI = redirectUri
 export const DISCORD_CLIENT_ID =
   process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID || process.env.DISCORD_CLIENT_ID || FALLBACK_DISCORD_CLIENT_ID
 
-const baseAuthUrl = DISCORD_CLIENT_ID
-  ? `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent(
-      redirectUri,
-    )}`
-  : FALLBACK_DISCORD_INVITE
-
-export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID
-  ? `${baseAuthUrl}&permissions=${DISCORD_BOT_PERMISSIONS}&scope=${DISCORD_BOT_SCOPE}`
-  : FALLBACK_DISCORD_INVITE
-
 const loginEntryPath = "/api/auth/discord/login"
+
+/**
+ * Adds the bot to a server and signs in on the way. It begins on our own address, so that the way back
+ * can be told from a foreign one (lib/login-state.ts), and ends on /welcome.
+ */
+export const DISCORD_BOT_INVITE_URL = DISCORD_CLIENT_ID ? `${loginEntryPath}?invite=1` : FALLBACK_DISCORD_INVITE
 
 export const buildDiscordLoginUrl = (customRedirectUri?: string) => {
   if (!DISCORD_CLIENT_ID) {
@@ -53,3 +47,7 @@ export const buildDiscordLoginUrl = (customRedirectUri?: string) => {
 
 export const BRANDING_CNAME_TARGET =
   process.env.NEXT_PUBLIC_BRANDING_CNAME_TARGET || process.env.BRANDING_CNAME_TARGET || "cname.vectobeat.uplytech.de"
+
+/** The one public home of the project. Every link to the code uses it. */
+export const GITHUB_REPO_URL = "https://github.com/UplyTech/VectoBeat"
+export const DISCORD_SERVER_URL = "https://discord.gg/RkZWWHW9hk"

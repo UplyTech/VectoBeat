@@ -17,6 +17,7 @@ const AUTH_CHECK: GuardSpec[] = [
   { module: "@/lib/auth", name: "verifyRequestForUser" },
   { module: "@/lib/route-guards", name: "requireUser" },
   { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/route-guards", name: "requireTeam" },
   { module: "@/lib/stripe", name: "stripe.webhooks.constructEvent", throws: true },
 ]
 
@@ -247,6 +248,51 @@ for (const [name, files] of Object.entries(moreDeceptions)) {
     })
   })
 }
+
+// R7c-1: the exit must belong to the failed check.
+const lastDeceptions: Record<string, string[]> = {
+  "a return only after a passed check": [
+    '  const g = await requireUser(request as never, "x")',
+    '  if (g.ok) return new Response("secret for you")',
+    '  return new Response("secret for all")',
+  ],
+  "a negated comparison the wrong way round": [
+    '  const g = await requireUser(request as never, "x")',
+    '  if (g.ok !== false) return new Response("secret for you")',
+    '  return new Response("secret for all")',
+  ],
+  "a throw that is caught again": [
+    "  try {",
+    '    const g = await requireUser(request as never, "x")',
+    '    if (!g.ok) throw new Error("no")',
+    '  } catch { console.log("no") }',
+    '  return new Response("secret")',
+  ],
+  "a return inside a function in the branch": [
+    '  const g = await requireUser(request as never, "x")',
+    '  if (!g.ok) { const refuse = () => { return new Response(null, { status: 401 }) }; console.log(refuse) }',
+    '  return new Response("secret")',
+  ],
+}
+
+for (const [name, lines] of Object.entries(lastDeceptions)) {
+  test(`R7c-1: ${name} is not a check`, () => {
+    const source = ['import { requireUser } from "@/lib/route-guards"', "export async function GET(request: Request) {", ...lines, "}"].join("\n")
+    withFiles({ "route.ts": source }, (dir) => assert.equal(handlerReachesCheck(path.join(dir, "route.ts"), "GET", AUTH_CHECK), false))
+  })
+}
+
+test("R7c-1: refusals written the other way round still count", () => {
+  const bodies = [
+    '  if ((await requireUser(request as never, "x")).ok) return new Response("ok")\n  return new Response(null, { status: 401 })',
+    '  const g = await requireUser(request as never, "x")\n  if (g.ok) { console.log("fine") } else { return g.response }\n  return new Response("ok")',
+    '  try {\n    const g = await requireUser(request as never, "x")\n    if (g.ok === false) throw new Error("no")\n  } catch { return new Response(null, { status: 401 }) }\n  return new Response("ok")',
+  ]
+  for (const body of bodies) {
+    const source = `import { requireUser } from "@/lib/route-guards"\nexport async function GET(request: Request) {\n${body}\n}`
+    withFiles({ "route.ts": source }, (dir) => assert.equal(handlerReachesCheck(path.join(dir, "route.ts"), "GET", AUTH_CHECK), true, body))
+  }
+})
 
 test("R7b-3: allowed exceptions and throwing guards still count", () => {
   withFiles(

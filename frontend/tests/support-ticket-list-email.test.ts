@@ -43,7 +43,7 @@ const get = (query: string) =>
     }),
   )
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const route = () => require("@/app/api/support-tickets/route")
 
 test("ticket list refuses a foreign email", async () => {

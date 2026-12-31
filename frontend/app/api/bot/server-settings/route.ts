@@ -1,11 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createHash } from "crypto"
-import { authorizeRequest, extractToken } from "@/lib/api-auth"
+import { authorizeRequest } from "@/lib/api-auth"
 import { getGuildSubscriptionTier, getServerSettings, updateServerSettings } from "@/lib/db"
 import {
   SERVER_FEATURE_GROUPS,
   TIER_SEQUENCE,
   defaultServerFeatureSettings,
+  OLD_STANDARD_COLOUR,
   type ServerFeatureOption,
   type ServerFeatureSettings,
 } from "@/lib/server-settings"
@@ -14,6 +15,7 @@ import type { MembershipTier } from "@/lib/memberships"
 import { notifySettingsChange } from "@/lib/bot-status"
 import { emitServerSettingsUpdate } from "@/lib/server-settings-sync"
 import { getApiKeySecrets } from "@/lib/api-keys"
+import { isAlwaysOn } from "@/lib/support/always-on"
 
 const AUTH_TOKEN_TYPES = ["control_panel", "server_settings", "status_events", "status_api"]
 const BOT_ACTOR_ID =
@@ -187,7 +189,7 @@ export const sanitizeSettingsForTier = (
         break
       }
       case "multiselect": {
-        const allowed = new Set(option.options ?? [])
+        const allowed = new Set((option.options ?? []).map((entry) => entry.value))
         const values = Array.isArray(value)
           ? value
               .map((entry) => (typeof entry === "string" ? entry : null))
@@ -213,8 +215,8 @@ export const sanitizeSettingsForTier = (
         break
       }
       case "color": {
-        const fallback = (defaultServerFeatureSettings[key] as string) || "#FF4D6D"
-        const normalized = typeof value === "string" && HEX_COLOR.test(value) ? value.toUpperCase() : fallback
+        const fallback = defaultServerFeatureSettings[key] as string
+        const normalized = typeof value === "string" && HEX_COLOR.test(value) && value.toUpperCase() !== OLD_STANDARD_COLOUR ? value.toUpperCase() : fallback
         target[key] = normalized
         break
       }
@@ -222,6 +224,10 @@ export const sanitizeSettingsForTier = (
         target[key] = defaultServerFeatureSettings[key]
     }
   }
+
+  // Two older switches follow the settings that replaced them.
+  safe.multiSourceStreaming = safe.sourceAccessLevel !== "core"
+  safe.collaborativeQueue = safe.addMode === "auto" ? incoming.collaborativeQueue !== false : safe.addMode !== "dj"
 
   // Additional safeguards that depend on other fields
   safe.queueLimit = clampQueueLimit(Number(safe.queueLimit), tier)
@@ -233,6 +239,8 @@ export const sanitizeSettingsForTier = (
     safe.playbackQuality,
     plan.serverSettings.maxPlaybackQuality,
   )
+  // No switch: whoever pays is answered first (lib/team/tickets.ts).
+  safe.priorityCare = tier !== "free"
   safe.analyticsMode = clampAnalyticsMode(safe.analyticsMode, plan.serverSettings.maxAnalyticsMode)
   safe.automationLevel = clampAutomationLevel(
     safe.automationLevel,
@@ -283,10 +291,13 @@ export const sanitizeSettingsForTier = (
               : ["queue.read"],
           createdBy: typeof token.createdBy === "string" ? token.createdBy : null,
           status,
+          expiresAt: typeof token.expiresAt === "string" ? token.expiresAt : null,
+          leakDetected: Boolean(token.leakDetected),
         }
       })
   }
   safe.apiTokens = normalizeTokenRecords()
+  safe.apiTokenTtlDays = Number.isInteger(incoming.apiTokenTtlDays) ? Math.min(365, Math.max(0, incoming.apiTokenTtlDays)) : 0
   const domain = sanitizeDomain((incoming as any)?.customDomain)
   safe.customDomain = domain
   safe.customDomainStatus =
@@ -307,7 +318,12 @@ export const sanitizeSettingsForTier = (
       : "pending"
   safe.assetPackUrl = sanitizeUrlInput((incoming as any)?.assetPackUrl)
   safe.mailFromAddress = sanitizeEmailInput((incoming as any)?.mailFromAddress)
-  safe.embedAccentColor = sanitizeHexColor((incoming as any)?.embedAccentColor)
+  // There used to be a second colour that won over the first. Now there is one.
+  const secondColour = sanitizeHexColor((incoming as any)?.embedAccentColor)
+  if (secondColour && hasTierAccess(tier, "starter") && safe.brandingAccentColor === defaultServerFeatureSettings.brandingAccentColor) {
+    safe.brandingAccentColor = secondColour.toUpperCase()
+  }
+  safe.embedAccentColor = ""
   safe.embedLogoUrl = sanitizeUrlInput((incoming as any)?.embedLogoUrl)
   safe.embedCtaLabel =
     typeof (incoming as any)?.embedCtaLabel === "string"
@@ -399,6 +415,10 @@ const applyPlanBooleanOverride = (
   }
 }
 
+/** The team can let a free server have the bot around the clock until plans are sold. `aroundTheClock` tells the bot. */
+const withAlwaysOn = async (guildId: string, settings: ServerFeatureSettings): Promise<ServerFeatureSettings> =>
+  (await isAlwaysOn(guildId).catch(() => false)) ? Object.assign({}, settings, { stayConnected: true, aroundTheClock: true }) : settings
+
 export async function GET(request: NextRequest) {
   if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
@@ -415,7 +435,7 @@ export async function GET(request: NextRequest) {
       getServerSettings(guildId),
       getGuildSubscriptionTier(guildId),
     ])
-    const settings = sanitizeSettingsForTier(rawSettings, tier)
+    const settings = await withAlwaysOn(guildId, sanitizeSettingsForTier(rawSettings, tier))
     return NextResponse.json(buildResponse(guildId, tier, settings))
   } catch (error) {
     console.error("[VectoBeat] Failed to resolve bot server settings:", error)
@@ -469,7 +489,7 @@ export async function POST(request: NextRequest) {
       getServerSettings(guildId),
       getGuildSubscriptionTier(guildId),
     ])
-    const settings = sanitizeSettingsForTier(rawSettings, tier)
+    const settings = await withAlwaysOn(guildId, sanitizeSettingsForTier(rawSettings, tier))
     const signature = hashSettings(settings)
     const provided = typeof body?.signature === "string" ? body.signature : null
     return NextResponse.json({

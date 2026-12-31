@@ -19,7 +19,7 @@ const ownSubscription = {
   discordId: USER,
   discordServerId: OWN_GUILD,
   name: "Own guild",
-  tier: "scale",
+  tier: "enterprise",
   status: "active",
 } as unknown as SubscriptionSummary
 
@@ -31,7 +31,7 @@ const { GET } = createScaleContactHandlers({
       fetchSubscriptions: async () => [ownSubscription],
     }),
   // Both guilds have the plan; only membership must stop the caller.
-  fetchTier: async () => "scale",
+  fetchTier: async () => "enterprise",
   fetchContact: async (guildId) => {
     lookups += 1
     return { guildId, managerName: "Manager" } as never

@@ -1,0 +1,25 @@
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas for the bot can also be voted on at https://vectobeat.uplytech.de/ideas. Here is the place for ideas about code, operation and API.
+        Über Ideen für den Bot kann man auch auf https://vectobeat.uplytech.de/ideas abstimmen. Hier geht es um Code, Betrieb und API.
+  - type: textarea
+    id: need
+    attributes:
+      label: What is missing? / Was fehlt dir?
+      description: Describe the evening or the task, not only the button. / Beschreib den Abend oder die Aufgabe, nicht nur den Knopf.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work? / Wie könnte es gehen?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you help? / Würdest du mithelfen?
+      options:
+        - label: I would test it / Ich würde es testen
+        - label: I would write code or texts / Ich würde Code oder Texte schreiben

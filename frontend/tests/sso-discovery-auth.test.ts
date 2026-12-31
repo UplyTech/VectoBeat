@@ -10,11 +10,11 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const sso = require("@/app/api/auth/sso/route") as { GET: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "111111111111111111"
 const STRANGER = "222222222222222222"

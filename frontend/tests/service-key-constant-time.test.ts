@@ -68,7 +68,7 @@ const APP_CASES: Array<[string, "GET" | "POST", string]> = [
 
 for (const [module, method, path] of APP_CASES) {
   test(`${method} ${path} checks its key with matchesSecret`, async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+     
     const handler = require(module)[method]
     const wrong = await handler(appRequest(`https://vectobeat.example${path}`, method, "wrong"))
     assert.equal(wrong.status, 401)
@@ -79,7 +79,7 @@ for (const [module, method, path] of APP_CASES) {
 }
 
 test("server-settings-broadcast checks its key with matchesSecret", async () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const handler = require("@/pages/api/server-settings-broadcast").default
   const call = async (authorization: string) => {
     let statusCode = 0

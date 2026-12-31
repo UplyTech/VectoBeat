@@ -1,14 +1,30 @@
 import Stripe from "stripe"
+import { setting } from "./settings"
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is not set")
+let made: { key: string; client: Stripe } | null = null
+
+/** The client for the present key. A new key from the Control Panel counts with the next request. */
+const clientNow = (): Stripe => {
+  const key = setting("STRIPE_SECRET_KEY")
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not set")
+  if (made?.key !== key) {
+    made = {
+      key,
+      client: new Stripe(key, {
+        apiVersion: "2026-01-28.clover" as any,
+        appInfo: {
+          name: "VectoBeat",
+          version: process.env.NEXT_PUBLIC_APP_VERSION || "2.3.4",
+        },
+        typescript: true,
+      }),
+    }
+  }
+  return made.client
 }
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2026-01-28.clover" as any,
-  appInfo: {
-    name: "VectoBeat",
-    version: process.env.NEXT_PUBLIC_APP_VERSION || "2.3.4",
-  },
-  typescript: true,
+export const stripe = new Proxy({} as Stripe, {
+  get: (_target, name) => Reflect.get(clientNow(), name),
+  set: (_target, name, value) => Reflect.set(clientNow(), name, value),
+  has: (_target, name) => Reflect.has(clientNow(), name),
 })

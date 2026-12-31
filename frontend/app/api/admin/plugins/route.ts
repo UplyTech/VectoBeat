@@ -1,29 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { cookies } from "next/headers"
-import { verifyRequestForUser } from "@/lib/auth"
-import { getPrismaClient, getUserRole } from "@/lib/db"
-
-const checkAdmin = async (req: NextRequest) => {
-  const cookieStore = await cookies()
-  const discordId = 
-    cookieStore.get("discord_user_id")?.value ||
-    cookieStore.get("discord_id")?.value ||
-    cookieStore.get("discordId")?.value ||
-    req.nextUrl.searchParams.get("discordId")
-
-  if (!discordId) return false
-
-  const verification = await verifyRequestForUser(req, discordId)
-  if (!verification.valid) return false
-  
-  const role = await getUserRole(discordId)
-  return role === "admin" || role === "operator"
-}
+import { getPrismaClient } from "@/lib/db"
+import { requireTeam } from "@/lib/route-guards"
+import { auditTeam } from "@/lib/team/audit"
 
 export async function GET(req: NextRequest) {
-  if (!await checkAdmin(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const guard = await requireTeam(req, "plugins", "see")
+  if (!guard.ok) return guard.response
 
   try {
     const prisma = getPrismaClient()
@@ -42,9 +24,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!await checkAdmin(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const guard = await requireTeam(req, "plugins", "change")
+  if (!guard.ok) return guard.response
 
   try {
     const body = await req.json()
@@ -53,6 +34,7 @@ export async function POST(req: NextRequest) {
     const prisma = getPrismaClient()
     if (!prisma) return NextResponse.json({ error: "Database unavailable" }, { status: 500 })
 
+    await auditTeam(guard, "plugins", "add_plugin", String(name ?? ""))
     const plugin = await prisma.plugin.create({
       data: {
         name,
@@ -82,9 +64,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  if (!await checkAdmin(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const guard = await requireTeam(req, "plugins", "change")
+  if (!guard.ok) return guard.response
 
   try {
     const body = await req.json()
@@ -95,6 +76,7 @@ export async function PUT(req: NextRequest) {
     const prisma = getPrismaClient()
     if (!prisma) return NextResponse.json({ error: "Database unavailable" }, { status: 500 })
 
+    await auditTeam(guard, "plugins", "change_plugin", String(id))
     // First delete existing sources if sources are provided in update
     if (sources) {
       await prisma.pluginSource.deleteMany({
@@ -132,9 +114,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!await checkAdmin(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const guard = await requireTeam(req, "plugins", "change")
+  if (!guard.ok) return guard.response
 
   try {
     const id = req.nextUrl.searchParams.get("id")
@@ -143,6 +124,7 @@ export async function DELETE(req: NextRequest) {
     const prisma = getPrismaClient()
     if (!prisma) return NextResponse.json({ error: "Database unavailable" }, { status: 500 })
 
+    await auditTeam(guard, "plugins", "delete_plugin", id)
     await prisma.plugin.delete({
       where: { id }
     })

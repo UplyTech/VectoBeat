@@ -1,0 +1,18 @@
+{
+  "name": "vectobeat-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Browser tests of the VectoBeat website and control panel. They run on GitHub, see docs/testing.md.",
+  "scripts": {
+    "seed": "cd ../frontend && node -r ./tests/register-ts.js ../e2e/seed.ts",
+    "test": "playwright test",
+    "types": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
+  }
+}

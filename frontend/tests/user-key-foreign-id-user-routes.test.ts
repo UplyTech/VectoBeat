@@ -43,19 +43,22 @@ const PUBLIC_GETS = new Set([
   "app/api/metrics/route.ts",
   "app/api/bot/metrics/route.ts",
   "app/api/verify-session/route.ts",
+  "app/api/reviews/route.ts",
+  "app/api/translate/route.ts",
 ])
 
 // Public writes that only use a verified caller's data; a foreign discordId
 // gets the anonymous flow. Covered by the named test file.
 const PUBLIC_WRITES: Record<string, string> = {
   "app/api/donate/route.ts": "public donation checkout; saved address only for the verified owner (stripe-routes-auth.test.ts)",
+  "app/api/auth/sso/route.ts": "not built yet: answers 501 without reading the request",
 }
 
 // Anything that checks a caller: user session/key, guild access, service
 // key, staff role, Stripe or Discord signature.
 // Text pattern to discover routes that have some auth check (guild routes).
 const AUTH_CHECK_TEXT =
-  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|webhooks\.constructEvent/
+  /verifyRequestForUser|verifyControlPanelGuildAccess|authorizeRequest|matchesSecret|requireUser\(|requireStaff\(|requireTeam\(|webhooks\.constructEvent/
 
 // The guards the per-handler inventory accepts (R7b-3): only these exports
 // of these modules count, imported under any alias.
@@ -63,6 +66,7 @@ const AUTH_CHECK: GuardSpec[] = [
   { module: "@/lib/auth", name: "verifyRequestForUser" },
   { module: "@/lib/route-guards", name: "requireUser" },
   { module: "@/lib/route-guards", name: "requireStaff" },
+  { module: "@/lib/route-guards", name: "requireTeam" },
   { module: "@/lib/control-panel-auth", name: "verifyControlPanelGuildAccess" },
   { module: "@/lib/api-auth", name: "authorizeRequest" },
   { module: "@/lib/api-auth", name: "matchesSecret" },
@@ -79,22 +83,38 @@ const PUBLIC_ROUTES: Record<string, string> = {
   "app/api/auth/discord/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/logout/route.ts": "ends the caller's own session (cookie)",
   "app/api/blog/[id]/view/route.ts": "anonymous view counter for public blog posts",
+  "app/api/blog/latest/route.ts": "public: address and title of the newest published article",
   "app/api/commands/route.ts": "public bot command list",
   "app/api/contact/route.ts": "public contact form",
+  "app/api/contract-cancellation/route.ts": "§ 312k BGB cancellation button must work without sign-in; writes only the caller's declaration, reads no account data, 5 per IP in 10 minutes",
+  "app/api/contract-cancellation/confirm/route.ts": "own check: one-time token from the cancellation mail (SHA-256 stored, 7 days, used once); same-origin JSON POST only",
   "app/api/discord/widget/route.ts": "public online/member counts of the community Discord, fetched server-side so browsers do not contact Discord",
   "app/api/newsletter/subscribe/route.ts": "public newsletter sign-up; only sends the double opt-in mail",
   "app/api/newsletter/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
   "app/api/newsletter/unsubscribe/route.ts": "own check: personal unsubscribe token from the newsletter link (RFC 8058 one-click)",
+  "app/api/plan-notice/confirm/route.ts": "own check: confirmation token from the double opt-in mail (SHA-256 stored, 30-day limit)",
+  "app/api/plan-notice/unsubscribe/route.ts": "own check: personal unsubscribe token from the mail (RFC 8058 one-click); deletes only that entry",
+  "app/api/community/mails/route.ts": "own check: personal token from a community mail (RFC 8058 one-click); switches off that one kind of mail",
+  "app/api/forum/search/route.ts": "public search in solved forum threads",
   "app/api/metrics/track/route.ts": "anonymous page-view tracking",
   "app/api/profile/[slug]/route.ts": "public profiles; private ones answer 403",
+  "app/api/profile/[slug]/avatar/route.ts": "avatar of a public profile, fetched by the server from cdn.discordapp.com only; private ones answer 404",
   "app/api/security/headers/route.ts": "public description of the site's security headers",
   "app/api/security/patches/route.ts": "public security changelog",
+  "app/api/legal/[document]/route.ts": "legal texts of the website as PDF",
+  "app/api/share-picture/route.tsx": "picture for shared links; draws only words this site has signed (HMAC), everything else answers 404",
   "app/api/server-settings/route.ts": "static pointer to the real endpoints, no data",
+  "app/api/central/v1/[...path]/route.ts": "own check in lib/uplytech/central.ts: ES256 pass for one request and a right per address, 404 while it is off (uplytech-assertion.test.ts, uplytech-central.test.ts)",
+  "app/api/webhooks/uplytech/route.ts": "own check in lib/uplytech/webhook.ts: HMAC over time and body, 404 without a secret (uplytech-plans.test.ts)",
   "app/api/external/queue/route.ts": "own check: per-guild API token, SHA-256 compared against the guild's apiTokens",
 }
 
 // Single handlers without a check in files whose other handlers are checked.
 const PUBLIC_HANDLERS: Record<string, string> = {
+  "app/api/i18n/[language]/route.ts GET": "texts of the website in one language, as a script for every visitor; no personal data",
+  "app/api/overlay/[secret]/route.ts GET": "overlay for a stream: the 192-bit secret in the address is the permission, answers only title, artist and cover (connections.test.ts)",
+  "app/api/reviews/route.ts GET": "public list of reviews that staff have approved",
+  "app/api/status-summary/route.ts GET": "public: whether the bot runs and how fast it answers, no per-guild data",
   "app/api/blog/route.ts GET": "public list of published blog posts",
   "app/api/blog/[id]/comments/route.ts GET": "public comments of a blog post",
   "app/api/bot/usage/route.ts GET": "public usage totals (stream, command and incident counters), no per-guild data",
@@ -105,7 +125,7 @@ const PUBLIC_HANDLERS: Record<string, string> = {
   // check does not end the handler, so it is not an access check).
   "app/api/blog/[id]/route.ts GET": "public published post; a staff caller also sees scheduled posts",
   "app/api/blog/[id]/reactions/route.ts GET": "public reaction counts; a verified caller also gets their own reaction",
-  "app/api/forum/threads/route.ts GET": "public forum threads; a verified caller also gets their pro/team flags",
+  "app/api/forum/threads/route.ts GET": "public forum threads",
   "app/api/donate/route.ts POST": "public donation checkout; a verified caller gets their saved billing name and address",
 }
 
@@ -115,7 +135,7 @@ const ALL_ROUTES = (fs.readdirSync(ROOT, { recursive: true }) as string[])
   .filter((file) => ROUTE_FILE.test(file))
   .sort()
 const source = (file: string) => fs.readFileSync(file, "utf8")
-const ROUTES = ALL_ROUTES.filter((file) => source(file).includes("verifyRequestForUser"))
+const ROUTES = ALL_ROUTES.filter((file) => /verifyRequestForUser|requireUser\(|requireTeam\(/.test(source(file)))
 
 // A guildId taken from the request: query, path params or the JSON body.
 const GUILD_FROM_REQUEST =
@@ -143,7 +163,7 @@ const PUBLIC_PAGES: Record<string, string> = {
 
 type Patchable = Record<string, unknown>
 const dbExports = db as unknown as Patchable
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const nextHeaders = require("next/headers") as Patchable
 let cookieJar: Record<string, string> = {}
 let victimIsAdmin = true
@@ -162,7 +182,7 @@ nextHeaders.cookies = async () => ({
 })
 
 const load = (file: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   return require("@/" + file.replace(/\.ts$/, "")) as Record<string, (req: NextRequest, ctx: unknown) => Promise<Response>>
 }
 
@@ -201,7 +221,7 @@ const withoutTimestamps = (value: unknown): unknown => {
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
-        .filter(([key]) => key !== "updatedAt" && key !== "generatedAt")
+        .filter(([key]) => key !== "updatedAt" && key !== "generatedAt" && key !== "recordedAt")
         .map(([key, entry]) => [key, withoutTimestamps(entry)]),
     )
   }
@@ -307,7 +327,7 @@ for (const file of GUILD_ROUTES) {
 
 // Minimal NextApiRequest/NextApiResponse pair for pages/api handlers.
 const callPagesHandler = async (file: string, method: string) => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const handler = (require("@/" + file.replace(/\.(ts|js)$/, "")) as { default: (req: unknown, res: unknown) => Promise<void> }).default
   let status = 200
   const res = {

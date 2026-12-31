@@ -1,0 +1,91 @@
+# The website in a real browser: sign-in, servers, plans, WCAG 2.2 AA with axe, search engines, speed.
+# Everything runs on a fresh machine of GitHub with invented data (docs/testing.md).
+name: Browser tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "e2e/**"
+      - plan-capabilities.json
+      - .github/workflows/e2e.yml
+      - .github/scripts/start-test-website.sh
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "e2e/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      database:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: vectobeat_e2e
+        ports: ["3306:3306"]
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: mysql://root:ci@127.0.0.1:3306/vectobeat_e2e
+      REDIS_HOST: 127.0.0.1
+      DATA_ENCRYPTION_KEY: ci_placeholder_key_32_characters!
+      AUTH_SECRET: ci-build-only
+      SHARE_PICTURE_SECRET: ci-build-only
+      NEXT_PUBLIC_URL: http://127.0.0.1:3060
+      NEXT_PUBLIC_DISCORD_CLIENT_ID: "100000000000000000"
+      # Without a test key the order test is skipped. Pull requests from forks never get the secret.
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_KEY || 'dummy_stripe_key' }}
+      PAYMENTS_ENABLED: ${{ secrets.STRIPE_TEST_KEY && 'true' || 'false' }}
+      E2E_BASE_URL: http://127.0.0.1:3060
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Build and start the website
+        run: .github/scripts/start-test-website.sh
+      - name: Tests
+        working-directory: e2e
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run types
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Speed in the summary
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        run: |
+          [ -f vitals.json ] || exit 0
+          {
+            echo '| Page | LCP ms | CLS | First byte ms | KB |'
+            echo '|---|---|---|---|---|'
+            node -e "for (const v of require('./vitals.json')) console.log('| ' + [v.path, v.lcp, v.cls, v.firstByte, v.kilobytes].join(' | ') + ' |')"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-tests
+          path: |
+            e2e/report/
+            e2e/vitals.json
+            website.log
+          retention-days: 30
+          if-no-files-found: ignore

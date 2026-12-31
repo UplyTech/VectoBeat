@@ -1,37 +1,24 @@
+import { PageHeader } from "@/components/site/page-header"
+import { getText } from "@/lib/ui-language-server"
+import { REPOSITORY_URL } from "@/lib/site-links"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
+import { ChevronDown } from "lucide-react"
 import type React from "react"
-import { fetchChangelog, summarizeReleases } from "@/lib/changelog"
+import { fetchChangelog } from "@/lib/changelog"
 
 export const dynamic = "force-dynamic"
+export { generateMetadata } from "./metadata"
 
-const getTypeBadgeColor = (type: string) => {
-  switch (type) {
-    case "major":
-      return "bg-red-500/20 text-red-400 border border-red-500/30"
-    case "minor":
-      return "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-    case "patch":
-      return "bg-green-500/20 text-green-400 border border-green-500/30"
-    default:
-      return "bg-primary/20 text-primary border border-primary/30"
-  }
-}
+const KINDS = [
+  { type: "feature", label: { en: "New", de: "Neu" }, tone: "text-primary" },
+  { type: "improvement", label: { en: "Better", de: "Besser" }, tone: "text-[#c9a7ff]" },
+  { type: "bugfix", label: { en: "Fixed", de: "Behoben" }, tone: "text-[#ffc48a]" },
+] as const
 
-const getChangeTypeBadgeColor = (type: string) => {
-  switch (type) {
-    case "feature":
-      return "bg-primary/10 text-primary"
-    case "improvement":
-      return "bg-blue-500/10 text-blue-400"
-    case "bugfix":
-      return "bg-green-500/10 text-green-400"
-    default:
-      return "bg-foreground/10 text-foreground/70"
-  }
-}
+/** So many versions are open from the start, the older ones wait folded. */
+const OPEN_VERSIONS = 3
 
 const isSafeUrl = (url?: string | null) => {
   if (!url) return null
@@ -55,7 +42,7 @@ const extractAndLinkCommits = (text: string) => {
     if (start > lastIndex) {
       parts.push(text.slice(lastIndex, start))
     }
-    const rawCommitUrl = `https://github.com/VectoDE/VectoBeat/commit/${hash}`
+    const rawCommitUrl = `https://github.com/UplyTech/VectoBeat/commit/${hash}`
     const safeCommitUrl = isSafeUrl(rawCommitUrl)
     parts.push(
       <a
@@ -63,10 +50,10 @@ const extractAndLinkCommits = (text: string) => {
         href={safeCommitUrl ?? "#"}
         target={safeCommitUrl ? "_blank" : undefined}
         rel={safeCommitUrl ? "noopener noreferrer" : undefined}
-        className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/20 hover:bg-primary/30 text-primary rounded font-mono text-xs transition-colors duration-200"
+        className="inline-flex min-h-6 items-center gap-1 px-2 py-0.5 bg-primary/20 hover:bg-primary/30 text-primary rounded font-mono text-xs transition-colors duration-200"
       >
         <span>{hash.slice(0, 7)}</span>
-        <span className="text-xs">↗</span>
+        <span aria-hidden className="text-xs">↗</span>
       </a>,
     )
     lastIndex = start + hash.length
@@ -79,162 +66,115 @@ const extractAndLinkCommits = (text: string) => {
   return parts
 }
 
+/** Commit subjects as readable lines: no prefixes, handles or link leftovers. */
+const readable = (text: string) =>
+  text
+    .replace(/@?\[@?[\w-]+(\[bot\])?\]\(https?:[^)]*\)|@[\w-]+(\[bot\])?/g, "")
+    .replace(/ @\s*$/, "")
+    .replace(/^(feat|fix|chore|refactor|docs|ci|build|perf|test|style)(\([^)]*\))?!?:\s*/i, "")
+    .replace(/\s*\S*(?:…|\.\.\.(?= |$))/g, " …")
+    .replace(/\*\*|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^./, (letter) => letter.toUpperCase())
+const isNoise = (text: string) => /^(remerge|development|version|hotfix version|v?\d)/i.test(text) || /CURRENT_TAG/.test(text) || text.length < 8
+
+/** New versions of building blocks: true, but nothing anybody notices. They wait behind one line. */
+const isUpkeep = (text: string) =>
+  /^(bump|\[snyk\]|upgrade|update .* (requirement|dependenc)|deps\b|remove .* from|normali[sz]e|rename .* env)/i.test(text) ||
+  /\b(traefik|docker|rsync|vercel|code scanning|workflows?|ci|lint|contract tests?|concurrency tests?|simulations|dependency)\b/i.test(text)
+
+const toLines = (changes: Array<{ type: string; text: string }>) => {
+  const seen = new Set<string>()
+  return changes
+    // A bold line without a sentence is only a heading inside the notes.
+    .filter((change) => !/^\*\*[^*]+\*\*:?$/.test(change.text.trim()))
+    .map((change) => ({ ...change, text: readable(change.text) }))
+    .filter((change) => {
+      if (isNoise(change.text) || seen.has(change.text)) return false
+      seen.add(change.text)
+      return true
+    })
+}
+
 export default async function ChangelogPage() {
   const releases = await fetchChangelog().catch((error) => {
     console.error("[VectoBeat] Failed to load changelog:", error)
     return []
   })
-  const summaryCards = summarizeReleases(releases)
+  const text = await getText()
+  const dateOf = (value: string) => new Date(value).toLocaleDateString(text.locale, { day: "numeric", month: "long", year: "numeric" })
 
   return (
-    <div className="min-h-screen bg-background changelog-root">
-      <style>{`
-        .changelog-root * {
-          animation: none !important;
-          transition: none !important;
-          opacity: 1 !important;
-          transform: none !important;
-        }
-        .changelog-root [data-animate-on-scroll],
-        .changelog-root [data-animate-on-scroll].is-visible {
-          opacity: 1 !important;
-          transform: none !important;
-        }
-      `}</style>
+    <div>
       <Navigation />
-
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">Version History</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            Real-time sync with the official GitHub repository. Every release, every change, every fix—directly from the source.
-          </p>
-        </div>
-      </section>
-
-      <section className="w-full py-12 px-4 border-b border-border">
-        <div className="max-w-6xl mx-auto changelog-summary">
-          {summaryCards.length ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
-              {summaryCards.map((item, i) => (
-                <div key={i} className="text-center p-4 rounded-xl border border-border/50 bg-card/40">
-                  <div className="text-3xl font-bold text-primary mb-1">{item.value}</div>
-                  <p className="text-foreground/60 text-sm">{item.label}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-center text-foreground/60">No releases have been recorded yet.</p>
-          )}
-        </div>
-      </section>
-
-      <section className="w-full py-12 px-4 bg-card/30">
-        <div className="max-w-6xl mx-auto">
-          <div className="p-6 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-              <h3 className="text-lg font-bold mb-2">Official Repository</h3>
-              <p className="text-foreground/80">
-                The entire changelog is fetched automatically from GitHub. Follow the repository to be notified the moment new releases land.
-              </p>
-            </div>
-            {(() => {
-              const repoUrl = isSafeUrl("https://github.com/VectoDE/VectoBeat")
-              return (
-                <Link
-                  href={repoUrl ?? "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-                >
-                  Open GitHub
-                  <span>→</span>
-                </Link>
-              )
-            })()}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4 md:px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="space-y-8 changelog-entries">
-            {releases.length === 0 && (
-              <div className="text-center text-foreground/60 py-12">
-                No releases are available yet. As soon as the repository publishes one, it will appear here automatically.
-              </div>
-            )}
-
-            {releases.map((release, idx) => (
-              <div key={release.id} className="relative">
-                {idx < releases.length - 1 && (
-                  <div className="absolute left-3 md:left-6 top-20 bottom-0 w-0.5 md:w-1 bg-linear-to-b from-primary/50 to-transparent" />
-                )}
-                <div className="absolute left-0 top-4 w-8 md:w-12 h-8 md:h-12 bg-background border-2 border-primary rounded-full flex items-center justify-center">
-                  <div className="w-4 md:w-6 h-4 md:h-6 bg-primary rounded-full" />
-                </div>
-
-                <div className="ml-16 md:ml-24 pb-8 p-4 md:p-6 rounded-lg border border-border/50 hover:border-primary/30 bg-card/30 transition-all duration-300 hover:bg-card/50">
-                  <div className="flex flex-wrap items-center gap-3 mb-4">
-                    <h2 className="text-xl md:text-2xl font-bold wrap-break-word">{release.title}</h2>
-                    <Badge className={`${getTypeBadgeColor(release.type)} text-xs md:text-sm`}>
-                      {release.type.charAt(0).toUpperCase() + release.type.slice(1)}
-                    </Badge>
-                    <span className="text-foreground/60 text-xs md:text-sm">
-                      {release.publishedAt ? new Date(release.publishedAt).toLocaleDateString() : "No date"}
+      <main>
+        <PageHeader
+          scene="tapes" form="split"
+          title={text({ en: "What has changed", de: "Was sich geändert hat" })}
+          intro={text({ en: "Every version, taken straight from GitHub.", de: "Jede Version, direkt von GitHub. Die Notizen dort sind auf Englisch." })}
+          actions={
+            <a href={`${REPOSITORY_URL}/releases`} target="_blank" rel="noopener noreferrer" className="btn btn-line">
+              {text({ en: "Releases on GitHub", de: "Versionen auf GitHub" })}
+            </a>
+          }
+        />
+        <div className="wrap">
+          {releases.length === 0 && <p className="text-lg text-foreground/70">{text({ en: "GitHub is not answering right now. Please try again in a few minutes.", de: "GitHub antwortet gerade nicht. Bitte versuch es in ein paar Minuten noch einmal." })}</p>}
+          {releases.map((release, index) => {
+            const all = toLines(release.changes)
+            const lines = all.filter((change) => !isUpkeep(change.text))
+            const upkeep = all.filter((change) => isUpkeep(change.text))
+            const url = isSafeUrl(release.url)
+            return (
+              <details key={release.id} open={index < OPEN_VERSIONS} className="group/version mb-3 bg-card sm:mb-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-5 p-5 sm:px-9 sm:py-7">
+                  <h2 className="min-w-0 wrap-break-word text-2xl font-extrabold sm:text-3xl">
+                    {release.title}
+                    <span className="mt-1.5 block font-sans text-base font-normal tracking-normal text-foreground/70">
+                      {release.publishedAt && dateOf(release.publishedAt)}
+                      {lines.length > 0 && <span className="group-open/version:hidden">{text({ en: `, ${lines.length} ${lines.length === 1 ? "change" : "changes"}`, de: `, ${lines.length} ${lines.length === 1 ? "Änderung" : "Änderungen"}` })}</span>}
                     </span>
-                    {(() => {
-                      const safeReleaseUrl = isSafeUrl(release.url)
-                      return (
-                        <Link
-                          href={safeReleaseUrl ?? "#"}
-                          target={safeReleaseUrl ? "_blank" : undefined}
-                          rel={safeReleaseUrl ? "noopener noreferrer" : undefined}
-                          className="text-primary text-xs md:text-sm hover:underline"
-                        >
-                          Release →
-                        </Link>
-                      )
-                    })()}
+                  </h2>
+                  <ChevronDown aria-hidden size={26} className="shrink-0 text-primary transition-transform duration-200 group-open/version:rotate-180" />
+                </summary>
+                <div className="grid gap-7 px-5 pb-6 sm:px-9 sm:pb-9">
+                  {KINDS.map((kind) => {
+                    const own = lines.filter((change) => change.type === kind.type)
+                    return own.length === 0 ? null : (
+                      <section key={kind.type} className="grid gap-x-8 gap-y-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                        <h3 className={`font-sans text-lg font-semibold ${kind.tone}`}>{text(kind.label)}</h3>
+                        <ul className="space-y-2">
+                          {own.map((change) => <li key={change.text} className="max-w-[72ch] break-words text-lg text-foreground/85">{extractAndLinkCommits(change.text)}</li>)}
+                        </ul>
+                      </section>
+                    )
+                  })}
+                  {lines.length === 0 && <p className="text-lg text-foreground/70">{text({ en: "Maintenance without separate notes.", de: "Wartung ohne eigene Notizen." })}</p>}
+                  <div className="flex flex-wrap items-start gap-x-8 gap-y-1">
+                    {upkeep.length > 0 && (
+                      <details className="group/upkeep min-w-0">
+                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-foreground/75 hover:text-foreground">
+                          <ChevronDown aria-hidden size={18} className="transition-transform group-open/upkeep:rotate-180" />
+                          {text({ en: `${upkeep.length} ${upkeep.length === 1 ? "change" : "changes"} under the hood`, de: `${upkeep.length} ${upkeep.length === 1 ? "Änderung" : "Änderungen"} unter der Haube` })}
+                        </summary>
+                        <ul className="mt-2 space-y-1.5 text-foreground/70">
+                          {upkeep.map((change) => <li key={change.text} className="break-words">{extractAndLinkCommits(change.text)}</li>)}
+                        </ul>
+                      </details>
+                    )}
+                    {url && (
+                      <Link href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+                        {text({ en: "This version on GitHub", de: "Diese Version auf GitHub" })}
+                      </Link>
+                    )}
                   </div>
-
-                  {release.highlights.length > 0 && (
-                    <div className="space-y-3 mb-5">
-                      {release.highlights.map((highlight, i) => (
-                        <div
-                          key={i}
-                          className="p-3 md:p-4 bg-primary/10 rounded-lg border border-primary/15 text-xs md:text-sm text-foreground/80"
-                        >
-                          {highlight}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {release.changes.length > 0 ? (
-                    <div className="space-y-3">
-                      {release.changes.map((change, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-3 p-3 rounded-lg border border-border/60 bg-background/50 hover:border-primary/40 transition-colors"
-                        >
-                          <Badge className={`${getChangeTypeBadgeColor(change.type)} text-xs whitespace-nowrap`}>
-                            {change.type}
-                          </Badge>
-                          <p className="text-foreground/80 text-sm">{extractAndLinkCommits(change.text)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-foreground/60">No detailed release notes were provided for this version.</p>
-                  )}
                 </div>
-              </div>
-            ))}
-          </div>
+              </details>
+            )
+          })}
         </div>
-      </section>
-
+      </main>
       <Footer />
     </div>
   )

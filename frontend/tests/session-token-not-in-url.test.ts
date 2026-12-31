@@ -16,17 +16,17 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
-import { installDiscordStub } from "./discord-stub"
+import { installDiscordStub, returnFromDiscord } from "./discord-stub"
 
 process.env.SKIP_BOT_STATUS = "1"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { extractBearerToken } = require("@/lib/auth") as typeof import("@/lib/auth")
 const callback = require("@/app/api/auth/discord/callback/route") as { GET: (req: NextRequest) => Promise<Response> }
 const track = require("@/app/api/metrics/track/route") as { POST: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const OWNER = "131313131313131313"
 const TOKEN = "discord-access-token-in-url-test"
@@ -59,7 +59,7 @@ test.afterEach(() => {
 test("the callback puts the session token only into an HttpOnly cookie, not into the redirect URL", async () => {
   for (const twoFactor of [false, true]) {
     tables.userSecurity = twoFactor ? [{ discordId: OWNER, twoFactorEnabled: true, twoFactorSecret: "JBSWY3DPEHPK3PXP", loginAlerts: true }] : []
-    const res = await callback.GET(new NextRequest(new Request("https://vectobeat.example/api/auth/discord/callback?code=abc")))
+    const res = await callback.GET(returnFromDiscord())
     const location = String(res.headers.get("location"))
     assert.ok(location.startsWith("https://"), location)
     assert.ok(!location.includes(TOKEN), "the session token is in the redirect URL")
@@ -105,10 +105,10 @@ test("page views are stored without query string in path and referrer", async ()
 })
 
 test("a migration removes query strings already stored in site_page_views", () => {
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const sql = fs
     .readdirSync(dir)
-    .filter((name) => name > "20261119120000")
+    .filter((name) => /^\d{14}_/.test(name) && name > "20261119120000")
     .map((name) => fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8"))
     .join("\n")
     .replace(/\s+/g, " ")
@@ -120,7 +120,7 @@ test("R7-7: a migration ends every session that existed while tokens were in URL
   // The tokens also sit in browser histories, proxy logs and database
   // backups, which cannot be mapped to sessions: every session from before
   // the deploy ends, and every user signs in once more.
-  const dir = path.join("prisma", "migrations")
+  const dir = path.join("prisma", "history")
   const name = fs.readdirSync(dir).find((entry) => entry.endsWith("_revoke-sessions-from-token-urls"))
   assert.ok(name, "no migration revokes the sessions")
   const sql = fs.readFileSync(path.join(dir, name, "migration.sql"), "utf8").replace(/\s+/g, " ")

@@ -30,7 +30,7 @@ export const createScaleContactHandlers = (deps: RouteDeps = {}) => {
       return NextResponse.json({ error: "guildId_and_discordId_required" }, { status: 400 })
     }
 
-    // The account manager contact is guild data: the caller must hold the guild
+    // The Scale contact person is guild data: the caller must hold the guild
     // (own active subscription or Discord admin), not just a valid own session.
     const access = await verifyAccess(request, discordId, guildId)
     if (!access.ok) {

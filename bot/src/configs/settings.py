@@ -14,6 +14,7 @@ import json
 import yaml
 from dotenv import find_dotenv, load_dotenv
 
+from . import managed
 from .schema import (
     AnalyticsConfig,
     AppConfig,
@@ -50,6 +51,10 @@ if not _loaded:
         load_dotenv(dotenv_path)
     else:
         load_dotenv()  # Allows local development without exporting environment variables.
+
+
+# From here on the values of the Control Panel are in the environment, see managed.py.
+managed.load_for_bot()
 
 
 def _expand_env_vars(content: str) -> str:
@@ -107,9 +112,24 @@ except (FileNotFoundError, json.JSONDecodeError):
     VERSION = "2.3.4"
 
 # .env overrides for Bot Intents
+def _flag(value: str) -> bool:
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
 intents_members = os.getenv("BOT_INTENTS_MEMBERS")
 if intents_members:
-    CONFIG.bot.intents.members = (intents_members.lower() == "true")
+    CONFIG.bot.intents.members = _flag(intents_members)
+
+intents_message_content = os.getenv("BOT_MESSAGE_CONTENT")
+if intents_message_content:
+    CONFIG.bot.intents.message_content = _flag(intents_message_content)
+
+intents_presences = os.getenv("BOT_PRESENCES")
+if intents_presences:
+    CONFIG.bot.intents.presences = _flag(intents_presences)
+
+# Further bots for further voice channels, see services/extra_bots.py. Separated by commas.
+EXTRA_BOT_TOKENS = [entry.strip() for entry in (os.getenv("EXTRA_BOT_TOKENS") or "").split(",") if entry.strip()]
 
 # .env overrides for Lavalink (if provided)
 host = os.getenv("LAVALINK_HOST")
@@ -197,7 +217,7 @@ def require_lavalink_passwords(nodes: List[LavalinkConfig]) -> None:
         raise SystemExit(
             "VectoBeat: no Lavalink password for node(s) "
             + ", ".join(missing)
-            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES."
+            + ". Set LAVALINK_PASSWORD, or a password per node in LAVALINK_NODES (Control Panel, Settings, Music)."
             " The bot does not start with an empty or default password."
         )
 
@@ -206,13 +226,15 @@ require_lavalink_passwords(CONFIG.lavalink_nodes)
 
 redis_host = os.getenv("REDIS_HOST")
 redis_port = os.getenv("REDIS_PORT")
+redis_user = os.getenv("REDIS_USERNAME")
 redis_pwd = os.getenv("REDIS_PASSWORD")
 redis_db = os.getenv("REDIS_DB")
 redis_ca_path = os.getenv("REDIS_CA_PATH")
-if redis_host or redis_port or redis_pwd or redis_db or redis_ca_path:
+if redis_host or redis_port or redis_user or redis_pwd or redis_db or redis_ca_path:
     CONFIG.redis = RedisConfig(
         host=redis_host or CONFIG.redis.host,
         port=int(redis_port) if redis_port else CONFIG.redis.port,
+        username=redis_user or CONFIG.redis.username,
         password=redis_pwd or CONFIG.redis.password,
         db=int(redis_db) if redis_db else CONFIG.redis.db,
         ca_path=redis_ca_path or CONFIG.redis.ca_path,
@@ -561,6 +583,28 @@ def _ids_from_env(var_name: str) -> List[int]:
     return ids
 
 
+def _roles_from_env(var_name: str) -> Dict[str, int]:
+    """Read ``helper:123,songs-gold:456``."""
+    pairs = (entry.partition(":") for entry in (os.getenv(var_name) or "").split(","))
+    return {name.strip(): int(role) for name, _, role in ((n, c, r.strip()) for n, c, r in pairs) if name.strip() and role.isdigit()}
+
+
+_community = {
+    field: ids[0]
+    for field, variable in {
+        "guild_id": "COMMUNITY_GUILD_ID",
+        "forum_channel_id": "COMMUNITY_FORUM_CHANNEL_ID",
+        "ideas_channel_id": "COMMUNITY_IDEAS_CHANNEL_ID",
+        "events_channel_id": "COMMUNITY_EVENTS_CHANNEL_ID",
+        "blog_channel_id": "COMMUNITY_BLOG_CHANNEL_ID",
+    }.items()
+    if (ids := _ids_from_env(variable))
+}
+if _community or os.getenv("COMMUNITY_ROLES"):
+    CONFIG.community = CONFIG.community.model_copy(
+        update={**_community, "roles": _roles_from_env("COMMUNITY_ROLES") or CONFIG.community.roles}
+    )
+
 success_ids = _ids_from_env("SUCCESS_POD_STAFF_IDS")
 concierge_ids = _ids_from_env("CONCIERGE_STAFF_IDS")
 compliance_ids = _ids_from_env("COMPLIANCE_EXPORT_ADMIN_IDS")
@@ -573,5 +617,5 @@ if success_ids or concierge_ids or compliance_ids:
 
 _discord_token = os.getenv("DISCORD_TOKEN")
 if not _discord_token:
-    raise RuntimeError("DISCORD_TOKEN missing in .env")
+    raise RuntimeError("DISCORD_TOKEN is missing. Enter it in the Control Panel under Settings, Discord")
 DISCORD_TOKEN: str = _discord_token

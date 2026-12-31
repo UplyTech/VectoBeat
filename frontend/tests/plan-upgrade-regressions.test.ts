@@ -6,7 +6,7 @@ import { defaultServerFeatureSettings, ServerFeatureSettings } from "@/lib/serve
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
 import type { MembershipTier } from "@/lib/memberships"
 
-const TIER_SEQUENCE: MembershipTier[] = ["free", "starter", "pro", "growth", "scale", "enterprise"]
+const TIER_SEQUENCE: MembershipTier[] = ["free", "starter", "pro", "enterprise"]
 
 test("plan upgrades provision expected defaults and quotas", () => {
   let current = provisionDefaultsForTier(null, "free")
@@ -53,7 +53,7 @@ test("plan downgrades clamp quotas and UI gates to tier policies", () => {
     exportWebhooks: true,
   }
 
-  const downgradePath: MembershipTier[] = ["scale", "growth", "pro", "starter", "free"]
+  const downgradePath: MembershipTier[] = ["enterprise", "pro", "starter", "free"]
   let current: ServerFeatureSettings = optimisticSettings
 
   for (const tier of downgradePath) {

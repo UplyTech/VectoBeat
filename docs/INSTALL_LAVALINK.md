@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/VectoDE/VectoBeat/main/assets/images/logo.png" alt="VectoBeat Logo" width="200" />
+  <img src="../assets/images/logo.png" alt="VectoBeat Logo" width="200" />
   <h1>Lavalink Installation Guide</h1>
   <p>Deploy a resilient Lavalink v4 node suitable for VectoBeat or any enterprise music bot.</p>
 </div>
@@ -51,7 +51,7 @@ mv application.example.yml application.yml
 lavalink:
   server:
     sources:
-      youtube: true
+      youtube: false   # the built-in source is outdated; see "YouTube" below
       bandcamp: true
       soundcloud: true
       twitch: true
@@ -60,14 +60,7 @@ lavalink:
       http: true
       local: false
     bufferDurationMs: 400
-    ytsearch: "ytsearch"
-    ytsearchMixer: "ytmsearch"
     useRoutePlanner: false
-  plugins:
-    yt-dlp:
-      enabled: true
-    spotify:
-      enabled: false  # set true and provide credentials if licensed
 </code></pre>
 <p>See <a href="https://lavalink.dev/docs/">official docs</a> for the latest schema and plugin instructions.</p>
 
@@ -78,7 +71,7 @@ lavalink:
 <pre><code>version: "3.9"
 services:
   lavalink:
-    image: fredboat/lavalink:4
+    image: ghcr.io/lavalink-devs/lavalink:4.2.0   # a fixed version; pin it by digest on a server
     container_name: lavalink
     restart: unless-stopped
     ports:
@@ -113,9 +106,8 @@ curl -H "Authorization: supersecret" http://localhost:2333/v4/sessions</code></p
 
 <h2>🎧 Source Configuration</h2>
 <ul>
-  <li><strong>YouTube / yt-dlp:</strong> Ensure <code>yt-dlp</code> plugin is enabled; provide cookies if links require login.</li>
+  <li><strong>YouTube:</strong> off, in VectoBeat too (Team, Settings, Music). Whether music may be played from there has to be settled by a lawyer first. Technically it needs the plugin <code>youtube-source</code> in a fixed version.</li>
   <li><strong>Spotify:</strong> Requires third-party plugin; supply <code>clientId</code> and <code>clientSecret</code>.</li>
-  <li><strong>Geo Restrictions:</strong> Consider proxies for region-locked content.</li>
 </ul>
 
 <hr />
@@ -150,7 +142,7 @@ curl -H "Authorization: supersecret" http://localhost:2333/v4/sessions</code></p
   </tr>
   <tr>
     <td>“Video requires login”</td>
-    <td>Provide YouTube cookies or switch to yt-dlp plugin with authenticated headers.</td>
+    <td>YouTube asks for an account. Leave this source off, see above.</td>
   </tr>
   <tr>
     <td>No Spotify playback</td>
@@ -166,7 +158,8 @@ curl -H "Authorization: supersecret" http://localhost:2333/v4/sessions</code></p
 
 <h2>✅ Next Steps</h2>
 <ol>
-  <li>Copy host, port, password, SSL flag into <code>.env</code> / <code>config.yml</code>.</li>
+  <li>Enter host, port, password and https in the Control Panel under Team, Settings, Music, test them there and restart the bot.</li>
+  <li>If music from YouTube is switched off there, also switch it off here (<code>youtube: false</code>) and take it out of the providers of plugins such as LavaSrc.</li>
   <li>Run <code>python -m src.main</code> and test `/play` with multiple sources.</li>
   <li>Use <code>/lavalink</code> and <code>/status</code> to monitor node health in real time.</li>
 </ol>

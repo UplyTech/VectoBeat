@@ -83,7 +83,7 @@ const build = (c: Case) =>
 
 for (const c of CASES) {
   test(`${c.name}: the attacker's user key does not act for a foreign id`, async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+     
     const mod = require(c.module)
     const res: Response = await mod[c.method](build(c))
     assert.ok([401, 403, 404].includes(res.status), `expected a refusal, got ${res.status}`)
@@ -91,7 +91,7 @@ for (const c of CASES) {
 }
 
 test("bot-defaults-broadcast reads its key from the Authorization header only", async () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { POST } = require("@/app/api/bot-defaults-broadcast/route")
   const viaQuery = new NextRequest(
     new Request("https://vectobeat.example/api/bot-defaults-broadcast?token=settings-key-test", {

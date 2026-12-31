@@ -8,7 +8,7 @@ const buildRequest = (url: string, init?: RequestInit) => new NextRequest(new Re
 
 const SECRET = "concierge-secret"
 
-const growthPlanUsage = { remaining: 2, total: 2, used: 0 }
+const unlimitedUsage = { remaining: null, total: null, used: 0 }
 
 test("bot concierge blocks unauthorized callers", async () => {
   const { GET } = createBotConciergeHandlers({ secret: SECRET })
@@ -19,8 +19,8 @@ test("bot concierge blocks unauthorized callers", async () => {
 test("bot concierge returns usage for authorized caller", async () => {
   const { GET } = createBotConciergeHandlers({
     secret: SECRET,
-    fetchTier: async () => "growth" as MembershipTier,
-    fetchUsage: async () => growthPlanUsage,
+    fetchTier: async () => "enterprise" as MembershipTier,
+    fetchUsage: async () => unlimitedUsage,
   })
   const response = await GET(
     buildRequest("https://vectobeat.test/api/bot/concierge?action=usage&guildId=g1", {
@@ -29,15 +29,15 @@ test("bot concierge returns usage for authorized caller", async () => {
   )
   assert.equal(response.status, 200)
   const body = await response.json()
-  assert.deepEqual(body.usage, growthPlanUsage)
+  assert.deepEqual(body.usage, unlimitedUsage)
 })
 
-test("bot concierge create enforces quota and returns usage", async () => {
+test("bot concierge create stores the requested hours and returns usage", async () => {
   let savedHours = 0
   const { POST } = createBotConciergeHandlers({
     secret: SECRET,
-    fetchTier: async () => "growth" as MembershipTier,
-    fetchUsage: async () => growthPlanUsage,
+    fetchTier: async () => "enterprise" as MembershipTier,
+    fetchUsage: async () => unlimitedUsage,
     saveRequest: async (payload) => {
       savedHours = payload.hours ?? 0
       return { id: "req-1" } as any
@@ -59,15 +59,15 @@ test("bot concierge create enforces quota and returns usage", async () => {
   const payload = await response.json()
   assert.equal(payload.ok, true)
   assert.equal(payload.requestId, "req-1")
-  assert.equal(savedHours, 2) // clamped to plan quota
+  assert.equal(savedHours, 5) // Enterprise has no hourly cap
 })
 
 test("bot concierge resolve updates requests", async () => {
   let resolved = false
   const { POST } = createBotConciergeHandlers({
     secret: SECRET,
-    fetchTier: async () => "growth" as MembershipTier,
-    fetchUsage: async () => growthPlanUsage,
+    fetchTier: async () => "enterprise" as MembershipTier,
+    fetchUsage: async () => unlimitedUsage,
     markResolved: async ({ note }) => {
       resolved = true
       assert.equal(note, "done")

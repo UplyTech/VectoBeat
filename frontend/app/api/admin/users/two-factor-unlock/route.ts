@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserContact, recordAccountSecurityAudit, unlockTwoFactor } from "@/lib/db"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendTwoFactorAlertEmail } from "@/lib/email-notifications"
-import { requireStaff } from "@/lib/route-guards"
+import { requireTeam } from "@/lib/route-guards"
 
 /**
  * Staff only (R6-1): lifts the 2FA lock of an account after the owner was
@@ -15,7 +16,7 @@ import { requireStaff } from "@/lib/route-guards"
 export async function POST(request: NextRequest) {
   try {
     const { discordId, targetId } = await request.json()
-    const guard = await requireStaff(request, discordId)
+    const guard = await requireTeam(request, "people", "change", discordId)
     if (!guard.ok) return guard.response
     if (typeof targetId !== "string" || !/^\d{5,32}$/.test(targetId)) {
       return NextResponse.json({ error: "targetId is required" }, { status: 400 })
@@ -29,7 +30,9 @@ export async function POST(request: NextRequest) {
     const unlocked = await unlockTwoFactor(targetId)
     try {
       const contact = await getUserContact(targetId)
-      if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind: "staff-unlock" })
+      if (contact.email) {
+        await sendTwoFactorAlertEmail({ to: contact.email, kind: "staff-unlock", language: await recipientLanguage({ discordId: targetId }) })
+      }
     } catch (error) {
       console.error("[VectoBeat] Failed to notify the owner about a 2FA unlock:", error)
     }

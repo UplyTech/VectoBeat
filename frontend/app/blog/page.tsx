@@ -1,272 +1,116 @@
-import { buildBlogOverviewMetadata } from "./metadata"
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
-import { Calendar, Clock, Eye, BarChart3, Link2 } from "lucide-react"
+import { Words } from "@/components/site/words"
+import Image from "next/image"
 import Link from "next/link"
-import { headers } from "next/headers"
-import { getBlogPosts } from "@/lib/db"
+import { Scene } from "@/components/blog/scene"
+import { Shelf } from "@/components/blog/shelf"
+import { SleeveCard } from "@/components/blog/sleeve"
+import { linkOf, minutesOf, Story, StoryPicture } from "@/components/blog/story"
+import { AUTHOR_WORDS } from "@/components/blog/words"
+import Footer from "@/components/footer"
+import Navigation from "@/components/navigation"
 import { NewsletterSignup } from "@/components/newsletter-signup"
-import Script from "next/script"
-import { apiClient } from "@/lib/api-client"
+import { publicArticles, upcomingArticles } from "@/lib/blog/public"
+import { getText } from "@/lib/ui-language-server"
 
 export const dynamic = "force-dynamic"
-export const metadata = buildBlogOverviewMetadata()
+export { generateMetadata } from "./metadata"
 
-const BLOG_FAQ = [
-  {
-    question: "Which topics does the VectoBeat blog cover?",
-    answer:
-      "Guides about Discord music automation, release updates, telemetry best practices, and moderation playbooks—each post links back to live product context.",
-  },
-  {
-    question: "How often do you publish new articles?",
-    answer:
-      "After every major release we post a changelog plus a tactical article. Smaller fixes get quick updates, and once a quarter we package deeper lessons.",
-  },
-  {
-    question: "Can readers reuse the tutorials?",
-    answer:
-      "Absolutely. Please credit the source; most posts include automation and moderation templates you can adapt for your own servers.",
-  },
-  {
-    question: "How do I stay informed?",
-    answer:
-      "Subscribe to the newsletter at the bottom of this page or join the community forum. Every article links to the relevant feature, pricing, and support resources.",
-  },
-]
-
-const getBaseUrl = (runtimeOrigin?: string | null) => {
-  const candidates = [
-    process.env.NEXT_PUBLIC_URL,
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
-    runtimeOrigin,
-    "http://localhost:3000",
-  ].filter(Boolean) as string[]
-
-  for (const candidate of candidates) {
-    try {
-      const parsed = new URL(candidate)
-      if (!parsed.protocol.startsWith("http")) continue
-      return `${parsed.protocol}//${parsed.host}`
-    } catch {
-      continue
-    }
-  }
-
-  return "https://vectobeat.uplytech.de"
-}
-
-const getRuntimeOrigin = async () => {
-  const headersList = await headers()
-  const host = headersList.get("x-forwarded-host") ?? headersList.get("host")
-  if (!host) return null
-  const isLocal = host.includes("localhost") || host.startsWith("127.") || host.startsWith("0.0.0.0")
-  const protocol = headersList.get("x-forwarded-proto") ?? (isLocal ? "http" : "https")
-  return `${protocol}://${host}`
-}
+const FRESH = 5
+const SOON = 4
 
 export default async function BlogPage() {
-  const runtimeOrigin = await getRuntimeOrigin()
-  const baseUrl = getBaseUrl(runtimeOrigin)
-  let posts = await getBlogPosts()
-
-  try {
-    const payload = await apiClient<any>(`${baseUrl}/api/blog`, {
-      next: { revalidate: 60 },
-    })
-    if (Array.isArray(payload?.posts)) {
-      posts = payload.posts
-    }
-  } catch (error) {
-    console.error("[VectoBeat] Failed to load blog posts via API:", error)
-  }
-
-  const totalViews = posts.reduce((sum, post) => sum + (post.views ?? 0), 0)
-  const categories = Array.from(new Set(posts.map((post) => post.category).filter((cat): cat is string => Boolean(cat))))
-  const latestPost = posts[0]
+  const text = await getText()
+  const [articles, soon] = await Promise.all([publicArticles(text.language), upcomingArticles(text.language, SOON)])
+  const [cover, ...rest] = articles
+  const fresh = rest.slice(0, FRESH)
+  const spoken = rest.find((article) => article.author === "skull")
+  const day = new Intl.DateTimeFormat(text.locale, { day: "numeric", month: "long", timeZone: "Europe/Berlin" })
+  const weekday = new Intl.DateTimeFormat(text.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" })
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="overflow-x-clip">
       <Navigation />
+      <main>
+        <section className="pb-16 pt-28 sm:pb-24 md:pt-36">
+          <div className="wrap">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b-[6px] border-primary pb-3">
+              <h1 className="text-[clamp(4.2rem,17vw,14.5rem)] font-black leading-[0.8] tracking-[-0.04em]">{text({ en: "B-Side", de: "B-Seite" })}</h1>
+              <p className="max-w-[24ch] pb-1 text-lg font-medium leading-snug sm:text-xl">{text({ en: "The VectoBeat blog. A new record every two days.", de: "Der Blog von VectoBeat. Alle zwei Tage eine neue Platte." })}</p>
+            </div>
 
-      <section className="relative w-full pt-32 pb-20 px-4 border-b border-border overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl opacity-40" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">VectoBeat Blog & Release Notes</h1>
-          <p className="text-xl text-foreground/70 max-w-3xl mx-auto">
-            Fresh news, playbooks, and VectoBeat-backed Discord music automation guides. {posts.length} posts connect release updates,
-            roadmap signals, and support insights.
-          </p>
-          {latestPost ? (
-            <p className="text-sm text-foreground/60 mt-4">
-              Latest post:{" "}
-              <Link href={`/blog/${latestPost.slug}`} className="text-primary font-semibold hover:text-primary/80">
-                {latestPost.title}
-              </Link>{" "}
-              by {latestPost.author}
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="w-full py-12 px-4 border-b border-border bg-card/10">
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-3">
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Posts</p>
-            <h3 className="text-3xl font-bold text-foreground">{posts.length}</h3>
-            <p className="text-sm text-foreground/60">Curated articles on observability, automation, and community insights.</p>
-          </div>
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Views</p>
-            <h3 className="text-3xl font-bold text-foreground">{totalViews.toLocaleString()}</h3>
-            <p className="text-sm text-foreground/60">Total page views across release notes and deep dives.</p>
-          </div>
-          <div className="p-5 rounded-2xl border border-border/40 bg-background/80">
-            <p className="text-xs uppercase tracking-[0.3em] text-primary/70 mb-2">Categories</p>
-            <h3 className="text-3xl font-bold text-foreground">{categories.length || 1}</h3>
-            <p className="text-sm text-foreground/60">From changelog to community—every story links to features and support.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="sr-only" aria-labelledby="blog-intro-heading">
-        <div className="max-w-6xl mx-auto grid gap-6 md:grid-cols-[1.2fr_0.8fr] items-center">
-          <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary/70 mb-3">Why read?</p>
-            <h2 id="blog-intro-heading" className="text-3xl font-bold mb-4">VectoBeat stories anchored in telemetry</h2>
-            <p className="text-foreground/70 mb-4">
-              Each publication references real SLOs, automations, and forum threads so readers get product-proof insights—always linked
-              to <Link href="/features" className="text-primary underline">Features</Link>,{" "}
-              <Link href="/pricing" className="text-primary underline">Pricing</Link>,{" "}
-              <Link href="/support-desk" className="text-primary underline">Support</Link>, and{" "}
-              <Link href="/forum" className="text-primary underline">Forum</Link>.
-            </p>
-            <ul className="space-y-2 text-sm text-foreground/70">
-              <li className="flex items-center gap-3">
-                <BarChart3 className="w-5 h-5 text-primary" />
-                Release breakdowns with live metrics for latency, streams, and shards.
-              </li>
-              <li className="flex items-center gap-3">
-                <Link2 className="w-5 h-5 text-primary" />
-                Crosslinks to docs, API reference, and community threads strengthen every topic cluster.
-              </li>
-            </ul>
-          </div>
-          <div className="rounded-2xl border border-border/40 bg-card/30 p-6 space-y-3">
-            <p className="text-sm text-foreground/60">Popular categories</p>
-            <div className="flex flex-wrap gap-2">
-              {(categories.length ? categories : ["Changelog", "Automation"]).map((cat) => (
-                <span key={cat} className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                  {cat}
+            {cover ? (
+              <Link href={linkOf(cover)} className="group relative mt-10 block sm:mt-14">
+                <span className="relative block border-[10px] border-[#3b2270] bg-[#3b2270] sm:border-[16px] lg:mr-[14%]"><StoryPicture article={cover} priority sizes="(min-width: 1024px) 1100px, 100vw" className="aspect-[4/3] w-full sm:aspect-video" /></span>
+                <span className="relative -mt-10 ml-4 mr-2 block bg-[#4a2494] p-6 text-white shadow-[0_18px_40px_rgba(8,2,20,.42)] transition-transform duration-300 group-hover:-translate-y-1.5 motion-reduce:transition-none sm:ml-[34%] sm:p-9 lg:absolute lg:bottom-[-3.5rem] lg:right-0 lg:ml-0 lg:mt-0 lg:w-[46%]">
+                  <span className="font-display block text-3xl font-extrabold leading-[1.04] [text-wrap:balance] sm:text-5xl">{cover.title}</span>
+                  <span className="mt-4 block text-lg leading-snug sm:text-xl">{cover.excerpt}</span>
+                  <span className="mt-5 block font-medium">{text(AUTHOR_WORDS[cover.author] ?? { en: cover.author })}, {day.format(new Date(cover.publishedAt))}, {minutesOf(cover.minutes, text)}</span>
                 </span>
-              ))}
-            </div>
-            <p className="text-xs text-foreground/60">
-              Want a topic covered? Open a thread in the{" "}
-              <Link href="/forum" className="text-primary underline">
-                forum
-              </Link>{" "}
-              or share feedback on the{" "}
-              <Link href="/roadmap" className="text-primary underline">
-                roadmap
               </Link>
-              board.
-            </p>
+            ) : (
+              <div className="mt-10 grid items-center gap-10 lg:grid-cols-2">
+                <Scene id="mixer" text={text} priority className="aspect-video w-full" />
+                <p className="text-2xl font-medium">{text({ en: "The needle is about to drop. The first article comes any day now.", de: "Gleich setzt die Nadel auf. Der erste Artikel kommt in den nächsten Tagen." })}</p>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="w-full py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          {posts.length ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {posts.map((post) => {
-                const rawSlug = typeof post.slug === "string" && post.slug.trim().length ? post.slug.trim() : String(post.id ?? "")
-                const safeSlug = /^[A-Za-z0-9-_]+$/.test(rawSlug) ? rawSlug : encodeURIComponent(rawSlug)
-                const href = `/blog/${safeSlug}`
-                return (
-                  <Link
-                    key={rawSlug}
-                    href={href}
-                    className="group rounded-lg border border-border/50 bg-card/30 hover:bg-card/50 transition-all overflow-hidden cursor-pointer"
-                  >
-                  <div className="p-6 h-full flex flex-col">
-                    <div className="mb-4">
-                      <span className="inline-flex px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-semibold">
-                        {post.category}
-                      </span>
-                    </div>
+        {fresh.length > 0 && (
+          <section className="bg-[#251049] py-20 sm:py-28">
+            <div className="wrap">
+              <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Fresh pressings", de: "Frisch gepresst" })}</Words></h2>
+              <div className="mt-10 grid gap-x-10 gap-y-14 lg:grid-cols-12">
+                {fresh.map((article, index) => <Story key={article.slug} article={article} text={text} big={index === 0} className={index === 0 ? "lg:col-span-7 lg:row-span-2" : index < 3 ? "lg:col-span-5" : "lg:col-span-6"} />)}
+              </div>
+            </div>
+          </section>
+        )}
 
-                    <h3 className="text-lg font-bold mb-3 line-clamp-2 group-hover:text-primary transition-colors">
-                      {post.title}
-                    </h3>
-
-                    <p className="text-foreground/70 text-sm mb-6 grow line-clamp-3">{post.excerpt}</p>
-
-                    <div className="flex items-center justify-between text-xs text-foreground/60 border-t border-border/30 pt-4 gap-2">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar size={14} />
-                          {new Date(post.publishedAt).toLocaleDateString("en-US")}
-                        </span>
-                        {post.readTime && (
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={14} />
-                            {post.readTime}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1">
-                          <Eye size={14} />
-                          {post.views?.toLocaleString() ?? 0}
-                        </span>
-                      </div>
-                      <span className="font-semibold">{post.author}</span>
-                    </div>
-                  </div>
+        {spoken && (
+          <section className="bg-[#2a1156] pt-16 text-white sm:pt-20">
+            <div className="wrap grid items-end gap-x-12 gap-y-8 md:grid-cols-[300px_minmax(0,1fr)]">
+              <Image src="/3d/skull-happy.webp" alt="" width={560} height={560} className="order-2 mx-auto w-60 md:order-1 md:w-full" />
+              <div className="md:order-2 md:pb-16">
+                <p className="text-lg text-[#e4d8ff]">{text({ en: "The skull has something to say", de: "Der Totenkopf hat auch was zu sagen" })}</p>
+                <Link href={linkOf(spoken)} className="group mt-3 block">
+                  <span className="font-display block max-w-[20ch] text-4xl font-extrabold leading-[1.04] group-hover:text-primary sm:text-6xl">{spoken.title}</span>
+                  <span className="mt-5 block max-w-[52ch] text-xl text-[#e4d8ff]">{spoken.excerpt}</span>
                 </Link>
-                )
-              })}
+              </div>
             </div>
-          ) : (
-            <div className="rounded-2xl border border-border/40 bg-card/30 p-8 text-center">
-              <h2 className="text-2xl font-bold mb-2">No posts available</h2>
-              <p className="text-foreground/70">
-                We&apos;re preparing fresh content. Check back soon for new guides and updates.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+          </section>
+        )}
 
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-4xl font-bold mb-12 text-center">Blog FAQs</h2>
-          <div className="space-y-4">
-            {BLOG_FAQ.map((faq) => (
-              <details
-                key={faq.question}
-                className="group border border-border/60 rounded-xl p-4 bg-background/80 transition-colors hover:border-primary/30"
-              >
-                <summary className="flex items-center justify-between cursor-pointer font-semibold text-lg">
-                  {faq.question}
-                  <span className="text-primary group-open:rotate-180 transition-transform">⌄</span>
-                </summary>
-                <p className="text-sm text-foreground/70 mt-3">{faq.answer}</p>
-              </details>
-            ))}
+        {(soon.length > 0 || rest.length > 0) && (
+          <section className="bg-[#170a2e] py-20 sm:py-28">
+            <div className="wrap">
+              {rest.length > 0 && (
+                <>
+                  <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "The whole shelf", de: "Das ganze Regal" })}</Words></h2>
+                  <Shelf articles={articles} />
+                </>
+              )}
+              {soon.length > 0 && (
+                <div className={rest.length > 0 ? "mt-24" : undefined}>
+                  <h2 className="text-3xl font-extrabold sm:text-5xl"><Words>{text({ en: "Still in the press", de: "Noch in der Presse" })}</Words></h2>
+                  <ul className="mt-9 grid grid-cols-2 gap-x-6 gap-y-12 sm:gap-x-9 lg:grid-cols-4">
+                    {soon.map((article) => <li key={article.slug}><SleeveCard soon article={article} note={article.at ? text({ en: `comes on ${weekday.format(new Date(article.at))}`, de: `kommt am ${weekday.format(new Date(article.at))}` }) : text({ en: "comes soon", de: "kommt bald" })} /></li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <section className="bg-[#251049] py-16 sm:py-24">
+          <div className="wrap grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Scene id="mail" text={text} sizes="(min-width: 1024px) 620px, 100vw" className="aspect-video w-full border-[10px] border-[#3b2270]" />
+            <NewsletterSignup />
           </div>
-        </div>
-      </section>
-
-      <section className="w-full py-20 px-4 bg-card/30 border-y border-border">
-        <div className="max-w-4xl mx-auto">
-          <NewsletterSignup />
-        </div>
-      </section>
-
+          <p className="wrap mt-10 text-lg">{text({ en: "You read with a feed reader? ", de: "Du liest mit einem Feed-Reader? " })}<a href={`/blog/feed.xml?lang=${text.language}`} className="font-semibold text-primary underline underline-offset-4">{text({ en: "Here is the RSS feed", de: "Hier ist der RSS-Feed" })}</a>.</p>
+        </section>
+      </main>
       <Footer />
     </div>
   )

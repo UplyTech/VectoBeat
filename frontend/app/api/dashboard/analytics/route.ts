@@ -1,3 +1,4 @@
+import { TINTS } from "@/lib/tints"
 import { type NextRequest, NextResponse } from "next/server"
 import { authorizeRequest } from "@/lib/api-auth"
 import { verifyRequestForUser } from "@/lib/auth"
@@ -82,7 +83,7 @@ const buildGuildAnalytics = (guildId: string, snapshot: QueueSnapshot | null): A
   const summaryCards = [
     {
       label: "Current Queue",
-      value: `${queueLength} track${queueLength === 1 ? "" : "s"}`,
+      value: queueLength === 1 ? "1 song" : `${queueLength} songs`,
       change: "",
       detail: snapshot ? `Last update ${new Date(updatedAt).toLocaleTimeString()}` : "No recent data",
     },
@@ -106,7 +107,7 @@ const buildGuildAnalytics = (guildId: string, snapshot: QueueSnapshot | null): A
     sourceDistribution: Array.from(sourceCounts.entries()).map(([key, value], index) => ({
       name: key.toUpperCase(),
       value,
-      color: ["#FF4D6D", "#1DB954", "#0EA5E9", "#F97316", "#6B46C1"][index % 5],
+      color: TINTS[index % TINTS.length],
     })),
     geoDistribution: [],
     topPages: [],

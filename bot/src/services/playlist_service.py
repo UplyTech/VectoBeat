@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import json
 import logging
-import ssl
+import math
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import lavalink
-import redis.asyncio as redis
 from redis import RedisError
 
 from src.configs.schema import RedisConfig
+from src.services.storage import connect
+from src.utils.tracks import track_from_payload, track_payload
+
+
+# How many playlists a server may keep, by plan.
+PLAYLIST_STORAGE_LIMITS: Dict[str, float] = {"free": 0, "starter": 50, "pro": math.inf, "enterprise": math.inf}
 
 
 class PlaylistStorageError(RuntimeError):
@@ -24,20 +29,7 @@ class PlaylistService:
     def __init__(self, config: RedisConfig, *, logger: Optional[logging.Logger] = None) -> None:
         self.config = config
         self.logger = logger
-        ssl_enabled = bool(getattr(config, "ca_path", None))
-        ssl_kwargs = (
-            {"ssl": True, "ssl_ca_certs": config.ca_path, "ssl_cert_reqs": ssl.CERT_REQUIRED}
-            if ssl_enabled
-            else {}
-        )
-        self._redis = redis.Redis(
-            host=config.host,
-            port=config.port,
-            password=config.password or None,
-            db=config.db,
-            decode_responses=True,
-            **ssl_kwargs,
-        )
+        self._redis = connect(config)
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -46,25 +38,7 @@ class PlaylistService:
 
     @staticmethod
     def _serialise(tracks: Iterable[lavalink.AudioTrack]) -> List[Dict[str, Any]]:
-        payload: List[Dict[str, Any]] = []
-        for track in tracks:
-            info = {
-                "identifier": getattr(track, "identifier", ""),
-                "author": getattr(track, "author", ""),
-                "length": getattr(track, "duration", 0),
-                "title": getattr(track, "title", "Unknown Title"),
-                "uri": getattr(track, "uri", None),
-                "sourceName": getattr(track, "source_name", None),
-                "artworkUrl": getattr(track, "artwork_url", None),
-            }
-            payload.append(
-                {
-                    "track": getattr(track, "track", ""),
-                    "info": info,
-                    "requester": getattr(track, "requester", None),
-                }
-            )
-        return payload
+        return [{**track_payload(track), "requester": getattr(track, "requester", None)} for track in tracks]
 
     @staticmethod
     def _deserialise(
@@ -72,13 +46,9 @@ class PlaylistService:
     ) -> List[lavalink.AudioTrack]:
         tracks: List[lavalink.AudioTrack] = []
         for entry in entries:
-            track_id = entry.get("track")
-            info = entry.get("info") or {}
-            if not track_id or not info:
-                continue
-            requester = entry.get("requester", default_requester)
-            audio = lavalink.AudioTrack(entry, requester=requester or 0)
-            tracks.append(audio)
+            track = track_from_payload(entry, entry.get("requester", default_requester))
+            if track:
+                tracks.append(track)
         return tracks
 
     # ------------------------------------------------------------------ CRUD operations
@@ -101,7 +71,7 @@ class PlaylistService:
             return len(serialised)
         except RedisError as exc:  # pragma: no cover - network call
             if self.logger:
-                self.logger.error("Failed saving playlist '%s' for %s: %s", name, guild_id, exc)
+                self.logger.error("Failed saving a playlist for %s: %s", guild_id, exc)
             raise PlaylistStorageError(str(exc)) from exc
 
     async def load_playlist(
@@ -117,7 +87,7 @@ class PlaylistService:
             data = await self._redis.get(key)
         except RedisError as exc:  # pragma: no cover - network call
             if self.logger:
-                self.logger.error("Failed loading playlist '%s' for %s: %s", name, guild_id, exc)
+                self.logger.error("Failed loading a playlist for %s: %s", guild_id, exc)
             raise PlaylistStorageError(str(exc)) from exc
         if not data:
             return [], None

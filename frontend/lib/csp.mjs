@@ -12,27 +12,18 @@ const DISCORD_IMAGE_HOSTS = [
   "https://images.discordapp.net",
 ]
 
+// The browser only talks to the website. The bot has no address here: the server asks it (BOT_API_BASE_URL).
 const PRODUCTION_CONNECT = [
   "https://discord.com",
   "https://api.stripe.com",
   "https://checkout.stripe.com",
   "https://m.stripe.network",
   "https://vectobeat.uplytech.de",
-  "https://bot.vectobeat.uplytech.de",
   "wss://vectobeat.uplytech.de",
-  "wss://bot.vectobeat.uplytech.de",
 ]
 
-// Direct server address and local sockets: development only.
+// Local addresses: development only.
 const DEVELOPMENT_CONNECT = [
-  "https://45.84.196.19",
-  "http://45.84.196.19",
-  "https://45.84.196.19:3060",
-  "http://45.84.196.19:3060",
-  "wss://45.84.196.19",
-  "wss://45.84.196.19:3060",
-  "ws://45.84.196.19",
-  "ws://45.84.196.19:3060",
   "ws://localhost:*",
   "ws://127.0.0.1:*",
   "http://localhost:*",

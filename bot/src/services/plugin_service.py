@@ -45,7 +45,7 @@ class PluginService:
             
             # Map existing settings to "plugins"
             tier = state.tier or "free"
-            if tier in ("growth", "scale", "enterprise"):
+            if tier in ("pro", "enterprise"):
                 enabled.add("advanced_analytics")
                 enabled.add("compliance_export")
             

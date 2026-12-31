@@ -1,4 +1,5 @@
-import { apiClient } from "./api-client"
+import { setting } from "./settings"
+import { postToCustomer } from "./telemetry-webhooks"
 import { logError } from "./utils/error-handling"
 
 interface SecurityAlertPayload {
@@ -7,13 +8,13 @@ interface SecurityAlertPayload {
   meta?: Record<string, string | number | null | undefined>
 }
 
-const SECURITY_ALERT_WEBHOOK_URL = process.env.SECURITY_ALERT_WEBHOOK_URL
 const isDiscordWebhook = (url?: string | null) =>
   !!url && /discord(app)?\.com\/api\/webhooks/i.test(url)
 
 export const sendSecurityAlert = async ({ discordId, message, meta }: SecurityAlertPayload) => {
   try {
-    if (!SECURITY_ALERT_WEBHOOK_URL) {
+    const address = setting("SECURITY_ALERT_WEBHOOK_URL")
+    if (!address) {
       logError("Security alert (Webhook not configured)", { discordId, message, meta })
       return
     }
@@ -49,14 +50,12 @@ export const sendSecurityAlert = async ({ discordId, message, meta }: SecurityAl
       .filter(Boolean)
       .join("\n")
 
-    const body = isDiscordWebhook(SECURITY_ALERT_WEBHOOK_URL) ? discordPayload : { content: fallbackContent }
+    const body = isDiscordWebhook(address) ? discordPayload : { content: fallbackContent }
 
-    await apiClient<any>(SECURITY_ALERT_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
+    const status = await postToCustomer(address, JSON.stringify(body), { "Content-Type": "application/json" })
+    if (status >= 400) throw new Error(`status ${status}`)
   } catch (error) {
-    logError("Failed to deliver security alert", error)
+    // The address can hold a token, so only the kind of error is logged.
+    logError("Failed to deliver security alert", new Error((error as { code?: string } | null)?.code ?? (error as Error)?.name ?? "unknown"))
   }
 }

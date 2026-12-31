@@ -13,6 +13,7 @@ import {
 } from "./db"
 import { matchTwoFactorStep } from "./two-factor"
 import { normalizeBackupCode } from "./backup-codes"
+import { recipientLanguage } from "./email-language"
 import { sendTwoFactorAlertEmail } from "./email-notifications"
 import { logError } from "./utils/error-handling"
 
@@ -65,7 +66,7 @@ const alertOwner = async (discordId: string, kind: "backoff" | "hard-lock", logi
   if (!loginAlerts) return
   try {
     const contact = await getUserContact(discordId)
-    if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind })
+    if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind, language: await recipientLanguage({ discordId }) })
   } catch (error) {
     logError("Failed to send the 2FA lock alert", error)
   }

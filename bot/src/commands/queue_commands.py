@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import math
 import secrets
-from datetime import datetime
-from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Optional, TYPE_CHECKING
 from urllib.parse import urlparse
 
 import discord
@@ -11,12 +11,19 @@ import lavalink
 from discord import app_commands
 from discord.ext import commands
 
-from src.services.playlist_service import PlaylistService, PlaylistStorageError
+from src.services.playlist_service import PLAYLIST_STORAGE_LIMITS, PlaylistService, PlaylistStorageError
 from src.services.server_settings_service import QueueCapacity
+from src.services.song_rules import arrange, ask_listeners, mode_of, verdict
+from src.utils.cards import card, plain
+from src.utils.command_info import QUEUE, about
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for, mark, t, tn
 from src.utils.time import ms_to_clock
+from src.utils.tracks import LOOP_NAMES, load_kind, visible_song
+from src.utils.replies import send_short, short_answer
 from src.utils.progress import SlashProgress
 from src.utils.pagination import EmbedPaginator
+from src.utils.youtube import LINK_REFUSED, refused
 
 if TYPE_CHECKING:
     from src.services.dj_permission_service import DJPermissionManager
@@ -29,7 +36,13 @@ if TYPE_CHECKING:
     from src.services.analytics_export_service import AnalyticsExportService
     from src.services.queue_copilot_service import QueueCopilotService
 
-
+MSG_GUILD_ONLY = mark("This command only works on a server.")
+MSG_MEMBER_UNKNOWN = mark("I couldn't find you on this server. Please try again.")
+MSG_QUEUE_EMPTY = mark("The queue is empty.")
+MSG_NO_SUCH_POSITION = mark("There is no song at this position.")
+MSG_PLAYLISTS_NEED_PLAN = mark("Playlists come with the Starter plan. This server is on the Free plan.")
+MSG_PLAYLISTS_UNAVAILABLE = mark("I can't reach the saved playlists right now. Please try again later.")
+MSG_PLAYLIST_NAME = mark("The name needs 1 to 64 characters.")
 
 
 def track_str(track: lavalink.AudioTrack) -> str:
@@ -42,27 +55,20 @@ def shuffle_tracks(tracks: list) -> None:
         j = secrets.randbelow(i + 1)
         tracks[i], tracks[j] = tracks[j], tracks[i]
 
-PLAYLIST_STORAGE_LIMITS = {
-    "free": 0,
-    "starter": 50,
-    "pro": math.inf,
-    "growth": math.inf,
-    "scale": math.inf,
-    "enterprise": math.inf,
-}
 
 PLAN_LABELS = {
     "free": "Free",
     "starter": "Starter",
     "pro": "Pro",
-    "growth": "Growth",
-    "scale": "Scale",
     "enterprise": "Enterprise",
 }
 
 
 class QueueCommands(commands.Cog):
     """Queue management commands."""
+
+    help_area = mark("Queue and playlists")
+    help_place = 30
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -127,15 +133,15 @@ class QueueCommands(commands.Cog):
         allowed, retry_after = await service.allow(inter.guild.id, bucket)
         if allowed:
             return True
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
-        message = factory.warning(
-            "We're momentarily slowing down commands to protect this shard. "
-            f"Try again in `{int(retry_after)}s`.",
+        lang = language_for(inter)
+        message = EmbedFactory(inter.guild.id, lang).warning(
+            t("Too many commands at once", lang),
+            tn("Please try again in {count} second.", "Please try again in {count} seconds.", int(retry_after), lang),
         )
         if inter.response.is_done():
-            await inter.followup.send(embed=message, ephemeral=True)
+            await inter.followup.send(view=card(message), ephemeral=True)
         else:
-            await inter.response.send_message(embed=message, ephemeral=True)
+            await inter.response.send_message(view=card(message), ephemeral=True)
         await self._record_automation_action(
             inter.guild.id,
             action="command_throttled",
@@ -191,6 +197,7 @@ class QueueCommands(commands.Cog):
                 remaining=capacity.remaining,
                 tier=capacity.plan_label(),
             )
+
     async def _playlist_sync_enabled(self, guild_id: int) -> bool:
         service = self._settings_service()
         if not service:
@@ -202,7 +209,7 @@ class QueueCommands(commands.Cog):
                 self.bot.logger.debug("Failed to fetch server settings for playlist sync (%s): %s", guild_id, exc)
             return False
         tier = (state.tier or "free").lower()
-        if tier not in {"starter", "pro", "growth", "scale", "enterprise"}:
+        if tier not in {"starter", "pro", "enterprise"}:
             return False
         return bool(state.settings.get("playlistSync"))
 
@@ -214,17 +221,46 @@ class QueueCommands(commands.Cog):
             return False
         return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
-    def _require_dj(self, inter: discord.Interaction) -> Optional[str]:
-        """Return an error message if the invoker lacks DJ permissions."""
+    async def _may_sort(self, inter: discord.Interaction, *, votes: bool = True) -> Optional[str]:
+        """Return ``yes`` or ``vote``. Anybody else gets an answer and ``None`` is returned."""
+        mode = await mode_of(self.bot, inter.guild.id, "sort")
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        decision = "dj"
+        if self._dj_manager() and isinstance(member, discord.Member):
+            decision = verdict(self.bot, inter.guild.id, member, mode)
+        if decision == "yes" or (decision == "vote" and votes):
+            return decision
+        if (error := self._require_dj(inter, strict=mode in ("dj", "vote"))) is None:
+            return "yes"
+        await send_short(inter, error)
+        return None
+
+    async def _ask_to_sort(
+        self, inter: discord.Interaction, player: lavalink.DefaultPlayer, action: str, label: str, change: Callable[[], None]
+    ) -> None:
+        """Let the listeners decide on a change to the queue."""
+        async def run() -> None:
+            change()
+            await self._log_dj_action(inter, f"queue:{action}", details=label)
+            await self._publish_queue_state(inter.guild.id, player, f"queue_{action}")
+
+        await ask_listeners(self.bot, inter, player, "sort", label, run)
+
+    def _require_dj(self, inter: discord.Interaction, *, strict: bool = False) -> Optional[str]:
+        """Return an error message if the invoker lacks DJ permissions.
+
+        Without DJ roles everyone passes, unless ``strict`` leaves it to admins.
+        """
+        lang = language_for(inter, public=True)
         if not inter.guild:
-            return "This command can only be used inside a guild."
+            return t(MSG_GUILD_ONLY, lang)
         manager = self._dj_manager()
-        if not manager or not manager.has_restrictions(inter.guild.id):
+        if not manager or not (strict or manager.has_restrictions(inter.guild.id)):
             return None
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
-            return "Unable to resolve invoking member."
-        if manager.has_access(inter.guild.id, member):
+            return t(MSG_MEMBER_UNKNOWN, lang)
+        if (manager.is_dj if strict else manager.has_access)(inter.guild.id, member):
             return None
         role_ids = manager.get_roles(inter.guild.id)
         mentions = []
@@ -234,11 +270,8 @@ class QueueCommands(commands.Cog):
                 mentions.append(role.mention)
         if mentions:
             roles = ", ".join(mentions)
-            return (
-                "You must have one of the DJ roles "
-                f"({roles}) or `Manage Server` permission to use this command."
-            )
-        return "Only configured DJ roles may use this command. Ask an admin to run `/dj add-role`."
+            return t("You need a DJ role ({roles}) or the `Manage Server` permission for this.", lang, roles=roles)
+        return t("Only DJs can do this. An admin can choose the DJ roles with `/dj add-role`.", lang)
 
     async def _log_dj_action(self, inter: discord.Interaction, action: str, *, details: Optional[str] = None) -> None:
         manager = self._dj_manager()
@@ -251,16 +284,25 @@ class QueueCommands(commands.Cog):
         await self._apply_player_region(guild.id, player)
         return player
 
-    def _queue_summary(self, player: lavalink.DefaultPlayer) -> str:
+    def _queue_summary(self, player: lavalink.DefaultPlayer, lang: str) -> str:
         """Summarise queue length and remaining playtime."""
         total_tracks = len(player.queue)
         duration = sum(track.duration or 0 for track in player.queue)
         duration += max((player.current.duration - player.position) if player.current else 0, 0)
-        return f"`{total_tracks}` tracks • `{ms_to_clock(duration)}` remaining"
+        songs = tn("{count} song", "{count} songs", total_tracks, lang)
+        return f"{songs} • {t('{time} left', lang, time=ms_to_clock(duration))}"
 
     @staticmethod
     def _plan_label(tier: str) -> str:
         return PLAN_LABELS.get(tier, tier.title())
+
+    def _playlist_limit_message(self, tier: str, limit: int, lang: str) -> str:
+        return t(
+            "The {plan} plan holds up to {limit} playlists. Delete one you no longer need or switch to a bigger plan.",
+            lang,
+            plan=self._plan_label(tier),
+            limit=limit,
+        )
 
     def _playlist_service(self) -> PlaylistService:
         service = getattr(self.bot, "playlist_service", None)
@@ -286,8 +328,7 @@ class QueueCommands(commands.Cog):
         except Exception as exc:  # pragma: no cover - network safeguard
             if self.bot.logger:
                 self.bot.logger.warning(
-                    "Failed to refresh synced playlist '%s' for guild %s: %s",
-                    playlist_name,
+                    "Failed to refresh a synced playlist for guild %s: %s",
                     guild.id,
                     exc,
                 )
@@ -302,7 +343,7 @@ class QueueCommands(commands.Cog):
             **metadata,
             "sync": {
                 **sync_info,
-                "loadType": result.load_type,
+                "loadType": load_kind(result),
                 "lastSyncedAt": datetime.utcnow().isoformat(),
                 "trackCount": len(refreshed),
             },
@@ -313,8 +354,7 @@ class QueueCommands(commands.Cog):
         except PlaylistStorageError as exc:
             if self.bot.logger:
                 self.bot.logger.error(
-                    "Failed to persist refreshed playlist '%s' for guild %s: %s",
-                    playlist_name,
+                    "Failed to persist a refreshed playlist for guild %s: %s",
                     guild.id,
                     exc,
                 )
@@ -452,93 +492,118 @@ class QueueCommands(commands.Cog):
         return tier, cap
 
     @staticmethod
-    def _queue_limit_message(capacity: QueueCapacity) -> str:
+    def _queue_limit_message(capacity: QueueCapacity, lang: str) -> str:
         if capacity.remaining <= 0:
-            return (
-                f"The queue already has `{capacity.limit}` tracks. "
-                "Remove some tracks or upgrade your plan in the control panel."
+            return t(
+                "The queue is full, it holds up to {limit} songs. Remove some songs or switch to a bigger plan.",
+                lang,
+                limit=capacity.limit,
             )
-        return (
-            f"Only `{capacity.remaining}` queue slot(s) remain on this plan (limit `{capacity.limit}`). "
-            "Load fewer tracks or increase the plan tier to continue."
+        return tn(
+            "There is only room for {count} more song, the queue holds up to {limit}. "
+            "Add fewer songs or switch to a bigger plan.",
+            "There is only room for {count} more songs, the queue holds up to {limit}. "
+            "Add fewer songs or switch to a bigger plan.",
+            capacity.remaining,
+            lang,
+            limit=capacity.limit,
         )
 
     @staticmethod
     def _ensure_manage_guild(inter: discord.Interaction) -> Optional[str]:
         """Ensure the invoking member can manage the guild."""
+        lang = language_for(inter)
         if not inter.guild:
-            return "This command can only be used inside a guild."
+            return t(MSG_GUILD_ONLY, lang)
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
-            return "Unable to resolve invoking member."
+            return t(MSG_MEMBER_UNKNOWN, lang)
         if not member.guild_permissions.manage_guild:
-            return "You must have the `Manage Server` permission to perform this action."
+            return t("You need the `Manage Server` permission for this.", lang)
         return None
 
-    @app_commands.command(name="queue", description="Show the current queue with details.")
+    @app_commands.command(name="queue", description="Show the songs in the queue.",
+                          extras=about(topic=QUEUE, place=1, words="upcoming list warteschlange liste reihenfolge"))
     async def queue(self, inter: discord.Interaction) -> None:
         """Display the queue using an embed paginator."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            error_embed = factory.error("Guild only command.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_GUILD_ONLY, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
 
         player = await self._player(inter.guild)
         if not player or (not player.queue and not player.current):
-            await inter.response.send_message(embed=factory.warning("Queue is empty."), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         items: List[str] = []
-        if player.current:
-            items.append(f"`Now` {track_str(player.current)}")
+        if current := visible_song(player):
+            items.append(f"**{t('Now', lang)}** {track_str(current)}")
         items.extend(track_str(track) for track in player.queue)
 
         paginator = EmbedPaginator(
             entries=items,
             per_page=10,
             guild_id=inter.guild.id if inter.guild else None,
+            lang=lang,
         )
         embed = paginator.make_embed()
-        embed.title = "🎶 Queue Overview"
         embed.description = "\n".join(items[:10])
-        summary_text = self._queue_summary(player)
+        summary_text = self._queue_summary(player, lang)
         footer_text = embed.footer.text if embed.footer else None
         footer_icon = getattr(embed.footer, "icon_url", None) if embed.footer else None
         if footer_text:
             embed.set_footer(text=f"{footer_text} • {summary_text}", icon_url=footer_icon)
         else:
             embed.set_footer(text=summary_text, icon_url=None)
-        await inter.response.send_message(embed=embed, view=paginator, ephemeral=True)
+        await inter.response.send_message(view=card(embed, paginator), ephemeral=True)
 
-    @app_commands.command(name="remove", description="Remove a track by its 1-based position.")
-    @app_commands.describe(index="1-based index in the queue")
+    @staticmethod
+    def _take_out(player: lavalink.DefaultPlayer, track: lavalink.AudioTrack) -> bool:
+        """Remove this very song. It may have been played or removed since the vote began."""
+        index = next((i for i, entry in enumerate(player.queue) if entry is track), None)
+        if index is None:
+            return False
+        player.queue.pop(index)
+        return True
+
+    @app_commands.command(name="remove", description="Remove a song from the queue.",
+                          extras=about(topic=QUEUE, place=4, words="delete entfernen löschen", example="3"))
+    @app_commands.describe(index="Position in the queue, 1 is the next song")
     async def remove(self, inter: discord.Interaction, index: app_commands.Range[int, 1, 9999]) -> None:
         """Remove a track from the queue by its displayed index."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if inter.guild and not await self._throttle_command(inter, "queue_remove"):
             return
         if not inter.guild:
-            await inter.response.send_message(embed=factory.error("Guild only command."), ephemeral=True)
+            await inter.response.send_message(view=card(factory.error(t(MSG_GUILD_ONLY, lang))), ephemeral=True)
             return
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if (decision := await self._may_sort(inter)) is None:
             return
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            await inter.response.send_message(embed=factory.warning("Queue is empty."), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         idx = index - 1
         if not 0 <= idx < len(player.queue):
-            await inter.response.send_message(embed=factory.warning("Index out of range."), ephemeral=True)
+            await short_answer(inter, MSG_NO_SUCH_POSITION)
+            return
+
+        if decision == "vote":
+            wanted = player.queue[idx]
+            label = t("Remove {song}", language_for(inter, public=True), song=track_str(wanted))
+            await self._ask_to_sort(inter, player, "remove", label, lambda: self._take_out(player, wanted))
             return
 
         removed = player.queue.pop(idx)
-        embed = factory.success("Removed", track_str(removed))
-        embed.add_field(name="Queue Summary", value=self._queue_summary(player), inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.success(t("Removed", lang), track_str(removed))
+        embed.add_field(name=t("Queue", lang), value=self._queue_summary(player, lang), inline=False)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "queue:remove", details=track_str(removed))
         await self._publish_queue_state(inter.guild.id, player, "queue_remove", {"index": idx})
         await self._apply_automation_rules(inter.guild.id, player, "remove")
@@ -553,29 +618,35 @@ class QueueCommands(commands.Cog):
             {"index": idx, "remaining": len(player.queue)},
         )
 
-    @app_commands.command(name="clear", description="Clear the queue.")
+    @app_commands.command(name="clear", description="Empty the queue. The current song keeps playing.")
     async def clear(self, inter: discord.Interaction) -> None:
         """Remove every queued track without affecting the currently playing track."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if inter.guild and not await self._throttle_command(inter, "queue_clear"):
             return
         if not inter.guild:
-            await inter.response.send_message(embed=factory.error("Guild only command."), ephemeral=True)
+            await inter.response.send_message(view=card(factory.error(t(MSG_GUILD_ONLY, lang))), ephemeral=True)
             return
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if (decision := await self._may_sort(inter)) is None:
             return
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            await inter.response.send_message(embed=factory.warning("Queue is already empty."), ephemeral=True)
+            await short_answer(inter, "The queue is already empty.")
+            return
+
+        if decision == "vote":
+            await self._ask_to_sort(inter, player, "clear", t("Empty the queue", language_for(inter, public=True)), player.queue.clear)
             return
 
         cleared = len(player.queue)
         player.queue.clear()
-        embed = factory.success("Queue Cleared", f"Removed **{cleared}** track(s).")
-        await inter.response.send_message(embed=embed, ephemeral=True)
-        await self._log_dj_action(inter, "queue:clear", details=f"{cleared} tracks removed")
+        embed = factory.success(
+            t("Queue emptied", lang), tn("{count} song removed.", "{count} songs removed.", cleared, lang)
+        )
+        await inter.response.send_message(view=card(embed), ephemeral=True)
+        await self._log_dj_action(inter, "queue:clear", details=f"{cleared} ♪")
         await self._publish_queue_state(inter.guild.id, player, "queue_clear", {"removed": cleared})
         await self._apply_automation_rules(inter.guild.id, player, "clear")
         await self._record_compliance(inter.guild.id, "queue_clear", {"removed": cleared})
@@ -585,30 +656,35 @@ class QueueCommands(commands.Cog):
             {"removed": cleared},
         )
 
-    @app_commands.command(name="shuffle", description="Shuffle the queue.")
+    @app_commands.command(name="shuffle", description="Shuffle the songs in the queue.",
+                          extras=about(topic=QUEUE, place=2, words="random mix zufall mischen"))
     async def shuffle(self, inter: discord.Interaction) -> None:
         """Shuffle the current queue order."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if inter.guild and not await self._throttle_command(inter, "queue_shuffle"):
             return
         if not inter.guild:
-            await inter.response.send_message(embed=factory.error("Guild only command."), ephemeral=True)
+            await inter.response.send_message(view=card(factory.error(t(MSG_GUILD_ONLY, lang))), ephemeral=True)
             return
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if (decision := await self._may_sort(inter)) is None:
             return
 
         player = await self._player(inter.guild)
         if not player or len(player.queue) < 2:
-            warning_embed = factory.warning("Need at least 2 tracks to shuffle.")
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await short_answer(inter, "The queue needs at least 2 songs for this.")
+            return
+
+        if decision == "vote":
+            label = t("Shuffle the queue", language_for(inter, public=True))
+            await self._ask_to_sort(inter, player, "shuffle", label, lambda: shuffle_tracks(player.queue))
             return
 
         shuffle_tracks(player.queue)
-        embed = factory.primary("🔀 Shuffled")
-        embed.add_field(name="Queue Summary", value=self._queue_summary(player), inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
-        await self._log_dj_action(inter, "queue:shuffle", details=f"{len(player.queue)} tracks")
+        embed = factory.primary(t("Queue shuffled", lang))
+        embed.add_field(name=t("Queue", lang), value=self._queue_summary(player, lang), inline=False)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
+        await self._log_dj_action(inter, "queue:shuffle", details=f"{len(player.queue)} ♪")
         await self._publish_queue_state(inter.guild.id, player, "queue_shuffle")
         await self._apply_automation_rules(inter.guild.id, player, "shuffle")
         await self._record_compliance(inter.guild.id, "queue_shuffle", {"size": len(player.queue)})
@@ -618,8 +694,9 @@ class QueueCommands(commands.Cog):
             {"size": len(player.queue)},
         )
 
-    @app_commands.command(name="move", description="Move a track within the queue.")
-    @app_commands.describe(src="From (1-based)", dest="To (1-based)")
+    @app_commands.command(name="move", description="Move a song to another place in the queue.",
+                          extras=about(topic=QUEUE, place=3, words="order sort verschieben sortieren"))
+    @app_commands.describe(src="Position of the song", dest="New position")
     async def move(
         self,
         inter: discord.Interaction,
@@ -627,35 +704,45 @@ class QueueCommands(commands.Cog):
         dest: app_commands.Range[int, 1, 9999],
     ) -> None:
         """Reorder a track within the queue."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if inter.guild and not await self._throttle_command(inter, "queue_move"):
             return
         if not inter.guild:
-            error_embed = factory.error("Guild only command.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_GUILD_ONLY, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if (decision := await self._may_sort(inter)) is None:
             return
 
         player = await self._player(inter.guild)
         if not player or not player.queue:
-            warning_embed = factory.warning("Queue is empty.")
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         src_idx = src - 1
         dest_idx = dest - 1
         if not (0 <= src_idx < len(player.queue) and 0 <= dest_idx < len(player.queue)):
-            await inter.response.send_message(embed=factory.warning("Index out of range."), ephemeral=True)
+            await short_answer(inter, MSG_NO_SUCH_POSITION)
+            return
+
+        if decision == "vote":
+            wanted = player.queue[src_idx]
+            label = t("Move {song} to place {place}", language_for(inter, public=True), song=track_str(wanted), place=dest)
+
+            def move_it() -> None:
+                if self._take_out(player, wanted):
+                    player.queue.insert(min(dest_idx, len(player.queue)), wanted)
+
+            await self._ask_to_sort(inter, player, "move", label, move_it)
             return
 
         track = player.queue.pop(src_idx)
         player.queue.insert(dest_idx, track)
-        embed = factory.success("Moved", f"`{src}` → `{dest}`")
-        embed.add_field(name="Track", value=track_str(track), inline=False)
-        embed.add_field(name="Queue Summary", value=self._queue_summary(player), inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.success(t("Moved", lang), f"`{src}` → `{dest}`")
+        embed.add_field(name=t("Song", lang), value=track_str(track), inline=False)
+        embed.add_field(name=t("Queue", lang), value=self._queue_summary(player, lang), inline=False)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "queue:move", details=f"{src}->{dest} {track.title}")
         await self._publish_queue_state(inter.guild.id, player, "queue_move", {"from": src, "to": dest})
         await self._apply_automation_rules(inter.guild.id, player, "move")
@@ -670,38 +757,40 @@ class QueueCommands(commands.Cog):
             {"from": src, "to": dest},
         )
 
-    @app_commands.command(name="queueinfo", description="Detailed view of the queue with statistics.")
+    @app_commands.command(name="queueinfo", description="Show how long the queue is and what comes next.")
     async def queueinfo(self, inter: discord.Interaction) -> None:
         """Return a concise summary of the queue including statistics."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message("This command can only be used in a guild.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         player = await self._player(inter.guild)
         if not player or (not player.queue and not player.current):
-            await inter.response.send_message(embed=factory.warning("Queue is empty."), ephemeral=True)
+            await short_answer(inter, MSG_QUEUE_EMPTY)
             return
 
         total_tracks = len(player.queue)
         total_duration = sum(track.duration or 0 for track in player.queue)
 
-        embed = factory.primary("📋 Queue Information")
-        if player.current:
-            embed.add_field(name="Now Playing", value=track_str(player.current), inline=False)
-            total_duration += max((player.current.duration or 0) - player.position, 0)
-        embed.add_field(name="Queued Tracks", value=f"`{total_tracks}`", inline=True)
-        embed.add_field(name="Total Duration", value=f"`{ms_to_clock(total_duration)}`", inline=True)
-        embed.add_field(name="Loop Mode", value=f"`{getattr(player, 'loop', 0)}`", inline=True)
-        embed.add_field(name="Volume", value=f"`{player.volume}%`", inline=True)
+        embed = factory.primary(t("Queue", lang))
+        if current := visible_song(player):
+            embed.add_field(name=t("Now", lang), value=track_str(current), inline=False)
+            total_duration += max((current.duration or 0) - player.position, 0)
+        embed.add_field(name=t("Songs", lang), value=f"`{total_tracks}`", inline=True)
+        embed.add_field(name=t("Total length", lang), value=f"`{ms_to_clock(total_duration)}`", inline=True)
+        repeat = t(LOOP_NAMES.get(getattr(player, "loop", 0), LOOP_NAMES[0]), lang)
+        embed.add_field(name=t("Repeat", lang), value=repeat, inline=True)
+        embed.add_field(name=t("Volume", lang), value=f"`{player.volume}%`", inline=True)
 
-        upcoming = self._upcoming_block(player)
+        upcoming = self._upcoming_block(player, lang)
         if upcoming:
-            embed.add_field(name="Up Next", value=upcoming, inline=False)
+            embed.add_field(name=t("Up next", lang), value=upcoming, inline=False)
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
-    def _upcoming_block(self, player: lavalink.DefaultPlayer, limit: int = 10) -> Optional[str]:
+    def _upcoming_block(self, player: lavalink.DefaultPlayer, lang: str, limit: int = 10) -> Optional[str]:
         """Render a formatted block for the next upcoming tracks."""
         if not player.queue:
             return None
@@ -709,55 +798,55 @@ class QueueCommands(commands.Cog):
         for idx, track in enumerate(player.queue[:limit], start=1):
             lines.append(f"`{idx}` {track.title} — {ms_to_clock(track.duration)}")
         if len(player.queue) > limit:
-            lines.append(f"...`{len(player.queue) - limit}` more")
+            lines.append(t("… and {count} more", lang, count=len(player.queue) - limit))
         return "\n".join(lines)
 
     # ------------------------------------------------------------------ playlist management
     playlist = app_commands.Group(
         name="playlist",
-        description="Manage persistent playlists for this guild.",
+        description="Save the queue as a playlist and load it again.",
         guild_only=True,
     )
 
-    @playlist.command(name="save", description="Persist the current queue as a named playlist.")
+    @playlist.command(name="save", description="Save the current queue as a playlist.",
+                      extras=about(topic=QUEUE, place=5, words="save keep speichern playlist", example="friday"))
     @app_commands.describe(
-        name="Unique playlist name (case-insensitive).",
-        include_current="Include the currently playing track in the saved playlist.",
+        name="A short name for the playlist",
+        include_current="Also save the song that is playing now",
     )
     async def playlist_save(self, inter: discord.Interaction, name: str, include_current: bool = True) -> None:
+        lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message("This command can only be used inside a guild.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
-        factory = EmbedFactory(inter.guild.id)
+        factory = EmbedFactory(inter.guild.id, lang)
         if not await self._throttle_command(inter, "playlist_save"):
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
 
         cleaned = name.strip()
         if not cleaned or len(cleaned) > 64:
-            error_embed = factory.error("Playlist name must be 1-64 characters.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_PLAYLIST_NAME, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
 
         player = await self._player(inter.guild)
         if not player or (not player.queue and not player.current):
-            warning_embed = factory.warning("No tracks to persist.")
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            warning_embed = factory.warning(t("There are no songs to save.", lang))
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
         plan_tier, playlist_cap = await self._playlist_plan_state(inter.guild.id)
         if playlist_cap <= 0:
-            upgrade_embed = factory.error(
-                "Playlist storage is locked on the Free plan. Upgrade to Starter to sync Redis-backed playlists."
-            )
-            await inter.response.send_message(embed=upgrade_embed, ephemeral=True)
+            upgrade_embed = factory.error(t(MSG_PLAYLISTS_NEED_PLAN, lang))
+            await inter.response.send_message(view=card(upgrade_embed), ephemeral=True)
             return
 
         tracks: List[lavalink.AudioTrack] = []
-        if include_current and player.current:
-            tracks.append(player.current)
+        if include_current and (current := visible_song(player)):
+            tracks.append(current)
         tracks.extend(player.queue)
 
         service = self._playlist_service()
@@ -770,8 +859,8 @@ class QueueCommands(commands.Cog):
                     inter.guild.id,
                     exc,
                 )
-            error_embed = factory.error("Unable to verify playlist storage. Please try again later.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
 
         normalised = cleaned.lower()
@@ -782,20 +871,17 @@ class QueueCommands(commands.Cog):
             and len(existing_names) >= int(playlist_cap)
             and normalised not in existing_lookup
         ):
-            limit_label = f"{int(playlist_cap)} playlists"
-            warning_embed = factory.error(
-                f"{self._plan_label(plan_tier)} plans can store up to {limit_label}. "
-                "Delete older playlists or upgrade your plan to persist more.",
-            )
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            warning_embed = factory.error(self._playlist_limit_message(plan_tier, int(playlist_cap), lang))
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
         try:
-            count = await service.save_playlist(inter.guild.id, cleaned, tracks)
+            # The Control Panel shows who changed a playlist last.
+            change = {"by": str(inter.user.id), "at": datetime.now(timezone.utc).isoformat(), "what": "created", "count": len(tracks), "title": ""}
+            count = await service.save_playlist(inter.guild.id, cleaned, tracks, metadata={"title": cleaned, "change": change})
             if self.bot.logger:
                 self.bot.logger.info(
-                    "Playlist '%s' saved with %s track(s) for guild %s by user %s",
-                    cleaned,
+                    "Playlist saved with %s track(s) for guild %s by user %s",
                     count,
                     inter.guild.id,
                     inter.user.id,
@@ -803,62 +889,61 @@ class QueueCommands(commands.Cog):
         except PlaylistStorageError as exc:
             if self.bot.logger:
                 self.bot.logger.error(
-                    "Playlist save failed for '%s' (guild %s, user %s): %s",
-                    cleaned,
+                    "Playlist save failed (guild %s, user %s): %s",
                     inter.guild.id,
                     inter.user.id,
                     exc,
                 )
-            error_embed = factory.error("Failed to save playlist. Please try again later.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
-        save_message = f"Stored **{count}** track(s) as `{cleaned}`."
-        embed = factory.success("Playlist Saved", save_message)
-        embed.add_field(name="Tip", value="Use `/playlist load` to queue the playlist later.", inline=False)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        save_message = tn("{count} song saved as `{name}`.", "{count} songs saved as `{name}`.", count, lang, name=cleaned)
+        embed = factory.success(t("Playlist saved", lang), save_message)
+        embed.add_field(name=t("Tip", lang), value=t("`/playlist load` brings it back later.", lang), inline=False)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._record_analytics(
             inter.guild.id,
             "playlist_save",
             {"name": cleaned, "tracks": len(tracks)},
         )
 
-    @playlist.command(name="load", description="Load a saved playlist into the current queue.")
+    @playlist.command(name="load", description="Add a saved playlist to the queue.",
+                      extras=about(topic=QUEUE, place=6, words="load open laden playlist", example="friday"))
     @app_commands.describe(
-        name="Playlist name to load.",
-        replace_queue="Clear the existing queue (and stop current track) before loading.",
+        name="Name of the playlist",
+        replace_queue="Stop the current song and empty the queue first",
     )
     async def playlist_load(self, inter: discord.Interaction, name: str, replace_queue: bool = False) -> None:
+        lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message("This command is guild-only.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
-        factory = EmbedFactory(inter.guild.id)
+        factory = EmbedFactory(inter.guild.id, lang)
         if not await self._throttle_command(inter, "playlist_load"):
             return
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if await mode_of(self.bot, inter.guild.id, "add") in ("dj", "vote"):
+            error = self._require_dj(inter, strict=True)  # a whole playlist is not put to the vote
+        else:
+            error = self._require_dj(inter)
+        if error is not None:
+            await inter.response.send_message(view=card(factory.error(error)), ephemeral=True)
             return
 
         player = await self._player(inter.guild)
         if not player or not player.is_connected:
-            message = (
-                "VectoBeat must be connected to voice before loading a playlist. "
-                "Use `/connect` first."
-            )
-            error_embed = factory.error(message)
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t("I need to be in a voice channel for this. Use `/connect` first.", lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
 
         plan_tier, playlist_cap = await self._playlist_plan_state(inter.guild.id)
         if playlist_cap <= 0:
-            upgrade_embed = factory.error(
-                "Playlist storage is available on Starter plans. Upgrade to load saved queues."
-            )
-            await inter.response.send_message(embed=upgrade_embed, ephemeral=True)
+            upgrade_embed = factory.error(t(MSG_PLAYLISTS_NEED_PLAN, lang))
+            await inter.response.send_message(view=card(upgrade_embed), ephemeral=True)
             return
 
         await inter.response.defer(ephemeral=True)
-        progress = SlashProgress(inter, "Playlist Loader")
-        await progress.start("Fetching playlist from storage...")
+        progress = SlashProgress(inter, t("Loading playlist", lang))
+        await progress.start(t("One moment, please …", lang))
 
         service = self._playlist_service()
         default_requester = inter.user.id if isinstance(inter.user, discord.User) else None
@@ -871,8 +956,7 @@ class QueueCommands(commands.Cog):
             )
             if self.bot.logger:
                 self.bot.logger.info(
-                    "Loaded playlist '%s' with %s track(s) for guild %s by user %s",
-                    cleaned_name,
+                    "Loaded playlist with %s track(s) for guild %s by user %s",
                     len(tracks),
                     inter.guild.id,
                     inter.user.id,
@@ -880,14 +964,12 @@ class QueueCommands(commands.Cog):
         except PlaylistStorageError as exc:
             if self.bot.logger:
                 self.bot.logger.error(
-                    "Playlist load failed for '%s' (guild %s, user %s): %s",
-                    name,
+                    "Playlist load failed (guild %s, user %s): %s",
                     inter.guild.id,
                     inter.user.id,
                     exc,
                 )
-            error_embed = factory.error("Failed to load playlist from storage. Please try again later.")
-            await progress.fail("Failed to load playlist from storage. Please try again later.")
+            await progress.fail(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
             return
 
         synced_remote = False
@@ -904,10 +986,12 @@ class QueueCommands(commands.Cog):
                 synced_remote = True
 
         if not tracks:
-            warning = factory.warning(f"No playlist found with the name `{cleaned_name}`.")
+            warning = factory.warning(t("There is no playlist called {name}.", lang, name=cleaned_name))
             return await progress.finish(warning)
 
-        await progress.update(f"Loaded **{len(tracks)}** track(s). Updating queue...")
+        await progress.update(
+            tn("Adding {count} song to the queue …", "Adding {count} songs to the queue …", len(tracks), lang)
+        )
         autop_flag = player.fetch("autoplay_enabled")
         if replace_queue:
             player.queue.clear()
@@ -930,33 +1014,34 @@ class QueueCommands(commands.Cog):
             )
             if not allowed and capacity:
                 await self._notify_capacity_block(inter.guild.id, capacity)
-                await progress.fail(self._queue_limit_message(capacity))
+                await progress.fail(self._queue_limit_message(capacity, lang))
                 return
 
         policy_hint: Optional[str] = None
         settings_service = self._settings_service()
         if inter.guild and settings_service:
-            filtered_tracks, allowed_sources, level = await settings_service.filter_tracks_for_guild(
+            filtered_tracks, allowed_sources, _level = await settings_service.filter_tracks_for_guild(
                 inter.guild.id,
                 tracks,
             )
             if not filtered_tracks:
                 await progress.finish(
-                    factory.warning(
-                        "None of the tracks in this playlist match the allowed sources for this plan."
-                    )
+                    factory.warning(t("All songs in this playlist come from sources that this server can't use.", lang))
                 )
                 return
             if allowed_sources and len(filtered_tracks) < len(tracks):
                 removed = len(tracks) - len(filtered_tracks)
                 allowed_text = ", ".join(sorted(src.replace("_", " ").title() for src in allowed_sources))
-                plan_label = (level or "free").capitalize()
-                policy_hint = (
-                    f"Skipped {removed} track(s); {plan_label} plans only allow: {allowed_text}."
+                policy_hint = tn(
+                    "{count} song was left out. This server can only play songs from these sources: {sources}.",
+                    "{count} songs were left out. This server can only play songs from these sources: {sources}.",
+                    removed,
+                    lang,
+                    sources=allowed_text,
                 )
             tracks = filtered_tracks
 
-        should_start = not player.is_playing and not player.paused and not player.current
+        should_start = not player.is_playing and not player.paused and not player.current and not getattr(player, "starting", False)
 
         for track in tracks:
             player.add(track)
@@ -971,29 +1056,37 @@ class QueueCommands(commands.Cog):
                 if bot_logger:
                     bot_logger.debug("Queue copilot failed: %s", exc)
 
+        await arrange(self.bot, player)
+
         if should_start:
-            player.store("suppress_next_announcement", True)
+            player.store("skip_announcement", True)
             await player.play()
 
         summary = "\n".join(f"`{idx+1}` {track.title}" for idx, track in enumerate(tracks[:5]))
         if len(tracks) > 5:
-            summary += f"\n...`{len(tracks) - 5}` more"
+            summary += "\n" + t("… and {count} more", lang, count=len(tracks) - 5)
 
-        load_message = f"Queued **{len(tracks)}** track(s) from `{name}`."
-        embed = factory.success("Playlist Loaded", load_message)
-        embed.add_field(name="Preview", value=summary, inline=False)
-        embed.add_field(name="Queue Summary", value=self._queue_summary(player), inline=False)
+        load_message = tn(
+            "{count} song from `{name}` is in the queue.",
+            "{count} songs from `{name}` are in the queue.",
+            len(tracks),
+            lang,
+            name=name,
+        )
+        embed = factory.success(t("Playlist loaded", lang), load_message)
+        embed.add_field(name=t("Songs", lang), value=summary, inline=False)
+        embed.add_field(name=t("Queue", lang), value=self._queue_summary(player, lang), inline=False)
         if synced_remote and metadata and isinstance(metadata.get("sync"), dict):
             source = metadata["sync"].get("source")
             if isinstance(source, str) and source:
-                embed.add_field(name="Sync Source", value=source, inline=False)
+                embed.add_field(name=t("Kept up to date from", lang), value=source, inline=False)
         if policy_hint:
-            embed.add_field(name="Source Policy", value=policy_hint, inline=False)
+            embed.add_field(name=t("Not everything was added", lang), value=policy_hint, inline=False)
         await progress.finish(embed)
         await self._log_dj_action(
             inter,
-            "playlist:load",
-            details=f"{name} ({len(tracks)} tracks, replace={'yes' if replace_queue else 'no'})",
+            "playlist:replace" if replace_queue else "playlist:load",
+            details=f"{name} ({len(tracks)} ♪)",
         )
         meta: Dict[str, Any] = {"tracks": len(tracks)}
         if copilot_meta.get("actions"):
@@ -1006,47 +1099,50 @@ class QueueCommands(commands.Cog):
             {"name": name, "tracks": len(tracks), "replace": replace_queue},
         )
 
-    @playlist.command(name="sync", description="Link a saved playlist to an external URL.")
+    @playlist.command(name="sync", description="Link a playlist from another service. It stays up to date by itself.")
     @app_commands.describe(
-        name="Playlist name to create or update.",
-        source_url="External playlist URL (YouTube/Spotify/etc.)",
+        name="A short name for the playlist",
+        source_url="Link to the playlist, for example on YouTube or Spotify",
     )
     async def playlist_sync(self, inter: discord.Interaction, name: str, source_url: str) -> None:
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if inter.guild and not await self._throttle_command(inter, "playlist_sync"):
             return
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
         if not inter.guild:
-            await inter.response.send_message("This command is guild-only.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         cleaned = name.strip()
         if not cleaned or len(cleaned) > 64:
             await inter.response.send_message(
-                embed=factory.error("Playlist name must be 1-64 characters."), ephemeral=True
+                view=card(factory.error(t(MSG_PLAYLIST_NAME, lang))), ephemeral=True
             )
+            return
 
         if not await self._playlist_sync_enabled(inter.guild.id):
-            message = (
-                "Playlist sync is disabled for this guild. Enable it in the control panel (Starter plan or higher)."
+            message = t(
+                "Linked playlists are switched off here. "
+                "With the Starter plan or higher you can switch them on in the Control Panel.",
+                lang,
             )
-            await inter.response.send_message(embed=factory.error(message), ephemeral=True)
+            await inter.response.send_message(view=card(factory.error(message)), ephemeral=True)
             return
 
         normalised_url = source_url.strip()
         if not self._looks_like_url(normalised_url):
             await inter.response.send_message(
-                embed=factory.error("Enter a valid HTTP or HTTPS playlist URL."), ephemeral=True
+                view=card(factory.error(t("Please enter a link that starts with https://.", lang))), ephemeral=True
             )
+            return
 
         plan_tier, playlist_cap = await self._playlist_plan_state(inter.guild.id)
         if playlist_cap <= 0:
-            upgrade_embed = factory.error(
-                "Playlist storage is locked for Free plans. Upgrade to Starter to link remote playlists."
-            )
-            await inter.response.send_message(embed=upgrade_embed, ephemeral=True)
+            upgrade_embed = factory.error(t(MSG_PLAYLISTS_NEED_PLAN, lang))
+            await inter.response.send_message(view=card(upgrade_embed), ephemeral=True)
             return
 
         service = self._playlist_service()
@@ -1060,7 +1156,7 @@ class QueueCommands(commands.Cog):
                     exc,
                 )
             await inter.response.send_message(
-                embed=factory.error("Unable to verify playlist storage right now."), ephemeral=True
+                view=card(factory.error(t(MSG_PLAYLISTS_UNAVAILABLE, lang))), ephemeral=True
             )
             return
 
@@ -1072,17 +1168,15 @@ class QueueCommands(commands.Cog):
             and len(existing_names) >= int(playlist_cap)
             and normalised not in existing_lookup
         ):
-            limit_label = f"{int(playlist_cap)} playlists"
-            warning = factory.error(
-                f"{self._plan_label(plan_tier)} plans can store up to {limit_label}. "
-                "Delete older playlists or upgrade your plan to add more.",
-            )
-            await inter.response.send_message(embed=warning, ephemeral=True)
+            warning = factory.error(self._playlist_limit_message(plan_tier, int(playlist_cap), lang))
+            await inter.response.send_message(view=card(warning), ephemeral=True)
             return
 
         await inter.response.defer(ephemeral=True)
-        progress = SlashProgress(inter, "Playlist Sync")
-        await progress.start("Loading remote playlist...")
+        progress = SlashProgress(inter, t("Linking playlist", lang))
+        await progress.start(t("One moment, please …", lang))
+        if refused(normalised_url):
+            return await progress.fail(t(LINK_REFUSED, lang))
         try:
             result = await self.bot.lavalink.get_tracks(normalised_url)
         except Exception as exc:  # pragma: no cover - network safeguard
@@ -1093,11 +1187,11 @@ class QueueCommands(commands.Cog):
                     normalised_url,
                     exc,
                 )
-            return await progress.fail("Unable to reach the provided playlist URL.")
+            return await progress.fail(t("I can't open this link.", lang))
 
         remote_tracks = list(result.tracks or [])
         if not remote_tracks:
-            return await progress.fail("No tracks were returned for that playlist. Provide a playlist URL.")
+            return await progress.fail(t("I found no songs there. Please use the link of a playlist.", lang))
 
         requester_id = inter.user.id if isinstance(inter.user, discord.User) else None
         if requester_id:
@@ -1107,7 +1201,7 @@ class QueueCommands(commands.Cog):
         metadata = {
             "sync": {
                 "source": normalised_url,
-                "loadType": result.load_type,
+                "loadType": load_kind(result),
                 "lastSyncedAt": datetime.utcnow().isoformat(),
                 "trackCount": len(remote_tracks),
             }
@@ -1123,13 +1217,19 @@ class QueueCommands(commands.Cog):
                     inter.guild.id,
                     exc,
                 )
-            return await progress.fail("Failed to store the synced playlist. Please try again later.")
+            return await progress.fail(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
 
         embed = factory.success(
-            "Playlist Linked",
-            f"`{cleaned}` now mirrors the remote playlist ({len(remote_tracks)} track(s)). Future loads fetch the latest version.",
+            t("Playlist linked", lang),
+            tn(
+                "`{name}` has {count} song. Every time you load it, I fetch the latest version.",
+                "`{name}` has {count} songs. Every time you load it, I fetch the latest version.",
+                len(remote_tracks),
+                lang,
+                name=cleaned,
+            ),
         )
-        embed.add_field(name="Source", value=normalised_url, inline=False)
+        embed.add_field(name=t("Source", lang), value=normalised_url, inline=False)
         await progress.finish(embed)
         await self._record_compliance(
             inter.guild.id,
@@ -1142,19 +1242,18 @@ class QueueCommands(commands.Cog):
             {"name": cleaned, "tracks": len(remote_tracks)},
         )
 
-    @playlist.command(name="list", description="List all saved playlists for this guild.")
+    @playlist.command(name="list", description="Show all saved playlists of this server.")
     async def playlist_list(self, inter: discord.Interaction):
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message("This command is guild-only.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
 
         _, playlist_cap = await self._playlist_plan_state(inter.guild.id)
         if playlist_cap <= 0:
-            upgrade_embed = factory.error(
-                "Playlist storage is locked for Free plans. Upgrade to Starter to view saved playlists."
-            )
-            await inter.response.send_message(embed=upgrade_embed, ephemeral=True)
+            upgrade_embed = factory.error(t(MSG_PLAYLISTS_NEED_PLAN, lang))
+            await inter.response.send_message(view=card(upgrade_embed), ephemeral=True)
             return
 
         service = self._playlist_service()
@@ -1165,34 +1264,34 @@ class QueueCommands(commands.Cog):
         except PlaylistStorageError as exc:
             if self.bot.logger:
                 self.bot.logger.error("Failed to list playlists for guild %s: %s", inter.guild.id, exc)
-            error_embed = factory.error("Unable to query playlists from storage. Please try again later.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
         if not names:
-            warning_embed = factory.warning("No playlists saved yet.")
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            warning_embed = factory.warning(t("There are no saved playlists yet.", lang))
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
-        embed = factory.primary("Saved Playlists")
+        embed = factory.primary(t("Saved playlists", lang))
         embed.description = "\n".join(f"- `{name}`" for name in names)
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
-    @playlist.command(name="delete", description="Remove a saved playlist.")
+    @playlist.command(name="delete", description="Delete a saved playlist.")
+    @app_commands.describe(name="Name of the playlist")
     async def playlist_delete(self, inter: discord.Interaction, name: str):
+        lang = language_for(inter)
         if not inter.guild:
-            await inter.response.send_message("Guild only command.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return
-        factory = EmbedFactory(inter.guild.id)
+        factory = EmbedFactory(inter.guild.id, lang)
         if (error := self._ensure_manage_guild(inter)) is not None:
-            await inter.response.send_message(error, ephemeral=True)
+            await inter.response.send_message(view=plain(error), ephemeral=True)
             return
 
         plan_tier, playlist_cap = await self._playlist_plan_state(inter.guild.id)
         if playlist_cap <= 0:
-            upgrade_embed = factory.error(
-                "Playlist storage is only available on Starter plans. Upgrade to remove saved playlists."
-            )
-            await inter.response.send_message(embed=upgrade_embed, ephemeral=True)
+            upgrade_embed = factory.error(t(MSG_PLAYLISTS_NEED_PLAN, lang))
+            await inter.response.send_message(view=card(upgrade_embed), ephemeral=True)
             return
 
         service = self._playlist_service()
@@ -1215,16 +1314,16 @@ class QueueCommands(commands.Cog):
                     inter.user.id,
                     exc,
                 )
-            error_embed = factory.error("Failed to delete playlist from storage. Please try again later.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            error_embed = factory.error(t(MSG_PLAYLISTS_UNAVAILABLE, lang))
+            await inter.response.send_message(view=card(error_embed), ephemeral=True)
             return
         if not removed:
-            warning_embed = factory.warning(f"No playlist found with the name `{cleaned}`.")
-            await inter.response.send_message(embed=warning_embed, ephemeral=True)
+            warning_embed = factory.warning(t("There is no playlist called {name}.", lang, name=cleaned))
+            await inter.response.send_message(view=card(warning_embed), ephemeral=True)
             return
 
-        embed = factory.success("Playlist Deleted", f"Removed `{cleaned}` from storage.")
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.success(t("Playlist deleted", lang), f"`{cleaned}`")
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
 
 async def setup(bot) -> None:

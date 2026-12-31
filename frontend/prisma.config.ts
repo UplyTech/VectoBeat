@@ -1,4 +1,4 @@
-import { defineConfig } from "@prisma/config"
+import { defineConfig } from "prisma/config"
 import dotenv from "dotenv"
 import fs from "node:fs"
 import path from "path"
@@ -10,7 +10,7 @@ const isLocalishUrl = (url?: string) =>
 // Load env files without overriding explicit environment variables.
 for (const envFile of envCandidates) {
   if (fs.existsSync(envFile)) {
-    dotenv.config({ path: envFile, override: false })
+    dotenv.config({ path: envFile, override: false, quiet: true })
   }
 }
 
@@ -35,7 +35,8 @@ if (!datasourceUrl) {
 process.env.DATABASE_URL = datasourceUrl
 
 export default defineConfig({
-  engine: "classic",
+  schema: "prisma/schema.prisma",
+  migrations: { path: "prisma/migrations" },
   datasource: {
     url: datasourceUrl,
   },

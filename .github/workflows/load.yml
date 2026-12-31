@@ -1,0 +1,130 @@
+# Many visitors at once (load/run.mjs) and many servers at once (load/bot.py). Nightly against a copy that
+# is built here, or by hand against the test copy on our server. Never against the real website.
+name: Load test
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to test"
+        required: true
+        type: choice
+        options:
+          - a fresh copy on this machine
+          - https://staging-vectobeat.uplytech.de
+      visitors:
+        description: "Visitors, three times as many in the peak"
+        default: "30"
+      minutes:
+        description: "Length of the soak in minutes"
+        default: "5"
+
+permissions:
+  contents: read
+  # Reads the report of the last run, to compare with.
+  actions: read
+
+concurrency:
+  group: load
+  cancel-in-progress: false
+
+jobs:
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      database:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: vectobeat_e2e
+        ports: ["3306:3306"]
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+    env:
+      OWN_COPY: ${{ !startsWith(inputs.target, 'https://') }}
+      LOAD_VISITORS: ${{ inputs.visitors || '30' }}
+      LOAD_MINUTES: ${{ inputs.minutes || '5' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Build and start the website
+        if: ${{ env.OWN_COPY == 'true' }}
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: mysql://root:ci@127.0.0.1:3306/vectobeat_e2e
+          REDIS_HOST: 127.0.0.1
+          DATA_ENCRYPTION_KEY: ci_placeholder_key_32_characters!
+          AUTH_SECRET: ci-build-only
+          STRIPE_SECRET_KEY: dummy_stripe_key
+          NEXT_PUBLIC_URL: http://127.0.0.1:3060
+        run: .github/scripts/start-test-website.sh
+      - name: Report of the last run
+        if: ${{ env.OWN_COPY == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow load.yml --status success --event schedule --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$last" ] && gh run download "$last" --repo "$GITHUB_REPOSITORY" --name load-website --dir before; then
+            echo "LOAD_BEFORE=before/report.json" >> "$GITHUB_ENV"
+          else
+            echo "There is no earlier report to compare with."
+          fi
+      - name: Load
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          if [ "$OWN_COPY" = true ]; then export LOAD_URL=http://127.0.0.1:3060; else export LOAD_URL="$TARGET"; fi
+          node load/run.mjs
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f load-report/report.json ] || exit 0
+          {
+            echo '| Part | Requests | Per second | Failed | p50 ms | p95 ms | p99 ms |'
+            echo '|---|---|---|---|---|---|---|'
+            node -e "const r = require('./load-report/report.json'); for (const [n, p] of Object.entries(r.parts)) console.log('| ' + [n, p.requests, p.perSecond, p.failed, p.p50, p.p95, p.p99].join(' | ') + ' |'); for (const p of r.problems) console.log('\n- ' + p)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: load-website
+          path: load-report/
+          retention-days: 90
+          if-no-files-found: ignore
+
+  bot:
+    name: Bot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Commands of many servers in the same moment
+        env:
+          DISCORD_TOKEN: ci
+          REDIS_PASSWORD: ci
+          LAVALINK_PASSWORD: ci
+        run: |
+          pip install --require-hashes -r bot/requirements-dev.txt
+          python load/bot.py --servers 500 --rounds 10
+          { echo '```json'; cat load-report/bot.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: load-bot
+          path: load-report/
+          retention-days: 90
+          if-no-files-found: ignore

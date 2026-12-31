@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserPreferences, updateUserPreferences } from "@/lib/db"
+import { requestLanguage } from "@/lib/email-language"
+import { isOnline, isStandard, isUiLanguage } from "@/lib/i18n/languages"
 import { requireUser } from "@/lib/route-guards"
+import { refreshOnline } from "@/lib/translations"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -47,6 +50,17 @@ export async function PUT(request: NextRequest) {
       if (key in updates) {
         sanitizedUpdates[key] = updates[key]
       }
+    }
+
+    if ("preferredLanguage" in sanitizedUpdates) {
+      const wanted: unknown = sanitizedUpdates.preferredLanguage
+      if (isUiLanguage(wanted) && !isStandard(wanted)) await refreshOnline()
+      if (!isOnline(wanted)) {
+        return NextResponse.json({ error: "Unknown language" }, { status: 400 })
+      }
+    } else if (!(await getUserPreferences(discordId)).preferredLanguage) {
+      // First save without a choice: remember the language the person is using right now.
+      sanitizedUpdates.preferredLanguage = requestLanguage(request)
     }
 
     const prefs = await updateUserPreferences(discordId, sanitizedUpdates)

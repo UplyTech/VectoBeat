@@ -6,13 +6,11 @@ import type { QueueSnapshot } from "@/types/queue-sync"
 const TTL_BY_TIER_MINUTES: Record<MembershipTier, number> = {
   free: 5,
   starter: 15,
-  pro: 30,
-  growth: 60,
-  scale: 180,
+  pro: 60,
   enterprise: 360,
 }
 
-/* eslint-disable no-unused-vars */
+ 
 type QueueStoreDeps = {
   fetchTier?: (_guildId: string) => Promise<MembershipTier>
   persist?: (_snapshot: QueueSnapshot, _tier: MembershipTier, _expiresAt: Date | null) => Promise<unknown>

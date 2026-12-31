@@ -2,13 +2,15 @@ import { type NextRequest, NextResponse } from "next/server"
 import {
   createNewsletterCampaign,
   listNewsletterCampaigns,
-  getUserRole,
   getUserContact,
-  recordBotActivityEvent,
 } from "@/lib/db"
-import { verifyRequestForUser } from "@/lib/auth"
+import { recipientLanguage } from "@/lib/email-language"
 import { sendNewsletterEmail } from "@/lib/email-notifications"
 import { listConfirmedNewsletterSubscribers } from "@/lib/newsletter"
+import { isMailTopic } from "@/lib/mail-consent"
+import { requireTeam } from "@/lib/route-guards"
+import { setting } from "@/lib/settings"
+import { auditTeam } from "@/lib/team/audit"
 
 // Only confirmed addresses (double opt-in); the tokens stay on the server.
 const listSubscribersForPanel = async () =>
@@ -20,15 +22,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "discordId is required" }, { status: 400 })
   }
 
-  const auth = await verifyRequestForUser(request, discordId)
-  if (!auth.valid) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-
-  const role = await getUserRole(discordId)
-  if (role !== "admin" && role !== "operator") {
-    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-  }
+  const guard = await requireTeam(request, "newsletter", "see", discordId)
+  if (!guard.ok) return guard.response
 
   const includeSubscribers = request.nextUrl.searchParams.get("includeSubscribers") === "true"
   const [campaigns, subscribers] = await Promise.all([
@@ -41,7 +36,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { discordId, subject, body } = await request.json()
+    const { discordId, subject, body, topic: wanted } = await request.json()
+    const topic = isMailTopic(wanted) ? wanted : "releaseNotes"
     if (!discordId || !subject || !body) {
       return NextResponse.json({ error: "discordId, subject and body are required" }, { status: 400 })
     }
@@ -49,15 +45,9 @@ export async function POST(request: NextRequest) {
     const safeSubject = String(subject).trim().slice(0, 200)
     const safeBody = String(body).slice(0, 10000)
 
-    const auth = await verifyRequestForUser(request, discordId)
-    if (!auth.valid) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const role = await getUserRole(discordId)
-    if (role !== "admin" && role !== "operator") {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-    }
+    const guard = await requireTeam(request, "newsletter", "change", discordId)
+    if (!guard.ok) return guard.response
+    await auditTeam(guard, "newsletter", "send_newsletter", null, { topic })
 
     const subscribers = await listConfirmedNewsletterSubscribers()
     const contact = discordId ? await getUserContact(discordId) : null
@@ -65,16 +55,17 @@ export async function POST(request: NextRequest) {
     if (contact?.email) {
       sampleTargets.add(contact.email)
     }
-    if (process.env.NEWSLETTER_SAMPLE_EMAIL) {
-      sampleTargets.add(process.env.NEWSLETTER_SAMPLE_EMAIL)
+    const [sample, sender] = [setting("NEWSLETTER_SAMPLE_EMAIL"), setting("SMTP_FROM")]
+    if (sample) {
+      sampleTargets.add(sample)
     }
-    if (!sampleTargets.size && process.env.SMTP_FROM) {
-      sampleTargets.add(process.env.SMTP_FROM)
+    if (!sampleTargets.size && sender) {
+      sampleTargets.add(sender)
     }
 
     const sampleResults: Array<{ email: string; delivered: boolean }> = []
     for (const email of sampleTargets) {
-      const result = await sendNewsletterEmail({ to: email, subject: safeSubject, markdown: safeBody, sample: true })
+      const result = await sendNewsletterEmail({ to: email, subject: safeSubject, markdown: safeBody, sample: true, language: await recipientLanguage({ email }) })
       sampleResults.push({ email, delivered: result.delivered })
     }
 
@@ -85,6 +76,9 @@ export async function POST(request: NextRequest) {
         subject: safeSubject,
         markdown: safeBody,
         unsubscribeToken: subscriber.unsubscribeToken,
+        askedAt: subscriber.confirmedAt,
+        topic,
+        language: await recipientLanguage({ email: subscriber.email }),
       })
       if (result.delivered) {
         delivered++
@@ -104,18 +98,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       campaign,
       stats: {
-        targeted: subscribers.length,
-        delivered,
-        samples: sampleResults,
-      },
-    })
-    await recordBotActivityEvent({
-      type: "campaign.send",
-      name: subject,
-      guildId: null,
-      success: true,
-      metadata: {
-        discordId,
         targeted: subscribers.length,
         delivered,
         samples: sampleResults,

@@ -12,7 +12,7 @@ globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
@@ -20,7 +20,7 @@ const routes = {
   "api/logout": require("@/app/api/logout/route") as { POST: (req: NextRequest) => Promise<Response> },
   "api/auth/discord/logout": require("@/app/api/auth/discord/logout/route") as { POST: (req: NextRequest) => Promise<Response> },
 }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const VICTIM = "444444444444444444"
 const ATTACKER = "555555555555555555"

@@ -1,0 +1,137 @@
+import type { FunctionPage } from "./types"
+
+export const TEAM: FunctionPage[] = [
+  {
+    slug: "team",
+    group: "team",
+    scene: "desk",
+    name: { en: "Team", de: "Team" },
+    title: { en: "Helpers get the player, not your server.", de: "Deine Mods bekommen den Player, mehr nicht." },
+    tile: { en: "Let others use the Control Panel, without rights on Discord.", de: "Andere ins Control Panel lassen, ohne Rechte auf Discord." },
+    intro: {
+      en: "Somebody should look after the music while you are away, but not be able to delete channels. So you invite them into the team. In the browser they use the player, the playlists and the history. Settings and billing they do not see.",
+      de: "Jemand soll sich um die Musik kümmern, wenn du weg bist, aber keine Kanäle löschen können. Dafür holst du die Person ins Team. Im Browser benutzt sie Player, Playlists und Verlauf. Einstellungen und Rechnung sieht sie nicht.",
+    },
+    plan: "free",
+    steps: [
+      { title: { en: "Open “Team”", de: "„Team“ öffnen" }, body: { en: "In the Control Panel under “People”. Only those who manage the server see this item.", de: "Im Control Panel unter „Personen“. Den Punkt sehen nur Leute, die den Server verwalten." } },
+      { title: { en: "Create a link", de: "Link erstellen" }, body: { en: "It is valid for 24 hours. A new link ends the old one.", de: "Er gilt 24 Stunden. Ein neuer Link beendet den alten." } },
+      { title: { en: "Send it", de: "Verschicken" }, body: { en: "Whoever opens it and is on your Discord server joins the team. Rather not in the public channel, then.", de: "Wer ihn öffnet und auf deinem Discord-Server ist, kommt ins Team. Also lieber nicht in den öffentlichen Kanal damit." } },
+    ],
+    details: [
+      { title: { en: "Up to 25 people", de: "Bis zu 25 Leute" }, body: { en: "That is enough even for servers with a moderator for every mood.", de: "Das reicht selbst für Server, die für jede Laune einen eigenen Mod haben." } },
+      { title: { en: "The rules hold for them too", de: "Die Regeln gelten auch für sie" }, body: { en: "If only DJs may skip on your server, somebody from the team needs the DJ role for that as well.", de: "Dürfen bei euch nur DJs überspringen, braucht auch jemand aus dem Team dafür die DJ-Rolle." } },
+      { title: { en: "Without a link", de: "Ohne Link" }, body: { en: "You can also add somebody by their Discord user ID. That is the long number you copy in developer mode.", de: "Du kannst jemanden auch über die Discord-Nutzer-ID hinzufügen. Das ist die lange Nummer, die du im Entwicklermodus kopierst." } },
+    ],
+    questions: [
+      { q: { en: "How do I remove somebody?", de: "Wie entferne ich jemanden?" }, a: { en: "With “Remove” next to the name. It takes effect at once.", de: "Mit „Entfernen“ neben dem Namen. Das wirkt sofort." } },
+      { q: { en: "Can I use the same team on several servers?", de: "Kann ich dasselbe Team auf mehreren Servern haben?" }, a: { en: "Yes. “Use on other servers” in the settings carries the team over. Nobody is removed there.", de: "Ja. „Auf andere Server übertragen“ in den Einstellungen nimmt das Team mit. Entfernt wird dort niemand." } },
+    ],
+    articles: ["five-hundred-people-one-channel", "who-may-skip"],
+    next: ["dj-roles", "history", "playlists"],
+  },
+  {
+    slug: "statistics",
+    group: "team",
+    scene: "podium",
+    shot: "stats",
+    name: { en: "Statistics", de: "Statistik" },
+    title: { en: "Now you know what really plays.", de: "Eure Lieblingslieder stehen hier schwarz auf weiß." },
+    tile: { en: "Top songs, the loudest hour and your month in pictures.", de: "Meistgespielte Lieder, lauteste Stunde und euer Monat in Bildern." },
+    intro: {
+      en: "Everybody believes they know the song that plays most on their server. The statistics know better. They show songs, artists and hours, for a week, a month, a year or since the beginning.",
+      de: "Alle glauben zu wissen, welches Lied bei ihnen am häufigsten läuft. Die Statistik weiß es besser. Sie zeigt Lieder, Künstler und Uhrzeiten, für eine Woche, einen Monat, ein Jahr oder seit Beginn.",
+    },
+    plan: "free",
+    planNote: { en: "The page is open in every plan. Taking the numbers away as a file is part of Pro.", de: "Die Seite ist in jedem Plan offen. Die Zahlen als Datei mitnehmen gehört zu Pro." },
+    steps: [
+      { title: { en: "Play music first", de: "Erst Musik hören" }, body: { en: "The bot counts from the first song. After a few evenings the numbers begin to tell something.", de: "Gezählt wird ab dem ersten Lied. Nach ein paar Abenden fangen die Zahlen an, etwas zu erzählen." } },
+      { title: { en: "Open “Statistics”", de: "„Statistik“ öffnen" }, body: { en: "In the Control Panel under “People”. At the top you choose the period.", de: "Im Control Panel unter „Personen“. Oben wählst du den Zeitraum." } },
+      { title: { en: "Appear by name, if you like", de: "Mit Namen auftauchen, wenn du magst" }, body: { en: "At first you are only part of the sum. With this you agree to be counted by name.", de: "Erst mal bist du nur Teil der Summe. Hiermit stimmst du zu, namentlich gezählt zu werden." }, command: "/privacy stats" },
+    ],
+    details: [
+      { title: { en: "The month in pictures", de: "Der Monat in Bildern" }, body: { en: "Under “Share” your month becomes a row of pictures, or a short film. In December it is about the whole year. Names of people are not on them.", de: "Unter „Teilen“ wird aus eurem Monat eine Reihe von Bildern oder ein kurzer Film. Im Dezember geht es ums ganze Jahr. Namen von Leuten stehen nicht darauf." } },
+      { title: { en: "A message on the first", de: "Eine Nachricht am Ersten" }, body: { en: "If you want, the bot writes into a channel on the first of every month how many songs there were, with the link to the pictures.", de: "Auf Wunsch schreibt der Bot am Ersten jedes Monats in einen Kanal, wie viele Lieder es waren, mit dem Link zu den Bildern." } },
+      { title: { en: "The night belongs to the evening", de: "Die Nacht gehört zum Abend" }, body: { en: "A day ends here at six in the morning. The song at two still counts for the day before, just as it feels.", de: "Ein Tag endet hier um sechs Uhr früh. Das Lied um zwei zählt noch zum Vortag, so wie es sich anfühlt." } },
+      { title: { en: "Records and patches", de: "Schallplatten und Aufnäher" }, body: { en: "People and servers collect achievements for songs and evenings. The bot tells you about new ones by private message, in the music channel or not at all.", de: "Leute und Server sammeln Erfolge für Lieder und Abende. Von neuen erzählt der Bot per Direktnachricht, im Musikkanal oder gar nicht." } },
+    ],
+    questions: [
+      { q: { en: "Can others see what I listen to?", de: "Sehen andere, was ich höre?" }, a: { en: "In the statistics only if you have agreed. The history does show who added a song, though.", de: "In der Statistik nur, wenn du zugestimmt hast. Im Verlauf steht allerdings, wer ein Lied hinzugefügt hat." } },
+      { q: { en: "How do I get out again?", de: "Wie komme ich wieder heraus?" }, a: { en: "/privacy stats switches it off and deletes your numbers, on all servers at once.", de: "/privacy stats schaltet es aus und löscht deine Zahlen, auf allen Servern auf einmal." } },
+    ],
+    articles: ["what-was-that-song", "whats-new"],
+    next: ["history", "look", "api"],
+  },
+  {
+    slug: "history",
+    group: "team",
+    scene: "tapes",
+    shot: "history",
+    name: { en: "History", de: "Verlauf" },
+    title: { en: "What was that song from yesterday?", de: "Wie hieß das Lied von gestern?" },
+    tile: { en: "The last 500 songs, searchable and playable.", de: "Die letzten 500 Lieder zum Durchsuchen und Abspielen." },
+    intro: {
+      en: "It was the one with the trumpet, some time after eleven, and somebody said “oh, nice”. The history has it. It lists the last 500 songs with the evening and the person who added them.",
+      de: "Das mit der Trompete, irgendwann nach elf, und jemand hat „oh, schön“ gesagt. Der Verlauf kennt es noch. Er zeigt die letzten 500 Lieder, nach Abenden sortiert und mit der Person, die sie hinzugefügt hat.",
+    },
+    plan: "free",
+    planNote: { en: "Looking, searching and playing again are free. Turning an evening into a playlist starts with Starter.", de: "Ansehen, suchen und noch mal spielen ist kostenlos. Aus einem Abend eine Playlist machen geht ab Starter." },
+    steps: [
+      { title: { en: "Open the history", de: "Verlauf öffnen" }, body: { en: "In the Control Panel under “Music”.", de: "Im Control Panel unter „Musik“." } },
+      { title: { en: "Search", de: "Suchen" }, body: { en: "Title, artist or person. If you only remember who added it, that is enough.", de: "Nach Titel, Künstler oder Person. Weißt du nur noch, von wem es kam, reicht das auch." } },
+      { title: { en: "Press “Again”", de: "Auf „Noch mal“ drücken" }, body: { en: "The song goes into the queue. For the one that is playing right now, a command is quicker.", de: "Das Lied kommt in die Warteschlange. Für das gerade laufende geht es per Befehl schneller." }, command: "/replay" },
+    ],
+    talk: [
+      { who: "Noah", says: { en: "Yesterday, the third one. The one with the clapping.", de: "Gestern, das dritte. Das mit dem Klatschen." } },
+      { who: "Mila", says: { en: "Rooftop Static. I looked it up.", de: "Rooftop Static. Ich hab nachgesehen." } },
+      { who: "Noah", command: "/play Rooftop Static" },
+    ],
+    details: [
+      { title: { en: "An evening becomes a playlist", de: "Aus einem Abend wird eine Playlist" }, body: { en: "From Starter on there is a button next to every evening. Each song goes in once, in the order in which it played.", de: "Ab Starter gibt es dafür einen Knopf neben jedem Abend. Jedes Lied kommt einmal hinein, in der Reihenfolge, in der es lief." } },
+      { title: { en: "The bot says goodbye", de: "Der Bot verabschiedet sich" }, body: { en: "After at least five songs a short summary of the evening appears in Discord. You can switch it to a plain goodbye or to nothing.", de: "Nach mindestens fünf Liedern erscheint in Discord eine kurze Zusammenfassung des Abends. Du kannst sie auf einen knappen Abschied umstellen oder abschalten." } },
+      { title: { en: "The changes, from Pro", de: "Die Änderungen, ab Pro" }, body: { en: "Who changed which setting and when is not here but in the security log. That one comes with Pro.", de: "Wer wann welche Einstellung geändert hat, steht nicht hier, sondern im Sicherheitsprotokoll. Das gibt es ab Pro." } },
+    ],
+    questions: [
+      { q: { en: "What happens after 500 songs?", de: "Was passiert nach 500 Liedern?" }, a: { en: "The oldest drops out for every new one. If you want to keep something, put it into a playlist or press the heart.", de: "Für jedes neue fällt das älteste heraus. Willst du etwas behalten, steck es in eine Playlist oder drück aufs Herz." } },
+      { q: { en: "Can I have my name removed?", de: "Kann ich meinen Namen entfernen lassen?" }, a: { en: "Yes, with /privacy stats and the choice to delete. After that no history of any server names you.", de: "Ja, mit /privacy stats und der Auswahl zum Löschen. Danach nennt dich kein Verlauf mehr, auf keinem Server." } },
+    ],
+    articles: ["what-was-that-song"],
+    next: ["favorites", "playlists", "statistics"],
+  },
+  {
+    slug: "look",
+    group: "team",
+    scene: "ideas",
+    shot: "look",
+    name: { en: "Name and look", de: "Name und Aussehen" },
+    title: { en: "The bot can dress for your server.", de: "Zieh dem Bot etwas Passendes an." },
+    tile: { en: "Colour, language, tone and the messages in the chat.", de: "Farbe, Sprache, Ton und die Nachrichten im Chat." },
+    intro: {
+      en: "A bot that writes too much gets on everybody's nerves. So you decide how many messages it sends, how it talks and which colour it wears. A preview next to the settings shows the result at once.",
+      de: "Ein Bot, der zu viel schreibt, nervt alle. Deshalb bestimmst du, wie viele Nachrichten er schickt, wie er redet und welche Farbe er trägt. Eine Vorschau neben den Einstellungen zeigt sofort, was dabei herauskommt.",
+    },
+    plan: "free",
+    planNote: { en: "Tone, language and messages are free. Your own colour and your own character in front of commands start with Starter, a picture and a link of yours in the messages with Pro. Messages without the name VectoBeat are part of Enterprise.", de: "Ton, Sprache und Nachrichten sind kostenlos. Eigene Farbe und eigenes Zeichen vor Befehlen gibt es ab Starter, ein eigenes Bild und einen eigenen Link in den Nachrichten ab Pro. Nachrichten ohne den Namen VectoBeat gehören zu Enterprise." },
+    steps: [
+      { title: { en: "Choose the tone", de: "Ton wählen" }, body: { en: "In the Control Panel under “Name and look”: casual, matter-of-fact or skull. With the skull, a skipped song rests in peace.", de: "Im Control Panel unter „Name und Aussehen“: lässig, sachlich oder Totenkopf. Beim Totenkopf ruht ein übersprungenes Lied in Frieden." } },
+      { title: { en: "Set the language", de: "Sprache einstellen" }, body: { en: "“Automatic” answers each person in the language of their Discord.", de: "„Automatisch“ antwortet jeder Person in der Sprache ihres Discords." }, command: "/settings language" },
+      { title: { en: "Limit the messages", de: "Nachrichten begrenzen" }, body: { en: "One that updates itself, one per song, or only when somebody asks with /nowplaying.", de: "Eine, die sich selbst aktualisiert, eine pro Lied oder nur, wenn jemand mit /nowplaying fragt." } },
+    ],
+    talk: [
+      { who: "Jonas", command: "/pause" },
+      { bot: { en: "Playing dead", de: "Ich stelle mich tot" } },
+      { who: "Kaya", says: { en: "Who switched it to skull?", de: "Wer hat den auf Totenkopf gestellt?" } },
+    ],
+    details: [
+      { title: { en: "A character of your own", de: "Ein eigenes Zeichen" }, body: { en: "Commands as a chat message begin with an exclamation mark. If a second bot listens to it too, you choose another one from Starter on, or switch these commands off in any plan.", de: "Befehle als Chatnachricht beginnen mit einem Ausrufezeichen. Hört ein zweiter Bot auch darauf, nimmst du ab Starter ein anderes, oder du schaltest diese Befehle ab, das geht in jedem Plan." } },
+      { title: { en: "The song at the channel", de: "Das Lied am Kanal" }, body: { en: "The current title can stand as status below the name of the voice channel. The bot needs the right “Set Voice Channel Status” for that.", de: "Der laufende Titel kann als Status unter dem Namen des Sprachkanals stehen. Dafür braucht der Bot das Recht „Sprachkanalstatus festlegen“." } },
+      { title: { en: "Light in the player", de: "Licht im Player" }, body: { en: "The ground behind the record takes the colours of the cover, or always the one of your server.", de: "Der Grund hinter der Platte nimmt die Farben des Covers an oder immer die deines Servers." } },
+    ],
+    questions: [
+      { q: { en: "Can I rename the bot?", de: "Kann ich den Bot umbenennen?" }, a: { en: "On your server you give it a nickname in Discord, as with any member. That is free and has nothing to do with us.", de: "Auf deinem Server gibst du ihm in Discord einen Spitznamen, wie jedem Mitglied. Das kostet nichts und läuft ohne uns." } },
+      { q: { en: "Can I have one line instead of a card?", de: "Geht statt der großen Karte auch eine Zeile?" }, a: { en: "Yes, /profile set-announcement switches between a card with a cover and one line of text.", de: "Ja, /profile set-announcement wechselt zwischen der Karte mit Cover und einer Zeile Text." } },
+    ],
+    articles: ["three-tones-of-voice", "first-week-settings"],
+    next: ["party", "music-channel", "moving"],
+  },
+]

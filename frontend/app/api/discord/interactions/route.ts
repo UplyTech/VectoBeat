@@ -1,32 +1,34 @@
 import { createPublicKey, verify as verifySignature } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { buildDiscordLoginUrl } from "@/lib/config"
+import { pick, type Words } from "@/lib/i18n/translate"
+import { setting } from "@/lib/settings"
 
 export const runtime = "nodejs"
 
 const PUBLIC_KEY_PREFIX = Buffer.from("302a300506032b6570032100", "hex")
-const PUBLIC_KEY_HEX =
-  (process.env.DISCORD_INTERACTIONS_PUBLIC_KEY ||
-    process.env.DISCORD_PUBLIC_KEY ||
-    process.env.NEXT_PUBLIC_DISCORD_PUBLIC_KEY ||
-    "").trim()
-const PUBLIC_KEY_VALID = /^[a-fA-F0-9]{64}$/.test(PUBLIC_KEY_HEX)
+const publicKeyHex = () => {
+  const key = setting("DISCORD_INTERACTIONS_PUBLIC_KEY")?.trim() ?? ""
+  return /^[a-fA-F0-9]{64}$/.test(key) ? key : null
+}
 const SITE_ORIGIN =
   (process.env.NEXT_PUBLIC_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")) ||
   "https://vectobeat.uplytech.de"
 
-let cachedDiscordKey: ReturnType<typeof createPublicKey> | null = null
+let cachedDiscordKey: { hex: string; key: ReturnType<typeof createPublicKey> } | null = null
 
 const getDiscordPublicKey = () => {
-  if (!PUBLIC_KEY_VALID) return null
-  if (cachedDiscordKey) return cachedDiscordKey
+  const hex = publicKeyHex()
+  if (!hex) return null
+  if (cachedDiscordKey?.hex === hex) return cachedDiscordKey.key
   try {
-    cachedDiscordKey = createPublicKey({
-      key: Buffer.concat([PUBLIC_KEY_PREFIX, Buffer.from(PUBLIC_KEY_HEX, "hex")]),
+    const key = createPublicKey({
+      key: Buffer.concat([PUBLIC_KEY_PREFIX, Buffer.from(hex, "hex")]),
       format: "der",
       type: "spki",
     })
-    return cachedDiscordKey
+    cachedDiscordKey = { hex, key }
+    return key
   } catch (error) {
     console.error("[VectoBeat] Failed to initialise Discord interactions public key:", error)
     return null
@@ -40,8 +42,9 @@ const isRequestVerified = (body: string, signature: string | null, timestamp: st
   }
   try {
     // Discord signs the raw request body with the Ed25519 public key. The timestamp is prepended.
+    // Ed25519 brings its own hash, so no name may stand here: with one Node refuses every signature.
     return verifySignature(
-      "ed25519",
+      null,
       Buffer.from(timestamp + body),
       key,
       Buffer.from(signature, "hex")
@@ -75,7 +78,7 @@ const buildLoginUrl = (interaction: any) => {
 const unauthorizedResponse = () => NextResponse.json({ error: "invalid_signature" }, { status: 401 })
 
 export async function POST(request: NextRequest) {
-  if (!PUBLIC_KEY_VALID) {
+  if (!publicKeyHex()) {
     return NextResponse.json({ error: "interactions_not_configured" }, { status: 500 })
   }
 
@@ -100,14 +103,13 @@ export async function POST(request: NextRequest) {
   }
 
   const loginUrl = buildLoginUrl(interaction)
-  const user = interaction?.member?.user || interaction?.user
-  const greeting = user?.username ? `Hey ${user.username}!` : "Hey there!"
+  const say = (words: Words) => pick(words, String(interaction?.locale ?? "").startsWith("de") ? "de" : "en")
 
   return NextResponse.json({
     type: 4,
     data: {
       flags: 64,
-      content: `${greeting} Authenticate with VectoBeat to finish managing your Discord music automation.`,
+      content: say({ en: "Sign in with Discord, then you can manage your server.", de: "Melde dich mit Discord an, dann kannst du deinen Server verwalten." }),
       components: [
         {
           type: 1,
@@ -115,7 +117,7 @@ export async function POST(request: NextRequest) {
             {
               type: 2,
               style: 5,
-              label: "Open VectoBeat Control Center",
+              label: say({ en: "Open the Control Panel", de: "Control Panel öffnen" }),
               url: loginUrl,
             },
           ],

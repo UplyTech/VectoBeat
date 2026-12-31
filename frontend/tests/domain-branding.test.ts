@@ -93,7 +93,7 @@ test("POST enforces plan requirements", async () => {
 
 test("POST saves valid branding settings", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"), // Growth usually has apiTokens
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings(),
     saveSettings: mockSave,
   })
@@ -117,9 +117,36 @@ test("POST saves valid branding settings", async () => {
   assert.equal(body.settings.mailFromAddress, "support@living-bots.net")
 })
 
+test("the same domain stays confirmed when something else is saved", async () => {
+  const { POST } = createDomainBrandingHandlers({
+    verifyAccess: mockAccess(true, "pro"),
+    fetchSettings: mockSettings({ customDomain: "status.living-bots.net", customDomainStatus: "verified" }),
+    saveSettings: mockSave,
+  })
+  const save = async (customDomain: string) =>
+    (await (await POST(buildRequest("https://api/test", { method: "POST", body: JSON.stringify({ guildId: "g1", discordId: "u1", customDomain, mailFromAddress: "a@living-bots.net" }) }))).json()).settings
+  assert.equal((await save("status.living-bots.net")).customDomainStatus, "verified")
+  assert.equal((await save("music.living-bots.net")).customDomainStatus, "pending_dns")
+})
+
+test("a domain is only confirmed once its entry points to us", async () => {
+  for (const lookup of [async () => ["elsewhere.example"], async () => Promise.reject(new Error("ENODATA"))]) {
+    const { POST } = createDomainBrandingHandlers({
+      verifyAccess: mockAccess(true, "pro"),
+      fetchSettings: mockSettings({ customDomain: "status.living-bots.net" }),
+      saveSettings: mockSave,
+      lookup,
+    })
+    const response = await POST(buildRequest("https://api/test", { method: "POST", body: JSON.stringify({ guildId: "g1", discordId: "u1", action: "mark_active" }) }))
+    assert.equal(response.status, 409)
+    assert.deepEqual(await response.json(), { error: "entry_missing" })
+  }
+})
+
 test("POST handles mark_active action", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"),
+    lookup: async () => ["cname.vectobeat.uplytech.de"],
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings({ customDomain: "status.living-bots.net" }),
     saveSettings: mockSave,
   })
@@ -142,7 +169,7 @@ test("POST handles mark_active action", async () => {
 
 test("POST handles reset action", async () => {
   const { POST } = createDomainBrandingHandlers({
-    verifyAccess: mockAccess(true, "growth"),
+    verifyAccess: mockAccess(true, "pro"),
     fetchSettings: mockSettings({
       customDomain: "status.living-bots.net",
       customDomainStatus: "verified"

@@ -1,7 +1,9 @@
 "use client"
 
+import { T } from "@/components/site/t"
 import { useEffect, useState } from "react"
 import { Users, UserCheck, ExternalLink } from "lucide-react"
+import { DISCORD_SERVER_URL } from "@/lib/config"
 
 interface DiscordWidgetState {
   name: string
@@ -45,7 +47,7 @@ export default function DiscordWidget() {
 
   if (loading) {
     return (
-      <div className="p-6 rounded-lg border border-border/50 bg-card/30 animate-pulse">
+      <div className="rounded-lg border border-border/50 bg-card p-6 animate-pulse">
         <div className="h-6 w-32 bg-primary/20 rounded mb-4" />
         <div className="space-y-2">
           <div className="h-4 w-24 bg-primary/20 rounded" />
@@ -57,8 +59,17 @@ export default function DiscordWidget() {
 
   if (!widget) {
     return (
-      <div className="p-6 rounded-lg border border-primary/20 bg-primary/5">
-        <p className="text-foreground/70">Discord widget not available.</p>
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-6">
+        <h3 className="text-lg font-semibold mb-2"><T>VectoBeat on Discord</T></h3>
+        <p className="text-sm text-foreground/70 mb-4"><T>Questions, release news, and other server teams.</T></p>
+        <a
+          href={DISCORD_SERVER_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-sm btn-flow"
+        >
+          <T>Join the server</T>
+        </a>
       </div>
     )
   }
@@ -68,14 +79,14 @@ export default function DiscordWidget() {
       href={widget.inviteUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="block p-6 rounded-lg border border-primary/30 hover:border-primary/50 bg-card/30 hover:bg-card/50 transition-all duration-300 group cursor-pointer transform hover:scale-105"
+      className="rounded-lg border border-primary/30 bg-primary/5 block p-6 hover:border-primary/50 hover:bg-card transition-all duration-300 group cursor-pointer"
     >
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-primary mb-1 group-hover:text-primary/80 transition-colors">
             {widget.name}
           </h3>
-          <p className="text-sm text-foreground/60">Join our Discord community.</p>
+          <p className="text-sm text-foreground/60"><T>Join our Discord community.</T></p>
         </div>
         <ExternalLink className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
       </div>
@@ -84,7 +95,7 @@ export default function DiscordWidget() {
         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
           <div className="flex items-center gap-2 mb-1">
             <UserCheck className="w-4 h-4 text-primary" />
-            <span className="text-xs text-foreground/60">Online now</span>
+            <span className="text-xs text-foreground/60"><T>Online now</T></span>
           </div>
           <div className="text-2xl font-bold text-primary">{widget.onlineMembers.toLocaleString()}</div>
         </div>
@@ -92,7 +103,7 @@ export default function DiscordWidget() {
         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
           <div className="flex items-center gap-2 mb-1">
             <Users className="w-4 h-4 text-primary" />
-            <span className="text-xs text-foreground/60">Total members</span>
+            <span className="text-xs text-foreground/60"><T>Total members</T></span>
           </div>
           <div className="text-2xl font-bold text-primary">{widget.totalMembers.toLocaleString()}</div>
         </div>
@@ -100,7 +111,7 @@ export default function DiscordWidget() {
 
       <div className="mt-4 pt-4 border-t border-primary/20 text-center">
         <span className="inline-flex items-center gap-2 text-sm text-primary font-semibold group-hover:gap-3 transition-all">
-          Join server
+          <T>Join server</T>
           <ExternalLink className="w-4 h-4" />
         </span>
       </div>

@@ -162,17 +162,13 @@ The API enforces a strict set of security headers to protect against common web 
 
 ## Compliance & Standards
 
-### Regulatory Compliance
--   **GDPR**: General Data Protection Regulation compliance.
--   **CCPA**: California Consumer Privacy Act compliance.
--   **SOX**: Sarbanes-Oxley Act compliance.
--   **HIPAA**: Health Insurance Portability and Accountability Act (where applicable).
+### Legal framework
+-   **GDPR and TDDDG** apply. What is processed and why is described in the privacy policy (`/privacy`).
+-   **Card data** is entered on Stripe's checkout page only and never reaches VectoBeat servers.
 
-### Security Standards
--   **ISO 27001**: Information Security Management System.
--   **SOC 2**: Service Organization Control 2 compliance.
--   **PCI DSS**: Payment Card Industry Data Security Standard.
--   **NIST**: National Institute of Standards and Technology framework.
+### Status
+-   VectoBeat holds no security certification and has not been audited by a third party. It is run by one person on a rented server in Germany (EU).
+-   The OWASP Top 10 and ASVS serve as a coding reference. Following a reference is not a certification.
 
 ## Future Security Enhancements
 

@@ -55,7 +55,7 @@ const payloads = []
 for (const node of nodes) {
   const result = await checkNode(node)
   payloads.push(result)
-  const key = `lavalink:health:${node.region}:${node.name}`
+  const key = `vectobeat:lavalink:health:${node.region}:${node.name}`
   await redis.hSet(key, {
     region: node.region,
     name: node.name,

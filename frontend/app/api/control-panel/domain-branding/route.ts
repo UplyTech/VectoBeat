@@ -1,3 +1,4 @@
+import { resolveCname } from "node:dns/promises"
 import { NextResponse, type NextRequest } from "next/server"
 import { getServerSettings, updateServerSettings } from "@/lib/db"
 import { getPlanCapabilities } from "@/lib/plan-capabilities"
@@ -77,12 +78,15 @@ type RouteDeps = {
   verifyAccess?: typeof verifyControlPanelGuildAccess
   fetchSettings?: typeof getServerSettings
   saveSettings?: typeof updateServerSettings
+  /** Names a CNAME entry points to. */
+  lookup?: (_domain: string) => Promise<string[]>
 }
 
 export const createDomainBrandingHandlers = (deps: RouteDeps = {}) => {
   const verifyAccess = deps.verifyAccess ?? verifyControlPanelGuildAccess
   const fetchSettings = deps.fetchSettings ?? getServerSettings
   const saveSettings = deps.saveSettings ?? updateServerSettings
+  const lookup = deps.lookup ?? resolveCname
 
   const POST = async (request: NextRequest) => {
     const body = await request.json().catch(() => null)
@@ -124,13 +128,20 @@ export const createDomainBrandingHandlers = (deps: RouteDeps = {}) => {
       updates.embedLogoUrl = embedLogoUrl
       updates.embedCtaLabel = embedCtaLabel
       updates.embedCtaUrl = embedCtaUrl
-      updates.customDomainDnsRecord = domain ? DOMAIN_TARGET : ""
-      updates.customDomainStatus = domain ? "pending_dns" : "unconfigured"
-      updates.customDomainTlsStatus = domain ? "pending" : "pending"
-      updates.customDomainVerifiedAt = null
+      // The same domain stays confirmed when only the picture or the address of the sender changes.
+      if (domain !== (current.customDomain || "")) {
+        updates.customDomainDnsRecord = domain ? DOMAIN_TARGET : ""
+        updates.customDomainStatus = domain ? "pending_dns" : "unconfigured"
+        updates.customDomainTlsStatus = "pending"
+        updates.customDomainVerifiedAt = null
+      }
     } else if (action === "mark_active") {
       if (!(current.customDomain || "").trim()) {
         return NextResponse.json({ error: "domain_required" }, { status: 400 })
+      }
+      const targets = await lookup(current.customDomain).catch(() => [])
+      if (!targets.some((name) => name.toLowerCase().replace(/\.$/, "") === DOMAIN_TARGET)) {
+        return NextResponse.json({ error: "entry_missing" }, { status: 409 })
       }
       updates.customDomainStatus = "verified"
       updates.customDomainTlsStatus = "active"

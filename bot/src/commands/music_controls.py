@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-import secrets
 from types import SimpleNamespace
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
@@ -12,15 +11,32 @@ import lavalink
 from discord import app_commands
 from discord.ext import commands
 
+from src.services import seats
 from src.services.lavalink_service import LavalinkVoiceClient
+from src.services.profile_service import start_volume
 from src.services.server_settings_service import QueueCapacity, ServerSettingsService
+from src.services.bot_options import option
+from src.services.song_filter import Filtered, check
+from src.services.song_rules import arrange, ask_listeners, listeners_of, mode_of, verdict, votes_needed
+from src.utils.cards import card, CardView, plain
+from src.utils.command_info import PLAY, PLAYING, about
 from src.utils.embeds import EmbedFactory
+from src.utils.i18n import language_for, mark, t, tn
+from src.utils.permissions import permission_lines
+from src.utils.replies import ERROR_SECONDS, send_private, send_short, short_answer
+from src.utils.tone import say
 from src.utils.time import ms_to_clock
+from src.utils.tracks import LOOP_NAMES, load_kind
+from src.utils.youtube import LINK_REFUSED, refused
 from lavalink.errors import ClientError
 
-MSG_GUILD_ONLY = "This command can only be used inside a server."
-MSG_NOT_CONNECTED = "Not connected."
-MSG_NOTHING_PLAYING = "Nothing is playing."
+MSG_GUILD_ONLY = mark("This command only works on a server.")
+MSG_MEMBER_UNKNOWN = mark("I couldn't find you on this server. Please try again.")
+MSG_NOT_CONNECTED = mark("I'm not in a voice channel.")
+MSG_NOTHING_PLAYING = mark("Nothing is playing right now.")
+MSG_NO_MUSIC_SERVER = mark("I can't reach the music server right now. Please try again in a few minutes.")
+MSG_QUIZ = mark("A quiz is running. `/quiz stop` ends it.")
+MSG_NOTHING_FOUND = mark("I found nothing for this search.")
 
 if TYPE_CHECKING:
     from src.services.queue_copilot_service import QueueCopilotService
@@ -37,12 +53,19 @@ if TYPE_CHECKING:
 
 URL_REGEX = re.compile(r"https?://", re.IGNORECASE)
 VOICE_PERMISSIONS = ("connect", "speak", "view_channel")
+# Discord wants an answer within three seconds.
+SETTINGS_LOOKUP_SECONDS = 1.0
+# Discord accepts changes to an answer for 15 minutes.
+VOTE_BUTTON_SECONDS = 600
 
 
 
 
 class MusicControls(commands.Cog):
     """Slash commands for managing playback, volume and queue behaviour."""
+
+    help_area = mark("Music")
+    help_place = 10
 
     def __init__(self, bot: commands.Bot):
         from typing import cast, Any
@@ -77,13 +100,6 @@ class MusicControls(commands.Cog):
     def _queue_copilot_service(self) -> Optional[QueueCopilotService]:
         return getattr(self.bot, "queue_copilot", None)
 
-    async def _send_ephemeral(self, inter: discord.Interaction, embed: discord.Embed) -> None:
-        """Reply ephemerally regardless of the interaction's current response state."""
-        if inter.response.is_done():
-            await inter.followup.send(embed=embed, ephemeral=True)
-        else:
-            await inter.response.send_message(embed=embed, ephemeral=True)
-
     async def _ensure_lavalink_available(
         self, inter: discord.Interaction, factory: EmbedFactory
     ) -> bool:
@@ -105,11 +121,7 @@ class MusicControls(commands.Cog):
         if available_nodes:
             return True
 
-        message = factory.error(
-            "Playback is temporarily unavailable because no Lavalink node is reachable. "
-            "Please check the node configuration or try again shortly."
-        )
-        await self._send_ephemeral(inter, message)
+        await short_answer(inter, MSG_NO_MUSIC_SERVER)
         return False
 
     async def _publish_queue_state(
@@ -142,15 +154,15 @@ class MusicControls(commands.Cog):
         allowed, retry_after = await service.allow(inter.guild.id, bucket)
         if allowed:
             return True
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
-        message = factory.warning(
-            "We're momentarily slowing down commands to protect this shard. "
-            f"Try again in `{int(retry_after)}s`.",
+        lang = language_for(inter)
+        message = EmbedFactory(inter.guild.id, lang).warning(
+            t("Too many commands at once", lang),
+            tn("Please try again in {count} second.", "Please try again in {count} seconds.", int(retry_after), lang),
         )
         if inter.response.is_done():
-            await inter.followup.send(embed=message, ephemeral=True)
+            await inter.followup.send(view=card(message), ephemeral=True)
         else:
-            await inter.response.send_message(embed=message, ephemeral=True)
+            await inter.response.send_message(view=card(message), ephemeral=True)
         await self._record_automation_action(
             inter.guild.id,
             action="command_throttled",
@@ -317,21 +329,22 @@ class MusicControls(commands.Cog):
             for track in cleaned:
                 player.queue.append(track)
         return removed
-    async def _collaboration_guard(self, inter: discord.Interaction) -> Optional[str]:
-        """Return an error if collaborative queueing is disabled."""
+    async def _collaboration_guard(self, inter: discord.Interaction, mode: str = "auto") -> Optional[str]:
+        """Return an error if this person may not add songs."""
         service = self._settings_service()
-        if not service or not inter.guild:
+        if not service or not inter.guild or mode in ("everyone", "vote"):
             return None
-        if await service.is_collaborative(inter.guild.id):
+        if mode == "auto" and await service.is_collaborative(inter.guild.id):
             return None
 
+        lang = language_for(inter, public=True)
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
-            return "Unable to resolve invoking member."
+            return t(MSG_MEMBER_UNKNOWN, lang)
         if member.guild_permissions.manage_guild or member.guild_permissions.administrator:
             return None
         manager = getattr(self.bot, "dj_permissions", None)
-        if manager and manager.has_access(inter.guild.id, member):
+        if manager and (manager.is_dj if mode == "dj" else manager.has_access)(inter.guild.id, member):
             return None
 
         if manager:
@@ -343,13 +356,14 @@ class MusicControls(commands.Cog):
                     mentions.append(role.mention)
             if mentions:
                 roles = ", ".join(mentions)
-                return (
-                    "Collaborative queues are disabled. Only DJ roles "
-                    f"({roles}) or members with `Manage Server` can queue music."
+                return t(
+                    "Only people with a DJ role ({roles}) or the `Manage Server` permission can add songs here.",
+                    lang,
+                    roles=roles,
                 )
-        return (
-            "Collaborative queues are disabled for this server. "
-            "Ask an admin to enable it in the control panel or gain DJ permissions."
+        return t(
+            "Only DJs can add songs here. An admin can open the queue for everyone with `/settings collaborative`.",
+            lang,
         )
 
     async def _guard_queue_capacity(
@@ -366,47 +380,54 @@ class MusicControls(commands.Cog):
         return capacity.allowed, capacity
 
     @staticmethod
-    def _queue_limit_message(capacity: QueueCapacity) -> str:
+    def _queue_limit_message(capacity: QueueCapacity, lang: str) -> str:
         if capacity.remaining <= 0:
-            return (
-                f"The queue already holds `{capacity.limit}` tracks. "
-                f"{capacity.plan_label()} plan servers are limited to {capacity.limit} queued tracks."
+            return t(
+                "The queue is full, it holds up to {limit} songs. Remove some songs or switch to a bigger plan.",
+                lang,
+                limit=capacity.limit,
             )
-        return (
-            f"Only `{capacity.remaining}` queue slot(s) remain on the {capacity.plan_label()} plan "
-            f"(limit `{capacity.limit}`). Try adding fewer tracks or upgrade the plan."
+        return tn(
+            "There is only room for {count} more song, the queue holds up to {limit}. "
+            "Add fewer songs or switch to a bigger plan.",
+            "There is only room for {count} more songs, the queue holds up to {limit}. "
+            "Add fewer songs or switch to a bigger plan.",
+            capacity.remaining,
+            lang,
+            limit=capacity.limit,
         )
 
     async def _apply_source_policy(
         self,
         guild: Optional[discord.Guild],
         tracks: List[lavalink.AudioTrack],
-    ) -> tuple[List[lavalink.AudioTrack], Optional[Set[str]], Optional[str]]:
+    ) -> tuple[List[lavalink.AudioTrack], Optional[Set[str]]]:
         service = self._settings_service()
         if not service or not guild or not tracks:
-            return tracks, None, None
-        filtered, allowed, level = await service.filter_tracks_for_guild(guild.id, tracks)
-        return filtered, allowed, level
+            return tracks, None
+        filtered, allowed, _level = await service.filter_tracks_for_guild(guild.id, tracks)
+        return filtered, allowed
 
     @staticmethod
-    def _format_allowed_sources(allowed: Optional[Set[str]]) -> str:
+    def _format_allowed_sources(allowed: Optional[Set[str]], lang: str) -> str:
         if not allowed:
-            return "all sources"
+            return t("all sources", lang)
         return ", ".join(sorted(name.replace("_", " ").title() for name in allowed))
 
-    def _source_policy_blocked(self, level: Optional[str], allowed: Optional[Set[str]]) -> str:
-        allowed_text = self._format_allowed_sources(allowed)
-        tier_label = (level or "free").capitalize()
-        return (
-            f"None of the requested tracks match the allowed sources for the {tier_label} plan. "
-            f"Allowed sources: {allowed_text}."
+    def _source_policy_blocked(self, allowed: Optional[Set[str]], lang: str) -> str:
+        return t(
+            "This server can only play songs from these sources: {sources}.",
+            lang,
+            sources=self._format_allowed_sources(allowed, lang),
         )
 
-    def _source_policy_warning(self, removed: int, level: Optional[str], allowed: Optional[Set[str]]) -> str:
-        allowed_text = self._format_allowed_sources(allowed)
-        tier_label = (level or "free").capitalize()
-        return (
-            f"Skipped {removed} track(s) because the {tier_label} plan only allows: {allowed_text}."
+    def _source_policy_warning(self, removed: int, allowed: Optional[Set[str]], lang: str) -> str:
+        return tn(
+            "{count} song was left out. This server can only play songs from these sources: {sources}.",
+            "{count} songs were left out. This server can only play songs from these sources: {sources}.",
+            removed,
+            lang,
+            sources=self._format_allowed_sources(allowed, lang),
         )
 
     def _track_payload(self, track: Optional[lavalink.AudioTrack]) -> Optional[Dict[str, Any]]:
@@ -457,17 +478,42 @@ class MusicControls(commands.Cog):
     def _dj_manager(self) -> Optional[DJPermissionManager]:
         return getattr(self.bot, "dj_permissions", None)
 
-    def _require_dj(self, inter: discord.Interaction) -> Optional[str]:
-        """Return an error message if the invoker lacks DJ permissions."""
+    def _session(self) -> Any:
+        """Return the service for the player message and everything around a session, see session_service.py."""
+        return getattr(self.bot, "session", None)
+
+    async def _skip_mode(self, inter: discord.Interaction) -> str:
+        """Return the server's rule for skipping. Without an answer in time the DJ roles decide."""
+        service = self._settings_service()
+        if not service or not inter.guild:
+            return "auto"
+        lookup = asyncio.ensure_future(service.skip_mode(inter.guild.id))
+        try:
+            # Shielded: a slow answer still reaches the cache and counts for the next skip.
+            return await asyncio.wait_for(asyncio.shield(lookup), SETTINGS_LOOKUP_SECONDS)
+        except Exception as exc:
+            lookup.add_done_callback(lambda done: done.cancelled() or done.exception())
+            bot_logger = getattr(self.bot, "logger", None)
+            if bot_logger:
+                bot_logger.warning("Could not read who may skip in guild %s: %r", inter.guild.id, exc)
+            return "auto"
+
+    def _require_dj(self, inter: discord.Interaction, *, strict: bool = False) -> Optional[str]:
+        """Return an error message if the invoker lacks DJ permissions.
+
+        Without DJ roles everyone passes, unless ``strict`` leaves it to admins.
+        """
+        lang = language_for(inter, public=True)
         if not inter.guild:
-            return "This command can only be used inside a guild."
+            return t(MSG_GUILD_ONLY, lang)
         manager = self._dj_manager()
         if not manager:
             return None
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not isinstance(member, discord.Member):
-            return "Unable to resolve invoking member."
-        if manager.has_access(inter.guild.id, member):
+            return t(MSG_MEMBER_UNKNOWN, lang)
+        allowed = manager.is_dj if strict else manager.has_access
+        if allowed(inter.guild.id, member):
             return None
         role_ids = manager.get_roles(inter.guild.id)
         mentions = []
@@ -477,47 +523,47 @@ class MusicControls(commands.Cog):
                 mentions.append(role.mention)
         if mentions:
             roles_text = ", ".join(mentions)
-            return (
-                "You must have one of the DJ roles "
-                f"({roles_text}) or `Manage Server` permission to use this command."
+            return t(
+                "You need a DJ role ({roles}) or the `Manage Server` permission for this.", lang, roles=roles_text
             )
-        return "Only configured DJ roles may use this command. Ask an admin to run `/dj add-role`."
+        return t("Only DJs can do this. An admin can choose the DJ roles with `/dj add-role`.", lang)
 
-    async def _prepare_dj_command(self, inter: discord.Interaction, *, check_playing: bool = True) -> tuple[Optional[EmbedFactory], Optional[lavalink.DefaultPlayer]]:
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+    async def _prepare_dj_command(self, inter: discord.Interaction, *, check_playing: bool = True, rule: str = "auto") -> tuple[Optional[EmbedFactory], Optional[lavalink.DefaultPlayer]]:
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return None, None
-        if (error := self._require_dj(inter)) is not None:
-            await inter.response.send_message(embed=factory.error(error), ephemeral=True)
+        if rule != "everyone" and (error := self._require_dj(inter, strict=rule == "dj")) is not None:
+            await send_short(inter, error)
             return None, None
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
         if not player:
-            await inter.response.send_message(embed=factory.warning(MSG_NOT_CONNECTED), ephemeral=True)
+            await short_answer(inter, MSG_NOT_CONNECTED)
+            return None, None
+        if check_playing and player.fetch("quiz"):
+            await short_answer(inter, MSG_QUIZ)
             return None, None
         if check_playing and not player.is_playing:
-            await inter.response.send_message(embed=factory.warning(MSG_NOTHING_PLAYING), ephemeral=True)
+            await short_answer(inter, MSG_NOTHING_PLAYING)
             return None, None
         return factory, player
+
+    def _say(self, inter: discord.Interaction, text: str, lang: str, **values: Any) -> str:
+        """Translate a text in the tone of the server."""
+        return say(self.bot, inter.guild.id if inter.guild else None, text, lang, **values)
 
     async def _log_dj_action(self, inter: discord.Interaction, action: str, *, details: Optional[str] = None) -> None:
         manager = self._dj_manager()
         if manager and inter.guild:
             await manager.record_action(inter.guild.id, inter.user, action, details=details)
 
-    def _requester_name(self, guild: Optional[discord.Guild], track: lavalink.AudioTrack) -> Optional[str]:
-        """Return the display name for the stored requester if available."""
+    def _requester_name(self, track: lavalink.AudioTrack, lang: str) -> Optional[str]:
+        """Return who asked for the song. The bot keeps no members in memory, so Discord fills in the name."""
         requester_id = getattr(track, "requester", None)
         if not requester_id:
             return None
-        if guild:
-            member = guild.get_member(requester_id)
-            if member:
-                return member.display_name
-        user = self.bot.get_user(requester_id)
-        if user:
-            return user.display_name
-        return str(requester_id)
+        return t("Autoplay", lang) if requester_id == getattr(self.bot.user, "id", None) else f"<@{int(requester_id)}>"
 
     @staticmethod
     def _progress_bar(position: int, duration: int, length: int = 24) -> str:
@@ -532,38 +578,32 @@ class MusicControls(commands.Cog):
             bar += "▬" * (length - filled - 1)
         return bar
 
-    def _permissions_summary(self, me: discord.Member, channel: discord.VoiceChannel) -> Tuple[bool, str]:
+    def _permissions_summary(self, me: discord.Member, channel: discord.VoiceChannel, lang: str) -> Tuple[bool, str]:
         """Summarise voice permissions and indicate if any critical ones are missing."""
         perms = channel.permissions_for(me)
-        lines = []
-        missing = []
-        for attr in VOICE_PERMISSIONS:
-            label = attr.replace("_", " ").title()
-            granted = getattr(perms, attr, False)
-            lines.append(f"{'✅' if granted else '❌'} {label}")
-            if not granted:
-                missing.append(attr)
-        return not missing, "\n".join(lines)
+        complete = all(getattr(perms, name, False) for name in VOICE_PERMISSIONS)
+        return complete, permission_lines(perms, VOICE_PERMISSIONS, lang)
 
-    def _estimated_wait(self, player: lavalink.DefaultPlayer) -> int:
-        """Estimate remaining queue time in milliseconds, including the current track."""
-        wait = 0
-        current = getattr(player, "current", None)
-        if current:
-            wait += max((current.duration or 0) - player.position, 0)
-        wait += sum(track.duration or 0 for track in player.queue)
+    @staticmethod
+    def _wait_for(player: lavalink.DefaultPlayer, track: lavalink.AudioTrack) -> int:
+        """Return the milliseconds until ``track`` begins."""
+        wait = max((player.current.duration or 0) - player.position, 0) if player.current else 0
+        for waiting in player.queue:
+            if waiting is track:
+                break
+            wait += waiting.duration or 0
         return wait
 
-    def _up_next_block(self, player: lavalink.DefaultPlayer, limit: int = 5) -> str:
-        """Return a formatted ``Up Next`` list for embeds."""
+    def _up_next_block(self, player: lavalink.DefaultPlayer, lang: str, limit: int = 5) -> str:
+        """Return a formatted ``Up next`` list for embeds."""
         if not player.queue:
-            return "_Queue empty_"
+            return t("The queue is empty.", lang)
         lines = []
         for idx, track in enumerate(player.queue[:limit], start=1):
             duration = ms_to_clock(track.duration or 0)
             lines.append(f"`{idx}` {track.title} — {duration}")
         if len(player.queue) > limit:
-            lines.append(f"...`{len(player.queue) - limit}` more")
+            lines.append(t("… and {count} more", lang, count=len(player.queue) - limit))
         return "\n".join(lines)
 
     def _build_nowplaying_embed(
@@ -573,6 +613,7 @@ class MusicControls(commands.Cog):
         factory: EmbedFactory,
     ) -> Optional[discord.Embed]:
         """Create a rich embed representing the currently playing track."""
+        lang = factory.lang
         track = getattr(player, "current", None)
         if not track:
             return None
@@ -582,31 +623,33 @@ class MusicControls(commands.Cog):
         progress = ms_to_clock(progress_ms)
         duration = ms_to_clock(duration_ms)
         bar = self._progress_bar(progress_ms, duration_ms)
-        loop_state = {0: "Off", 1: "Track", 2: "Queue"}.get(getattr(player, "loop", 0), "Off")
+        loop_state = t(LOOP_NAMES.get(getattr(player, "loop", 0), LOOP_NAMES[0]), lang)
 
         embed = factory.track_card(
             title=track.title,
             author=track.author,
             duration=duration,
             url=track.uri,
-            requester=self._requester_name(guild, track),
+            requester=self._requester_name(track, lang),
             thumbnail=getattr(track, "artwork_url", None),
             footer_extra=f"{bar} • {progress} / {duration}",
         )
-        embed.add_field(name="Source", value=f"`{getattr(track, 'source_name', 'unknown')}`", inline=True)
-        embed.add_field(name="Volume", value=f"`{player.volume}%`", inline=True)
-        embed.add_field(name="Loop", value=f"`{loop_state}`", inline=True)
-        embed.add_field(name="Queue", value=f"`{len(player.queue)} pending`", inline=True)
-        embed.add_field(name="Status", value="⏸️ Paused" if player.paused else "🎶 Playing", inline=True)
-        embed.add_field(name="Up Next", value=self._up_next_block(player), inline=False)
+        embed.add_field(name=t("Source", lang), value=f"`{getattr(track, 'source_name', '–')}`", inline=True)
+        embed.add_field(name=t("Volume", lang), value=f"`{player.volume}%`", inline=True)
+        embed.add_field(name=t("Repeat", lang), value=loop_state, inline=True)
+        waiting = tn("{count} song", "{count} songs", len(player.queue), lang)
+        embed.add_field(name=t("Queue", lang), value=waiting, inline=True)
+        status = t("⏸️ Paused", lang) if player.paused else t("🎶 Playing", lang)
+        embed.add_field(name=t("Status", lang), value=status, inline=True)
+        embed.add_field(name=t("Up next", lang), value=self._up_next_block(player, lang), inline=False)
 
         lyrics_service = getattr(self.bot, "lyrics_service", None)
         if lyrics_service:
             lyrics_payload = player.fetch("lyrics_payload")
             if lyrics_payload:
-                snippet = lyrics_service.snippet(lyrics_payload, position_ms=progress_ms)
+                snippet = lyrics_service.snippet(lyrics_payload, position_ms=progress_ms, lang=lang)
                 if snippet:
-                    embed.add_field(name="Lyrics", value=snippet, inline=False)
+                    embed.add_field(name=t("Lyrics", lang), value=snippet, inline=False)
         return embed
 
     def _tag_tracks(
@@ -669,34 +712,31 @@ class MusicControls(commands.Cog):
         return last or await self.bot.lavalink.get_tracks(query)
 
     async def _player(self, inter: discord.Interaction) -> Optional[lavalink.DefaultPlayer]:
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
 
         if not inter.guild:
-            await inter.response.send_message("This command can only be used inside a guild.", ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
             return None
 
         member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
         if not member or not member.voice or not member.voice.channel:
-            await inter.response.send_message(embed=factory.error("You must be in a voice channel."), ephemeral=True)
+            await short_answer(inter, "Join a voice channel first, then I'll come along.")
             return None
 
+        seats.start_in(self.bot, inter.guild, member.voice.channel)
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
 
-        me = inter.guild.me or inter.guild.get_member(self.bot.user.id)  # type: ignore[arg-type]
-        if inter.guild.voice_client is None:
-            channel: discord.VoiceChannel = member.voice.channel  # type: ignore
+        home = seats.here(inter.guild)
+        me = home.me or inter.guild.get_member(self.bot.user.id)  # type: ignore[arg-type]
+        if home.voice_client is None:
+            channel: discord.VoiceChannel = seats.channel_here(member.voice.channel)
             if not me:
-                await inter.response.send_message(
-                    embed=factory.error("Unable to determine my guild member object."),
-                    ephemeral=True,
-                )
+                await short_answer(inter, "I couldn't check my permissions on this server. Please try again.")
                 return None
-            ok, summary = self._permissions_summary(me, channel)
+            ok, summary = self._permissions_summary(me, channel, lang)
             if not ok:
-                await inter.response.send_message(
-                    embed=factory.error("Missing voice permissions:\n" + summary),
-                    ephemeral=True,
-                )
+                await send_private(inter, factory.error(summary, t("I'm missing permissions in your voice channel", lang)))
                 return None
             if not await self._ensure_lavalink_available(inter, factory):
                 return None
@@ -706,27 +746,18 @@ class MusicControls(commands.Cog):
                 bot_logger = getattr(self.bot, "logger", None)
                 if bot_logger:
                     bot_logger.warning("Lavalink not available for guild %s: %s", inter.guild.id, exc)
-                await self._send_ephemeral(
-                    inter,
-                    factory.error(
-                        "No Lavalink node is currently available. Please ensure the server is running and reachable."
-                    ),
-                )
+                await short_answer(inter, MSG_NO_MUSIC_SERVER)
                 return None
             except Exception as exc:  # pragma: no cover - network/Discord behaviour
                 bot_logger = getattr(self.bot, "logger", None)
                 if bot_logger:
                     bot_logger.error("Voice connection failed for guild %s: %s", inter.guild.id, exc)
-                await self._send_ephemeral(
-                    inter,
-                    factory.error("Unable to join the voice channel right now. Please try again in a moment."),
-                )
+                await short_answer(inter, "I couldn't join your voice channel. Please try again in a moment.")
                 return None
             player = self.bot.lavalink.player_manager.get(inter.guild.id)
 
         if not player:
-            error_embed = factory.error("Failed to establish Lavalink player.")
-            await inter.response.send_message(embed=error_embed, ephemeral=True)
+            await short_answer(inter, MSG_NO_MUSIC_SERVER)
             return None
 
         if not player.is_connected:
@@ -737,117 +768,214 @@ class MusicControls(commands.Cog):
 
         player.text_channel_id = getattr(inter.channel, "id", None)
         manager = getattr(self.bot, "profile_manager", None)
-        settings_service = getattr(self.bot, "server_settings", None)
         if manager:
             profile = manager.get(inter.guild.id)
             player.store("autoplay_enabled", profile.autoplay)
             player.store("announcement_style", profile.announcement_style)
-            desired_volume = (
-                settings_service.global_default_volume() if settings_service else None
-            ) or profile.default_volume
+            desired_volume = start_volume(self.bot, inter.guild.id)
             if player.volume != desired_volume:
                 await player.set_volume(desired_volume)
         await self._apply_player_region(inter.guild.id, player)
         return player
 
+    async def _apply_song_rules(
+        self, inter: discord.Interaction, player: lavalink.DefaultPlayer, tracks: List[lavalink.AudioTrack]
+    ) -> Tuple[List[lavalink.AudioTrack], Optional[str]]:
+        """Leave out songs that are too long or over the limit per person, and say why."""
+        service = self._settings_service()
+        if not service or not hasattr(service, "song_rules"):
+            return tracks, None
+        rules = await service.song_rules(inter.guild.id)
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        manager = self._dj_manager()
+        is_dj = bool(manager and isinstance(member, discord.Member) and manager.is_dj(inter.guild.id, member))
+        accepted, too_long, over = rules.pick(tracks, player.queue, inter.user.id, unlimited=is_dj)
+        lang = language_for(inter, public=bool(accepted))
+        lines = []
+        if too_long and rules.max_ms:
+            lines.append(tn("Songs here may be up to {count} minute long.", "Songs here may be up to {count} minutes long.", rules.max_ms // 60_000, lang))
+        if over and rules.per_person:
+            lines.append(tn("One person may have {count} song in the queue here.", "One person may have {count} songs in the queue here.", rules.per_person, lang))
+        return accepted, "\n".join(lines) or None
+
+    async def _ask_to_add(
+        self, inter: discord.Interaction, player: lavalink.DefaultPlayer, tracks: List[lavalink.AudioTrack]
+    ) -> None:
+        """Let the listeners decide whether these songs go into the queue."""
+        async def run() -> None:
+            for track in tracks:
+                player.add(track)
+            await arrange(self.bot, player)
+            if not player.current:
+                await player.play()
+            await self._publish_queue_state(player, "tracks_added", {"count": len(tracks)})
+
+        label = f"**{tracks[0].title}** — `{tracks[0].author}`"
+        if len(tracks) > 1:
+            label += "\n" + t("… and {count} more", language_for(inter, public=True), count=len(tracks) - 1)
+        await ask_listeners(self.bot, inter, player, "add", label, run)
+
+    @staticmethod
+    def _tidied_up(actions: List[str], lang: str) -> str:
+        """Describe what the queue copilot did, one line per action such as ``deduped:3``."""
+        lines = []
+        for action in actions:
+            name, count = action.split(":")
+            if name == "deduped":
+                lines.append(tn("{count} duplicate removed", "{count} duplicates removed", int(count), lang))
+            elif name == "trimmed":
+                lines.append(tn("{count} song was too long", "{count} songs were too long", int(count), lang))
+            elif name == "reserved":
+                lines.append(t("Different people take turns at the front", lang))
+        return "\n".join(lines)
+
     # ------------------------------------------------------------------ commands
-    @app_commands.command(name="play", description="Play a song or playlist by search or URL.")
-    @app_commands.describe(query="Search query, URL, or playlist link.")
+    @app_commands.command(name="play", description="Play a song or a playlist.",
+                          extras=about(topic=PLAY, place=0, words="song music listen link spotify youtube musik hören abspielen lied spielen", example="Rooftop Static"))
+    @app_commands.describe(query="A song title or a link to a song or playlist")
     async def play(self, inter: discord.Interaction, query: str) -> None:
         """Queue one or more tracks based on a search query or direct URL."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
         if not await self._throttle_command(inter, "play"):
             return
         await inter.response.defer()
+        await self.play_query(inter, query)
 
-        if inter.guild:
-            collab_error = await self._collaboration_guard(inter)
-            if collab_error:
-                await inter.followup.send(embed=factory.error(collab_error), ephemeral=True)
-                return
-
-        player = await self._player(inter)
+    async def play_query(self, inter: discord.Interaction, query: str) -> None:
+        """Search and add what was found. The answer has been deferred before."""
+        assert inter.guild is not None
+        player = await self.come_along(inter)
         if not player:
             return
-
+        if not URL_REGEX.match(query.strip()) and await option(self.bot, inter.guild.id, "streamerMode"):
+            # Without the name nearly every result would be taken out again.
+            query = f"NoCopyrightSounds {query}"
+        if refused(query):
+            await short_answer(inter, LINK_REFUSED)
+            return
         results = await self._resolve(query)
-        if results.load_type == "LOAD_FAILED":
-            await inter.followup.send(embed=factory.error("Loading the track failed."), ephemeral=True)
+        kind = load_kind(results)
+        if kind == "error":
+            await short_answer(inter, "I couldn't load this song.")
             return
         if not results.tracks:
-            await inter.followup.send(embed=factory.warning("No tracks found for this query."), ephemeral=True)
+            await short_answer(inter, MSG_NOTHING_FOUND)
             return
+        tracks = list(results.tracks)
+        if kind != "playlist":
+            await self.add_songs(inter, player, tracks)
+            return
+        playlist_info = getattr(results, "playlist_info", None)
+        selected_idx = getattr(playlist_info, "selected_track", -1)
+        if isinstance(selected_idx, int) and 0 <= selected_idx < len(tracks):
+            # Align order to the playlist selection while keeping the original sequence intact.
+            tracks = tracks[selected_idx:] + tracks[:selected_idx]
+        await self.add_songs(inter, player, tracks, several=True, name=getattr(playlist_info, "name", None))
 
+    async def come_along(self, inter: discord.Interaction) -> Optional[lavalink.DefaultPlayer]:
+        """Check that this person may add songs and join the voice channel. Otherwise answer and return None."""
+        assert inter.guild is not None
+        mode = await mode_of(self.bot, inter.guild.id, "add")
+        if (error := await self._collaboration_guard(inter, mode)) is not None:
+            await send_short(inter, error)
+            return None
+        return await self._player(inter)
+
+    async def _filter_songs(self, inter: discord.Interaction, tracks: List[lavalink.AudioTrack]) -> Filtered:
+        assert inter.guild is not None
+        service = self._settings_service()
+        if not service:
+            return Filtered(tracks)
+        return await check((await service.get_settings(inter.guild.id)).settings, tracks)
+
+    async def add_songs(
+        self,
+        inter: discord.Interaction,
+        player: lavalink.DefaultPlayer,
+        tracks: List[lavalink.AudioTrack],
+        *,
+        several: bool = False,
+        name: Optional[str] = None,
+        own: bool = False,
+    ) -> int:
+        """Add songs under every rule of the server and answer. Returns how many were added.
+
+        Without ``several`` the first song that is allowed is taken. ``own`` is for files and radio stations:
+        the plan's list of music services does not apply to them.
+        """
+        assert inter.guild is not None
+        public_lang = language_for(inter, public=True)
         requester = inter.user if isinstance(inter.user, discord.abc.User) else None
-        tracks = self._tag_tracks(results.tracks, requester)
-        is_playlist = results.load_type == "PLAYLIST_LOADED"
-        playlist_name = None
-        if is_playlist:
-            playlist_info = getattr(results, "playlist_info", None)
-            playlist_name = getattr(playlist_info, "name", None)
-            selected_idx = getattr(playlist_info, "selectedTrack", -1)
-            if isinstance(selected_idx, int) and 0 <= selected_idx < len(tracks):
-                # Align order to the playlist selection while keeping the original sequence intact.
-                tracks = tracks[selected_idx:] + tracks[:selected_idx]
-
-        policy_hint: Optional[str] = None
-        original_track_count = len(tracks)
-        if inter.guild:
-            tracks, allowed_sources, source_level = await self._apply_source_policy(inter.guild, tracks)
+        tracks = self._tag_tracks(tracks, requester)
+        hints: List[str] = []
+        filtered = await self._filter_songs(inter, tracks)
+        if not filtered.tracks:
+            await short_answer(inter, filtered.reason or MSG_NOTHING_FOUND)
+            return 0
+        if several and (note := filtered.note(public_lang)):
+            hints.append(note)
+        tracks = filtered.tracks
+        if not own:
+            total = len(tracks)
+            tracks, allowed_sources = await self._apply_source_policy(inter.guild, tracks)
             if not tracks:
-                warning_text = self._source_policy_blocked(source_level, allowed_sources)
-                await inter.followup.send(embed=factory.warning(warning_text), ephemeral=True)
-                return
-            if allowed_sources and len(tracks) < original_track_count:
-                removed = original_track_count - len(tracks)
-                policy_hint = self._source_policy_warning(removed, source_level, allowed_sources)
+                await send_short(inter, self._source_policy_blocked(allowed_sources, public_lang))
+                return 0
+            if allowed_sources and len(tracks) < total:
+                hints.append(self._source_policy_warning(total - len(tracks), allowed_sources, public_lang))
 
-        if results.load_type == "PLAYLIST_LOADED":
-            selected = tracks
-        elif results.load_type == "SEARCH_RESULT":
-            count = min(3, len(tracks))
-            indices = secrets.SystemRandom().sample(range(len(tracks)), count)  # NOSONAR
-            selected = [tracks[i] for i in indices]
-        else:
-            selected = tracks[:1]
+        selected = tracks if several else tracks[:1]
+        # A radio station has no length.
+        if not (own and getattr(selected[0], "is_stream", False)):
+            selected, limit_hint = await self._apply_song_rules(inter, player, selected)
+            if not selected:
+                await send_short(inter, limit_hint or t(MSG_NOTHING_FOUND, public_lang))
+                return 0
+            if limit_hint:
+                hints.append(limit_hint)
 
-        if not selected:
-            await inter.followup.send(embed=factory.warning("No playable tracks found."), ephemeral=True)
-            return
-
-        if inter.guild:
-            allowed, capacity = await self._guard_queue_capacity(
-                inter.guild.id, len(player.queue), len(selected)
-            )
-            if not allowed and capacity:
-                warning = self._queue_limit_message(capacity)
-                await self._notify_capacity_block(inter.guild.id, capacity)
-                await inter.followup.send(embed=factory.warning(warning), ephemeral=True)
-                return
+        allowed, capacity = await self._guard_queue_capacity(inter.guild.id, len(player.queue), len(selected))
+        if not allowed and capacity:
+            await self._notify_capacity_block(inter.guild.id, capacity)
+            room = self._queue_limit_message(capacity, public_lang)
+            if not several or capacity.remaining <= 0:
+                await send_short(inter, room)
+                return 0
+            # The start of a long playlist is better than nothing.
+            selected = selected[: int(capacity.remaining)]
+            hints.append(room)
 
         first = selected[0]
-        should_start = not player.is_playing and not player.paused and not player.current
+        add_mode = await mode_of(self.bot, inter.guild.id, "add")
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        # Without music there is nobody to ask, the song starts at once.
+        if add_mode == "vote" and player.current and isinstance(member, discord.Member):
+            if verdict(self.bot, inter.guild.id, member, add_mode) == "vote":
+                await self._ask_to_add(inter, player, selected)
+                return 0
 
+        should_start = not player.is_playing and not player.paused and not player.current and not getattr(player, "starting", False)
         for track in selected:
             player.add(track)
 
         copilot = self._queue_copilot_service()
         copilot_meta: Dict[str, Any] = {}
-        if copilot and inter.guild:
+        if copilot:
             try:
                 copilot_meta = await copilot.on_tracks_added(player, selected, guild_id=inter.guild.id)
             except Exception as exc:  # pragma: no cover - defensive
                 bot_logger = getattr(self.bot, "logger", None)
                 if bot_logger:
                     bot_logger.debug("Queue copilot failed: %s", exc)
+        await arrange(self.bot, player)
 
-        estimated_wait = self._estimated_wait(player)
-
+        wait = 0 if should_start else self._wait_for(player, first)
+        factory = EmbedFactory(inter.guild.id, public_lang)
         if should_start:
-            player.store("suppress_next_announcement", True)
+            # The answer to this command says it already.
+            player.store("skip_announcement", True)
             await player.play()
             embed = factory.track_card(
                 title=first.title,
@@ -857,52 +985,77 @@ class MusicControls(commands.Cog):
                 requester=inter.user.display_name if requester else None,
                 thumbnail=getattr(first, "artwork_url", None),
             )
-            embed.add_field(name="Source", value=f"`{getattr(first, 'source_name', 'unknown')}`", inline=True)
-            embed.add_field(name="Estimated Wait", value="`Playing now`", inline=True)
+            wait_text = say(self.bot, inter.guild.id, "Playing now", public_lang)
         else:
-            embed = factory.success("Queued", f"**{first.title}** — `{first.author}`")
-            embed.add_field(name="Source", value=f"`{getattr(first, 'source_name', 'unknown')}`", inline=True)
-            embed.add_field(name="Estimated Wait", value=f"`{ms_to_clock(estimated_wait)}`", inline=True)
-
+            title = say(self.bot, inter.guild.id, "Added to the queue", public_lang)
+            embed = factory.success(title, f"**{first.title}** — `{first.author}`")
+            wait_text = f"`{ms_to_clock(wait)}`"
+        source = f"`{getattr(first, 'source_name', '–')}`"
+        embed.add_field(name=t("Source", public_lang), value=source, inline=True)
+        embed.add_field(name=t("Waiting time", public_lang), value=wait_text, inline=True)
         if len(selected) > 1:
-            embed.add_field(name="Queue", value=f"Added **{len(selected)}** track(s).", inline=False)
-        if is_playlist and playlist_name:
-            embed.add_field(name="Playlist", value=playlist_name, inline=True)
-        embed.add_field(name="Up Next", value=self._up_next_block(player), inline=False)
-        if policy_hint:
-            embed.add_field(name="Source Policy", value=policy_hint, inline=False)
+            added = t("**{count}** songs added", public_lang, count=len(selected))
+            embed.add_field(name=t("Queue", public_lang), value=added, inline=False)
+        if name:
+            embed.add_field(name=t("Playlist", public_lang), value=name, inline=True)
+        if hints:
+            embed.add_field(name=t("Not everything was added", public_lang), value="\n".join(hints)[:1024], inline=False)
 
         meta: Dict[str, Any] = {"count": len(selected)}
         if copilot_meta.get("actions"):
             meta["copilot"] = copilot_meta
-            embed.add_field(name="Queue Copilot", value=", ".join(copilot_meta["actions"]), inline=False)
+            tidied = self._tidied_up(copilot_meta["actions"], public_lang)
+            embed.add_field(name=t("I tidied up the queue", public_lang), value=tidied, inline=False)
         await self._publish_queue_state(player, "tracks_added", meta)
-        await inter.followup.send(embed=embed)
-        if inter.guild:
-            await self._apply_automation_rules(inter.guild.id, player, "play")
-            await self._record_compliance(inter.guild.id, "queue_add", {"count": len(selected)})
-            await self._record_analytics(
-                inter.guild.id,
-                "queue_add",
-                {"count": len(selected), "policy_hint": bool(policy_hint)},
-            )
+        message = await inter.followup.send(view=card(embed), wait=True)
+        if message and self._session() and await option(self.bot, inter.guild.id, "playerMessage") == "one":
+            # One message for the music is enough, and that is the player.
+            await message.delete(delay=ERROR_SECONDS)
+        await self._apply_automation_rules(inter.guild.id, player, "play")
+        await self._record_compliance(inter.guild.id, "queue_add", {"count": len(selected)})
+        await self._record_analytics(
+            inter.guild.id,
+            "queue_add",
+            {"count": len(selected), "policy_hint": bool(hints)},
+        )
+        return len(selected)
 
-    @app_commands.command(name="skip", description="Skip the current track.")
+    @app_commands.command(name="skip", description="Skip the current song.",
+                          extras=about(topic=PLAYING, place=2, words="next nächster nächstes weiter überspringen"))
     async def skip(self, inter: discord.Interaction) -> None:
-        """Skip the active track and continue with the next track in queue."""
-        factory, player = await self._prepare_dj_command(inter, check_playing=True)
+        """Skip the active track, or count a vote if the server has chosen that."""
+        mode = await self._skip_mode(inter)
+        if mode == "vote":
+            await self.vote_to_skip(inter)
+            return
+        factory, player = await self._prepare_dj_command(inter, check_playing=True, rule=mode)
         if not factory or not player:
             return
         current = getattr(player, "current", None)
         await player.skip()
-        embed = factory.primary("⏭ Skipped")
-        embed.add_field(name="Queue", value=f"`{len(player.queue)}` remaining", inline=True)
-        await inter.response.send_message(embed=embed, ephemeral=True)
-        if current:
-            details = f"{current.title} — {current.author}"
-        else:
-            details = None
-        await self._log_dj_action(inter, "skip", details=details)
+        await inter.response.send_message(view=card(self._skipped_embed(player, factory, title=self._say(inter, "Skipped", factory.lang))), ephemeral=True)
+        await self._after_skip(inter, player, current)
+
+    @staticmethod
+    def _skipped_embed(
+        player: lavalink.DefaultPlayer, factory: EmbedFactory, track: Optional[lavalink.AudioTrack] = None, title: Optional[str] = None
+    ) -> discord.Embed:
+        embed = factory.primary(title or t("Skipped", factory.lang), f"**{track.title}**" if track else None)
+        remaining = tn("{count} song", "{count} songs", len(player.queue), factory.lang)
+        embed.add_field(name=t("Queue", factory.lang), value=remaining, inline=True)
+        return embed
+
+    async def _after_skip(
+        self,
+        inter: discord.Interaction,
+        player: lavalink.DefaultPlayer,
+        current: Optional[lavalink.AudioTrack],
+        *,
+        action: str = "skip",
+    ) -> None:
+        """Record a skipped song everywhere."""
+        details = f"{current.title} — {current.author}" if current else None
+        await self._log_dj_action(inter, action, details=details)
         await self._emit_queue_event(inter, event="skip", track=current)
         await self._publish_queue_state(player, "skip")
         await self._apply_automation_rules(inter.guild.id, player, "skip")
@@ -913,17 +1066,146 @@ class MusicControls(commands.Cog):
             {"remaining": len(player.queue)},
         )
 
-    @app_commands.command(name="stop", description="Stop playback and clear the queue.")
+    @app_commands.command(name="voteskip", description="Vote to skip the current song.",
+                          extras=about(topic=PLAYING, place=3, words="vote abstimmen abstimmung"))
+    async def voteskip(self, inter: discord.Interaction) -> None:
+        """Skip once enough listeners want to, usually more than half. DJs and admins skip at once."""
+        await self.vote_to_skip(inter)
+
+    async def vote_to_skip(self, inter: discord.Interaction, view: Optional[VoteSkipView] = None) -> None:
+        """Count a vote from the command, or from the button of ``view``."""
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
+        if not inter.guild:
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, lang)), ephemeral=True)
+            return
+        player = self.bot.lavalink.player_manager.get(inter.guild.id)
+        current = player.current if player else None
+        if view and current is not view.track:
+            await self._vote_is_over(inter, view, factory)
+            return
+        if not player or not player.is_playing or not current or player.fetch("quiz"):
+            message = MSG_QUIZ if current and player.is_playing else MSG_NOTHING_PLAYING if player else MSG_NOT_CONNECTED
+            await short_answer(inter, message)
+            return
+        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
+        if not isinstance(member, discord.Member):
+            await short_answer(inter, MSG_MEMBER_UNKNOWN)
+            return
+        manager = self._dj_manager()
+        if manager and manager.is_dj(inter.guild.id, member):
+            await self._skip_by_vote(inter, player, current, view, action="skip")
+            return
+        if await self._skip_mode(inter) == "dj" and (error := self._require_dj(inter, strict=True)) is not None:
+            await send_short(inter, error)
+            return
+
+        channel = inter.guild.get_channel(player.channel_id) if player.channel_id else None
+        if member.id not in getattr(channel, "voice_states", {}):
+            await short_answer(inter, "Join my voice channel to vote.")
+            return
+        listeners = await self._listeners(inter.guild, channel, player)  # type: ignore[arg-type]
+        percent = await option(self.bot, inter.guild.id, "voteSkipPercent")
+
+        # No awaits from here to the skip, so that two votes at the same time cannot skip two songs.
+        voted_track, votes = player.fetch("skip_votes") or (None, None)
+        if voted_track is not current:
+            votes = set()
+        if player.current is not current or votes is None:  # None: the player is already switching
+            await self._vote_is_over(inter, view, factory)
+            return
+        repeated = member.id in votes
+        votes.add(member.id)
+        player.store("skip_votes", (current, votes))
+        missing = votes_needed(len(listeners), percent) - len(votes & listeners)
+        if missing <= 0:
+            player.store("skip_votes", (current, None))
+            try:
+                await self._skip_by_vote(inter, player, current, view, action="voteskip")
+            except Exception:
+                player.store("skip_votes", (current, votes))
+                raise
+            return
+
+        if repeated:
+            # Private: nobody else has to know who has voted.
+            voted = self._say(inter, "You have already voted.", lang)
+            embed = factory.warning(self._say(inter, "Skip this song?", lang), f"{voted} {self._missing_votes(missing, lang)}")
+            await inter.response.send_message(view=card(embed), ephemeral=True)
+            return
+        public_lang = language_for(inter, public=True)
+        embed = EmbedFactory(inter.guild.id, public_lang).primary(
+            self._say(inter, "Skip this song?", public_lang), f"**{current.title}**\n{self._missing_votes(missing, public_lang)}"
+        )
+        if view:
+            await inter.response.edit_message(view=card(embed, view))
+            return
+        view = VoteSkipView(self, current, public_lang)
+        view.origin = inter
+        await inter.response.send_message(view=card(embed, view))
+
+    @staticmethod
+    def _missing_votes(missing: int, lang: str) -> str:
+        return tn("{count} more vote is needed.", "{count} more votes are needed.", missing, lang)
+
+    async def _vote_is_over(
+        self, inter: discord.Interaction, view: Optional[VoteSkipView], factory: EmbedFactory
+    ) -> None:
+        """Tell the user that the song has changed, and remove the button if there is one."""
+        if view:
+            view.stop()
+            await inter.response.edit_message(view=view.closed())
+            embed = factory.warning(self._say(inter, "This song is already over.", factory.lang))
+            await inter.followup.send(view=card(embed), ephemeral=True)
+            return
+        await short_answer(inter, "This song is already over.")
+
+    async def _skip_by_vote(
+        self,
+        inter: discord.Interaction,
+        player: lavalink.DefaultPlayer,
+        current: lavalink.AudioTrack,
+        view: Optional[VoteSkipView],
+        *,
+        action: str,
+    ) -> None:
+        """Skip and answer. Only a DJ who skips with the command gets a private answer, like with ``/skip``."""
+        await player.skip()
+        private = action == "skip" and not view
+        factory = EmbedFactory(player.guild_id, language_for(inter, public=not private))
+        embed = self._skipped_embed(player, factory, current, self._say(inter, "Skipped", factory.lang))
+        if view:
+            view.stop()
+            await inter.response.edit_message(view=card(embed))
+        else:
+            await inter.response.send_message(view=card(embed), ephemeral=private)
+        await self._after_skip(inter, player, current, action=action)
+
+    async def _listeners(
+        self,
+        guild: discord.Guild,
+        channel: discord.VoiceChannel | discord.StageChannel,
+        player: lavalink.DefaultPlayer,
+    ) -> Set[int]:
+        """Return the IDs of the people in the voice channel."""
+        return await listeners_of(self.bot, guild, channel, player)
+
+    @app_commands.command(name="stop", description="Stop the music and empty the queue.",
+                          extras=about(place=8, words="end finish beenden aufhören stoppen"))
     async def stop(self, inter: discord.Interaction) -> None:
         """Stop playback completely and clear the queue."""
         factory, player = await self._prepare_dj_command(inter, check_playing=False)
         if not factory or not player:
             return
+        if quiz := player.fetch("quiz"):
+            quiz.end(restore=False)
         player.queue.clear()
         await player.stop()
-        embed = factory.success("Stopped", "Playback ended and queue cleared.")
-        await inter.response.send_message(embed=embed, ephemeral=True)
-        await self._log_dj_action(inter, "stop", details="Cleared queue")
+        if session := self._session():
+            session.stopped(player)
+        embed = factory.success(self._say(inter, "Stopped", factory.lang), t("The music is off and the queue is empty.", factory.lang))
+        await inter.response.send_message(view=card(embed), ephemeral=True)
+        await self._log_dj_action(inter, "stop")
         await self._publish_queue_state(player, "stop")
         await self._apply_automation_rules(inter.guild.id, player, "stop")
         await self._record_compliance(inter.guild.id, "stop", {"remaining": len(player.queue)})
@@ -933,79 +1215,89 @@ class MusicControls(commands.Cog):
             {"cleared": True},
         )
 
-    @app_commands.command(name="pause", description="Pause playback.")
+    @app_commands.command(name="pause", description="Pause the music.",
+                          extras=about(topic=PLAYING, place=4, words="break anhalten pausieren"))
     async def pause(self, inter: discord.Interaction) -> None:
         """Pause the player."""
         factory, player = await self._prepare_dj_command(inter, check_playing=True)
         if not factory or not player:
             return
         if player.paused:
-            await inter.response.send_message(embed=factory.warning("Already paused."), ephemeral=True)
+            await short_answer(inter, "The music is already paused.")
             return
         await player.set_pause(True)
-        embed = factory.primary("⏸️ Paused")
-        embed.add_field(name="Track", value=f"**{player.current.title}**", inline=False)  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(self._say(inter, "Paused", factory.lang))
+        embed.add_field(name=t("Song", factory.lang), value=f"**{player.current.title}**", inline=False)  # type: ignore
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
             await self._log_dj_action(inter, "pause", details=player.current.title)
 
-    @app_commands.command(name="resume", description="Resume playback.")
+    @app_commands.command(name="resume", description="Continue the paused music.",
+                          extras=about(place=7, words="continue fortsetzen weiterspielen"))
     async def resume(self, inter: discord.Interaction) -> None:
         """Resume the player if it is paused."""
-        factory, player = await self._prepare_dj_command(inter, check_playing=True)
+        waiting = self.bot.lavalink.player_manager.get(inter.guild.id) if inter.guild else None
+        # The queue may have been kept while no song could be played, see trouble_service.py.
+        stuck = bool(waiting and waiting.queue and not waiting.is_playing and not waiting.fetch("quiz"))
+        factory, player = await self._prepare_dj_command(inter, check_playing=not stuck)
         if not factory or not player:
             return
+        if stuck:
+            title = player.queue[0].title
+            await player.play()
+            embed = factory.primary(self._say(inter, "Playing again", factory.lang), f"**{title}**")
+            await inter.response.send_message(view=card(embed), ephemeral=True)
+            await self._log_dj_action(inter, "resume", details=title)
+            return
         if not player.paused:
-            await inter.response.send_message(embed=factory.warning("Playback is not paused."), ephemeral=True)
+            await short_answer(inter, "The music is not paused.")
             return
         await player.set_pause(False)
-        embed = factory.primary("▶ Resumed")
-        embed.add_field(name="Track", value=f"**{player.current.title}**", inline=False)  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(self._say(inter, "Playing again", factory.lang))
+        embed.add_field(name=t("Song", factory.lang), value=f"**{player.current.title}**", inline=False)  # type: ignore
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
             await self._log_dj_action(inter, "resume", details=player.current.title)
 
-    @app_commands.command(name="nowplaying", description="Show the currently playing track with live updates.")
+    @app_commands.command(name="nowplaying", description="Show the current song. The message updates itself.",
+                          extras=about(topic=PLAYING, place=1, words="current title running aktuell läuft titel player"))
     async def nowplaying(self, inter: discord.Interaction) -> None:
-        """Display the currently playing track with live updates."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        """Put the player at the bottom of this channel."""
         if not inter.guild:
-            await inter.response.send_message(MSG_GUILD_ONLY, ephemeral=True)
+            await inter.response.send_message(view=plain(t(MSG_GUILD_ONLY, language_for(inter))), ephemeral=True)
             return
         player = self.bot.lavalink.player_manager.get(inter.guild.id)
-        if not player or not player.is_playing or not player.current:
-            await inter.response.send_message(embed=factory.warning(MSG_NOTHING_PLAYING), ephemeral=True)
+        if not player or not player.is_playing or not player.current or player.fetch("quiz"):
+            await short_answer(inter, MSG_NOTHING_PLAYING)
             return
-
-        embed = self._build_nowplaying_embed(player, inter.guild, factory)
-        if not embed:
-            await inter.response.send_message(embed=factory.warning("No active track."), ephemeral=True)
+        session = self._session()
+        if session and await session.messages.show(player, inter.channel, inter):
             return
+        embed = self._build_nowplaying_embed(player, inter.guild, EmbedFactory(inter.guild.id, language_for(inter, public=True)))
+        if embed:
+            await inter.response.send_message(view=card(embed))
 
-        view = NowPlayingView(self, inter.guild.id)
-        await inter.response.send_message(embed=embed, view=view)
-        message = await inter.original_response()
-        await view.start(message)
-
-    @app_commands.command(name="volume", description="Set playback volume (0-200%).")
-    @app_commands.describe(level="Volume percentage between 0 and 200.")
+    @app_commands.command(name="volume", description="Set the volume from 0 to 200 percent.",
+                          extras=about(topic=PLAYING, place=5, words="louder quieter loud quiet sound lauter leiser laut leise ton lautstärke", example="60"))
+    @app_commands.describe(level="Volume in percent, 100 is normal")
     async def volume(self, inter: discord.Interaction, level: app_commands.Range[int, 0, 200]) -> None:
         """Adjust the playback volume."""
         factory, player = await self._prepare_dj_command(inter, check_playing=False)
         if not factory or not player:
             return
         await player.set_volume(level)
-        embed = factory.primary("🔊 Volume Updated", f"Set to **{level}%**")
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(self._say(inter, "Volume set to {level}%", factory.lang, level=level))
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "volume", details=f"{level}%")
 
-    @app_commands.command(name="volume-info", description="Show the current and default volume settings.")
+    @app_commands.command(name="volume-info", description="Show the current volume and the volume I start with.")
     async def volume_info(self, inter: discord.Interaction) -> None:
         """Display current volume plus the defaults that will be applied."""
-        factory = EmbedFactory(inter.guild.id if inter.guild else None)
+        lang = language_for(inter)
+        factory = EmbedFactory(inter.guild.id if inter.guild else None, lang)
         if not inter.guild:
             await inter.response.send_message(
-                embed=factory.warning(MSG_GUILD_ONLY),
+                view=card(factory.warning(t(MSG_GUILD_ONLY, lang))),
                 ephemeral=True,
             )
             return
@@ -1021,36 +1313,38 @@ class MusicControls(commands.Cog):
         guild_default = getattr(profile, "default_volume", None)
         applied_default = global_default or guild_default
 
-        embed = factory.primary("🔊 Volume Info")
+        embed = factory.primary(t("Volume", lang))
         embed.add_field(
-            name="Current Volume",
-            value=f"`{current_volume}%`" if current_volume is not None else "Not connected",
+            name=t("Now", lang),
+            value=f"`{current_volume}%`" if current_volume is not None else t(MSG_NOT_CONNECTED, lang),
             inline=True,
         )
         embed.add_field(
-            name="Applied Default",
-            value=f"`{applied_default}%`" if applied_default is not None else "Not configured",
+            name=t("When I join", lang),
+            value=f"`{applied_default}%`" if applied_default is not None else t("Not set", lang),
             inline=True,
         )
         embed.add_field(
-            name="Guild Profile Default",
-            value=f"`{guild_default}%`" if guild_default is not None else "Not set",
+            name=t("Set for this server", lang),
+            value=f"`{guild_default}%`" if guild_default is not None else t("Not set", lang),
             inline=True,
         )
         embed.add_field(
-            name="Global Default (Control Panel)",
-            value=f"`{global_default}%`" if global_default is not None else "Not set",
+            name=t("Set in the Control Panel", lang),
+            value=f"`{global_default}%`" if global_default is not None else t("Not set", lang),
             inline=True,
         )
-        embed.set_footer(text="Defaults apply automatically when the bot joins voice.")
+        embed.set_footer(text=t("I use this volume every time I join a voice channel.", lang))
 
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        await inter.response.send_message(view=card(embed), ephemeral=True)
 
-    @app_commands.command(name="loop", description="Set loop mode for playback.")
+    @app_commands.command(name="loop", description="Repeat the current song or the whole queue.",
+                          extras=about(topic=PLAYING, place=6, words="repeat again wiederholen wiederholung dauerschleife schleife", example="Queue"))
+    @app_commands.describe(mode="What to repeat")
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="Off", value=0),
-            app_commands.Choice(name="Track", value=1),
+            app_commands.Choice(name="Song", value=1),
             app_commands.Choice(name="Queue", value=2),
         ]
     )
@@ -1060,12 +1354,13 @@ class MusicControls(commands.Cog):
         if not factory or not player:
             return
         player.loop = mode.value  # type: ignore
-        embed = factory.primary("🔁 Loop Mode", f"Loop set to **{mode.name}**")
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(t("Repeat: {mode}", factory.lang, mode=t(mode.name, factory.lang)))
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "loop", details=mode.name)
 
-    @app_commands.command(name="timeshift", description="Shift the current track to a specific timestamp (mm:ss).")
-    @app_commands.describe(position="Timestamp to move to, e.g. 1:30")
+    @app_commands.command(name="timeshift", description="Jump to a point in the current song.",
+                          extras=about(place=9, words="seek jump spulen vorspulen springen", example="1:30"))
+    @app_commands.describe(position="Minutes and seconds, for example 1:30")
     async def timeshift(self, inter: discord.Interaction, position: str):
         """Move to a timestamp within the current track without restarting playback."""
         factory, player = await self._prepare_dj_command(inter, check_playing=True)
@@ -1074,150 +1369,67 @@ class MusicControls(commands.Cog):
 
         try:
             mins, secs = map(int, position.split(":"))
+            if mins < 0 or secs < 0:
+                raise ValueError(position)
             target = (mins * 60 + secs) * 1000
         except ValueError:
             await inter.response.send_message(
-                embed=factory.error("Invalid time format. Use `mm:ss`."),
+                view=card(factory.error(t("Please write the time like this: `1:30`.", factory.lang))),
                 ephemeral=True,
             )
             return
 
-        target = getattr(locals(), "target", 0)
-        if target >= player.current.duration:
+        if target >= player.current.duration:  # type: ignore[union-attr]
             await inter.response.send_message(
-                embed=factory.warning("Shift position is beyond track duration."),
+                view=card(factory.warning(t("The song is not that long.", factory.lang))),
                 ephemeral=True,
             )
+            return
 
         await player.seek(target)
-        embed = factory.primary("Timeshifted", f"Moved to **{position}**")
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(t("Jumped to {position}", factory.lang, position=position))
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         await self._log_dj_action(inter, "timeshift", details=position)
 
-    @app_commands.command(name="replay", description="Restart the current track from the beginning.")
+    @app_commands.command(name="replay", description="Play the current song from the beginning.")
     async def replay(self, inter: discord.Interaction) -> None:
         """Restart the current track from the beginning."""
         factory, player = await self._prepare_dj_command(inter, check_playing=True)
         if not factory or not player:
             return
         await player.seek(0)
-        embed = factory.primary("🔁 Replay", f"Restarted **{player.current.title}**")  # type: ignore
-        await inter.response.send_message(embed=embed, ephemeral=True)
+        embed = factory.primary(t("From the beginning", factory.lang), f"**{player.current.title}**")  # type: ignore
+        await inter.response.send_message(view=card(embed), ephemeral=True)
         if player.current:
-            self._log_dj_action(inter, "replay", details=player.current.title)  # type: ignore
+            await self._log_dj_action(inter, "replay", details=player.current.title)
 
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(MusicControls(bot))
 
 
-class NowPlayingView(discord.ui.View):
-    """Auto-updating view for now playing embeds with playback controls."""
+class VoteSkipView(CardView):
+    """Button below a vote, so that others can join in without typing."""
 
-    def __init__(self, controls: MusicControls, guild_id: int, *, timeout: float = 120.0):
-        super().__init__(timeout=timeout)
+    def __init__(self, controls: MusicControls, track: lavalink.AudioTrack, lang: str) -> None:
+        super().__init__(timeout=VOTE_BUTTON_SECONDS)
         self.controls = controls
-        self.guild_id = guild_id
-        self.message: Optional[discord.Message] = None
-        self._auto_task: Optional[asyncio.Task] = None
+        self.track = track
+        self.origin: Optional[discord.Interaction] = None
+        self.skip_too.label = t("Skip too", lang)
 
-    async def start(self, message: discord.Message):
-        """Start the auto-refresh loop once the message is available."""
-        self.message = message
-        self._auto_task = asyncio.create_task(self._auto_update())
+    async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        seats.choose(self.controls.bot, interaction)
+        return True
 
-    async def refresh(self):
-        """Re-render the embed with the latest playback state."""
-        if not self.guild_id:
-            return
-        player = self.controls.bot.lavalink.player_manager.get(self.guild_id)
-        factory = EmbedFactory(self.guild_id)
-        if player and player.is_playing and player.current:
-            guild = self.controls.bot.get_guild(self.guild_id)
-            embed = self.controls._build_nowplaying_embed(player, guild, factory)
-            view = self
-        else:
-            embed = factory.warning("Nothing is playing right now.")
-            view = None
-            self.disable_all_items()
-        if self.message and embed:
+    @discord.ui.button(emoji="⏭️", style=discord.ButtonStyle.primary)
+    async def skip_too(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
+        await self.controls.vote_to_skip(interaction, self)
+
+    async def on_timeout(self) -> None:
+        """Remove the button, it no longer works."""
+        if self.origin:
             try:
-                await self.message.edit(embed=embed, view=view)
+                await self.origin.edit_original_response(view=self.closed())
             except discord.HTTPException:
                 pass
-
-    async def _auto_update(self):
-        """Periodically refresh the now playing embed."""
-        try:
-            while True:
-                await asyncio.sleep(5)
-                await self.refresh()
-        except asyncio.CancelledError:
-            pass
-
-    async def on_timeout(self):
-        """Stop auto updates when the view times out."""
-        if self._auto_task:
-            self._auto_task.cancel()
-        self.disable_all_items()
-        if self.message:
-            try:
-                await self.message.edit(view=None)
-            except discord.HTTPException:
-                pass
-
-    def disable_all_items(self):
-        """Gracefully disable every interactive component in the view."""
-        for child in getattr(self, "children", []):
-            try:
-                setattr(child, "disabled", True)
-            except AttributeError:
-                pass
-
-    @discord.ui.button(emoji="⏯️", style=discord.ButtonStyle.secondary, row=0)
-    async def pause_resume(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Toggle pause/resume."""
-        if not self.guild_id:
-            return
-        player = self.controls.bot.lavalink.player_manager.get(self.guild_id)
-        if player and player.paused:
-            await self.controls.resume.callback(self.controls, interaction)  # type: ignore
-        else:
-            await self.controls.pause.callback(self.controls, interaction)  # type: ignore
-        await self.refresh()
-
-    @discord.ui.button(emoji="⏭️", style=discord.ButtonStyle.secondary, row=0)
-    async def skip_track(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Skip current track."""
-        await self.controls.skip.callback(self.controls, interaction)  # type: ignore
-        await self.refresh()
-
-    @discord.ui.button(emoji="⏹️", style=discord.ButtonStyle.danger, row=0)
-    async def stop_player(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Stop playback."""
-        await self.controls.stop.callback(self.controls, interaction)  # type: ignore
-        await self.refresh()
-
-    @discord.ui.button(emoji="🔁", style=discord.ButtonStyle.secondary, row=0)
-    async def cycle_loop(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Cycle loop mode."""
-        player = self.controls.bot.lavalink.player_manager.get(self.guild_id)
-        if not player:
-            await interaction.response.send_message(MSG_NOT_CONNECTED, ephemeral=True)
-            return
-
-        # 0=Off, 1=Track, 2=Queue
-        current = getattr(player, "loop", 0)
-        next_mode = (current + 1) % 3
-        choice_name = {0: "Off", 1: "Track", 2: "Queue"}[next_mode]
-        choice = app_commands.Choice(name=choice_name, value=next_mode)
-        
-        await self.controls.loop.callback(self.controls, interaction, choice)  # type: ignore
-        await self.refresh()
-
-    @discord.ui.button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.primary, row=0)
-    async def refresh_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Allow users to refresh the embed on demand."""
-        await self.refresh()
-        if not interaction.response.is_done():
-            await interaction.response.defer()

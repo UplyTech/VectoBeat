@@ -8,11 +8,11 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const db = require("@/lib/db") as Record<string, unknown>
 const fsp = require("fs/promises") as Record<string, unknown>
 const upload = require("@/app/api/upload/route") as { POST: (req: NextRequest) => Promise<Response> }
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const ADMIN = "333333333333333333"
 const KEY = `vbk_${ADMIN}_signature`

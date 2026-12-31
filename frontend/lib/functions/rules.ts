@@ -1,0 +1,141 @@
+import type { FunctionPage } from "./types"
+
+export const RULES: FunctionPage[] = [
+  {
+    slug: "dj-roles",
+    group: "rules",
+    scene: "locks",
+    shot: "dj",
+    name: { en: "DJ roles", de: "DJ-Rollen" },
+    title: { en: "Not everybody needs a stop button.", de: "Nicht jeder braucht einen Stopp-Knopf." },
+    tile: { en: "Decide who may skip, stop and sort.", de: "Festlegen, wer überspringen, stoppen und sortieren darf." },
+    intro: {
+      en: "Among five friends everybody may do everything, and that is fine. With fifty, somebody eventually skips the best song of the evening, just to see what happens. A DJ role takes care of that.",
+      de: "Unter fünf Freunden darf jeder alles, und das ist gut so. Bei fünfzig überspringt irgendwann jemand das beste Lied des Abends, nur um zu sehen, was passiert. Dagegen hilft eine DJ-Rolle.",
+    },
+    plan: "free",
+    steps: [
+      { title: { en: "Find or create a role", de: "Rolle finden oder anlegen" }, body: { en: "In Discord under Server settings, Roles. Your moderators will do as well.", de: "In Discord unter Servereinstellungen, Rollen. Deine Mods tun es auch." } },
+      { title: { en: "Make it the DJ role", de: "Zur DJ-Rolle machen" }, body: { en: "You need the right “Manage Server” for this. In the Control Panel it is a switch under “Rights and DJs”.", de: "Dafür brauchst du „Server verwalten“. Im Control Panel ist es ein Schalter unter „Rechte und DJs“." }, command: "/dj add-role" },
+      { title: { en: "Look who did what", de: "Nachsehen, wer was getan hat" }, body: { en: "The bot lists the DJ roles and the latest actions, with names.", de: "Der Bot zeigt die DJ-Rollen und die letzten Aktionen, mit Namen." }, command: "/dj show" },
+    ],
+    talk: [
+      { who: "Jonas", command: "/skip" },
+      { bot: { en: "You need a DJ role (@DJ) or the Manage Server permission for this.", de: "Dafür brauchst du eine DJ-Rolle (@DJ) oder die Berechtigung Server verwalten." } },
+      { who: "Kaya", says: { en: "Democracy was yesterday, Jonas.", de: "Demokratie war gestern, Jonas." } },
+    ],
+    details: [
+      { title: { en: "What DJs may do", de: "Was DJs dürfen" }, body: { en: "Skip, stop, pause, sort, empty the queue and change the volume. No vote needed.", de: "Überspringen, stoppen, anhalten, sortieren, leeren und die Lautstärke ändern. Eine Abstimmung brauchen sie nicht." } },
+      { title: { en: "What everybody else keeps", de: "Was alle anderen behalten" }, body: { en: "Adding songs stays open to everyone. If you want that for DJs only as well, /settings collaborative switches it.", de: "Lieder hinzufügen dürfen weiterhin alle. Soll auch das nur für DJs sein, stellst du es mit /settings collaborative um." } },
+      { title: { en: "Whoever manages the server", de: "Wer den Server verwaltet" }, body: { en: "People with “Manage Server” may always do everything, with or without a role.", de: "Leute mit „Server verwalten“ dürfen immer alles, mit oder ohne Rolle." } },
+    ],
+    questions: [
+      { q: { en: "Can I have several DJ roles?", de: "Kann ich mehrere DJ-Rollen haben?" }, a: { en: "Yes. Repeat /dj add-role with the next one.", de: "Ja. Wiederhole /dj add-role mit der nächsten." } },
+      { q: { en: "How do I undo everything?", de: "Wie mache ich alles rückgängig?" }, a: { en: "/dj clear removes all DJ roles. After that everyone may skip, stop and sort again.", de: "/dj clear entfernt alle DJ-Rollen. Danach dürfen wieder alle überspringen, stoppen und sortieren." } },
+      { q: { en: "Do the buttons below the message obey as well?", de: "Gilt das auch für die Knöpfe unter der Nachricht?" }, a: { en: "Yes. Each button follows the rules of the command with the same job.", de: "Ja. Jeder Knopf hält sich an die Regeln des Befehls, der dasselbe tut." } },
+    ],
+    articles: ["who-may-skip", "five-hundred-people-one-channel"],
+    next: ["votes-and-limits", "team", "member-page"],
+  },
+  {
+    slug: "votes-and-limits",
+    group: "rules",
+    scene: "megaphone",
+    name: { en: "Votes and limits", de: "Abstimmen und Grenzen" },
+    title: { en: "Let the room decide on bad songs.", de: "Über schlechte Lieder entscheidet der ganze Raum." },
+    tile: { en: "Vote on skipping, limit length and number of songs.", de: "Übers Überspringen abstimmen, Länge und Zahl begrenzen." },
+    intro: {
+      en: "Between “everyone may do everything” and “ask the DJ” there is a third way: the listeners vote. And a few limits make sure that nobody parks a ten-hour mix in the queue.",
+      de: "Zwischen „jeder darf alles“ und „frag den DJ“ gibt es einen dritten Weg: Die Zuhörer stimmen ab. Und ein paar Grenzen sorgen dafür, dass niemand einen Zehn-Stunden-Mix in der Warteschlange parkt.",
+    },
+    plan: "free",
+    planNote: { en: "All of it is free. A limit you set can only be stricter than your plan, not looser.", de: "Das alles ist kostenlos. Deine eigene Grenze kann nur strenger sein als der Plan, nicht lockerer." },
+    steps: [
+      { title: { en: "Start a vote", de: "Abstimmung starten" }, body: { en: "The others join in with a button. Only people who sit in the voice channel with the bot count.", de: "Die anderen machen per Knopf mit. Es zählt nur, wer mit dem Bot im Sprachkanal sitzt." }, command: "/voteskip" },
+      { title: { en: "Say who may do what", de: "Festlegen, wer was darf" }, body: { en: "Under “Rights and DJs” you choose everyone, a vote or DJs, each for adding, skipping and sorting.", de: "Unter „Rechte und DJs“ wählst du alle, Abstimmung oder DJs, einzeln fürs Hinzufügen, Überspringen und Sortieren." } },
+      { title: { en: "Set the limits", de: "Grenzen setzen" }, body: { en: "They are under “Sound and queue”: the longest song and the number of songs per person.", de: "Die stehen unter „Klang und Warteschlange“: das längste Lied und die Lieder pro Person." } },
+    ],
+    talk: [
+      { who: "Mila", command: "/voteskip" },
+      { bot: { en: "Your vote counts.", de: "Deine Stimme zählt." }, body: { en: "2 more votes are needed.", de: "Es fehlen noch 2 Stimmen." } },
+      { who: "Noah", says: { en: "But I was the one who added it.", de: "Das hab aber ich hinzugefügt." } },
+    ],
+    details: [
+      { title: { en: "How many votes it takes", de: "Wie viele Stimmen es braucht" }, body: { en: "More than half of the listeners, unless you change it. With eight people that is five. You can set anything from a tenth to everybody.", de: "Mehr als die Hälfte der Zuhörer, solange du nichts änderst. Bei acht Leuten sind das fünf. Du kannst alles einstellen, von einem Zehntel bis zu allen." } },
+      { title: { en: "Block list", de: "Sperrliste" }, body: { en: "Titles and artists you never want to hear again go here, separated by commas. The bot leaves them out and says why.", de: "Hier hinein kommen Titel und Künstler, die ihr nie wieder hören wollt, durch Kommas getrennt. Der Bot lässt sie weg und sagt, warum." } },
+      { title: { en: "Explicit songs", de: "Explizite Lieder" }, body: { en: "There is a switch for it, but it only recognises songs that say so in the title. It does not replace somebody who listens.", de: "Dafür gibt es einen Schalter, er erkennt aber nur Lieder, bei denen es im Titel steht. Jemanden, der zuhört, ersetzt er nicht." } },
+      { title: { en: "Free music only", de: "Nur freie Musik" }, body: { en: "The streamer mode blocks everything except NoCopyrightSounds and incompetech.com.", de: "Der Streamer-Modus sperrt alles außer NoCopyrightSounds und incompetech.com." } },
+    ],
+    questions: [
+      { q: { en: "Do DJs have to vote as well?", de: "Müssen DJs auch abstimmen?" }, a: { en: "No, they skip at once. The limit of songs per person does not hold for them either.", de: "Nein, sie überspringen sofort. Auch die Grenze der Lieder pro Person gilt für sie nicht." } },
+      { q: { en: "What happens to my vote when I leave?", de: "Was passiert mit meiner Stimme, wenn ich gehe?" }, a: { en: "It is gone. A vote holds for one song and only while you are in the channel.", de: "Sie ist weg. Eine Stimme gilt für ein Lied und nur, solange du im Kanal bist." } },
+      { q: { en: "Why was my long mix refused?", de: "Warum wurde mein langer Mix abgelehnt?" }, a: { en: "In Free the end is at 10 minutes, in Starter at 12. From Pro on there is no limit, except your own.", de: "In Free ist bei 10 Minuten Schluss, in Starter bei 12. Ab Pro gibt es keine Grenze, außer eurer eigenen." } },
+    ],
+    articles: ["who-may-skip", "the-queue-hog", "night-of-terrible-songs"],
+    next: ["dj-roles", "queue", "member-page"],
+  },
+  {
+    slug: "member-page",
+    group: "rules",
+    scene: "gaming",
+    shot: "member",
+    name: { en: "Page for members", de: "Seite für Mitglieder" },
+    title: { en: "Requesting works without any command.", de: "Wünschen geht auch ohne Befehl." },
+    tile: { en: "See, request and vote in the browser.", de: "Zusehen, wünschen und abstimmen im Browser." },
+    intro: {
+      en: "Every server has a small page for its people. It shows what is playing and what comes next. If you allow it, they request songs and vote there, without learning a single command.",
+      de: "Jeder Server hat eine kleine Seite für seine Leute. Dort steht, was läuft und was als Nächstes kommt. Wenn du es erlaubst, wünschen sie sich dort Lieder und stimmen ab, ohne einen einzigen Befehl zu lernen.",
+    },
+    plan: "free",
+    steps: [
+      { title: { en: "Switch it on", de: "Einschalten" }, body: { en: "It is off at first. In the Control Panel under “Rights and DJs” you choose “Look only” or “Request songs and vote”.", de: "Am Anfang ist sie aus. Im Control Panel unter „Rechte und DJs“ wählst du „Nur zuschauen“ oder „Lieder wünschen und abstimmen“." } },
+      { title: { en: "Copy the link", de: "Link kopieren" }, body: { en: "It is right below. Pin it in your Discord server, where people will find it.", de: "Er steht gleich darunter. Pinne ihn auf deinem Discord-Server an, wo ihn alle finden." } },
+      { title: { en: "Request a song", de: "Lied wünschen" }, body: { en: "Your people sign in with Discord, type a title and press “Request”.", de: "Deine Leute melden sich mit Discord an, tippen einen Titel und drücken auf „Wünschen“." } },
+    ],
+    details: [
+      { title: { en: "Who gets in", de: "Wer hineinkommt" }, body: { en: "Only people from your Discord server. The link alone is of no use to strangers.", de: "Nur Leute von deinem Discord-Server. Fremden nützt der Link allein nichts." } },
+      { title: { en: "Being there counts", de: "Dabei sein zählt" }, body: { en: "To request a song you have to sit in a voice channel, to vote in the one of the bot. So nobody rules the evening from the bus.", de: "Wünschen kann nur, wer in einem Sprachkanal sitzt, abstimmen nur, wer in dem des Bots sitzt. So regiert niemand den Abend vom Bus aus." } },
+      { title: { en: "The same rules", de: "Dieselben Regeln" }, body: { en: "Longest song, songs per person and block list hold here too. If you put adding to a vote, the request waits for its votes.", de: "Längstes Lied, Lieder pro Person und Sperrliste gelten auch hier. Lasst ihr übers Hinzufügen abstimmen, wartet der Wunsch auf seine Stimmen." } },
+    ],
+    questions: [
+      { q: { en: "Do people see the settings there?", de: "Sehen die Leute dort Einstellungen?" }, a: { en: "No. The page has nothing to do with the Control Panel and shows only the music.", de: "Nein. Die Seite hat mit dem Control Panel nichts zu tun und zeigt nur die Musik." } },
+      { q: { en: "I have just joined the server and don't get in. Why?", de: "Ich bin gerade erst beigetreten und komme nicht hinein. Warum?" }, a: { en: "The page still has your old server list. Sign in again, then it is up to date.", de: "Die Seite kennt noch deine alte Serverliste. Melde dich neu an, dann stimmt sie wieder." } },
+    ],
+    articles: ["requests-without-a-command", "party-on-the-tv"],
+    next: ["party", "votes-and-limits", "music-channel"],
+  },
+  {
+    slug: "music-channel",
+    group: "rules",
+    scene: "mail",
+    name: { en: "Music channel", de: "Musikkanal" },
+    title: { en: "One channel hears only song names.", de: "Hier steht nur, was laufen soll." },
+    tile: { en: "Write a title, and it plays. No command.", de: "Titel hinschreiben, Lied läuft. Ohne Befehl." },
+    intro: {
+      en: "In the music channel you write the name of a song, and that is all. The bot plays it and tidies up your message afterwards. The other channels are rid of the commands and can go back to cat pictures.",
+      de: "Im Musikkanal schreibst du den Namen eines Lieds, und das war es. Der Bot spielt es und räumt deine Nachricht danach weg. Die anderen Kanäle sind die Befehle los und haben wieder Platz für Katzenbilder.",
+    },
+    plan: "free",
+    steps: [
+      { title: { en: "Have one created", de: "Einen anlegen lassen" }, body: { en: "For this the bot needs the right “Manage Channels”, and you need “Manage Server”.", de: "Der Bot braucht dafür das Recht „Kanäle verwalten“, du brauchst „Server verwalten“." }, command: "/musicchannel create" },
+      { title: { en: "Or take an existing one", de: "Oder einen vorhandenen nehmen" }, body: { en: "Best one in which nobody is having a conversation.", de: "Am besten einen, in dem sich gerade niemand unterhält." }, command: "/musicchannel set" },
+      { title: { en: "Write a song name", de: "Liednamen schreiben" }, body: { en: "A link or an attached sound file works too. You have to be in a voice channel.", de: "Ein Link oder eine angehängte Musikdatei geht auch. Du musst dabei in einem Sprachkanal sein." } },
+    ],
+    talk: [
+      { who: "Kaya", says: { en: "paper satellites", de: "paper satellites" } },
+      { bot: { en: "Playing now", de: "Läuft jetzt" }, body: { en: "Paper Satellites, requested by Kaya", de: "Paper Satellites, gewünscht von Kaya" } },
+      { who: "Jonas", says: { en: "low tide fm", de: "low tide fm" } },
+    ],
+    details: [
+      { title: { en: "The player stays at the bottom", de: "Der Player bleibt unten" }, body: { en: "In this channel the message with cover and buttons is always the last one. Nobody has to scroll for it.", de: "Die Nachricht mit Cover und Knöpfen ist in diesem Kanal immer die letzte. Scrollen muss dafür niemand." } },
+      { title: { en: "Tidying needs a right", de: "Aufräumen braucht ein Recht" }, body: { en: "Without “Manage Messages” the bot leaves the messages where they are. It says so once and then keeps quiet about it.", de: "Ohne „Nachrichten verwalten“ lässt der Bot die Nachrichten stehen. Er sagt das einmal und schweigt danach darüber." } },
+      { title: { en: "What it reads", de: "Was er liest" }, body: { en: "The text of messages here, and elsewhere only what begins with the character for commands. Nothing of it is kept as a message.", de: "Hier den Text der Nachrichten, anderswo nur, was mit dem Zeichen für Befehle beginnt. Aufgehoben wird keine Nachricht." } },
+    ],
+    questions: [
+      { q: { en: "Can I still type commands there?", de: "Kann ich dort trotzdem Befehle tippen?" }, a: { en: "Yes, slash commands work in every channel in which the bot may write.", de: "Ja, Slash-Befehle gehen in jedem Kanal, in dem der Bot schreiben darf." } },
+      { q: { en: "How do I end it?", de: "Wie beende ich das?" }, a: { en: "With /musicchannel off. The channel itself stays, it is just an ordinary one again.", de: "Mit /musicchannel off. Der Kanal selbst bleibt, er ist dann wieder ein gewöhnlicher." } },
+    ],
+    articles: ["music-channel", "requests-without-a-command"],
+    next: ["player", "member-page", "look"],
+  },
+]

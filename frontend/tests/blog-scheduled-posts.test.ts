@@ -12,12 +12,12 @@ globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
 }) as typeof fetch
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
 const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
 const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
 const blogRoute = require("@/app/api/blog/[id]/route") as typeof import("@/app/api/blog/[id]/route")
-/* eslint-enable @typescript-eslint/no-require-imports */
+ 
 
 const STAFF = "222222222222222222"
 const MEMBER = "333333333333333333"

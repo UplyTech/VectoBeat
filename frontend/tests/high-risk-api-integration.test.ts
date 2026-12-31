@@ -40,7 +40,7 @@ test("concierge denies when guild not accessible", async () => {
   const { GET } = createConciergeHandlers({
     verifyUser: async () => ({ valid: true, token: "t", sessionHash: "h", user: null }),
     fetchUserSubscriptions: async () => [],
-    fetchGuildTier: async () => "growth",
+    fetchGuildTier: async () => "pro",
   })
   const res = await GET(buildRequest("https://vectobeat.test/api/concierge?guildId=g1&discordId=u1"))
   assert.equal(res.status, 403)
@@ -48,8 +48,8 @@ test("concierge denies when guild not accessible", async () => {
 
 test("success pod creation uses plan gate and returns request", async () => {
   const { POST } = createSuccessPodHandlers({
-    verifyAccess: async () => ({ ok: true, tier: "scale", subscription: { id: "s1", discordServerId: "g1" } as any, user: null }),
-    fetchTier: async () => "scale",
+    verifyAccess: async () => ({ ok: true, tier: "enterprise", subscription: { id: "s1", discordServerId: "g1" } as any, user: null }),
+    fetchTier: async () => "enterprise",
     saveRequest: async (payload) => ({ id: "req1", ...payload } as any),
     mail: async () => ({ delivered: true }),
   })

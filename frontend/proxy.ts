@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { resolveRateLimitIp } from "./lib/client-ip"
+import { LANGUAGE_PARAMETER, languageOfLink } from "./lib/language-address"
+import { LANGUAGE_KEY } from "./lib/ui-language-detect"
 
 // --- Rate Limiter Logic ---
 // Simple in-memory rate limiter (per instance)
@@ -21,9 +23,6 @@ const cleanupTimer = setInterval(() => {
 // Do not keep a process alive just for the cleanup (tests, shutdown).
 ;(cleanupTimer as { unref?: () => void }).unref?.()
 
-// --- Cookie Logic Constants ---
-const ONE_YEAR = 60 * 60 * 24 * 365
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -42,7 +41,11 @@ export async function proxy(request: NextRequest) {
     const current = ipRequests.get(ip) || { count: 0, expiresAt: now + RATE_LIMIT_WINDOW }
     
     if (current.count >= RATE_LIMIT_MAX) {
-      return new NextResponse("Too Many Requests", { status: 429 })
+      const retryAfter = { "Retry-After": String(Math.max(1, Math.ceil((current.expiresAt - now) / 1000))) }
+      if (pathname.startsWith("/api/v1/")) {
+        return NextResponse.json({ error: { code: "rate_limited", message: "Too many requests from this address. Try again later." } }, { status: 429, headers: retryAfter })
+      }
+      return new NextResponse("Too Many Requests", { status: 429, headers: retryAfter })
     }
 
     ipRequests.set(ip, {
@@ -51,28 +54,26 @@ export async function proxy(request: NextRequest) {
     })
   }
 
-  // 2. Cookie Logic (applies to non-api routes)
-  // Preserving original behavior: proxy.ts excluded 'api'
-  const response = NextResponse.next()
-
-  if (!pathname.startsWith('/api')) {
-    const existing = request.cookies.get("lang")?.value
-
-    if (!existing) {
-      response.cookies.set("lang", "en", {
-        httpOnly: false,
-        sameSite: "lax",
-        path: "/",
-        maxAge: ONE_YEAR,
-      })
-    }
+  // Everything except the API shows the maintenance page while the switch is on.
+  if (process.env.MAINTENANCE_MODE === "1" && !pathname.startsWith("/api") && pathname !== "/maintenance" && !/\.[a-z0-9]+$/i.test(pathname)) {
+    return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503, headers: { "Retry-After": "600" } })
   }
 
-  return response
+  // A link with ?lang=de opens the page in German, for search engines above all. A choice made on the page
+  // goes first. The cookie ends with the browser and keeps the next page in the same language.
+  const language = languageOfLink(pathname, request.nextUrl.searchParams.get(LANGUAGE_PARAMETER))
+  if (language && !request.cookies.get(LANGUAGE_KEY)) {
+    request.cookies.set(LANGUAGE_KEY, language)
+    const response = NextResponse.next({ request: { headers: request.headers } })
+    response.cookies.set(LANGUAGE_KEY, language, { path: "/", sameSite: "lax" })
+    return response
+  }
+
+  return NextResponse.next()
 }
 
 export const config = {
   // Match everything except _next, static files, and favicon
-  // This covers both API routes (for rate limiting) and pages (for cookies)
+  // This covers API routes (rate limiting) and pages (maintenance)
   matcher: ["/((?!_next|static|favicon.ico).*)"],
 }

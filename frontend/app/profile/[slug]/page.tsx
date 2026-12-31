@@ -1,4 +1,17 @@
-import type { ComponentType } from "react"
+import type { ComponentType, ReactNode } from "react"
+import { PageHeader } from "@/components/site/page-header"
+import { CoverArt } from "@/components/community/cover-art"
+import { Emblem } from "@/components/community/emblem"
+import { FriendButton } from "@/components/community/friend-button"
+import { Shelf } from "@/components/community/shelf"
+import { CATEGORIES, findAchievement, LEVELS, metalOf } from "@/lib/community/achievements"
+import { orEmpty } from "@/lib/community/core"
+import { profilePage } from "@/lib/community/profile-page"
+import { COLOURS, type SectionId } from "@/lib/community/profile-words"
+import { getViewer } from "@/lib/community/viewer"
+import { getAccountProfileSettings } from "@/lib/db"
+import { jsonLd } from "@/lib/json-ld"
+import { getText } from "@/lib/ui-language-server"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
@@ -10,25 +23,25 @@ import {
   SiGithub,
   SiGitlab,
   SiInstagram,
-  SiSlack,
   SiSteam,
   SiTiktok,
   SiTwitch,
   SiX,
   SiYoutube,
 } from "react-icons/si"
-import { FaMicrosoft } from "react-icons/fa"
+import { FaMicrosoft, FaSlack } from "react-icons/fa"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { buildProfilePageUrl, buildProfileSeoDescription, fetchPublicProfile, type LinkedAccount } from "./profile-utils"
+import {
+  buildProfileAvatarUrl,
+  buildProfilePageUrl,
+  buildProfileSeoDescription,
+  type LinkedAccount,
+} from "./profile-utils"
 import { RoleBadge } from "@/components/role-badge"
-import DOMPurify from "isomorphic-dompurify"
+import { profileAvatarPath } from "@/lib/avatar-proxy"
 
-type InteractionCounter = {
-  "@type": "InteractionCounter"
-  interactionType: string
-  userInteractionCount: number
-}
+export { generateMetadata } from "./metadata"
 
 const providerMap: Record<
   string,
@@ -85,7 +98,7 @@ const providerMap: Record<
   },
   slack: {
     label: "Slack",
-    icon: SiSlack,
+    icon: FaSlack,
   },
   microsoft: {
     label: "Microsoft",
@@ -110,256 +123,114 @@ const resolveAccountUrl = (account: LinkedAccount) => {
   return null
 }
 
-export default async function PublicProfilePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const profile = await fetchPublicProfile(slug)
-  if (!profile) {
-    notFound()
+/** Only http and https links from a profile become clickable. */
+const safeUrl = (value?: string | null) => {
+  try {
+    const url = new URL(value ?? "")
+    return ["http:", "https:"].includes(url.protocol) ? url : null
+  } catch {
+    return null
   }
-  if ("restricted" in profile) {
+}
+
+export default async function PublicProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const slug = decodeURIComponent((await params).slug)
+  const [page, text, viewer] = await Promise.all([orEmpty(profilePage(slug), null), getText(), getViewer()])
+  const ownHandle = viewer ? (await getAccountProfileSettings(viewer.id)).handle : null
+  // Nobody else learns that a hidden profile exists.
+  if (!page || (page.hidden && ownHandle !== slug)) notFound()
+  if (page.hidden) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <Navigation />
-        <main className="flex-1 flex items-center justify-center px-4 py-24">
-          <div className="max-w-md space-y-6 text-center">
-            <div className="rounded-2xl border border-border/50 bg-card/30 p-8 space-y-4">
-              <p className="text-2xl font-semibold text-foreground">Private Profile</p>
-              <p className="text-sm text-foreground/70">
-                This creator keeps their profile hidden. Ask them to make it public if you&apos;d like to take a look.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border/30 bg-card/20 p-6 text-sm text-foreground/70 space-y-3">
-              <p>Meanwhile you can:</p>
-              <ul className="list-disc list-inside text-foreground/60 text-left space-y-2">
-                <li>Explore automation ideas in our success stories.</li>
-                <li>Ping the creator via Discord to request access.</li>
-                <li>Contact our support desk if something feels off.</li>
-              </ul>
-            </div>
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold"
-            >
-              Return home
-            </Link>
-          </div>
-        </main>
+        <PageHeader
+          object="headphones"
+          title={text({ en: "Your profile is hidden.", de: "Dein Profil ist versteckt." })}
+          intro={text({ en: "It is yours. For everybody else there is nothing here.", de: "Es ist deins. Für alle anderen gibt es hier nichts." })}
+          actions={<Link href="/profile/edit" className="btn btn-flow">{text({ en: "Edit or show it", de: "Bearbeiten oder zeigen" })}</Link>}
+        />
         <Footer />
       </div>
     )
   }
 
-  const profileUrl = buildProfilePageUrl(profile.handle)
-
-  const totalServers = profile.totalGuildCount ?? profile.membershipCount ?? 0
-  const botInstallations = profile.botGuildCount ?? profile.activeGuildCount ?? 0
-  const adminServers = profile.adminGuildCount ?? 0
-  const activeGuilds: Array<{ id: string; name: string; hasBot?: boolean }> = Array.isArray(profile.activeGuilds)
-    ? profile.activeGuilds
-    : Array.isArray(profile.adminGuilds)
-      ? profile.adminGuilds.filter((guild: { hasBot?: boolean }) => guild.hasBot)
-      : []
-
-  const stats = [
-    { label: "Bot Installations", value: botInstallations },
-    { label: "Total Servers", value: totalServers },
-    { label: "Admin Servers", value: adminServers },
-  ]
-  const linkedAccounts: LinkedAccount[] = Array.isArray(profile.linkedAccounts) ? profile.linkedAccounts : []
-  const linkedWithUrls = linkedAccounts
-    .map((account) => ({ account, href: resolveAccountUrl(account) }))
-    .filter((item) => Boolean(item.href)) as Array<{ account: LinkedAccount; href: string }>
-  const seoDescription = buildProfileSeoDescription(profile)
-  const interactionStatistic: InteractionCounter[] = [
-    botInstallations
-      ? {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/InstallAction",
-          userInteractionCount: botInstallations,
-        }
-      : null,
-    totalServers
-      ? {
-          "@type": "InteractionCounter",
-          interactionType: "https://schema.org/JoinAction",
-          userInteractionCount: totalServers,
-        }
-      : null,
-  ].filter((stat): stat is InteractionCounter => Boolean(stat))
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: profile.displayName,
-    alternateName: `@${profile.handle}`,
-    url: profileUrl,
-    description: seoDescription,
-    image: profile.avatarUrl || undefined,
-    jobTitle: profile.headline || undefined,
-    homeLocation: profile.location ? { "@type": "Place", name: profile.location } : undefined,
-    sameAs: linkedWithUrls.map(({ href }) => href),
-    interactionStatistic,
-  }
-
-  // Sichere JSON-Daten vor XSS-Angriffen
-  const safeJsonData = DOMPurify.sanitize(JSON.stringify(structuredData), {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-    KEEP_CONTENT: true
+  const { profile, design, unlocked } = page
+  const colour = COLOURS[design.colour].value
+  const website = safeUrl(profile.website)
+  const linked = (profile.linkedAccounts as LinkedAccount[]).flatMap((account) => {
+    const href = resolveAccountUrl(account)
+    return href ? [{ account, href }] : []
   })
+  const heading = (words: string) => <h2 className="mb-7 text-3xl font-extrabold sm:text-4xl">{words}</h2>
+
+  const sections: Record<SectionId, ReactNode> = {
+    shelf: design.shelf.length > 0 && <>{heading(text({ en: "Record shelf", de: "Plattenregal" }))}<Shelf songs={design.shelf} record={design.record} /></>,
+    badges: unlocked.length > 0 && (
+      <>
+        {heading(text({ en: "Achievements", de: "Erfolge" }))}
+        <ul className="flex flex-wrap items-end gap-x-9 gap-y-8">
+          {unlocked.map(({ id, level }) => {
+            const entry = findAchievement(id)
+            if (!entry) return null
+            return (
+              <li key={id} className="w-28 text-center sm:w-32">
+                <Emblem shape={CATEGORIES[entry.category].shape} motif={entry.motif} metal={metalOf(entry, level)} className="mx-auto w-24 sm:w-28" />
+                <span className="mt-3 block font-semibold leading-tight">{text(entry.title)}</span>
+                {entry.steps.length > 1 && <span className="block text-foreground/65">{text(LEVELS[level - 1].title)}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      </>
+    ),
+    about: profile.bio && <>{heading(text({ en: "About me", de: "Über mich" }))}<div className="prose prose-lg prose-invert max-w-[65ch] prose-a:text-primary"><ReactMarkdown>{profile.bio}</ReactMarkdown></div></>,
+    links: linked.length > 0 && (
+      <>
+        {heading(text({ en: "Links", de: "Links" }))}
+        <ul className="flex flex-wrap gap-3">
+          {linked.map(({ account, href }) => {
+            const provider = providerMap[account.provider]
+            const Icon = provider?.icon ?? LinkIcon
+            return <li key={account.id}><a href={href} target="_blank" rel="noreferrer nofollow" className="btn btn-line"><Icon className="size-4" /> {provider?.label ?? account.provider}</a></li>
+          })}
+        </ul>
+      </>
+    ),
+    servers: profile.activeGuilds.length > 0 && <>{heading(text({ en: "VectoBeat plays here", de: "Hier spielt VectoBeat" }))}<ul className="flex flex-wrap gap-x-8 gap-y-2 text-xl">{profile.activeGuilds.map((guild) => <li key={guild.id}>{guild.name}</li>)}</ul></>,
+  }
+  const shown = design.sections.filter((id) => sections[id])
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navigation />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonData }}
-        className="sr-only"
+        dangerouslySetInnerHTML={jsonLd({
+          "@context": "https://schema.org", "@type": "ProfilePage",
+          mainEntity: { "@type": "Person", name: profile.displayName, alternateName: `@${profile.handle}`, url: buildProfilePageUrl(profile.handle), description: buildProfileSeoDescription(profile), image: profile.avatarUrl ? buildProfileAvatarUrl(profile.handle) : undefined, sameAs: linked.map(({ href }) => href) },
+        })}
       />
-      <main className="flex-1 w-full px-4 py-24">
-        <div className="max-w-3xl mx-auto space-y-8">
-          <div className="rounded-3xl border border-border/50 bg-card/40 backdrop-blur-xl p-8 space-y-6">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-24 h-24 rounded-full border border-border/40 bg-primary/10 overflow-hidden flex items-center justify-center text-3xl font-semibold text-primary">
-                {profile.avatarUrl ? (
-                  <Image
-                    src={profile.avatarUrl}
-                    alt={profile.displayName}
-                    width={96}
-                    height={96}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  (profile.displayName || "VB").slice(0, 2).toUpperCase()
-                )}
-              </div>
-              <div>
-                <p className="text-sm uppercase tracking-[0.3em] text-foreground/50">@{profile.handle}</p>
-                <h1 className="text-4xl font-semibold text-foreground mt-2">{profile.displayName}</h1>
-                {profile.headline ? <p className="text-foreground/70 mt-3">{profile.headline}</p> : null}
-                {profile.role && (
-                  <div className="mt-3">
-                    <RoleBadge role={profile.role} />
-                  </div>
-                )}
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-4 text-xs text-foreground/60">
-                  {profile.location ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1">
-                      <span>📍</span>
-                      {profile.location}
-                    </span>
-                  ) : null}
-                  {profile.website ? (
-                    <a
-                      href={profile.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1 hover:text-primary transition-colors"
-                    >
-                      <span>↗</span>
-                      {new URL(profile.website).hostname}
-                    </a>
-                  ) : null}
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border/40 px-3 py-1">
-                    <span>🛰️</span>
-                    {profile.membershipCount ?? 0} active guild
-                    {profile.membershipCount === 1 ? "" : "s"}
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-col items-center gap-3 text-xs text-foreground/60">
-                <div className="w-full max-w-lg rounded-lg border border-border/50 bg-background/40 px-4 py-2 text-sm font-mono text-foreground/80 text-center select-all">
-                  {profileUrl}
-                </div>
-                <Link
-                  href="/support-desk"
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-                >
-                  Contact Support
-                </Link>
-              </div>
-            </div>
+      <main className="flex-1 pb-24" style={{ "--primary": colour } as React.CSSProperties}>
+        <CoverArt cover={design.cover} colour={colour} className="mt-16 block h-44 w-full sm:h-64 lg:h-80" />
+        <header className="wrap relative -mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:gap-8">
+          <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-background bg-secondary font-display text-4xl font-extrabold text-secondary-foreground sm:size-40">
+            {profile.avatarUrl ? <Image src={profileAvatarPath(profile.handle)} alt="" width={160} height={160} className="size-full object-cover" unoptimized /> : profile.displayName.slice(0, 2).toUpperCase()}
           </div>
-
-          <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8">
-            <h2 className="text-xl font-semibold text-foreground mb-4">About</h2>
-            {profile.bio ? (
-              <div className="prose prose-invert prose-sm max-w-none text-foreground/80">
-                <ReactMarkdown>{profile.bio}</ReactMarkdown>
-              </div>
-            ) : (
-              <p className="text-sm text-foreground/60">This profile has not shared any details yet.</p>
-            )}
-          </div>
-
-          {linkedWithUrls.length ? (
-            <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8 space-y-6">
-              <div className="border-border/40 space-y-4">
-                <h3 className="text-lg font-semibold text-foreground">Linked Profiles</h3>
-                <div className="flex flex-wrap gap-3">
-                  {linkedWithUrls.map(({ account, href }) => {
-                    const providerMeta = providerMap[account.provider]
-                    const Icon = providerMeta?.icon ?? LinkIcon
-                    const label = providerMeta?.label ?? account.provider
-                    return (
-                      <a
-                        key={account.id}
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-border/40 text-foreground/80 hover:border-primary/60 hover:text-primary transition-colors"
-                        aria-label={label}
-                        title={label}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </a>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="rounded-3xl border border-border/50 bg-card/20 backdrop-blur-xl p-8 space-y-6">
-            <div>
-              <h2 className="text-xl font-semibold text-foreground">Server Footprint</h2>
-              <p className="text-sm text-foreground/60">
-                Live deployment metrics pulled from Discord. Individual server names remain private unless the owner chooses to
-                disclose them.
-              </p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {stats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-border/40 bg-background/30 p-4 text-center">
-                  <p className="text-xs uppercase tracking-[0.3em] text-foreground/50">{stat.label}</p>
-                  <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
-                </div>
-              ))}
-            </div>
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-foreground">Active Guilds (VectoBeat Installed)</h3>
-                {activeGuilds.length ? (
-                  <ul className="space-y-2 text-sm text-foreground/80">
-                    {activeGuilds.map((guild) => (
-                      <li
-                        key={guild.id}
-                        className="flex items-center justify-between rounded-xl border border-border/40 bg-background/40 px-3 py-2"
-                      >
-                        <span>{guild.name}</span>
-                        <span className="text-xs font-semibold text-primary">Bot Active</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-foreground/60">No public servers currently running VectoBeat.</p>
-                )}
-              </div>
-            </div>
-            <p className="text-xs text-foreground/60">
-              These numbers refresh whenever the creator signs in or syncs their Discord account with VectoBeat.
+          <div className="min-w-0 flex-1 sm:pt-20">
+            <h1 className="break-words text-4xl font-extrabold sm:text-6xl">{profile.displayName}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-lg text-foreground/65">
+              <span>@{profile.handle}</span>
+              {profile.role && profile.role !== "member" && <RoleBadge role={profile.role} />}
+              {profile.location && <span>{profile.location}</span>}
+              {website && <a href={website.href} target="_blank" rel="noreferrer nofollow" className="text-primary underline underline-offset-4">{website.hostname}</a>}
             </p>
           </div>
+          {ownHandle === profile.handle ? <Link href="/profile/edit" className="btn btn-line self-start sm:self-end">{text({ en: "Edit profile", de: "Profil bearbeiten" })}</Link> : viewer && <FriendButton handle={profile.handle} />}
+        </header>
+        {profile.headline && <p className="wrap mt-7 text-xl text-foreground/85 sm:text-2xl"><span className="block max-w-[56ch]">{profile.headline}</span></p>}
+        <div className="wrap mt-14 space-y-16">
+          {shown.map((id) => <section key={id}>{sections[id]}</section>)}
+          {shown.length === 0 && <p className="text-lg text-foreground/70">{ownHandle === profile.handle ? text({ en: "It is still empty here. Put a few records on the shelf.", de: "Hier ist noch alles leer. Stell ein paar Platten ins Regal." }) : text({ en: "It is still empty here.", de: "Hier ist noch alles leer." })}</p>}
         </div>
       </main>
       <Footer />

@@ -1,15 +1,13 @@
 import { buildPageMetadata } from "@/lib/seo"
+import { getText } from "@/lib/ui-language-server"
 
-export const metadata = buildPageMetadata({
-  title: "VectoBeat Forum | Automation Playbooks, Reliability Fixes & Community Support",
-  description:
-    "Browse VectoBeat forum threads for Discord music automation, telemetry best practices, and reliability fixes curated by the team.",
-  path: "/forum",
-  keywords: [
-    "vectobeat forum",
-    "vectobeat community support",
-    "discord music bot automation",
-    "lavalink reliability tips",
-    "vectobeat telemetry playbooks",
-  ],
-})
+export async function generateMetadata() {
+  const text = await getText()
+  return buildPageMetadata({
+    title: "Forum | VectoBeat",
+    description: text({ en: "Ask questions about VectoBeat, share your setup and read how others run music on their Discord server.", de: "Stell Fragen zu VectoBeat, zeig dein Setup und lies, wie andere Musik auf ihrem Discord-Server laufen lassen." }),
+    path: "/forum",
+    keywords: ["vectobeat forum", "vectobeat community support", "discord music bot automation", "lavalink reliability tips", "vectobeat questions"],
+    language: text.language,
+  })
+}

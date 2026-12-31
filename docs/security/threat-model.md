@@ -10,7 +10,6 @@ high-value assets, trust boundaries, attacker motivations, and the technical con
 | Discord OAuth tokens / API tokens | Grants privileged access to the bot, automation actions, and developer APIs | Customers, internal SREs | Unauthorized queue automation, data exfiltration, impersonation |
 | Billing + plan metadata | Drives entitlement checks, queue limits, and concierge gating | Finance, Customer Success | Incorrect billing, exposure of pricing, free-riding on premium features |
 | Automation audit + compliance logs | Proof of system behaviour for audits, forensics, and success-pod escalations | Compliance, Legal, Enterprise customers | Loss of auditability, inability to prove compliance, tampering with evidence |
-| Residency-limited data (EU-only / US-only workloads) | Customer data that must stay in a specific jurisdiction | Security, Legal, Enterprise customers | Regulatory penalties, SLA violations, reputational damage |
 | Secrets (Discord tokens, Stripe keys, SMTP creds) | Underpin authentication and outbound notifications | Platform engineering | Bot disablement, fraudulent payments, spam |
 
 ## 2. Trust Boundaries & Attack Surfaces
@@ -21,7 +20,6 @@ high-value assets, trust boundaries, attacker motivations, and the technical con
 | Control panel → API routes | CSRF, rate-limit evasion, stale secrets, insecure headers | Double-submit CSRF tokens, per-session rate limiters, quarterly secret rotation runbook, strict CSP via `lib/security.ts:getSecurityHeaders` |
 | Bot ↔ Lavalink ↔ media sources | MITM, command injection, playback hijacking | TLS everywhere, command scopes, signed Lavalink auth, command throttle logging through AutomationAuditService |
 | Developer API tokens | Scope abuse, leaked tokens, unbounded lifetime | Granular scopes, forced TTL policies, leak flagging, email alerts, attestation that tokens limited per plan |
-| Residency-specific storage (EU/US clusters) | Data drift across regions, unauthorized admin access | Residency proofs + attestations, replication policies, access logs tied to guild owner region, HSM-backed encryption at rest |
 
 ## 3. Threat Scenarios & Mitigations
 
@@ -44,14 +42,8 @@ Mitigations:
 - `X-Frame-Options: DENY` + strict CSP prevents framing.
 - Rate limiting and anomaly detection for sudden burst of privileged calls.
 
-### 3.3 Residency Drift
-1. Database failover replicates EU data into a US region.
-2. Customer audits the residency log and demands proof.
-
-Mitigations:
-- Residency proofs + signed attestations (HMAC) provided via control panel.
-- Replication policies documented per region.
-- Automation ensures only EU-cleared staff can access EU clusters (documented as part of attestation).
+### 3.3 Hosting Location
+VectoBeat runs on a single rented server in Germany (EU). There is no replication to other regions and no third-party certification.
 
 ### 3.4 Secret Leakage
 1. A developer commits `.env` with live secrets.
@@ -76,7 +68,6 @@ Mitigations:
 | Risk | Status | Next Step |
 |------|--------|-----------|
 | Insider misuse of compliance exports | Medium | Layer in per-export approvals + customer notification hooks |
-| Automated detection of residency drift | Medium | Wire residency proofs into monitoring so drift triggers Slack/PagerDuty |
 | Bot command impersonation in shared environments | Low | Continue shipping scoped slash command permissions and per-guild allow lists |
 
 Document owner: **Security Engineering (Mara Weiss)** — update quarterly or after any material architecture change.

@@ -37,3 +37,6 @@ Thumbs.db
 
 # Build outputs
 *.tsbuildinfo
+
+# Reports of the load test (load/run.mjs)
+load-report/

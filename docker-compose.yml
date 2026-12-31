@@ -6,10 +6,12 @@
 # the certificates (resolver "le") and discovers the two routers below through
 # the external network "proxy". MySQL and Redis are the shared instances of the
 # host "db" stack (hosts "mysql" and "redis" on the external network "db").
-# Lavalink is not part of this file: the nodes are configured in LAVALINK_NODES.
+# Lavalink is not part of this file: the nodes are entered in the Control Panel.
 #
-# .env holds the runtime configuration (see .env.example). In production the
-# deploy workflow writes it from the environment secret VECTOBEAT_ENV.
+# .env holds what is needed to start (see .env.example). In production the
+# deploy workflow writes it from the environment secret VECTOBEAT_ENV. All other
+# settings are changed in the Control Panel (docs/settings.md); the bot fetches
+# its own from the website and tries again for 90 seconds while that starts.
 
 services:
   frontend:
@@ -19,6 +21,11 @@ services:
       args:
         # Build-time only, see .env.example.
         CSP_IMG_SOURCES: ${CSP_IMG_SOURCES:-}
+        NEXT_PUBLIC_URL: ${NEXT_PUBLIC_URL:-https://vectobeat.uplytech.de}
+        NEXT_PUBLIC_DISCORD_CLIENT_ID: ${NEXT_PUBLIC_DISCORD_CLIENT_ID:-}
+        NEXT_PUBLIC_DISCORD_SERVER_ID: ${NEXT_PUBLIC_DISCORD_SERVER_ID:-}
+        NEXT_PUBLIC_INVITE_TO_WELCOME: ${NEXT_PUBLIC_INVITE_TO_WELCOME:-}
+        NEXT_PUBLIC_PRICING_CURRENCY: ${NEXT_PUBLIC_PRICING_CURRENCY:-}
     image: vectobeat-frontend:${VECTOBEAT_TAG:-current}
     env_file:
       - ./.env
@@ -28,6 +35,9 @@ services:
       PORT: "3060"
       HOSTNAME: "0.0.0.0"
       BOT_API_BASE_URL: "http://bot:3061"
+    volumes:
+      # Pictures of the blog from the team area.
+      - website-uploads:/app/uploads
     networks:
       - internal
       - db
@@ -69,6 +79,9 @@ services:
       context: .
       dockerfile: bot/Dockerfile
     image: vectobeat-bot:${VECTOBEAT_TAG:-current}
+    # Not "service_healthy": the bot also starts without the website, with the settings it got last.
+    depends_on:
+      - frontend
     env_file:
       - ./.env
     environment:
@@ -76,6 +89,9 @@ services:
       # Healthcheck and Traefik label below expect the status API on 3061.
       STATUS_API_PORT: "3061"
       CONTROL_PANEL_API_BASE_URL: "http://frontend:3060"
+      # Only the website talks to the UplyTech API (docs/uplytech-api.md).
+      UPLYTECH_API_KEY: ""
+      UPLYTECH_WEBHOOK_SECRET: ""
     volumes:
       # A named volume, not a bind mount: the runner cleans its checkout on
       # every run and would delete the data with it.
@@ -94,7 +110,7 @@ services:
       - db
       - proxy
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:3061/status',timeout=5).status < 500 else sys.exit(1)\""]
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:3061/health',timeout=5).status < 500 else sys.exit(1)\""]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -117,6 +133,7 @@ services:
 
 volumes:
   bot-data:
+  website-uploads:
 
 networks:
   # Bot and control panel talk to each other here, not over the proxy network.

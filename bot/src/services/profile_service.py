@@ -9,6 +9,8 @@ from typing import Any
 
 import aiofiles
 
+from src.utils.i18n import AUTOMATIC
+
 DEFAULT_PROFILE_PATH = Path("data/guild_profiles.json")
 ANNOUNCEMENT_STYLES = ("rich", "minimal")
 
@@ -22,6 +24,15 @@ class GuildProfile:
     announcement_style: str = "rich"
     adaptive_mastering: bool = False
     compliance_mode: bool = False
+    language: str = AUTOMATIC
+    # True once somebody has set the volume for this server. Then it beats the shared default.
+    volume_chosen: bool = False
+    # Voice channel for music that is started in the browser. Empty: wherever people are.
+    home_channel_id: str = ""
+    # Text channel where a message is the name of a song. Empty: none.
+    music_channel_id: str = ""
+    # Whether the bot has said that it cannot delete the messages there.
+    music_channel_told: bool = False
 
     def validate(self) -> None:
         """Normalise values to safe bounds."""
@@ -84,11 +95,16 @@ class GuildProfileManager:
         announcement_style: str | None = None,
         adaptive_mastering: bool | None = None,
         compliance_mode: bool | None = None,
+        language: str | None = None,
+        home_channel_id: str | None = None,
+        music_channel_id: str | None = None,
+        music_channel_told: bool | None = None,
     ) -> GuildProfile:
         """Mutate the stored profile and return the latest state."""
         profile = self.get(guild_id)
         if volume is not None:
             profile.default_volume = volume
+            profile.volume_chosen = True
         if autoplay is not None:
             profile.autoplay = autoplay
         if announcement_style is not None:
@@ -97,6 +113,22 @@ class GuildProfileManager:
             profile.adaptive_mastering = adaptive_mastering
         if compliance_mode is not None:
             profile.compliance_mode = compliance_mode
+        if language is not None:
+            profile.language = language
+        if home_channel_id is not None:
+            profile.home_channel_id = home_channel_id
+        if music_channel_id is not None:
+            profile.music_channel_id = music_channel_id
+        if music_channel_told is not None:
+            profile.music_channel_told = music_channel_told
         profile.validate()
         await self.save()
         return profile
+
+
+def start_volume(bot: Any, guild_id: int) -> int:
+    """Return the volume the bot starts with on a server."""
+    profile = bot.profile_manager.get(guild_id)
+    settings = getattr(bot, "server_settings", None)
+    shared = settings.global_default_volume() if settings and not profile.volume_chosen else None
+    return profile.default_volume if shared is None else shared

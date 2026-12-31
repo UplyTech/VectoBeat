@@ -8,6 +8,9 @@
 /.next/
 /out/
 
+# pictures of the blog, uploaded in the team area
+/uploads/
+
 # production
 /build
 tsc_*

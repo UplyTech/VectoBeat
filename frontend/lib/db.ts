@@ -1,19 +1,27 @@
+import { SESSION_DAYS } from "./session"
 import crypto from "crypto"
+import { changed } from "./site-cache"
+import { proDaysUntil } from "./community/pro-days"
+import { FORUM_TOPICS } from "./forum-topics"
 import { Prisma, type ContactMessage, type ContactMessageThread, type ScaleAccountContact } from "@prisma/client"
 import { decryptJson, decryptText, encryptJson, encryptText, isEncryptionAvailable } from "./encryption"
 import { openTwoFactorSecret, sealTwoFactorSecret } from "./two-factor-secret"
 import { generateBackupCode, hashBackupCode, normalizeBackupCode, sameBackupCode, verifyBackupCodeHash } from "./backup-codes"
-import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString } from "./utils/normalization"
+import { normalizeInput, normalizeWebsite, sanitizeHandle, generateFallbackHandle, normalizeRole, normalizeSlug, normalizeStringWithLength, normalizeOptionalString, type UserRole as NormalizedRole } from "./utils/normalization"
 import { logError as logDbError, logError, logSecurityError } from "./utils/error-handling"
 
-import { defaultServerFeatureSettings, type ServerFeatureSettings } from "./server-settings"
+import { defaultServerFeatureSettings, withDefaults, type ServerFeatureSettings } from "./server-settings"
 import { getPlanCapabilities } from "./plan-capabilities"
 import { getPrismaClient, handlePrismaError, isInstanceOf } from "./prisma"
-import { getBotGuildPresence } from "./bot-status"
+import { truncateIp } from "./ip-truncate"
+import { getKnownBotGuilds } from "./bot-status"
 import { matchesSecret } from "./api-auth"
 import { normalizeTierId, type MembershipTier } from "./memberships"
 import type { AnalyticsOverview, HomeMetrics } from "./metrics"
 import type { QueueSnapshot } from "@/types/queue-sync"
+import { uplytech } from "./uplytech/config"
+import { tellUplytech } from "./uplytech/events"
+import { centralPlans } from "./uplytech/plans"
 
 export { getPrismaClient, handlePrismaError }
 
@@ -30,6 +38,17 @@ const PROFILE_HANDLE_MAX = 32
 const PROFILE_HANDLE_MIN = 3
 
 export const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "pending"] as const
+/**
+ * A payment that did not work does not end a plan at once: Stripe tries again for two weeks, and the terms
+ * (§ 15) allow blocking only 14 days after a reminder. Counted from the last thing Stripe has told us.
+ */
+const RUNNING = new Set<string>([...ACTIVE_SUBSCRIPTION_STATUSES, "past_due"])
+/** Whether somebody pays for this server, also while a payment is late. */
+export const isRunningStatus = (status: string) => RUNNING.has(status)
+export const PAYMENT_GRACE_DAYS = 28
+export const runningPlan = (now = new Date()): Prisma.SubscriptionWhereInput => ({
+  OR: [{ status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } }, { status: "past_due", updatedAt: { gt: new Date(now.getTime() - PAYMENT_GRACE_DAYS * 86_400_000) } }],
+})
 export const provisionDefaultsForTier = (
   existing: ServerFeatureSettings | null,
   tier: MembershipTier,
@@ -159,10 +178,12 @@ interface UserProfilePayload {
     isAdmin?: boolean
     hasBot?: boolean
   }>
+  /** When Discord last said which servers these are and with which rights. */
+  guildsAt?: string
   apiKey?: string
 }
 
-export type UserRole = "member" | "partner" | "supporter" | "operator" | "admin"
+export type UserRole = NormalizedRole
 const DEFAULT_ROLE: UserRole = "member"
 export type AdminUserSummary = {
   id: string
@@ -211,7 +232,6 @@ export type AdminUserSummary = {
     profilePublic: boolean
     searchVisibility: boolean
     analyticsOptIn: boolean
-    dataSharing: boolean
     createdAt?: string | null
     updatedAt?: string | null
   }
@@ -238,9 +258,7 @@ export type AdminUserSummary = {
   sessionInfo?: {
     count: number
     lastActive?: string | null
-    lastLocation?: string | null
     lastUserAgent?: string | null
-    lastIp?: string | null
   }
   lastLogin?: {
     createdAt: string
@@ -339,6 +357,20 @@ export type StoredUserProfile = {
   createdAt: string | null
   lastSeen: string | null
   guilds: Array<{ id: string; name: string; hasBot?: boolean; isAdmin?: boolean }>
+  /** When Discord last confirmed them. lib/guild-rights.ts asks again when this is old. */
+  guildsAt?: string | null
+}
+
+/** Servers and rights as Discord has them now. Everything else of the profile stays. */
+export const saveUserGuilds = async (discordId: string, guilds: UserProfilePayload["guilds"]) => {
+  const db = getPool()
+  const payload = await getDecryptedProfilePayload(discordId)
+  const encrypted = db && payload && encryptJson({ ...payload, guilds, guildsAt: new Date().toISOString() })
+  if (!encrypted) return
+  await db.userProfile.update({
+    where: { discordId },
+    data: { encryptedPayload: encrypted.payload, iv: encrypted.iv, authTag: encrypted.tag, guildCount: guilds?.length ?? 0 },
+  })
 }
 
 export const getStoredUserProfile = async (discordId: string): Promise<StoredUserProfile | null> => {
@@ -378,6 +410,7 @@ export const getStoredUserProfile = async (discordId: string): Promise<StoredUse
       createdAt: null,
       lastSeen: profileRow?.lastSeen ? profileRow.lastSeen.toISOString() : null,
       guilds: normalizedGuilds,
+      guildsAt: payload?.guildsAt ?? null,
     }
   } catch (error) {
     logDbError("[VectoBeat] Failed to load stored user profile:", error)
@@ -434,8 +467,6 @@ const getDecryptedProfilePayload = async (discordId: string) => {
   }
 }
 
-const allowedRoles: UserRole[] = ["member", "partner", "supporter", "operator", "admin"]
-
 export const getUserRole = async (discordId: string): Promise<UserRole> => {
   try {
     const db = getPool()
@@ -452,8 +483,7 @@ export const getUserRole = async (discordId: string): Promise<UserRole> => {
       },
     })
 
-    const normalized = normalizeRole(roleRecord.role)
-    return allowedRoles.includes(normalized) ? normalized : DEFAULT_ROLE
+    return normalizeRole(roleRecord.role)
   } catch (error) {
     logDbError("[VectoBeat] Failed to load user role:", error)
     return DEFAULT_ROLE
@@ -466,9 +496,6 @@ export const setUserRole = async (discordId: string, role: UserRole) => {
     if (!db) return DEFAULT_ROLE
 
     const normalizedRole = normalizeRole(role)
-    if (!allowedRoles.includes(normalizedRole)) {
-      return DEFAULT_ROLE
-    }
 
     const record = await db.userRole.upsert({
       where: { discordId },
@@ -476,8 +503,7 @@ export const setUserRole = async (discordId: string, role: UserRole) => {
       create: { discordId, role: normalizedRole },
     })
 
-    const persisted = normalizeRole(record.role)
-    return allowedRoles.includes(persisted) ? persisted : DEFAULT_ROLE
+    return normalizeRole(record.role)
   } catch (error) {
     logDbError("[VectoBeat] Failed to update user role:", error)
     return DEFAULT_ROLE
@@ -668,7 +694,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: true,
           searchVisibility: true,
           analyticsOptIn: true,
-          dataSharing: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -716,23 +741,22 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
       db.userSession.findMany({
         where: { discordId: { in: ids } },
         orderBy: { lastActive: "desc" },
+        // Data minimisation: the staff overview gets no IP and no location
+        // of sessions; those are only in the audited login-events route.
         select: {
           discordId: true,
           userAgent: true,
-          ipAddress: true,
-          location: true,
           createdAt: true,
           lastActive: true,
         },
       }),
+      // M9: the staff overview shows only when someone last signed in. IP,
+      // place and browser come from the audited admin login-events route.
       db.userLoginEvent.findMany({
         where: { discordId: { in: ids } },
         orderBy: { createdAt: "desc" },
         select: {
           discordId: true,
-          ipAddress: true,
-          userAgent: true,
-          location: true,
           notified: true,
           createdAt: true,
         },
@@ -833,7 +857,6 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
           profilePublic: priv.profilePublic,
           searchVisibility: priv.searchVisibility,
           analyticsOptIn: priv.analyticsOptIn,
-          dataSharing: priv.dataSharing,
           createdAt: priv.createdAt?.toISOString() ?? null,
           updatedAt: priv.updatedAt?.toISOString() ?? null,
         }
@@ -870,9 +893,7 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         return {
           count: session.count,
           lastActive: session.last?.lastActive?.toISOString() ?? null,
-          lastLocation: session.last?.location ?? null,
           lastUserAgent: session.last?.userAgent ?? null,
-          lastIp: session.last?.ipAddress ?? null,
         }
       })(),
       lastLogin: (() => {
@@ -880,9 +901,9 @@ export const listAdminUsers = async (): Promise<AdminUserSummary[]> => {
         if (!event) return null
         return {
           createdAt: event.createdAt.toISOString(),
-          ipAddress: event.ipAddress ?? null,
-          userAgent: event.userAgent ?? null,
-          location: event.location ?? null,
+          ipAddress: null,
+          userAgent: null,
+          location: null,
           notified: event.notified,
         }
       })(),
@@ -1021,6 +1042,9 @@ export const subscriptionOwnerChangeRefused = (
   payload: Pick<UpsertSubscriptionPayload, "discordId" | "allowOwnerChange">,
 ) => Boolean(existingOwner) && existingOwner !== payload.discordId && !payload.allowOwnerChange
 
+const planChanged = (row: { guildId: string; tier: string; status: string; currentPeriodEnd: Date }) =>
+  tellUplytech("plan.changed", { guild_id: row.guildId, tier: row.tier, status: row.status, until: row.currentPeriodEnd?.toISOString() ?? null })
+
 export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => {
   try {
     const db = getPool()
@@ -1028,7 +1052,7 @@ export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => 
       return null
     }
 
-    const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true } })
+    const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true, tier: true, status: true } })
     if (subscriptionOwnerChangeRefused(existing?.discordId, payload)) {
       console.warn("[VectoBeat] Refused to move subscription to another account:", payload.id)
       return null
@@ -1079,6 +1103,8 @@ export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => 
       const provisioned = provisionDefaultsForTier(settings, normalizedTier)
       await updateServerSettings(payload.guildId, payload.discordId, provisioned)
     }
+    // Stripe reports the same plan again and again. UplyTech only hears about changes.
+    if (existing?.tier !== record.tier || existing?.status !== record.status) await planChanged(record)
 
     return mapSubscription({
       id: record.id,
@@ -1180,6 +1206,7 @@ export const updateSubscriptionById = async (id: string, updates: UpdateSubscrip
       where: { id },
       data,
     })
+    if (data.tier !== undefined || data.status !== undefined) await planChanged(record)
 
     return mapSubscription({
       id: record.id,
@@ -1208,9 +1235,10 @@ export const deleteSubscriptionById = async (id: string) => {
     const db = getPool()
     if (!db) return false
 
-    await db.subscription.delete({
+    const record = await db.subscription.delete({
       where: { id },
     })
+    await planChanged({ ...record, status: "deleted" })
     return true
   } catch (error) {
     if (isInstanceOf(error, Prisma.PrismaClientKnownRequestError) && (error as any).code === "P2025") {
@@ -1221,6 +1249,12 @@ export const deleteSubscriptionById = async (id: string) => {
   }
 }
 
+/** What UplyTech has given to a server. Only asked where VectoBeat has nothing of its own, not even an unpaid plan. */
+const centralTierOf = async (guildId: string, db: { subscription: { count: (_query: Prisma.SubscriptionCountArgs) => Promise<number> } }): Promise<MembershipTier> => {
+  if (!uplytech()?.plans) return "free"
+  return (await db.subscription.count({ where: { guildId, status: { in: ["past_due", "unpaid", "paused"] } } })) ? "free" : centralPlans.tier(guildId)
+}
+
 export const getGuildSubscriptionTier = async (guildId: string): Promise<MembershipTier> => {
   try {
     const db = getPool()
@@ -1229,76 +1263,72 @@ export const getGuildSubscriptionTier = async (guildId: string): Promise<Members
     const record = await db.subscription.findFirst({
       where: {
         guildId,
-        status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] },
+        ...runningPlan(),
       },
       orderBy: { updatedAt: "desc" },
     })
 
-    return normalizeTierId(record?.tier)
+    const tier = normalizeTierId(record?.tier)
+    // Days from the points account (lib/community/pro-days.ts) lift Free and Starter to Pro for a while.
+    if (tier !== "free" && tier !== "starter") return tier
+    if (await proDaysUntil(guildId, db)) return "pro"
+    return record ? tier : await centralTierOf(guildId, db)
   } catch (error) {
     logDbError("[VectoBeat] Failed to resolve guild membership tier:", error)
     return "free"
   }
 }
 
-type BotCommandRecord = {
-  id: string
-  name: string
-  description: string | null
-  category: string
-  usage: string | null
-  createdAt: Date
-  updatedAt: Date
+/** The plans of several servers at once, without those on Free. */
+export const getServerTiers = async (guildIds: string[]): Promise<Record<string, MembershipTier>> => {
+  const db = getPool()
+  if (!db || !guildIds.length) return {}
+  try {
+    // With UplyTech any server can have a plan. Otherwise only those that stand in one of the two tables.
+    const wanted = uplytech()?.plans
+      ? guildIds
+      : [...new Set((await Promise.all([
+          db.subscription.findMany({ where: { guildId: { in: guildIds }, ...runningPlan() }, select: { guildId: true } }),
+          db.proDay.findMany({ where: { guildId: { in: guildIds }, endsAt: { gt: new Date() } }, select: { guildId: true } }),
+        ])).flat().map((row) => row.guildId))]
+    const tiers = await Promise.all(wanted.map(async (id) => [id, await getGuildSubscriptionTier(id)] as const))
+    return Object.fromEntries(tiers.filter(([, tier]) => tier !== "free"))
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to load the plans of several servers:", error)
+    return {}
+  }
 }
 
-export type StoredBotCommand = {
-  id: string
-  name: string
-  description: string | null
-  category: string
-  usage: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-const mapBotCommand = (row: BotCommandRecord): StoredBotCommand => ({
-  id: row.id,
-  name: row.name,
-  description: row.description,
-  category: row.category,
-  usage: row.usage,
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
-})
-
-export const getStoredBotCommands = async (): Promise<StoredBotCommand[]> => {
+/** The command list as the bot last sent it, in its order. */
+export const getStoredBotCommands = async (): Promise<unknown[]> => {
   try {
     const db = getPool()
-    if (!db) {
-      return []
-    }
-
-    const commands = await db.botCommand.findMany({
-      orderBy: [
-        { category: "asc" },
-        { name: "asc" },
-      ],
-    })
-
-    return commands.map((command) =>
-      mapBotCommand({
-        id: command.id,
-        name: command.name,
-        description: command.description,
-        category: command.category,
-        usage: command.usage,
-        createdAt: command.createdAt,
-        updatedAt: command.updatedAt,
-      }),
-    )
+    if (!db) return []
+    const rows = await db.botCommand.findMany({ orderBy: { place: "asc" } })
+    return rows.map((row) => row.details ?? { name: row.name, description: row.description ?? "", category: row.category, usage: row.usage ?? "" })
   } catch (error) {
     logDbError("[VectoBeat] Failed to load bot commands:", error)
     return []
+  }
+}
+
+/** Replaces the stored list, so that a command the bot no longer has disappears as well. */
+export const saveBotCommands = async (feed: Array<Record<string, unknown>>): Promise<boolean> => {
+  try {
+    const db = getPool()
+    if (!db || !feed.length) return false
+    const text = (value: unknown, longest = 191) => String(value ?? "").slice(0, longest)
+    await db.$transaction([
+      db.botCommand.deleteMany({}),
+      db.botCommand.createMany({
+        data: feed.map((entry, place) => ({ name: text(entry.name), description: text(entry.description), category: text(entry.category), usage: text(entry.usage), place, details: entry as Prisma.InputJsonObject })),
+        skipDuplicates: true,
+      }),
+    ])
+    return true
+  } catch (error) {
+    logDbError("[VectoBeat] Failed to store bot commands:", error)
+    return false
   }
 }
 
@@ -1349,7 +1379,9 @@ interface RecordSessionResult {
   sessionId: string | null
 }
 
-export const recordLoginSession = async (params: RecordSessionParams): Promise<RecordSessionResult> => {
+export const recordLoginSession = async (rawParams: RecordSessionParams): Promise<RecordSessionResult> => {
+  // Data minimisation: sessions keep only the shortened IP, like sign-in events.
+  const params = { ...rawParams, ipAddress: truncateIp(rawParams.ipAddress) }
   try {
     const db = getPool()
     if (!db) {
@@ -1380,6 +1412,7 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
           ipAddress: params.ipAddress || null,
           location: params.location || null,
           lastActive: new Date(),
+          createdAt: new Date(),
           twoFactorPending: Boolean(params.twoFactorPending),
         },
       })
@@ -1387,31 +1420,11 @@ export const recordLoginSession = async (params: RecordSessionParams): Promise<R
       return { allowed: true, isNew: false, sessionId: existing.id }
     }
 
-    // Reuse existing session if device/IP matches (avoids duplicate sessions for same device)
-    if (params.userAgent && params.ipAddress) {
-      const reusableSession = await db.userSession.findFirst({
-        where: {
-          discordId: params.discordId,
-          userAgent: params.userAgent,
-          ipAddress: params.ipAddress,
-          revokedAt: null,
-        },
-        orderBy: { lastActive: "desc" },
-      })
-
-      if (reusableSession) {
-        await db.userSession.update({
-          where: { id: reusableSession.id },
-          data: {
-            sessionHash: params.sessionHash,
-            lastActive: new Date(),
-            location: params.location || null,
-            twoFactorPending: Boolean(params.twoFactorPending),
-          },
-        })
-        return { allowed: true, isNew: false, sessionId: reusableSession.id }
-      }
-    }
+    // Security review F10: every sign-in gets its own session. Sessions are no
+    // longer merged by shortened IP plus browser string: both are shared by many
+    // people (same /24 network, same browser build), so a merge could hand one
+    // person's session row to another. Consequence: the session list shows one
+    // entry per sign-in until old ones expire or are revoked.
 
     const inserted = await db.userSession.create({
       data: {
@@ -1442,7 +1455,7 @@ export const getActiveSessions = async (discordId: string): Promise<ActiveSessio
       orderBy: { lastActive: "desc" },
     })
 
-    return sessions.map((session) =>
+    return sessions.filter((session) => !sessionIsOver(session.createdAt)).map((session) =>
       mapSessionRow({
         id: session.id,
         sessionHash: session.sessionHash,
@@ -1466,7 +1479,7 @@ export const countActiveSessions = async (discordId: string) => {
     if (!db) return 0
 
     return db.userSession.count({
-      where: { discordId, revokedAt: null },
+      where: { discordId, revokedAt: null, createdAt: { gt: new Date(Date.now() - SESSION_DAYS * 86_400_000) } },
     })
   } catch (error) {
     logDbError("[VectoBeat] Failed to count active sessions:", error)
@@ -1536,7 +1549,7 @@ export const updateSessionActivity = async (discordId: string, sessionHash: stri
         revokedAt: null,
       },
       data: {
-        ipAddress: details.ipAddress || undefined,
+        ipAddress: truncateIp(details.ipAddress) || undefined,
         userAgent: details.userAgent || undefined,
         location: details.location || undefined,
         lastActive: new Date(),
@@ -1558,6 +1571,8 @@ type SessionMetadata = { ipAddress?: string | null; userAgent?: string | null; l
  */
 export type SessionState = "active" | "pending" | null
 
+const sessionIsOver = (createdAt: Date | null | undefined) => Boolean(createdAt) && createdAt!.getTime() < Date.now() - SESSION_DAYS * 86_400_000
+
 export const resolveSessionState = async (discordId: string, sessionHash: string, metadata?: SessionMetadata): Promise<SessionState> => {
   try {
     const db = getPool()
@@ -1571,10 +1586,11 @@ export const resolveSessionState = async (discordId: string, sessionHash: string
         sessionHash,
         revokedAt: null,
       },
-      select: { id: true, lastActive: true, ipAddress: true, userAgent: true, twoFactorPending: true },
+      select: { id: true, createdAt: true, lastActive: true, ipAddress: true, userAgent: true, twoFactorPending: true },
     })
 
-    if (!session) return null
+    // The cookie ends after a week, and so does the session, however often somebody uses a copy of it.
+    if (!session || sessionIsOver(session.createdAt)) return null
 
     // Update metadata if it has changed or if it's been more than 5 minutes since last update to avoid excessive writes
     const now = Date.now()
@@ -1582,7 +1598,7 @@ export const resolveSessionState = async (discordId: string, sessionHash: string
     const shouldUpdate =
       !session.lastActive ||
       session.lastActive.getTime() < fiveMinutesAgo ||
-      (metadata?.ipAddress && metadata.ipAddress !== session.ipAddress) ||
+      (metadata?.ipAddress && truncateIp(metadata.ipAddress) !== session.ipAddress) ||
       (metadata?.userAgent && metadata.userAgent !== session.userAgent)
 
     if (shouldUpdate && metadata) {
@@ -1626,10 +1642,10 @@ export const getSessionByHash = async (sessionHash: string) => {
         sessionHash,
         revokedAt: null,
       },
-      select: { discordId: true },
+      select: { discordId: true, createdAt: true },
     })
 
-    return session?.discordId || null
+    return session && !sessionIsOver(session.createdAt) ? session.discordId : null
   } catch (error) {
     logDbError("[VectoBeat] Failed to lookup session by hash:", error)
     return null
@@ -1645,7 +1661,9 @@ interface LoginEventParams {
   notified?: boolean
 }
 
-export const hasSeenLoginIp = async (discordId: string, ipAddress?: string | null) => {
+export const hasSeenLoginIp = async (discordId: string, rawIpAddress?: string | null) => {
+  // Sign-in events store the shortened IP, so compare the shortened form.
+  const ipAddress = truncateIp(rawIpAddress)
   if (!ipAddress) return true
   try {
     const db = getPool()
@@ -1684,6 +1702,18 @@ export const recordLoginEvent = async (params: LoginEventParams) => {
   }
 }
 
+/** Sign-in rows of exactly one account, newest first (M9: callers check who may read them). */
+export const listLoginEventsFor = async (discordId: string, limit = 50) => {
+  const db = getPool()
+  if (!db) return []
+  return db.userLoginEvent.findMany({
+    where: { discordId },
+    orderBy: { createdAt: "desc" },
+    take: Math.max(1, Math.min(200, limit)),
+    select: { id: true, createdAt: true, ipAddress: true, location: true, userAgent: true },
+  })
+}
+
 export interface UserPreferences {
   emailUpdates: boolean
   productUpdates: boolean
@@ -1705,7 +1735,7 @@ const mapPreferences = (row: any): UserPreferences => ({
   productUpdates: row.productUpdates ?? true,
   weeklyDigest: row.weeklyDigest ?? false,
   smsAlerts: row.smsAlerts ?? false,
-  preferredLanguage: row.preferredLanguage || "en",
+  preferredLanguage: row.preferredLanguage || "",
   fullName: row.fullName ?? row.full_name ?? null,
   birthDate: row.birthDate ?? row.birth_date ?? null,
   addressCountry: row.addressCountry ?? row.address_country ?? null,
@@ -1722,7 +1752,7 @@ export const getUserPreferences = async (discordId: string): Promise<UserPrefere
     productUpdates: true,
     weeklyDigest: false,
     smsAlerts: false,
-    preferredLanguage: "en",
+    preferredLanguage: "",
     fullName: null,
     birthDate: null,
     addressCountry: null,
@@ -2176,7 +2206,6 @@ interface UserPrivacySettings {
   profilePublic: boolean
   searchVisibility: boolean
   analyticsOptIn: boolean
-  dataSharing: boolean
   // When the stored row was last written (ISO string), null without a row. The
   // cookie banner compares it with its local decision so the newer one wins.
   updatedAt: string | null
@@ -2188,7 +2217,6 @@ const privacyDefaults: UserPrivacySettings = {
   profilePublic: false,
   searchVisibility: true,
   analyticsOptIn: false,
-  dataSharing: false,
   updatedAt: null,
 }
 
@@ -2211,7 +2239,6 @@ export const getUserPrivacy = async (discordId: string): Promise<UserPrivacySett
       profilePublic: row.profilePublic ?? privacyDefaults.profilePublic,
       searchVisibility: row.searchVisibility ?? privacyDefaults.searchVisibility,
       analyticsOptIn: row.analyticsOptIn ?? privacyDefaults.analyticsOptIn,
-      dataSharing: row.dataSharing ?? privacyDefaults.dataSharing,
       updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     }
   } catch (error) {
@@ -2240,16 +2267,15 @@ export const updateUserPrivacy = async (
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
       create: {
         discordId,
         profilePublic: merged.profilePublic,
         searchVisibility: merged.searchVisibility,
         analyticsOptIn: merged.analyticsOptIn,
-        dataSharing: merged.dataSharing,
       },
     })
+    changed("profiles", "forum", "community")
     merged.updatedAt = row.updatedAt ? row.updatedAt.toISOString() : merged.updatedAt
   } catch (error) {
     logDbError("[VectoBeat] Failed to update privacy settings:", error)
@@ -2380,7 +2406,11 @@ export const getAccountProfileSettings = async (discordId: string) => {
   }
 }
 
+/** Addresses below /profile that belong to pages of our own. */
+const TAKEN_HANDLES = ["edit"]
+
 const handleExists = async (handle: string, discordId?: string) => {
+  if (TAKEN_HANDLES.includes(handle)) return true
   const db = getPool()
   if (!db) return false
   const existing = await db.userProfileSetting.findUnique({
@@ -2457,6 +2487,7 @@ export const updateAccountProfileSettings = async (
       where: { discordId },
       data: { displayName: updates.displayName },
     })
+    changed("profiles", "forum", "community")
   }
 
   return getAccountProfileSettings(discordId)
@@ -2502,12 +2533,12 @@ export const getPublicProfileBySlug = async (slug: string) => {
   const settings = await ensureProfileSettings(targetDiscordId, base.username ?? undefined)
   const decrypted = await getDecryptedProfilePayload(targetDiscordId)
 
-  const botPresence = await getBotGuildPresence()
+  const botPresence = await getKnownBotGuilds()
 
   const rawGuilds = Array.isArray(decrypted?.guilds) ? decrypted.guilds : []
   const guilds = rawGuilds.map((guild) => ({
     ...guild,
-    hasBot: guild.id ? botPresence.has(guild.id) : false,
+    hasBot: guild.id && botPresence ? botPresence.has(guild.id) : Boolean(guild.hasBot),
   }))
 
   const adminFull = guilds.filter(
@@ -3418,7 +3449,7 @@ export const getScaleAccountContact = async (guildId: string): Promise<ScaleAcco
     const record = await db.scaleAccountContact.findUnique({ where: { guildId } })
     return record ? mapScaleContact(record) : null
   } catch (error) {
-    logDbError("[VectoBeat] Failed to load Scale account contact:", error)
+    logDbError("[VectoBeat] Failed to load account contact:", error)
     return null
   }
 }
@@ -3459,7 +3490,7 @@ export const upsertScaleAccountContact = async (
     })
     return mapScaleContact(record)
   } catch (error) {
-    logDbError("[VectoBeat] Failed to upsert Scale account contact:", error)
+    logDbError("[VectoBeat] Failed to upsert account contact:", error)
     return null
   }
 }
@@ -4131,8 +4162,7 @@ export const getServerSettings = async (guildId: string): Promise<ServerFeatureS
       return { ...defaultServerFeatureSettings }
     }
 
-    const settings = asJsonObject<ServerFeatureSettings>(record.settings) || {}
-    return { ...defaultServerFeatureSettings, ...settings }
+    return withDefaults(asJsonObject<ServerFeatureSettings>(record.settings))
   } catch (error) {
     logDbError("[VectoBeat] Failed to load server settings:", error)
     return { ...defaultServerFeatureSettings }
@@ -4166,10 +4196,7 @@ export const listGuildServerSettings = async (): Promise<GuildServerSettingsReco
       guildId: record.guildId,
       discordId: record.discordId,
       updatedAt: record.updatedAt.toISOString(),
-      settings: {
-        ...defaultServerFeatureSettings,
-        ...(asJsonObject<ServerFeatureSettings>(record.settings) || {}),
-      },
+      settings: withDefaults(asJsonObject<ServerFeatureSettings>(record.settings)),
     }))
   } catch (error) {
     logDbError("[VectoBeat] Failed to list server settings:", error)
@@ -4185,7 +4212,7 @@ export const listActiveSubscriptionTiers = async (): Promise<Map<string, Members
       return result
     }
     const records = await db.subscription.findMany({
-      where: { status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } },
+      where: runningPlan(),
       select: { guildId: true, tier: true },
     })
     records.forEach((record) => {
@@ -4640,7 +4667,8 @@ type SecurityAccessOptions = {
   from?: Date | null
   to?: Date | null
   actor?: string | null
-  includeDiscordId?: string | null
+  /** The verified caller. Only their own sign-ins appear (M9). */
+  viewerDiscordId?: string | null
 }
 
 export const listSecurityAccessLogs = async (
@@ -4654,17 +4682,11 @@ export const listSecurityAccessLogs = async (
     const fetchSpan = Math.min(400, limit * 2)
     const actorFilter = options.actor?.toLowerCase().trim() || null
 
-    const ownerRows = await db.subscription.findMany({
-      where: { guildId, status: { in: [...ACTIVE_SUBSCRIPTION_STATUSES] } },
-      select: { discordId: true },
-      distinct: ["discordId"],
-    })
-    const ownerIds = new Set<string>()
-    ownerRows.forEach((row) => ownerIds.add(row.discordId))
-    if (options.includeDiscordId) {
-      ownerIds.add(options.includeDiscordId)
-    }
-    const ownerIdArray = Array.from(ownerIds)
+    // M9 (owner decision 19.11.2026): server admins see no sign-ins of other
+    // people, not even of the guild's plan owners. The log lists the
+    // caller's own sign-ins next to the guild's API token use; staff read
+    // other accounts only through the audited admin route.
+    const ownerIdArray = options.viewerDiscordId ? [options.viewerDiscordId] : []
 
     const loginWhere: Prisma.UserLoginEventWhereInput | null = ownerIdArray.length
       ? {
@@ -4744,26 +4766,18 @@ export const listSecurityAccessLogs = async (
         (typeof metadata?.tokenLabel === "string" && metadata.tokenLabel) ||
         (typeof metadata?.label === "string" && metadata.label) ||
         null
-      const source = typeof metadata?.endpoint === "string" ? metadata.endpoint : row.action
-      const description =
-        typeof metadata?.description === "string"
-          ? metadata.description
-          : tokenLabel
-            ? `Token ${tokenLabel} used`
-            : "API token used"
-      const ipAddress = typeof metadata?.ipAddress === "string" ? metadata.ipAddress : null
-      const location = typeof metadata?.location === "string" ? metadata.location : null
-      const userAgent = typeof metadata?.userAgent === "string" ? metadata.userAgent : null
+      // Data minimisation: an API token use shows only the time and the
+      // token name; no IP address, place, browser or endpoint.
       return {
         id: `api-${row.id}`,
         type: "api_token",
-        actorId: row.tokenId,
+        actorId: null,
         actorName: tokenLabel,
-        source,
-        description,
-        ipAddress,
-        location,
-        userAgent,
+        source: "api",
+        description: tokenLabel ? `Token ${tokenLabel} used` : "API token used",
+        ipAddress: null,
+        location: null,
+        userAgent: null,
         createdAt: row.createdAt.toISOString(),
       }
     })
@@ -5223,6 +5237,7 @@ export const saveBlogPost = async (input: BlogPostInput): Promise<BlogPost | nul
       }
     }
 
+    changed("blog")
     return record ? mapBlogPost(record) : null
   } catch (error) {
     logDbError("[VectoBeat] Failed to save blog post:", error)
@@ -5241,6 +5256,7 @@ export const deleteBlogPost = async (identifier: string) => {
       },
     })
 
+    changed("blog")
     return result.count > 0
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete blog post:", error)
@@ -5275,6 +5291,7 @@ export const updateBlogPost = async (identifier: string, updates: Partial<BlogPo
       data,
     })
 
+    changed("blog")
     return mapBlogPost({
       id: updated.id,
       slug: updated.slug,
@@ -5441,7 +5458,7 @@ export const getBlogComments = async (postIdentifier: string): Promise<BlogComme
     if (!db) return []
 
     const comments = await db.blogComment.findMany({
-      where: { postIdentifier },
+      where: { postIdentifier, visibility: "public" },
       orderBy: { createdAt: "desc" },
       take: 200,
     })
@@ -5459,46 +5476,6 @@ export const getBlogComments = async (postIdentifier: string): Promise<BlogComme
   } catch (error) {
     logDbError("[VectoBeat] Failed to load blog comments:", error)
     return []
-  }
-}
-
-export const addBlogComment = async (
-  postIdentifier: string,
-  authorId: string,
-  author: string,
-  body: string,
-): Promise<BlogComment | null> => {
-  try {
-    const db = getPool()
-    if (!db) return null
-
-    const trimmedAuthor = author.trim().slice(0, 120)
-    const trimmedBody = body.trim().slice(0, 2000)
-
-    if (!trimmedAuthor || !trimmedBody) {
-      return null
-    }
-
-    const result = await db.blogComment.create({
-      data: {
-        postIdentifier,
-        authorId,
-        author: trimmedAuthor,
-        body: trimmedBody,
-      },
-    })
-
-    return mapBlogComment({
-      id: result.id,
-      postIdentifier: result.postIdentifier,
-      authorId: result.authorId,
-      author: result.author,
-      body: result.body,
-      createdAt: result.createdAt,
-    })
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to add blog comment:", error)
-    return null
   }
 }
 
@@ -5616,7 +5593,7 @@ export interface SerializedTicket extends SerializedContactMessage {
   messages: SerializedContactMessageThread[]
 }
 
-const mapContactMessage = (row: ContactMessage): SerializedContactMessage => ({
+const mapContactMessage = (row: Omit<ContactMessage, "source" | "assignedTo" | "assignedName" | "discordId" | "guildId" | "guildName" | "botState">): SerializedContactMessage => ({
   id: row.id,
   name: row.name,
   email: row.email,
@@ -5704,6 +5681,7 @@ export const createContactMessage = async ({
   subject,
   message,
   status,
+  source,
 }: {
   name: string
   email: string
@@ -5713,6 +5691,8 @@ export const createContactMessage = async ({
   subject?: string | null
   message: string
   status?: string | null
+  /** The way in, see TICKET_SOURCES in lib/team/tickets.ts. */
+  source?: "desk" | "form"
 }) => {
   try {
     const db = getPool()
@@ -5722,8 +5702,7 @@ export const createContactMessage = async ({
       const text = value || ""
       return text.length > limit ? text.slice(0, limit) : text
     }
-    // Reduce lengths to fit varchar columns in the current schema.
-    const MAX_MESSAGE_LENGTH = 2000
+    const MAX_MESSAGE_LENGTH = 10_000
     const MAX_SUBJECT_LENGTH = 190
 
     const result = await db.contactMessage.create({
@@ -5736,8 +5715,10 @@ export const createContactMessage = async ({
         subject: clampText(subject || "", MAX_SUBJECT_LENGTH) || null,
         message: clampText(message, MAX_MESSAGE_LENGTH),
         status: status?.trim() || "open",
+        source: source ?? null,
       },
     })
+    await tellUplytech("ticket.created", { ticket_id: result.id, source: source ?? "form", priority: result.priority })
 
     return mapContactMessage({
       id: result.id,
@@ -6000,7 +5981,7 @@ export const appendContactMessageThread = async ({
       const text = value || ""
       return text.length > limit ? text.slice(0, limit) : text
     }
-    const MAX_BODY_LENGTH = 2000
+    const MAX_BODY_LENGTH = 10_000
 
     const created = await db.contactMessageThread.create({
       data: {
@@ -6094,38 +6075,11 @@ export type ForumStats = {
   topCategories: Array<{ title: string; slug: string; threads: number }>
 }
 
-const DEFAULT_FORUM_CATEGORIES: Array<{ title: string; slug: string; description: string }> = [
-  {
-    title: "Playbooks & Onboarding",
-    slug: "playbooks",
-    description: "Step-by-step playbooks for rolling out automation, onboarding soundpacks, and mod rituals.",
-  },
-  {
-    title: "Automation Recipes",
-    slug: "automation",
-    description: "Automation snippets, triggers, and workflows that save your mods time every week.",
-  },
-  {
-    title: "Status & Resilience",
-    slug: "resilience",
-    description: "Incident drills, failover configs, and lessons learned from the Self-Healing Voice Grid.",
-  },
-  {
-    title: "Compliance & Safety",
-    slug: "compliance",
-    description: "Policy, consent, and safety guardrails for regulated or trust-sensitive communities.",
-  },
-  {
-    title: "Release Previews",
-    slug: "previews",
-    description: "Closed preview threads for alpha/beta drops, feedback surveys, and rollout guides.",
-  },
-  {
-    title: "Moderator Lounge",
-    slug: "moderator-lounge",
-    description: "Role-gated space for leads to compare templates, macros, and incident retros.",
-  },
-]
+const DEFAULT_FORUM_CATEGORIES: Array<{ title: string; slug: string; description: string }> = FORUM_TOPICS.map((topic) => ({
+  title: topic.title.en,
+  slug: topic.slug,
+  description: topic.description.en,
+}))
 
 const seedForumCategories = async () => {
   try {
@@ -6153,7 +6107,7 @@ export const listForumCategories = async (): Promise<ForumCategoryRecord[]> => {
     const db = getPool()
     if (!db) return []
     const rows = (await db.forumCategory.findMany({
-      include: { threads: { select: { id: true } } },
+      include: { threads: { where: { visibility: "public" }, select: { id: true } } },
       orderBy: { createdAt: "asc" },
     })) as Array<{
       id: string
@@ -6183,7 +6137,7 @@ export const listForumThreads = async (categorySlug?: string): Promise<ForumThre
   try {
     const db = getPool()
     if (!db) return []
-    const where = categorySlug ? { category: { slug: categorySlug } } : undefined
+    const where = { visibility: "public", ...(categorySlug ? { category: { slug: categorySlug } } : {}) }
     const rows = (await db.forumThread.findMany({
       where,
       include: { category: { select: { slug: true, title: true } } },
@@ -6224,46 +6178,12 @@ export const listForumThreads = async (categorySlug?: string): Promise<ForumThre
   }
 }
 
-export const updateForumThreadStatus = async (threadId: string, status: string): Promise<ForumThreadRecord | null> => {
-  const normalizedStatus = normalizeInput(status ?? "", 32)
-  if (!normalizedStatus) {
-    return null
-  }
-  try {
-    const db = getPool()
-    if (!db) return null
-    const updated = await db.forumThread.update({
-      where: { id: threadId },
-      data: { status: normalizedStatus },
-      include: { category: { select: { slug: true, title: true } } },
-    })
-    return {
-      id: updated.id,
-      categoryId: updated.categoryId,
-      categorySlug: updated.category?.slug ?? null,
-      categoryTitle: updated.category?.title ?? null,
-      title: updated.title,
-      summary: updated.summary ?? null,
-      status: updated.status,
-      authorId: updated.authorId ?? null,
-      authorName: updated.authorName ?? null,
-      tags: (updated.tags || "").split(",").map((t: string) => t.trim()).filter(Boolean),
-      replies: updated.replies,
-      lastReplyAt: updated.lastReplyAt ? updated.lastReplyAt.toISOString() : null,
-      createdAt: updated.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to update forum thread status:", error)
-    return null
-  }
-}
-
 export const listForumPosts = async (threadId: string): Promise<ForumPostRecord[]> => {
   try {
     const db = getPool()
     if (!db) return []
     const rows = (await db.forumPost.findMany({
-      where: { threadId },
+      where: { threadId, visibility: "public" },
       orderBy: { createdAt: "asc" },
       take: 50,
     })) as Array<{
@@ -6297,6 +6217,7 @@ export const deleteForumThread = async (threadId: string) => {
 
     await db.forumPost.deleteMany({ where: { threadId } })
     await db.forumThread.delete({ where: { id: threadId } })
+    changed("forum")
     return true
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete forum thread:", error)
@@ -6309,6 +6230,7 @@ export const deleteForumPost = async (postId: string) => {
     const db = getPool()
     if (!db) return false
     await db.forumPost.delete({ where: { id: postId } })
+    changed("forum")
     return true
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete forum post:", error)
@@ -6466,162 +6388,6 @@ export const getForumStats = async (): Promise<ForumStats> => {
       lastEventAt: null,
       topCategories: [],
     }
-  }
-}
-
-export const createForumThread = async (payload: {
-  categorySlug: string
-  title: string
-  summary?: string | null
-  tags?: string[]
-  authorId?: string | null
-  authorName?: string | null
-  body?: string | null
-}): Promise<ForumThreadRecord | null> => {
-  const title = normalizeInput(payload.title, 200)
-  if (!title) return null
-  const summary = normalizeInput(payload.summary ?? null, 400)
-  const tags = Array.isArray(payload.tags)
-    ? payload.tags
-      .map((tag) => normalizeInput(tag, 48))
-      .filter((value): value is string => Boolean(value))
-    : []
-  const authorId = normalizeInput(payload.authorId ?? null, 64)
-  const authorName = normalizeInput(payload.authorName ?? null, 80)
-  const body = normalizeInput(payload.body ?? null, 5000)
-
-  try {
-    const db = getPool()
-    if (!db) return null
-    await seedForumCategories()
-    const category =
-      (await db.forumCategory.findUnique({ where: { slug: payload.categorySlug } })) ||
-      (await db.forumCategory.findFirst())
-    if (!category) return null
-
-    const thread = await db.$transaction(async (tx: Prisma.TransactionClient) => {
-      const created = await tx.forumThread.create({
-        data: {
-          categoryId: category.id,
-          title,
-          summary,
-          status: "open",
-          authorId,
-          authorName,
-          tags: tags.join(","),
-          replies: body ? 1 : 0,
-          lastReplyAt: body ? new Date() : null,
-        },
-      })
-      if (body) {
-        await tx.forumPost.create({
-          data: {
-            threadId: created.id,
-            authorId,
-            authorName,
-            body,
-            role: "member",
-          },
-        })
-      }
-      return created
-    })
-
-    void recordForumEvent({
-      action: "thread_created",
-      entityType: "thread",
-      entityId: thread.id,
-      actorId: authorId,
-      actorName: authorName,
-      actorRole: "member",
-      categorySlug: category.slug,
-      threadId: thread.id,
-      metadata: { tags },
-    })
-
-    return {
-      id: thread.id,
-      categoryId: thread.categoryId,
-      title: thread.title,
-      summary: thread.summary ?? null,
-      status: thread.status,
-      authorId: thread.authorId ?? null,
-      authorName: thread.authorName ?? null,
-      tags,
-      replies: thread.replies,
-      lastReplyAt: thread.lastReplyAt ? thread.lastReplyAt.toISOString() : null,
-      createdAt: thread.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to create forum thread:", error)
-    return null
-  }
-}
-
-export const createForumPost = async (payload: {
-  threadId: string
-  body: string
-  authorId?: string | null
-  authorName?: string | null
-  role?: string | null
-}): Promise<ForumPostRecord | null> => {
-  const body = normalizeInput(payload.body, 5000)
-  if (!body) return null
-  const role = normalizeInput(payload.role ?? "member", 32) ?? "member"
-  const authorId = normalizeInput(payload.authorId ?? null, 64)
-  const authorName = normalizeInput(payload.authorName ?? null, 80)
-  try {
-    const db = getPool()
-    if (!db) return null
-    const thread = await db.forumThread.findUnique({
-      where: { id: payload.threadId },
-      include: { category: { select: { slug: true } } },
-    })
-    if (!thread) return null
-
-    const record = await db.$transaction(async (tx: Prisma.TransactionClient) => {
-      const post = await tx.forumPost.create({
-        data: {
-          threadId: payload.threadId,
-          body,
-          authorId,
-          authorName,
-          role,
-        },
-      })
-      await tx.forumThread.update({
-        where: { id: payload.threadId },
-        data: {
-          replies: { increment: 1 },
-          lastReplyAt: new Date(),
-        },
-      })
-      return post
-    })
-
-    void recordForumEvent({
-      action: "post_created",
-      entityType: "post",
-      entityId: record.id,
-      actorId: authorId,
-      actorName: authorName,
-      actorRole: role,
-      categorySlug: thread.category?.slug ?? null,
-      threadId: record.threadId,
-    })
-
-    return {
-      id: record.id,
-      threadId: record.threadId,
-      authorId: record.authorId ?? null,
-      authorName: record.authorName ?? null,
-      role: record.role,
-      body: record.body,
-      createdAt: record.createdAt.toISOString(),
-    }
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to create forum post:", error)
-    return null
   }
 }
 

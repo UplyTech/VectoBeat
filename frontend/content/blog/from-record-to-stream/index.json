@@ -1,0 +1,9 @@
+{
+  "order": 64,
+  "category": "music",
+  "author": "team",
+  "long": true,
+  "picture": "tapes",
+  "music": "lofi",
+  "needs": null
+}
