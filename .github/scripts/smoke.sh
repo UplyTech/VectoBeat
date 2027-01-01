@@ -12,6 +12,7 @@ cleanup() {
   if [ "$status" -ne 0 ]; then docker logs --tail 80 smoke-web || echo "the website never started"; fi
   docker rm -f smoke-web smoke-db smoke-redis >/dev/null
   docker network rm "$net" >/dev/null
+  docker volume rm -f vectobeat-smoke-backups >/dev/null
   exit "$status"
 }
 docker network create "$net" >/dev/null
@@ -50,4 +51,8 @@ docker restart smoke-web >/dev/null
 wait_for_website
 [[ "$(records --data '{"read":["playlist:1:Abend"]}')" == *playlist:1:Abend* ]]
 [[ "$(docker logs smoke-web 2>&1)" == *"No pending migrations"* ]]
+
+# The same backup and rehearsal as before a deploy, here with the database from above.
+WEBSITE_RUN="docker exec smoke-web" DATABASE_NETWORK="$net" BACKUPS=vectobeat-smoke-backups \
+  bash .github/scripts/deploy-database.sh "$image"
 echo "ok database, Redis with a limited user, restart"

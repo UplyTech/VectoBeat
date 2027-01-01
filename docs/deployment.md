@@ -32,9 +32,8 @@ docker compose logs -f frontend bot
 
 ## Stripe webhook
 - Register exactly one endpoint in Stripe (test and live mode): `https://vectobeat.uplytech.de/api/webhooks/stripe`.
-- Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`.
 - The signing secret of that endpoint goes into `STRIPE_WEBHOOK_SECRET`.
-- Events it needs: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `invoice.payment_failed`. The handler asks Stripe for the present state each time and answers 500 when Stripe is away, so that the event comes again.
+- Events it needs: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed`. The handler asks Stripe for the present state each time and answers 500 when Stripe is away, so that the event comes again.
 - Failed payments (Settings, Billing): let Stripe try again for two weeks, send its reminder mails, and cancel the subscription afterwards. Until then a server keeps its plan, at most 28 days after the last message from Stripe (`PAYMENT_GRACE_DAYS` in `lib/db.ts`, § 15 of the terms).
 - Changing a plan happens in the customer portal: allow "Customers can switch plans" there and add the four prices of Starter and Pro. A server with a running plan gets no second checkout.
 - `/api/stripe/webhook` is only an alias that runs the same handler, so an older registration keeps working. Do not register both, or every event is handled twice.

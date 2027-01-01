@@ -1,12 +1,15 @@
 # Pictures of the production build for looking at, with a mock bot and invented data.
 #
-# Only by hand. It runs on a fresh machine of GitHub, never on our own server, and holds no secrets:
+# It runs on a fresh machine of GitHub, never on our own server, and holds no secrets:
 # the build gets placeholder values, and the website talks to .github/screenshots/mock-api.mjs.
 # No database runs; the pages show their empty state then.
 # The pictures (1440x900 and 390x844, whole page) are the artifact `screenshots`.
 name: Screenshots
 
 on:
+  # Whatever comes to main runs here as well.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

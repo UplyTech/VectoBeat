@@ -3,11 +3,13 @@
 
     python3 scripts/release.py prepare 2.4.0        write the version into all files and close the changelog
     python3 scripts/release.py notes v2.4.0         check a tag against the files and print its notes
+    python3 scripts/release.py next                 print "version=2.4.0" if there is something new, otherwise "version="
 """
 
 import datetime
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,13 +28,39 @@ def read(root: Path, name: str) -> str:
     return (root / name).read_text(encoding="utf-8")
 
 
+# Nobody who runs VectoBeat notices a change in here.
+QUIET = (":!docs", ":!.github", ":!e2e", ":!load", ":!CHANGELOG.md", ":!*.md")
+
+
+def following(version: str, changes: str) -> str:
+    """The next version: the middle number for new things, the last one for corrections."""
+    first, middle, last = (int(part) for part in version.split("."))
+    return f"{first}.{middle + 1}.0" if re.search(r"^### Added", changes, re.M) else f"{first}.{middle}.{last + 1}"
+
+
+def upcoming(root: Path) -> str:
+    """The next version, or nothing if there is nothing new since the last one."""
+    def git(*words: str) -> list[str]:
+        return subprocess.run(["git", "-C", str(root), *words], check=True, capture_output=True, text=True).stdout.splitlines()
+
+    tags = [tag for tag in git("tag", "--list", "v*") if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
+    written = json.loads(read(root, "frontend/package.json"))["version"].split("-")[0]
+    highest = max([written, *(tag[1:] for tag in tags)], key=lambda name: tuple(int(part) for part in name.split(".")))
+    changes = section(read(root, "CHANGELOG.md"), "Unreleased")
+    tag = f"v{highest}"
+    if tag in tags and not git("log", "--oneline", f"{tag}..HEAD", "--", ".", *QUIET):
+        return ""
+    return following(highest, changes)
+
+
 def prepare(root: Path, version: str, day: str) -> None:
     changelog = read(root, "CHANGELOG.md")
     if f"## [{version}]" in changelog:
         raise SystemExit(f"The changelog already has a section {version}.")
     head = "## [Unreleased]\n"
     if not section(changelog, "Unreleased"):
-        raise SystemExit("There is nothing under [Unreleased].")
+        # Updates of packages come without an entry of their own.
+        changelog = changelog.replace(head, f"{head}\n### Changed\n\n- Updated packages and small corrections.\n", 1)
     written = {"CHANGELOG.md": changelog.replace(head, f"{head}\n## [{version}] - {day}\n", 1)}
     for name, pattern in PLACES.items():
         text, count = re.subn(pattern, lambda found: found[1] + version, read(root, name))
@@ -61,6 +89,9 @@ def notes(root: Path, tag: str) -> str:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["next"]:
+        print(f"version={upcoming(ROOT)}")
+        raise SystemExit(0)
     task, wanted = sys.argv[1:3] if len(sys.argv) == 3 else ("", "")
     if task not in {"prepare", "notes"} or not VERSION.fullmatch(wanted.removeprefix("v")):
         raise SystemExit(__doc__)

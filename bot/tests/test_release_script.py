@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -43,5 +44,30 @@ def test_a_tag_that_does_not_fit_stops(copy):
     # Prepared twice: the first time stays as it is.
     with pytest.raises(SystemExit):
         release.prepare(copy, "98.7.6", "2027-01-03")
-    with pytest.raises(SystemExit, match="nothing under"):
-        release.prepare(copy, "98.7.7", "2027-01-03")
+    # Nothing written down since then: only packages have changed.
+    release.prepare(copy, "98.7.7", "2027-01-03")
+    assert "Updated packages" in release.notes(copy, "v98.7.7")
+
+
+def test_the_next_version_follows_from_what_has_changed(copy):
+    def git(*words):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.test", *words], cwd=copy, check=True, capture_output=True)
+
+    def commit():
+        git("add", "-A")
+        git("commit", "-qm", "x")
+
+    release.prepare(copy, "1.2.3", "2027-01-01")
+    git("init", "-q")
+    commit()
+    git("tag", "v1.2.4")
+    assert release.upcoming(copy) == ""
+    (copy / "docs").mkdir()
+    (copy / "docs/a.md").write_text("text", encoding="utf-8")
+    commit()
+    assert release.upcoming(copy) == "", "only the documentation"
+    (copy / "code.py").write_text("1", encoding="utf-8")
+    commit()
+    # The tag is further than the files.
+    assert release.upcoming(copy) == "1.2.5"
+    assert release.following("1.2.9", "### Fixed\n- x\n### Added\n- y") == "1.3.0"

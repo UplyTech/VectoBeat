@@ -1,0 +1,69 @@
+name: Weekly release
+
+# Once a week a new version, if there is something new since the last one (docs/releasing.md). This workflow
+# only writes the version into the files and sets the tag. release.yml tests, builds, signs and publishes it.
+
+on:
+  schedule:
+    # Mondays, 9:23 in Berlin in winter.
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Version and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # The commit with the version, and the tag.
+      contents: write
+      # Starts release.yml.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # The whole history with all tags: what is new since the last version.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Is there something new?
+        id: next
+        run: python3 scripts/release.py next >> "$GITHUB_OUTPUT"
+
+      - name: Nothing new
+        if: steps.next.outputs.version == ''
+        run: echo "Nothing new since the last version." >> "$GITHUB_STEP_SUMMARY"
+
+      # A version is not made from something that does not work.
+      - name: The tests on main are green
+        if: steps.next.outputs.version != ''
+        run: |
+          state=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --limit 1 --json headSha,conclusion --jq '.[0]|"\(.headSha) \(.conclusion)"')
+          echo "$state"
+          [ "$state" = "$(git rev-parse HEAD) success" ] || { echo "::error::CI has not passed for the latest commit on main"; exit 1; }
+
+      - name: Write the version, set the tag, start the release
+        if: steps.next.outputs.version != ''
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          python3 scripts/release.py prepare "$VERSION"
+          python3 scripts/release.py notes "v$VERSION" > /dev/null
+          git config user.name VectoDE
+          git config user.email system.bot.discord.utility@gmail.com
+          git commit -qam "Release $VERSION"
+          git tag -a "v$VERSION" -m "VectoBeat $VERSION"
+          git push --atomic "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/main "refs/tags/v$VERSION"
+          # A tag set with this token starts nothing by itself.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$VERSION" -f tag="v$VERSION"
+          echo "v$VERSION is on its way." >> "$GITHUB_STEP_SUMMARY"

@@ -2,9 +2,11 @@
 
 `release.yml` runs when a tag `v*` is pushed. It tests, builds both images, pushes them to GHCR, signs them and creates the release with the notes from the changelog. It stops if the tag is not on `main`, if the version in the files is another one, or if the changelog has no section for it.
 
+Once a week, on Monday morning, `weekly-release.yml` does all of this by itself if something has changed since the last version: it picks the number, writes it into the files, closes the changelog, sets the tag and starts `release.yml`. It stops if CI on `main` is not green. Changes in documentation, tests and workflows alone make no version. The steps below are for a version in between.
+
 ## Which number
 
-[Semantic Versioning](https://semver.org): the last number for corrections only, the middle one for new things, the first one when somebody who runs VectoBeat has to change something by hand. What lies under `[Unreleased]` now has much that is new, and the database is moved by itself: `2.4.0`.
+[Semantic Versioning](https://semver.org): the last number for corrections only, the middle one for new things, the first one when somebody who runs VectoBeat has to change something by hand. What lies under `[Unreleased]` now has much that is new, and the database is moved by itself: `2.4.0`. `python3 scripts/release.py next` names the next one: the middle number if there is an `### Added`, otherwise the last one.
 
 ## Before
 

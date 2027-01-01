@@ -5,6 +5,9 @@
 name: CODEOWNERS Sync
 
 on:
+  # Whatever comes to main runs here as well.
+  push:
+    branches: [main]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:

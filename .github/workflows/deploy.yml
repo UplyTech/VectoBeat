@@ -5,9 +5,14 @@ name: Deploy
 # no SSH, no root password and no remote shell. The runtime configuration is the
 # content of the environment secret VECTOBEAT_ENV (the contents of a .env file);
 # it is written next to the checkout for the duration of the job and removed
-# afterwards. Manual only.
+# afterwards. It runs for every change on main, or by hand.
 
 on:
+  # Whatever comes to main goes online, but only after CI has passed there.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -25,6 +30,9 @@ concurrency:
 jobs:
   deploy:
     name: Deploy with docker compose
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: [self-hosted, server-main, docker]
     timeout-minutes: 45
     environment: production
@@ -33,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha }}
           # Full history, so that origin/main is known for the check below.
           fetch-depth: 0
           persist-credentials: false
@@ -58,6 +66,10 @@ jobs:
           umask 077
           printf '%s\n' "$VECTOBEAT_ENV" > .env
 
+      # Names only, never a value.
+      - name: The configuration is complete
+        run: docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" python:3.12-slim python scripts/validate_env.py
+
       - name: Keep the running images for a rollback
         run: |
           for image in vectobeat-frontend vectobeat-bot; do
@@ -69,11 +81,22 @@ jobs:
             fi
           done
 
-      - name: Build, start and wait for healthy containers
+      - name: Build
+        env:
+          VECTOBEAT_TAG: current
+        run: docker compose build
+
+      # The old version is still running. Without a backup, or if the migration fails with it, the deploy ends here.
+      - name: Back up the database and rehearse the migration
+        env:
+          VECTOBEAT_TAG: current
+        run: bash .github/scripts/deploy-database.sh vectobeat-frontend:current
+
+      - name: Start and wait for healthy containers
         id: up
         env:
           VECTOBEAT_TAG: current
-        run: docker compose up -d --build --remove-orphans --wait --wait-timeout 420
+        run: docker compose up -d --no-build --remove-orphans --wait --wait-timeout 420
 
       - name: Logs on failure
         if: failure() && steps.up.outcome == 'failure'

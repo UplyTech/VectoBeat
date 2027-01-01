@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A new version every Monday by itself, if something has changed since the last one. Every change on `main` goes online once the tests have passed, after a backup of the database and a rehearsal of the migration with it.
 - First drafts of the most used texts in French, Spanish, Portuguese, Italian, Dutch, Polish and Turkish. Portuguese is new. They count only after the team has checked them.
 - Every message of the bot uses Components V2, in the orange of the brand. A test reads the code and refuses classic embeds.
 - Tests in a real browser (`e2e/`): sign-in, choosing a server, what is locked without a plan, ordering with a test key of Stripe, WCAG 2.2 AA with axe on every kind of page and every part of the Control Panel, and loading speed.

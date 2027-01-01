@@ -13,9 +13,6 @@ on:
       - .github/scripts/start-test-website.sh
   push:
     branches: [main]
-    paths:
-      - "frontend/**"
-      - "e2e/**"
   workflow_dispatch:
 
 permissions:

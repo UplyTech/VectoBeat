@@ -7,6 +7,17 @@ Day-2 guidance for keeping the bot and control panel healthy.
 - Run `python3 scripts/validate_env.py`, `npm run test:server-settings`, and regenerate command docs (`python scripts/generate_command_reference.py`) before tagging.
 - The database is migrated when the container of the website starts, see below.
 
+## Deploys
+
+`deploy.yml` runs for every change on `main` once CI has passed there, and by hand for `main` or a tag on it. In this order, and it ends at the first step that fails:
+
+1. The commit is on `main`, and `.env` (secret `VECTOBEAT_ENV`) holds what is needed to start.
+2. Both images are built. The old version is still running.
+3. `.github/scripts/deploy-database.sh` writes a backup into the Docker volume `vectobeat-backups` and runs the migration with it in a database that is thrown away afterwards. Nothing is ever deleted from the volume, so look at its size now and then: `docker run --rm -v vectobeat-backups:/b alpine ls -lh /b`.
+4. The new version starts. If it does not become healthy, the images from before start again.
+
+To load a backup: `docker run --rm -v vectobeat-backups:/b alpine cat /b/<file> | gunzip | mysql -h <host> -u <user> -p <database>`, into an empty database.
+
 ## Database: migrations
 
 `frontend/scripts/migrate.mjs` runs in the container before the website. It applies the files in `frontend/prisma/migrations` that are missing and then starts the website. If a step fails, the website does not start, nothing after that step runs, and the deploy workflow goes back to the image before.
@@ -27,7 +38,7 @@ If `db push` refuses because data would be lost, it names table and column. Deci
 
 ### Backup before a migration
 
-Make one before every deploy that brings a new folder in `frontend/prisma/migrations`. Only add backups, never overwrite an older one:
+The deploy workflow makes one by itself. When you deploy by hand, make one before every deploy that brings a new folder in `frontend/prisma/migrations`. Only add backups, never overwrite an older one:
 
 ```bash
 set -o pipefail
