@@ -1,0 +1,28 @@
+name: Update issues once
+
+# Ticks the finished tasks of all issues with their evidence and closes what is done. Started by hand, one time.
+# After that this file and .github/scripts/issues-once* go away again.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Evidence and closing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/issues-once.py

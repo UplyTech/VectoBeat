@@ -19,7 +19,7 @@ Also checked by test: the first Tab leads past the menu, the first 25 stops on t
 
 - A screen reader (NVDA with Firefox, VoiceOver on a phone) through the main ways: sign in, choose a server, add a song, change the order, save a playlist, order a plan, cancel.
 - Changing the order of the queue with the keyboard only, by a person who does that every day.
-- The films. They need captions, and in words whatever only the picture shows.
+- The film on the home page has captions in the picture. What only the picture shows still has to be told in words.
 - The team area apart from its start, translations and system.
 - pa11y and Lighthouse. Both use axe or a part of the same rules, so they come last.
 
