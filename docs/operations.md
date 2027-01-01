@@ -16,6 +16,8 @@ Day-2 guidance for keeping the bot and control panel healthy.
 3. `.github/scripts/deploy-database.sh` writes a backup into the Docker volume `vectobeat-backups` and runs the migration with it in a database that is thrown away afterwards. Nothing is ever deleted from the volume, so look at its size now and then: `docker run --rm -v vectobeat-backups:/b alpine ls -lh /b`.
 4. The new version starts. If it does not become healthy, the images from before start again.
 
+It needs the runner `server-main` of the organisation. This repository is public, and GitHub keeps public repositories away from own runners unless the runner group allows them (Organisation, Settings, Actions, Runner groups). When that is switched on, also demand approval for every pull request from outside (repository, Settings, Actions, General). Everything else, releases included, runs on machines of GitHub.
+
 To load a backup: `docker run --rm -v vectobeat-backups:/b alpine cat /b/<file> | gunzip | mysql -h <host> -u <user> -p <database>`, into an empty database.
 
 ## Database: migrations

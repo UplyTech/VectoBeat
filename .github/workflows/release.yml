@@ -1,11 +1,11 @@
 name: Release
 
-# Signed release on the own runner. The container images are built and pushed to
+# Signed release on a fresh machine of GitHub. The container images are built and pushed to
 # GHCR; the image digests are signed with the UplyTech release key and attached,
 # together with SHA256SUMS and an in-toto SLSA provenance statement, to the
 # GitHub release. Verify with release-signing.pub (see README).
 #
-# A second job on a fresh machine of GitHub signs the same digests once more without a stored key (cosign,
+# A second job signs the same digests once more without a stored key (cosign,
 # identity of this workflow) and attaches provenance and the list of parts (SBOM) to the images in GHCR.
 
 on:
@@ -31,7 +31,7 @@ jobs:
 
   release:
     name: Build, push, sign, release
-    runs-on: [self-hosted, server-main, docker]
+    runs-on: ubuntu-latest
     needs: verify
     timeout-minutes: 60
     outputs:

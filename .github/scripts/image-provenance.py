@@ -15,12 +15,12 @@ def predicate(env: dict[str, str]) -> dict:
     repository = f"https://github.com/{env['GITHUB_REPOSITORY']}"
     return {
         "buildDefinition": {
-            "buildType": "https://github.com/UplyTech/server-main/runner/workflow@v1",
+            "buildType": "https://github.com/UplyTech/VectoBeat/blob/main/.github/workflows/release.yml",
             "externalParameters": {"repository": repository, "ref": env["GITHUB_REF"], "workflow": env["GITHUB_WORKFLOW_REF"]},
             "resolvedDependencies": [{"uri": f"git+{repository}@{env['GITHUB_REF']}", "digest": {"gitCommit": env["GITHUB_SHA"]}}],
         },
         "runDetails": {
-            "builder": {"id": "https://github.com/UplyTech/server-main/runner"},
+            "builder": {"id": "https://github.com/actions/runner/github-hosted"},
             "metadata": {"invocationId": f"{repository}/actions/runs/{env['GITHUB_RUN_ID']}/attempts/{env['GITHUB_RUN_ATTEMPT']}"},
         },
     }
