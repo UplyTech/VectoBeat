@@ -29,14 +29,20 @@ ALLOWED = {
 }
 
 
+# .dockerignore leaves these folders out, so code in them would be missing in the images.
+LEFT_OUT = {"build", "dist", "out", "env", "venv", "coverage", "htmlcov"}
+
+
 def tracked() -> list[str]:
     listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode()
     return [name for name in listed.split("\0") if name and (ROOT / name).is_file()]
 
 
 def problem(name: str) -> str | None:
-    """What is wrong with the size of a file, or None."""
+    """What is wrong with a file, or None."""
     path = ROOT / name
+    if name.startswith(("bot/", "frontend/")) and LEFT_OUT & set(path.relative_to(ROOT).parts[:-1]):
+        return "the images leave out folders with this name"
     if path.suffix.lower() in MEDIA:
         return None
     if path.suffix.lower() in CODE or path.name in CODE_NAMES:
