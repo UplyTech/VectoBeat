@@ -57,3 +57,8 @@ f1de308d007fe44e1ec748f4de2dfdfa0ae4e624:frontend/tests/contract-cancellation.te
 419b7f93c86b5e2bb3c4512f8949333d6a0758e9:frontend/content/blog/your-first-api-call/de.md:curl-auth-header:17
 419b7f93c86b5e2bb3c4512f8949333d6a0758e9:frontend/content/blog/your-first-api-call/de.md:curl-auth-header:28
 287e3ccf64338ff4f12800c26695bf3dfa903b66:frontend/tests/welcome.test.ts:discord-client-id:11
+
+# Divided into smaller files: the name of a variable and two invented Discord IDs in a test.
+81b1228b7ad85adb925456b29ebdcf40ad8f74a2:frontend/lib/settings/catalog-fixed.ts:generic-api-key:49
+81b1228b7ad85adb925456b29ebdcf40ad8f74a2:frontend/tests/contract-cancellation-3.test.ts:discord-client-id:13
+81b1228b7ad85adb925456b29ebdcf40ad8f74a2:frontend/tests/contract-cancellation-3.test.ts:discord-client-id:23
