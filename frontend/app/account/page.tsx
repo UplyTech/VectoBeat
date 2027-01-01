@@ -1490,9 +1490,9 @@ const profileShareUrl = profileShareSlug
                       description={text({ en: "After signing in with Discord we ask for a 6-digit code from an app on your phone.", de: "Nach der Anmeldung mit Discord fragen wir nach einem 6-stelligen Code aus einer App auf deinem Handy." })}
                     >
                       {security.twoFactorEnabled ? (
-                        <button id="two-factor" type="button" onClick={() => setTurningOff((open) => !open)} aria-expanded={turningOff} className="btn btn-line">{text({ en: "Switch off", de: "Ausschalten" })}</button>
+                        <button aria-describedby="two-factor-hint" type="button" onClick={() => setTurningOff((open) => !open)} aria-expanded={turningOff} className="btn btn-line">{text({ en: "Switch off", de: "Ausschalten" })}</button>
                       ) : (
-                        <button id="two-factor" type="button" onClick={() => appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)} className="btn btn-flow">{text({ en: "Set it up", de: "Einrichten" })}</button>
+                        <button aria-describedby="two-factor-hint" type="button" onClick={() => appRouter.push(`/two-factor?mode=setup&username=${encodeURIComponent(formData.username || "VectoBeat")}`)} className="btn btn-flow">{text({ en: "Set it up", de: "Einrichten" })}</button>
                       )}
                     </SettingRow>
                     {security.twoFactorSetupRequired && !security.twoFactorEnabled && <p className="text-amber-300">{text({ en: "It was switched off because the setup was not finished. Please set it up again.", de: "Er wurde ausgeschaltet, weil die Einrichtung nicht fertig war. Bitte richte ihn noch einmal ein." })}</p>}
@@ -1502,7 +1502,7 @@ const profileShareUrl = profileShareSlug
                     <SettingRow id="backup-codes" label={text({ en: "Spare codes", de: "Ersatzcodes" })} description={text({ en: `${security.backupCodesRemaining} left. They help when you do not have your phone.`, de: `Noch ${security.backupCodesRemaining} übrig. Sie helfen, wenn du dein Handy nicht hast.` })}>
                       <span className="flex flex-wrap gap-2">
                         {backupCodes.length > 0 && <button type="button" onClick={handleDownloadBackupCodes} className="btn btn-sm btn-line">{text({ en: "Save as a file", de: "Als Datei sichern" })}</button>}
-                        <button id="backup-codes" type="button" onClick={() => setRenewingCodes((open) => !open)} aria-expanded={renewingCodes} disabled={backupCodesLoading} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Create new ones", de: "Neue erstellen" })}</button>
+                        <button aria-describedby="backup-codes-hint" type="button" onClick={() => setRenewingCodes((open) => !open)} aria-expanded={renewingCodes} disabled={backupCodesLoading} className="btn btn-sm btn-line disabled:opacity-60">{text({ en: "Create new ones", de: "Neue erstellen" })}</button>
                       </span>
                     </SettingRow>
                     {renewingCodes && (

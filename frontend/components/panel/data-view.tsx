@@ -57,7 +57,7 @@ export function DataView({ guildId, tier, state }: { guildId: string; tier: Memb
               <SettingRow id="webhook-test" label={text({ en: "Does it arrive?", de: "Kommt es an?" })} description={text({ en: "Sends one test event to your address.", de: "Schickt ein Test-Ereignis an deine Adresse." })}>
                 <span className="flex flex-wrap items-center gap-3">
                   <span role="status" className={typeof test === "object" && test?.good ? "text-emerald-400" : "text-amber-300"}>{typeof test === "object" ? test?.words : ""}</span>
-                  <button id="webhook-test" type="button" disabled={test === "busy"} onClick={() => void send()} className="btn btn-sm btn-line disabled:opacity-55">
+                  <button aria-describedby="webhook-test-hint" type="button" disabled={test === "busy"} onClick={() => void send()} className="btn btn-sm btn-line disabled:opacity-55">
                     {test === "busy" ? text({ en: "Sending …", de: "Wird gesendet …" }) : text({ en: "Send a test", de: "Test senden" })}
                   </button>
                 </span>

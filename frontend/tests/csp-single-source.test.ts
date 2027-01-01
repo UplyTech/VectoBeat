@@ -122,3 +122,12 @@ test("the public settings reach the build of the website", () => {
   assert.match(dockerfile.trim().split("\n").at(-1)!, /node scripts\/migrate\.mjs && exec node/)
   assert.doesNotMatch(dockerfile, /db push/)
 })
+
+test("the policy and the server speak of the same addresses", () => {
+  const compose = fs.readFileSync(path.join(frontendRoot, "..", "docker-compose.yml"), "utf8")
+  const routed = new Set([...compose.matchAll(/Host\(`([^`]+)`\)/g)].map((match) => match[1]))
+  assert.ok(routed.has("vectobeat.uplytech.de"))
+  const policy = loadHeaderRules("production").flatMap((rule) => rule.headers).find((header) => header.key === "Content-Security-Policy")!.value
+  const own = [...policy.matchAll(/(?:https|wss):\/\/([a-z0-9.-]*vectobeat[a-z0-9.-]*)/g)].map((match) => match[1])
+  assert.deepEqual(own.filter((host) => !routed.has(host)), [])
+})

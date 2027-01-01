@@ -14,9 +14,9 @@ export const test = base.extend({
 })
 export { expect } from "@playwright/test"
 
-export const signIn = async (context: BrowserContext, baseURL: string, session = PERSON.session) => {
+export const signIn = async (context: BrowserContext, baseURL: string, session = PERSON.session, id = PERSON.id) => {
   await context.addCookies([{ name: "discord_token", value: session, url: baseURL, httpOnly: true }])
-  await context.addInitScript(([id]) => localStorage.setItem("discord_user_id", id), [PERSON.id])
+  await context.addInitScript(([id]) => localStorage.setItem("discord_user_id", id), [id])
 }
 
 /** E2E_PAGES=/pricing,/blog checks only these, for a small computer. */

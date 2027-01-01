@@ -111,6 +111,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Three buttons in account and Control Panel had another name for screen readers and voice control than the one that stands on them.
 - Security: a sign-in with Discord only counts in the browser that has started it, also when the bot is added. Sessions end after seven days, and the rights on servers come fresh from Discord every five minutes.
 - Security: links into the own network never reach the music server, whether they come from `/play`, a playlist or the website.
 - Security: `GET /status` of the bot without a key shows numbers only, no servers and no songs. `GET /health` is new for the check of the container, which failed before as soon as the status was closed.
