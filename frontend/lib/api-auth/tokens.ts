@@ -4,10 +4,14 @@ import type { NextRequest } from "next/server"
 
 /**
  * Compares a presented token with the configured secrets in constant time per
- * secret (SHA-256 digests have equal length, so timingSafeEqual applies) and
+ * secret (digests have equal length, so timingSafeEqual applies, and their key
+ * is made by chance at every start, so they are good for nothing else) and
  * checks every secret, so neither the content nor the position of a match
  * shows in the response time.
  */
+const KEY = crypto.randomBytes(32)
+const digest = (value: string) => crypto.createHmac("sha256", KEY).update(value).digest()
+
 /** The token of an `Authorization: Bearer <token>` header, or "" when there is none. */
 export const bearerTokenFrom = (header: string | null | undefined) => {
   const match = /^Bearer\s+(.+)$/i.exec((header ?? "").trim())
@@ -16,11 +20,11 @@ export const bearerTokenFrom = (header: string | null | undefined) => {
 
 export const matchesSecret = (token: string, secrets: string[]) => {
   if (!token) return false
-  const presented = crypto.createHash("sha256").update(token).digest()
+  const presented = digest(token)
   let matched = false
   for (const secret of secrets) {
     if (!secret) continue
-    const expected = crypto.createHash("sha256").update(secret).digest()
+    const expected = digest(secret)
     if (crypto.timingSafeEqual(presented, expected)) matched = true
   }
   return matched

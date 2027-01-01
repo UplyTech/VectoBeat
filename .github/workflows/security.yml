@@ -1,8 +1,8 @@
 name: Security
 
 # Secrets in the history, advisories in both dependency trees and in the images, and patterns in our code.
-# Every job stops at a finding, except Semgrep: its list is an artifact and is read by a person, because its
-# rules also report things that are meant to be that way. Pages under attack: zap.yml, by hand.
+# Every job stops at a finding. What is meant to be that way says so in the code. Values that are followed
+# through the code: codeql.yml. Pages under attack: zap.yml, by hand.
 
 on:
   push:
@@ -10,8 +10,7 @@ on:
   # Before the merge, not after it.
   pull_request:
   schedule:
-    # Early on Mondays: new advisories almost always concern dependencies that
-    # have not changed since the last push.
+    # New advisories mostly concern dependencies that have not changed since the last push.
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
@@ -26,8 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The whole history: a token committed three months ago and removed
-          # in the next commit is still valid.
+          # The whole history: a token that was removed in the next commit is still valid.
           fetch-depth: 0
           persist-credentials: false
 
@@ -111,6 +109,8 @@ jobs:
             jq -r '[.results[].check_id] | group_by(.) | map("| \(.[0]) | \(length) |") | .[]' .ci-tmp/semgrep.json
           } >> "$GITHUB_STEP_SUMMARY"
           jq -r '.results[] | "\(.path):\(.start.line) \(.check_id | split(".") | last)"' .ci-tmp/semgrep.json | sort
+          # What is meant to be that way says so in the code: nosemgrep: rule
+          [ "$(jq '.results | length' .ci-tmp/semgrep.json)" = 0 ]
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

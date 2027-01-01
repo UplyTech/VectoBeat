@@ -18,6 +18,7 @@ def call(method: str, path: str, data: dict | None = None):
     request = urllib.request.Request(API + path, method=method, data=json.dumps(data).encode() if data else None, headers={
         "Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
     })
+    # The address always begins with API. nosemgrep: dynamic-urllib-use-detected
     with urllib.request.urlopen(request, timeout=30) as answer:
         return json.loads(answer.read() or b"null")
 

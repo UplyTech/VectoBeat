@@ -22,7 +22,7 @@ class Modes(Part):
         """Update in-memory defaults pushed from the control panel."""
         self._global_defaults = settings or {}
         await self._persist_global_defaults()
-        self.logger.info("Updated global defaults from control panel for user=%s", discord_id)
+        self.logger.info("Updated global defaults from control panel for user=%s", one_line(discord_id))
 
     def global_default_volume(self) -> Optional[int]:
         """Return global default volume if configured via control panel defaults."""

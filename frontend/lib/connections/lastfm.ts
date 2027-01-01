@@ -13,6 +13,7 @@ export const lastfmReady = (env: Net["env"] = settingsEnv()) => Boolean(env.LAST
 
 /** https://www.last.fm/api/webauth: all fields by name, then the secret. Last.fm wants MD5. */
 export const lastfmSignature = (fields: Record<string, string>, secret: string) =>
+  // codeql[js/weak-cryptographic-algorithm]
   createHash("md5").update(Object.keys(fields).sort().map((name) => name + fields[name]).join("") + secret, "utf8").digest("hex")
 
 const askLastfm = async (net: Net, method: string, fields: Record<string, string>) => {

@@ -12,7 +12,13 @@ const REF_RE = /(?:^|[\s(\[])(?:[\w.-]+\/[\w.-]+)?#\d+\b/;
 const SHA_RE = /(?:^|[\s(\[`@])([0-9a-f]{7,40})(?=$|[\s).,;:\]`])/gi;
 
 function stripComments(text) {
-  return String(text || '').replace(/<!--[\s\S]*?-->/g, '');
+  // Once more as long as something goes away: what is left could make up a new comment.
+  let now = String(text || '');
+  for (let before = ''; before !== now; ) {
+    before = now;
+    now = now.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return now;
 }
 
 function hasEvidence(line) {

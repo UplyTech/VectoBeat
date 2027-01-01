@@ -19,6 +19,8 @@ STORE = Path(__file__).resolve().parents[2] / "data" / "settings.sealed"
 
 # ------------------------------------------------------------------ the last answer
 def _box(api_key: str) -> SecretBox:
+    # The key is made by chance and long (scripts/env_checks.py), nobody can find it by trying words.
+    # codeql[py/weak-sensitive-data-hashing]
     return SecretBox(hashlib.blake2b(api_key.encode("utf-8"), digest_size=SecretBox.KEY_SIZE, person=b"vb-settings-v1").digest())
 
 

@@ -43,7 +43,7 @@ export const upsertSubscription = async (payload: UpsertSubscriptionPayload) => 
 
     const existing = await db.subscription.findUnique({ where: { id: payload.id }, select: { discordId: true, tier: true, status: true } })
     if (subscriptionOwnerChangeRefused(existing?.discordId, payload)) {
-      console.warn("[VectoBeat] Refused to move subscription to another account:", payload.id)
+      console.warn("[VectoBeat] Refused to move subscription to another account:", JSON.stringify(payload.id))
       return null
     }
 

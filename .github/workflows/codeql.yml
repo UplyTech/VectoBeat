@@ -37,8 +37,18 @@ jobs:
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
-          queries: security-extended
           config: |
+            queries:
+              - uses: security-extended
+            # Reads the comments codeql[rule] in the code
+            packs:
+              javascript: ["codeql/javascript-queries:AlertSuppression.ql"]
+              python: ["codeql/python-queries:AlertSuppression.ql"]
+            query-filters:
+              # Takes "if (!discordId) return 400" for the check of who somebody is. That one follows right below it,
+              # and frontend/tests/route-handler-auth makes sure that no route is without it.
+              - exclude:
+                  id: js/user-controlled-bypass
             paths-ignore:
               - "**/vendor/**"
               - "**/tests/**"

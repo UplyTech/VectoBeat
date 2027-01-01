@@ -109,7 +109,7 @@ function Editor({ post, me, busy, onSave, onClose }: { post: BlogPost | null; me
         <Labelled label={text({ en: "Picture", de: "Bild" })}><input value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://…" className="field" /></Labelled>
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={text({ en: "Upload a picture", de: "Bild hochladen" })} onChange={(event) => void upload(event)} className="text-foreground/70 file:mr-3 file:rounded-md file:border file:border-foreground/20 file:bg-transparent file:px-3.5 file:py-1.5 file:text-foreground" />
         {/* eslint-disable-next-line @next/next/no-img-element -- any address */}
-        {image && <img src={image} alt="" className="h-32 w-auto max-w-full rounded-lg object-cover" />}
+        {/^(?:https:\/\/|\/)/.test(image) && <img src={image} alt="" className="h-32 w-auto max-w-full rounded-lg object-cover" />}
         {problem && <p role="alert" className="text-amber-300">{problem}</p>}
       </div>
       <Labelled label={text({ en: "Publish later", de: "Später veröffentlichen" })} hint={text({ en: "Empty means right away. On our Discord server it appears at once, newsletter readers find it in the mail on Friday.", de: "Leer heißt sofort. Auf unserem Discord-Server steht er gleich, Newsletter-Leser finden ihn in der Mail am Freitag." })}><input name="publishedAt" type="datetime-local" className="field max-w-xs" /></Labelled>

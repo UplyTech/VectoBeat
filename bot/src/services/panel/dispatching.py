@@ -12,6 +12,7 @@ from src.licensing.local_mode import may_serve
 from src.services import seats
 from src.services.panel_errors import PanelError as PanelError
 from src.services.playlists.errors import PlaylistStorageError
+from src.utils.logger import one_line
 from src.utils.part import Part
 
 # Shown in the DJ log, next to the same actions from Discord.
@@ -29,7 +30,7 @@ class Dispatching(Part):
             try:
                 return await self.stats.personal[action](data)
             except RedisError as exc:
-                self.logger.error("Personal action %s failed: %s", action, exc)
+                self.logger.error("Personal action %s failed: %s", one_line(action), exc)
                 raise PanelError("storage_unavailable", 503) from exc
         handler = self._actions.get(action)
         if handler is None:
@@ -59,7 +60,7 @@ class Dispatching(Part):
         try:
             result = await handler(guild, data)
         except (RedisError, PlaylistStorageError) as exc:
-            self.logger.error("Panel action %s failed for %s: %s", action, guild_id, exc)
+            self.logger.error("Panel action %s failed for %s: %s", one_line(action), guild_id, exc)
             raise PanelError("storage_unavailable", 503) from exc
         if action in LOGGED_ACTIONS and str(data.get("actorId") or "").isdigit():
             await self.bot.dj_permissions.record_action(

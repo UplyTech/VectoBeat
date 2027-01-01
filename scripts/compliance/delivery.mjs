@@ -42,12 +42,12 @@ export const uploadToSftp = async (filePath, remoteKey) => {
       "COMPLIANCE_SFTP_HOST, COMPLIANCE_SFTP_USER, and COMPLIANCE_SFTP_IDENTITY_FILE are required for SFTP delivery.",
     )
   }
-  const batchFile = path.join(os.tmpdir(), `sftp-batch-${Date.now()}.txt`)
+  const batchFile = path.join(await fs.mkdtemp(path.join(os.tmpdir(), "sftp-")), "batch.txt")
   const remotePath = `${remoteDir.replace(/\/$/, "")}/${remoteKey}`
   await fs.writeFile(batchFile, `put "${filePath}" "${remotePath}"\n`)
   try {
     await execCommand("sftp", ["-i", identityFile, "-o", "StrictHostKeyChecking=yes", "-P", port, "-b", batchFile, `${user}@${host}`])
   } finally {
-    await fs.unlink(batchFile).catch(() => {})
+    await fs.rm(path.dirname(batchFile), { recursive: true, force: true }).catch(() => {})
   }
 }

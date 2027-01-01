@@ -16,7 +16,9 @@ const stableStringify = (value: unknown): string => {
   return `{${entries.join(",")}}`
 }
 
+/** Only says whether something has changed, it protects nothing. */
 export const hashSettings = (value: ServerFeatureSettings) =>
+  // codeql[js/insufficient-password-hash]
   createHash("sha256").update(stableStringify(value)).digest("hex")
 
 export const buildResponse = (guildId: string, tier: MembershipTier, settings: ServerFeatureSettings) => ({

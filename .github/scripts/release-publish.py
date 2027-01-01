@@ -31,6 +31,7 @@ def request(method: str, url: str, token: str, body: bytes | None = None,
     if body is not None:
         req.add_header("Content-Type", content_type)
     try:
+        # Only addresses of the API of GitHub, see below. nosemgrep: dynamic-urllib-use-detected
         with urllib.request.urlopen(req) as response:
             raw = response.read()
     except urllib.error.HTTPError as error:

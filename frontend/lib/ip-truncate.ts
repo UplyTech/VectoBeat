@@ -9,7 +9,7 @@ const parseIp = (raw: string | null | undefined): Parsed | null => {
   if (octets.length === 4 && octets.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)) {
     return { kind: "v4", octets: octets.map(Number) }
   }
-  if (!value.includes(":") || !/^[0-9a-f:.%a-z0-9]+$/i.test(value)) return null
+  if (!value.includes(":") || !/^[0-9a-z:.%]+$/i.test(value)) return null
   const address = value.split("%")[0]
   const halves = address.split("::")
   if (halves.length > 2) return null

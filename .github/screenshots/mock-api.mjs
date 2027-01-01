@@ -52,11 +52,12 @@ const status = {
   },
 }
 
+const APP = `http://127.0.0.1:${process.env.APP_PORT || 3900}`
+
 createServer((req, res) => {
-  const origin = req.headers.origin
   const headers = {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': origin || '*',
+    'Access-Control-Allow-Origin': APP,
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] || 'content-type,authorization',
@@ -74,7 +75,7 @@ createServer((req, res) => {
     if (path === '/') [code, body] = [200, { ok: true }]
     else if (req.method === 'GET' && (path === '/status' || path === '/api/status')) [code, body] = [200, status]
     else if (req.method !== 'GET') [code, body] = [200, {}]
-    if (code === 404) console.log('404', req.method, req.url)
+    if (code === 404) console.log('404', JSON.stringify([req.method, req.url]))
     res.writeHead(code, headers)
     res.end(JSON.stringify(body))
   })

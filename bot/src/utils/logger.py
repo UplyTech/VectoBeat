@@ -53,3 +53,8 @@ def setup_logging() -> None:
 def get_logger(name: str) -> logging.Logger:
     """Get a logger instance with the specified name."""
     return logging.getLogger(name)
+
+
+def one_line(value: object) -> str:
+    """Values from outside go into the log like this, so that nobody can write a line of their own into it."""
+    return str(value).replace("\r", " ").replace("\n", " ")[:200]
