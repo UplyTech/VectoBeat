@@ -3,6 +3,8 @@
 export const MOST_ERRORS = 0.01
 /** Slower than the earlier report by this factor counts as worse. Machines on GitHub differ, so it is generous. */
 export const SLOWER = 1.5
+/** The machines of GitHub are not all equally fast: 22 ms on one day and 38 ms on the next say nothing about our code. */
+export const NOTICEABLE = 50
 
 /** The value that `share` of all are at or below. */
 export const percentile = (sorted, share) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * share) - 1)] : 0)
@@ -26,7 +28,7 @@ export const judge = (report, before) => {
     if (!part.requests) problems.push(`${name}: nothing was requested`)
     if (part.errorRate > MOST_ERRORS) problems.push(`${name}: ${(part.errorRate * 100).toFixed(1)} % of the answers failed, at most ${MOST_ERRORS * 100} % may`)
     const old = before?.parts?.[name]
-    if (old?.p95 && part.p95 > old.p95 * SLOWER) problems.push(`${name}: p95 is ${part.p95} ms, it was ${old.p95} ms`)
+    if (old?.p95 && part.p95 > old.p95 * SLOWER && part.p95 - old.p95 > NOTICEABLE) problems.push(`${name}: p95 is ${part.p95} ms, it was ${old.p95} ms`)
   }
   return problems
 }

@@ -34,7 +34,7 @@ E2E_BASE_URL=http://localhost:3060 npx playwright test --workers=1
 
 `node load/run.mjs` needs nothing but Node.js. The number of visitors grows, jumps to three times as many and then stays. Each one opens a page, reads for one to three seconds and opens the next. Result: `load-report/report.html` to look at and `report.json` for the next comparison.
 
-- It fails when more than 1 % of the answers fail, or when an earlier report is given (`LOAD_BEFORE`) and p95 is more than one and a half times as high. There is no fixed limit in milliseconds: a number without a measurement would be made up.
+- It fails when more than 1 % of the answers fail, or when an earlier report is given (`LOAD_BEFORE`) and p95 is more than one and a half times as high and more than 50 ms slower. Smaller differences come from the machines of GitHub, which are not all equally fast. There is no fixed limit in milliseconds: a number without a measurement would be made up.
 - It refuses `vectobeat.uplytech.de`. A test there can take the website down for everybody.
 - Nightly it runs against a copy that is built on the spot, and is compared with the last nightly run. By hand it can go against `staging-vectobeat.uplytech.de`. There the limits per address count, so the test copy has to let more through, or many answers are `429`.
 

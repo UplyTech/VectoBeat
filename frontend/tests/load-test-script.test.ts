@@ -31,6 +31,7 @@ test("too many errors, much slower than before or nothing at all fail the run", 
   const report = (values: object) => ({ at: "now", target: "http://x", visitors: 1, parts: { soak: { ...part, ...values } }, routes: {}, course: [], problems: [] as string[] })
   assert.deepEqual(judge(report({ p95: 140 }), report({})), [])
   assert.equal(judge(report({ p95: 160 }), report({})).length, 1)
+  assert.deepEqual(judge(report({ p95: 38 }), report({ p95: 22 })), [], "so much differs between two machines of GitHub")
   assert.equal(judge(report({ errorRate: 0.02 }), null).length, 1)
   assert.equal(judge(report({ requests: 0 }), null).length, 1)
   assert.match(page({ ...report({}), problems: ["<b>"] }, null), /&#60;b&#62;/)
