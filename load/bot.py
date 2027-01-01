@@ -19,7 +19,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bot"))
 
-from tests.test_voteskip import DJ_ROLE, Server  # noqa: E402
+from tests.voteskip_kit import DJ_ROLE, Server  # noqa: E402
 
 # One answer of the music server takes about this long in the same data centre. An assumption, the same for every run.
 LAVALINK = 0.02

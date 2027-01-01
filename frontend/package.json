@@ -10,7 +10,7 @@
     "start": "next start -p 3060",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "type-check": "tsc --noEmit",
+    "type-check": "next typegen && tsc --noEmit",
     "i18n": "node scripts/i18n.mjs",
     "test": "node --test -r ./tests/register-ts.js tests/*.test.ts",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=lib/** --test-coverage-include=app/api/** --test-coverage-lines=75 -r ./tests/register-ts.js tests/*.test.ts",

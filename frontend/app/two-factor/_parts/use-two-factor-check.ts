@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client"
 import { safePath } from "@/lib/safe-path"
 
 export const useTwoFactorCheck = ({ searchParams, router, isSetupMode, setSecret }: {
-  searchParams: import("next/navigation").ReadonlyURLSearchParams
+  searchParams: import("next/navigation").ReadonlyURLSearchParams | null
   router: import("next/dist/shared/lib/app-router-context.shared-runtime").AppRouterInstance
   isSetupMode: boolean
   setSecret: Dispatch<SetStateAction<string | null>>
