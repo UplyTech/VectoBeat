@@ -78,7 +78,7 @@ jobs:
           AUTH_SECRET: "ci-build-only"
           STRIPE_SECRET_KEY: "dummy_stripe_key"
           DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
-        run: npm test
+        run: npm run test:coverage
       - name: Build
         if: ${{ !cancelled() }}
         working-directory: frontend
@@ -162,5 +162,5 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: bot
         run: |
-          pytest -q --cov=src --cov-report=
+          pytest -q --cov=src --cov-report= --cov-fail-under=60
           { echo '<details><summary>Covered by tests</summary>'; echo; coverage report --format=markdown; echo; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"

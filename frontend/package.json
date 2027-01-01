@@ -13,6 +13,7 @@
     "type-check": "tsc --noEmit",
     "i18n": "node scripts/i18n.mjs",
     "test": "node --test -r ./tests/register-ts.js tests/*.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=lib/** --test-coverage-include=app/api/** --test-coverage-lines=75 -r ./tests/register-ts.js tests/*.test.ts",
     "test:report": "node --test --test-reporter=./tests/reporter.mjs -r ./tests/register-ts.js tests/*.test.ts",
     "test:server-settings": "node --test -r ./tests/register-ts.js ./tests/server-settings-smoke.test.ts ./tests/membership-tier-normalize.test.ts ./tests/plan-gate-free.test.ts ./tests/provision-defaults.test.ts ./tests/external-queue-access.test.ts ./tests/plan-upgrade-regressions.test.ts ./tests/control-panel-auth.test.ts ./tests/control-panel-server-settings-auth.test.ts ./tests/account-settings-auth.test.ts ./tests/dashboard-subscriptions-auth.test.ts ./tests/concierge-auth.test.ts ./tests/bot-concierge-api.test.ts ./tests/queue-sync-store.test.ts ./tests/dashboard-analytics-queue.test.ts ./tests/queue-sync-concurrency.test.ts ./tests/verify-request-for-user.test.ts ./tests/api-tokens-actor.test.ts ./tests/high-risk-api-integration.test.ts ./tests/bot-contracts.test.ts ./tests/load-failover-simulations.test.ts ./tests/ci-safety.test.ts",
     "db:generate": "prisma generate",

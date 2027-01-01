@@ -108,7 +108,7 @@ test("a donation never adopts or edits a customer found by email, nor reads a fo
   assert.equal(calls.created.length, 0, "without a sign-in nobody creates customers at Stripe")
   assert.equal(calls.sessions[0].customer_email, "victim@example.test")
   assert.equal(calls.sessions[0].customer_update, undefined, "Stripe refuses it without a customer")
-  assert.deepEqual(calls.sessions[0].payment_method_types, ["card"])
+  assert.deepEqual(calls.sessions[0].allowed_payment_method_types, ["card"])
 })
 
 test("a signed-in donor still gets their own saved address", async () => {

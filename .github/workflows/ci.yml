@@ -43,7 +43,7 @@ jobs:
           npx prisma generate
           npm run lint
           npm run type-check
-          npm test
+          npm run test:coverage
           npm run build
           SH
 
@@ -61,7 +61,7 @@ jobs:
           bash .github/scripts/ci-docker.sh python:3.14-slim bot <<'SH'
           pip install --require-hashes -r requirements-dev.txt
           python -m compileall -q src
-          pytest -q
+          pytest -q --cov=src --cov-report= --cov-fail-under=60
           SH
 
   database:

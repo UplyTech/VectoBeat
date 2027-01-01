@@ -69,7 +69,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- TypeScript 6, ioredis 6, Nodemailer 11 and all other packages and tools in their newest version. TypeScript 7 and Prisma 8 have to wait: the tools we build on do not work with them yet.
+- TypeScript 6, ioredis 6, Nodemailer 11, the Stripe API version that belongs to the package, Lavalink 4.3.0 in the guide, and all other packages and tools in their newest version. TypeScript 7 and Prisma 8 have to wait: the tools we build on do not work with them yet.
 - Functions and blog have a search. The functions page jumps to each chapter.
 - Phones: the links at the end of a page fold by topic, plans stand side by side, functions and guide are compact lists, words in the glossary and older versions in the changelog open on demand. Nothing is wider than the page any more.
 - Control Panel: music comes first in the overview, notes after it. The bar on phones names the server. The month of Pro for the first hundred servers is only offered to servers without Pro.

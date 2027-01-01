@@ -71,7 +71,7 @@ lavalink:
 <pre><code>version: "3.9"
 services:
   lavalink:
-    image: ghcr.io/lavalink-devs/lavalink:4.2.0   # a fixed version; pin it by digest on a server
+    image: ghcr.io/lavalink-devs/lavalink:4.3.0   # a fixed version; pin it by digest on a server
     container_name: lavalink
     restart: unless-stopped
     ports:

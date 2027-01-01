@@ -3,7 +3,7 @@ import { setting } from "./settings"
 
 let made: { key: string; client: Stripe } | null = null
 
-/** The client for the present key. A new key from the Control Panel counts with the next request. */
+/** The client for the present key, with the API version that belongs to the package. A new key from the Control Panel counts with the next request. */
 const clientNow = (): Stripe => {
   const key = setting("STRIPE_SECRET_KEY")
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set")
@@ -11,7 +11,6 @@ const clientNow = (): Stripe => {
     made = {
       key,
       client: new Stripe(key, {
-        apiVersion: "2026-01-28.clover" as any,
         appInfo: {
           name: "VectoBeat",
           version: process.env.NEXT_PUBLIC_APP_VERSION || "2.3.4",

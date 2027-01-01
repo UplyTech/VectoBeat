@@ -162,12 +162,12 @@ export async function POST(request: NextRequest) {
 
     const customer = verified && email ? await createDonationCustomer(email, billingName, billingAddress) : null
 
-    // Card only, as before. The field belongs to our fixed API version (lib/stripe.ts), newer types leave it out.
-    const sessionPayload: Stripe.Checkout.SessionCreateParams & { payment_method_types: string[] } = {
+    // Card only, as before.
+    const sessionPayload: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",
       billing_address_collection: "required",
       allow_promotion_codes: false,
-      payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
       line_items: [lineItem],
       success_url: `${normalizedAppUrl}/success?donation=1&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${normalizedAppUrl}/failed?donation=1`,
