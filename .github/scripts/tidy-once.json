@@ -145,7 +145,7 @@
         ],
         [
           "In der Organisation:\n",
-          "In der UplyTech API, für die eigene Lizenz ([licence.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/licence.md)):\n\n- [ ] Produkt `vectobeat-server` anlegen: an Geräte gebunden, zwei Plätze, ohne Ende\n- [ ] Lizenz dafür ausstellen, Schlüssel kommt als `VECTOBEAT_LICENSE_KEY` in `VECTOBEAT_ENV`\n- [ ] Öffentlichen Schlüssel für die Unterschriften eintragen, erst als `LICENSE_PUBLIC_KEYS`, dann fest im Code\n\nIn der Organisation:\n"
+          "In der UplyTech API, für die eigene Lizenz ([licence.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/licence.md)):\n\n- [ ] Zweig `feat/vectobeat-zentrale` der API übernehmen und den Seed laufen lassen, er legt das Produkt `vectobeat-server` an\n- [ ] `uplytech license create --product vectobeat-server --tenant 1 --type perpetual --seats 2`, der Schlüssel kommt als `VECTOBEAT_LICENSE_KEY` in `VECTOBEAT_ENV`\n- [ ] Öffentlichen Schlüssel für die Unterschriften eintragen, erst als `LICENSE_PUBLIC_KEYS`, dann fest im Code\n\nIn der Organisation:\n"
         ]
       ]
     },

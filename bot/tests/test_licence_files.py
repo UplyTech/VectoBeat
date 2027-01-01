@@ -26,6 +26,8 @@ def test_the_own_network_needs_no_licence(address: str) -> None:
 
 
 def test_a_public_address_needs_one() -> None:
-    env = {"NEXT_PUBLIC_URL": "https://music.example.org", "LICENSE_PUBLIC_KEYS": "lk:x"}
+    env = {"NEXT_PUBLIC_URL": "https://music.example.org", "LICENSE_PUBLIC_KEYS": "lk:" + "a" * 43}
     assert ["VECTOBEAT_LICENSE_KEY" in error for error in check_licence(env)] == [True]
     assert check_licence({**env, "VECTOBEAT_LICENSE_KEY": "VBS-1"}) == []
+    broken = check_licence({**env, "VECTOBEAT_LICENSE_KEY": "VBS-1", "LICENSE_PUBLIC_KEYS": "lk:" + "a" * 39})
+    assert ["incomplete" in error for error in broken] == [True]

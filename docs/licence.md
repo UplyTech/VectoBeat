@@ -17,7 +17,7 @@ For development that is enough, and nothing has to be set up.
 2. Put the key into `.env`, for bot and website together:
 
    ```bash
-   VECTOBEAT_LICENSE_KEY=VBS-…
+   VECTOBEAT_LICENSE_KEY=ULT-VBS-…
    ```
 
 3. Start both again. `python3 scripts/validate_env.py` notices before a deploy if the key is missing for a
@@ -66,8 +66,12 @@ names it in its status as `licence`.
 
 ## For UplyTech: issue a licence
 
-1. Product `vectobeat-server` in the UplyTech API, bound per device, two seats, no end date for the own
-   installation.
-2. Issue a licence for it and hand over the key.
+1. The product `vectobeat-server` comes with the seed of the UplyTech API.
+2. Issue a licence, for the bot and the website together:
+
+   ```bash
+   uplytech license create --product vectobeat-server --tenant 1 --type perpetual --seats 2
+   ```
+
 3. The public key for signatures belongs into `BUILT_IN` in both files above, with the same number. Until then,
    `LICENSE_PUBLIC_KEYS` has to be set.

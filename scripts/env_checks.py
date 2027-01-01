@@ -115,8 +115,8 @@ def check_licence(env: Dict[str, str]) -> List[str]:
     if not env.get("VECTOBEAT_LICENSE_KEY", "").strip():
         errors.append(f"VECTOBEAT_LICENSE_KEY is empty, but {host} is a public address (docs/licence.md)")
     built_in = (ROOT / "bot" / "src" / "licensing" / "keys.py").read_text(encoding="utf-8")
-    if re.search(r"^BUILT_IN[^=]*= \{\}$", built_in, re.M) and not env.get("LICENSE_PUBLIC_KEYS", "").strip():
-        errors.append("LICENSE_PUBLIC_KEYS is empty. Without the public key of UplyTech no licence can be checked (docs/licence.md)")
+    if re.search(r"^BUILT_IN[^=]*= \{\}$", built_in, re.M) and not re.match(r"[\w-]+:[\w-]{43}=?(?:,|$)", env.get("LICENSE_PUBLIC_KEYS", "").strip()):
+        errors.append("LICENSE_PUBLIC_KEYS is missing or incomplete: number:key, and the key has 43 characters. Without it no licence can be checked (docs/licence.md)")
     return errors
 
 
