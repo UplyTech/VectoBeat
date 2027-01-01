@@ -110,6 +110,7 @@ jobs:
             echo "|---|---|"
             jq -r '[.results[].check_id] | group_by(.) | map("| \(.[0]) | \(length) |") | .[]' .ci-tmp/semgrep.json
           } >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.results[] | "\(.path):\(.start.line) \(.check_id | split(".") | last)"' .ci-tmp/semgrep.json | sort
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
