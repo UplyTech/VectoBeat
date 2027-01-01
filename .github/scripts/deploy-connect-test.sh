@@ -10,9 +10,11 @@ ssh-keygen -q -t ed25519 -N "" -f "$dir/host"
 ssh-keygen -q -t ed25519 -N "" -f "$dir/other"
 echo "restrict,command=\"docker system dial-stdio\" $(cat "$dir/user.pub")" > "$dir/authorized_keys"
 chmod 600 "$dir/authorized_keys"
+trap 'status=$?; [ "$status" -eq 0 ] || sudo tail -20 "$dir/log"; exit "$status"' EXIT
 sudo mkdir -p /run/sshd
+# UsePAM, because without it sshd refuses the user of the machine, who has no password.
 sudo "$(command -v sshd || echo /usr/sbin/sshd)" -f /dev/null -p 2222 -h "$dir/host" -E "$dir/log" -o PidFile="$dir/pid" \
-  -o ListenAddress=127.0.0.1 -o AuthorizedKeysFile="$dir/authorized_keys" -o StrictModes=no -o PasswordAuthentication=no
+  -o ListenAddress=127.0.0.1 -o AuthorizedKeysFile="$dir/authorized_keys" -o StrictModes=no -o PasswordAuthentication=no -o UsePAM=yes
 
 connect() {
   DEPLOY_SSH_HOST=127.0.0.1 DEPLOY_SSH_PORT=2222 DEPLOY_SSH_USER="$(id -un)" DEPLOY_SSH_KEY="$(cat "$dir/user")" \
