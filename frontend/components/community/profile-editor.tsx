@@ -1,14 +1,15 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { ArrowDown, ArrowUp, X } from "lucide-react"
 import { RECORDS, type RecordId } from "@/lib/community/achievements"
 import { COLOURS, COVERS, SECTIONS, SHELF_SIZE, type ColourId, type CoverId, type Design, type SectionId, type ShelfSong } from "@/lib/community/profile-words"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { CoverArt } from "./cover-art"
-import { Disc, Shelf, SleeveFront } from "./shelf"
+import { Disc } from "./shelf"
 import { useCommunity } from "./use-community"
+import { FavouriteSongs } from "./profile-editor/favourite-songs"
+import { MoveButtons } from "./profile-editor/move-buttons"
 
 const same = (a: ShelfSong, b: ShelfSong) => a.title === b.title && a.artist === b.artist
 const PICKED = "outline-3 outline-offset-3 outline-primary"
@@ -96,39 +97,7 @@ export function ProfileEditor({ start, records, favorites }: { start: Design; re
         </div>
       </section>
 
-      <section>
-        <h2 className={title}>{text({ en: "Record shelf", de: "Plattenregal" })}</h2>
-        <p className="mt-2 text-foreground/70">{text({ en: `Your favourite songs, up to ${SHELF_SIZE}.`, de: `Deine Lieblingslieder, bis zu ${SHELF_SIZE}.` })}</p>
-        {design.shelf.length > 0 && (
-          <>
-            <div className="mt-8"><Shelf songs={design.shelf} record={design.record} /></div>
-            <ol className="mt-10 max-w-2xl">
-              {design.shelf.map((song, index) => (
-                <li key={`${song.title}${song.artist}${index}`} className="flex items-center gap-3 border-t border-border py-2">
-                  <SleeveFront song={song} className="size-9 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{song.title}<span className="text-foreground/60">{song.artist && `, ${song.artist}`}</span></span>
-                  <MoveButtons first={index === 0} last={index === design.shelf.length - 1} name={song.title} onMove={(by) => set({ shelf: move(design.shelf, index, by) })} onRemove={() => set({ shelf: design.shelf.filter((_, place) => place !== index) })} />
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        {full ? <p className="mt-6 text-foreground/75">{text({ en: "The shelf is full.", de: "Das Regal ist voll." })}</p> : (
-          <>
-            <form onSubmit={add} className="mt-6 flex max-w-2xl flex-wrap gap-3">
-              <input name="title" required maxLength={120} aria-label={text({ en: "Title of the song", de: "Titel des Liedes" })} placeholder={text({ en: "Title", de: "Titel" })} className="field min-w-0 flex-1 basis-44" />
-              <input name="artist" maxLength={120} aria-label={text({ en: "Artist", de: "Künstler" })} placeholder={text({ en: "Artist", de: "Künstler" })} className="field min-w-0 flex-1 basis-44" />
-              <button type="submit" className="btn btn-line">{text({ en: "Put on the shelf", de: "Ins Regal" })}</button>
-            </form>
-            {left.length > 0 && (
-              <div className="mt-6">
-                <p className="text-foreground/75">{text({ en: "Or from your favourites on Discord:", de: "Oder aus deinen Favoriten auf Discord:" })}</p>
-                <ul className="mt-3 flex flex-wrap gap-2">{left.map((song) => <li key={`${song.title}${song.artist}`}><button type="button" onClick={() => set({ shelf: [...design.shelf, song].slice(0, SHELF_SIZE) })} className="btn btn-sm btn-line max-w-72"><span className="truncate">{song.title}</span></button></li>)}</ul>
-              </div>
-            )}
-          </>
-        )}
-      </section>
+      <FavouriteSongs title={title} design={design} set={set} move={move} full={full} add={add} left={left} />
 
       <section>
         <h2 className={title}>{text({ en: "Order", de: "Reihenfolge" })}</h2>
@@ -151,17 +120,5 @@ export function ProfileEditor({ start, records, favorites }: { start: Design; re
         <p role="status" className={failed ? "text-amber-300" : "text-foreground/75"}>{failed ?? (state === "saved" ? text({ en: "Saved.", de: "Gespeichert." }) : dirty ? text({ en: "Not saved yet.", de: "Noch nicht gespeichert." }) : text({ en: "Everything is saved.", de: "Alles ist gespeichert." }))}</p>
       </div>
     </div>
-  )
-}
-
-function MoveButtons({ first, last, name, onMove, onRemove }: { first: boolean; last: boolean; name: string; onMove: (by: 1 | -1) => void; onRemove: () => void }) {
-  const text = useText()
-  const look = "grid size-10 place-items-center rounded-lg text-foreground/65 hover:bg-foreground/8 hover:text-foreground disabled:opacity-25"
-  return (
-    <span className="flex">
-      <button type="button" disabled={first} onClick={() => onMove(-1)} aria-label={text({ en: `Move ${name} up`, de: `${name} nach oben` })} className={look}><ArrowUp size={18} /></button>
-      <button type="button" disabled={last} onClick={() => onMove(1)} aria-label={text({ en: `Move ${name} down`, de: `${name} nach unten` })} className={look}><ArrowDown size={18} /></button>
-      <button type="button" onClick={onRemove} aria-label={text({ en: `Remove ${name}`, de: `${name} entfernen` })} className={look}><X size={18} /></button>
-    </span>
   )
 }

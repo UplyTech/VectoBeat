@@ -10,7 +10,10 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.utils import command_info, command_names, i18n
-from src.utils.command_info import PLAY, CommandLinks, about
+from src.utils import language_files
+from src.utils import command_feed
+from src.utils.command_topics import PLAY, about
+from src.utils.command_feed import CommandLinks
 
 
 @pytest.fixture(autouse=True)
@@ -22,7 +25,7 @@ def _no_numbers():
 @pytest_asyncio.fixture
 async def bot():
     bot = commands.Bot(command_prefix="!", intents=discord.Intents.none(), help_command=None)
-    for path in sorted((i18n.SOURCE_DIR / "commands").glob("*_*.py")):
+    for path in sorted((language_files.SOURCE_DIR / "commands").glob("*_*.py")):
         if path.stem != "__init__":
             await bot.load_extension(f"src.commands.{path.stem}")
     yield bot
@@ -50,14 +53,14 @@ def named(bot, name):
 
 @pytest.mark.asyncio
 async def test_a_new_command_appears_and_leaves_by_itself(bot):
-    before = command_info.version(command_info.reference(bot.tree))
+    before = command_feed.version(command_feed.reference(bot.tree))
     await bot.add_cog(Bells())
     ring = named(bot, "ring")
     assert ring.usage == "/ring <tone> [times]" and ring.topic is PLAY and ring.area
     assert ring.parameters[0].choices == ("High", "Low") and (ring.parameters[1].lowest, ring.parameters[1].highest) == (1, 5)
     assert named(bot, "silent").topic is None and named(bot, "silent").needs == ("ban_members",)
-    assert ["Ban Members"] in [entry["needs"] for entry in command_info.reference(bot.tree)]
-    assert command_info.version(command_info.reference(bot.tree)) != before
+    assert ["Ban Members"] in [entry["needs"] for entry in command_feed.reference(bot.tree)]
+    assert command_feed.version(command_feed.reference(bot.tree)) != before
 
     help_cog = bot.get_cog("HelpCommands")
     inter = SimpleNamespace(client=SimpleNamespace(), guild=None, locale="en-US", guild_locale="en-US", response=SimpleNamespace(send_message=AsyncMock()))
@@ -72,7 +75,7 @@ async def test_a_new_command_appears_and_leaves_by_itself(bot):
 
 @pytest.mark.asyncio
 async def test_the_website_gets_everything_but_team_commands(bot):
-    public = command_info.reference(bot.tree)
+    public = command_feed.reference(bot.tree)
     names = [entry["name"] for entry in public]
     assert "/play" in names and "/playlist save" in names and "/playlist" not in names
     assert not [name for name in names if name.split()[0] in ("/chaos", "/scaling")]

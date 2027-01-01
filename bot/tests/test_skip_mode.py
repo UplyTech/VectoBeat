@@ -7,9 +7,10 @@ import discord
 import pytest
 
 from src.services.panel_service import PanelError, PanelService
-from src.services.server_settings_service import GuildSettingsState, ServerSettingsService
-from src.configs.schema import ControlPanelAPIConfig
-from tests.test_voteskip import DJ_ROLE, Server, shown
+from src.services.server_settings.states import GuildSettingsState
+from src.services.server_settings_service import ServerSettingsService
+from src.configs.sections.services import ControlPanelAPIConfig
+from tests.voteskip_kit import DJ_ROLE, Server, shown
 
 
 def with_mode(server, mode):

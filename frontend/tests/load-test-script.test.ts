@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
-const script = (): Promise<any> => new Function("file", "return import(file)")(pathToFileURL(path.join(__dirname, "../../load/run.mjs")).href)
+const load = (name: string): Promise<any> => new Function("file", "return import(file)")(pathToFileURL(path.join(__dirname, "../../load", name)).href)
+const script = async () => ({ ...(await load("run.mjs")), ...(await load("report.mjs")) })
 
 test("the load test refuses the real website", async () => {
   const { checkTarget } = await script()

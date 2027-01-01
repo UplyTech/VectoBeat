@@ -2,43 +2,22 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import cast
+from typing import TYPE_CHECKING
 
 import discord
 from discord import app_commands
 from discord.ext import commands
-from typing import TYPE_CHECKING, cast
-if TYPE_CHECKING:
-    from src.main import VectoBeat
 
+from src.commands.dj.roles import DJRoles
 from src.services.dj_permission_service import DJPermissionManager
 from src.utils.cards import card, plain
-from src.utils.command_info import SET_UP, about
+from src.utils.command_topics import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
-from src.utils.tracks import LOOP_NAMES
 
-# What the log says about each action. The website records the short names without a prefix.
-ACTION_LABELS = {
-    "skip": mark("skipped a song"),
-    "voteskip": mark("skipped a song by vote"),
-    "stop": mark("stopped the music"),
-    "pause": mark("paused the music"),
-    "resume": mark("continued the music"),
-    "volume": mark("changed the volume"),
-    "loop": mark("changed what repeats"),
-    "timeshift": mark("jumped within the song"),
-    "replay": mark("started the song again"),
-    "remove": mark("removed a song"),
-    "clear": mark("emptied the queue"),
-    "shuffle": mark("shuffled the queue"),
-    "move": mark("moved a song"),
-    "playlist-load": mark("loaded a playlist"),
-    "playlist-replace": mark("replaced the queue with a playlist"),
-    "config-add-role": mark("added a DJ role"),
-    "config-remove-role": mark("removed a DJ role"),
-    "config-clear-roles": mark("removed all DJ roles"),
-}
+if TYPE_CHECKING:
+    from src.main import VectoBeat
 
 
 def _manager(bot: "VectoBeat") -> DJPermissionManager:
@@ -48,7 +27,7 @@ def _manager(bot: "VectoBeat") -> DJPermissionManager:
     return manager
 
 
-class DJCommands(commands.Cog):
+class DJCommands(DJRoles, commands.Cog):
     """Guild-level DJ role configuration and auditing helpers."""
 
     help_area = mark("DJ roles")
@@ -62,39 +41,6 @@ class DJCommands(commands.Cog):
         description="Decide who may skip, stop and sort.",
         guild_only=True,
     )
-
-    # ------------------------------------------------------------------ helpers
-    @staticmethod
-    def _ensure_manage_guild(inter: discord.Interaction) -> Optional[str]:
-        lang = language_for(inter)
-        if not inter.guild:
-            return t("This command only works on a server.", lang)
-        member = inter.guild.get_member(inter.user.id) if isinstance(inter.user, discord.User) else inter.user
-        if not isinstance(member, discord.Member):
-            return t("I couldn't find you on this server. Please try again.", lang)
-        if not member.guild_permissions.manage_guild:
-            return t("You need the `Manage Server` permission for this.", lang)
-        return None
-
-    @staticmethod
-    def _role_mentions(guild: discord.Guild, role_ids: list[int], lang: str) -> str:
-        mentions = []
-        for role_id in role_ids:
-            role = guild.get_role(role_id)
-            if role:
-                mentions.append(role.mention)
-        return ", ".join(mentions) if mentions else t("These roles no longer exist.", lang)
-
-    @staticmethod
-    def _action_text(action: str, details: str, lang: str) -> str:
-        """Describe one entry of the log. Actions are stored as ``skip``, ``queue:clear`` or ``config:add-role``."""
-        name = action.removeprefix("queue:").replace(":", "-")
-        if name == "loop" and details in LOOP_NAMES.values():
-            details = t(details, lang)
-        elif details == "Control Panel":
-            details = t("in the Control Panel", lang)
-        label = t(ACTION_LABELS[name], lang) if name in ACTION_LABELS else f"`{action}`"
-        return f"{label} — {details}" if details else label
 
     # ------------------------------------------------------------------ commands
     @dj.command(name="show", description="Show the DJ roles and the latest actions.")

@@ -35,7 +35,7 @@ if (!datasourceUrl) {
 process.env.DATABASE_URL = datasourceUrl
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema: "prisma/schema",
   migrations: { path: "prisma/migrations" },
   datasource: {
     url: datasourceUrl,

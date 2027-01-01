@@ -1,53 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
-import Link from "next/link"
+import { useEffect } from "react"
 import { useUndo } from "@/components/panel/undo"
 import { usePanelRequest } from "@/components/panel/use-panel-request"
-import type { Words } from "@/lib/i18n/translate"
-import { AREA_WORDS, settingOf, SETTING_AREAS, SETTINGS, type SettingArea } from "@/lib/settings/catalog"
-import type { Probe, ProbeName, Result } from "@/lib/settings/probes"
-import type { SettingsAnswer } from "@/lib/settings/service"
+import { AREA_WORDS, settingOf, SETTING_AREAS, SETTINGS } from "@/lib/settings/catalog"
 import { useLocale, useText } from "@/lib/ui-language"
-import { AreaHeader, Choices, Heading, Labelled, SearchField, State, SureButton, useProblem, useTeamAction } from "../parts"
-import { ChangeWords, SettingEntry } from "./settings-entry"
+import { AreaHeader, Choices, SearchField, State, SureButton, useProblem } from "../parts"
+import { SettingEntry } from "./settings-entry"
 import { SettingsBackup, SettingsFixed, SettingsHistory } from "./settings-more"
-
-const PATH = "/api/team/settings"
-type Page = Extract<SettingsAnswer, { version: number }>
-type Gate = "two_factor_setup" | "two_factor_code"
-type View = "values" | "history" | "backup" | "fixed"
-const isGate = (code: string): code is Gate => code === "two_factor_setup" || code === "two_factor_code"
-
-const PROBE_WORDS: Record<ProbeName, Words> = {
-  smtp: { en: "Test mail to your own address", de: "Testmail an deine eigene Adresse" },
-  imap: { en: "Support mailbox", de: "Support-Postfach" },
-  stripe: { en: "Stripe", de: "Stripe" },
-  stripe_price: { en: "Price at Stripe", de: "Preis bei Stripe" },
-  bot_token: { en: "Token of the bot", de: "Token des Bots" },
-  extra_bots: { en: "Further bot", de: "Weiterer Bot" },
-  guild: { en: "Our Discord server", de: "Unser Discord-Server" },
-  channel: { en: "Channel", de: "Kanal" },
-  lavalink: { en: "Music server", de: "Musikserver" },
-  alert_channel: { en: "Message to the Discord channel", de: "Nachricht in den Discord-Kanal" },
-  alert_mail: { en: "Alarm by mail", de: "Alarm per Mail" },
-  twitch: { en: "Twitch", de: "Twitch" },
-  lastfm: { en: "Last.fm", de: "Last.fm" },
-  sentry: { en: "Project in Sentry", de: "Projekt in Sentry" },
-  github_team: { en: "GitHub token of the team", de: "GitHub-Token des Teams" },
-  github_changelog: { en: "GitHub for the changelog", de: "GitHub für die Neuigkeiten" },
-  uplytech: { en: "UplyTech API", de: "UplyTech API" },
-  uplytech_plans: { en: "Licences at UplyTech", de: "Lizenzen bei UplyTech" },
-}
-const RESULT_WORDS: Record<Result, Words> = {
-  ok: { en: "works", de: "klappt" },
-  missing: { en: "not entered", de: "nicht eingetragen" },
-  refused: { en: "refuses the access", de: "lehnt den Zugang ab" },
-  away: { en: "does not answer", de: "antwortet nicht" },
-  not_found: { en: "not found", de: "nicht gefunden" },
-  wrong: { en: "does not accept the value", de: "nimmt den Wert nicht an" },
-  no_address: { en: "your account has no mail address", de: "in deinem Konto steht keine Mailadresse" },
-}
+import { useSettingsData } from "./settings/use-settings-data"
+import { Door } from "./settings/door"
+import { settingsActions } from "./settings/settings-actions"
+import { Restart } from "./settings/restart"
+import { SettingsReview } from "./settings/settings-review"
+import { PROBE_WORDS, RESULT_WORDS } from "./settings/words"
 
 export function SettingsTool() {
   const text = useText()
@@ -55,90 +21,18 @@ export function SettingsTool() {
   const ask = usePanelRequest()
   const problem = useProblem()
   const { say, complain } = useUndo()
-  const [data, setData] = useState<SettingsAnswer | null>(null)
-  const [gate, setGate] = useState<Gate | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [view, setView] = useState<View>("values")
-  const [area, setArea] = useState<SettingArea>("mail")
-  const [q, setQ] = useState("")
-  const [reviewing, setReviewing] = useState(false)
-  const [results, setResults] = useState<{ area: SettingArea; list: Probe[] } | null>(null)
-  const review = useRef<HTMLElement>(null)
-
-  /** One request. A code that is missing or has run out leads back to the question for it. */
-  const send = useCallback(async <R,>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", fields: Record<string, unknown> = {}): Promise<R | null> => {
-    setBusy(true)
-    try {
-      return await ask<R>(path, { method, data: fields })
-    } catch (error) {
-      const code = error instanceof Error ? error.message : ""
-      if (isGate(code)) {
-        setGate(code)
-        setData(null)
-      } else if (method === "GET") setFailed(problem(error))
-      else complain(problem(error))
-      return null
-    } finally {
-      setBusy(false)
-    }
-  }, [ask, complain, problem])
-  const act = useCallback(<R,>(action: string, fields: Record<string, unknown>) => send<R>(`${PATH}/${action}`, "POST", fields), [send])
-  const load = useCallback(async () => {
-    setFailed(null)
-    const answer = await send<SettingsAnswer>(PATH, "GET")
-    if (!answer) return
-    setGate(null)
-    setData(answer)
-  }, [send])
-  useEffect(() => void load(), [load])
-
-  const page = data && "version" in data ? (data as Page) : null
-  const until = page?.until
-  // The values leave the screen together with the ten minutes.
-  useEffect(() => {
-    if (!until) return
-    const timer = window.setTimeout(() => {
-      setGate("two_factor_code")
-      setData(null)
-    }, Math.max(0, new Date(until).getTime() - Date.now()))
-    return () => window.clearTimeout(timer)
-  }, [until])
+  const {
+    reviewing, review, gate, busy, act, load, send, setData, setReviewing, page,
+    setResults, area, q, setGate, data, failed, view, setView, setQ, setArea,
+    results,
+  } = useSettingsData({ ask, problem, complain })
   useEffect(() => {
     if (reviewing) review.current?.focus()
   }, [reviewing])
 
   if (gate) return <><AreaHeader area="settings" /><Door gate={gate} busy={busy} onCode={async (code) => { if (await act("confirm", { code })) await load() }} /></>
 
-  const change = async (key: string, value: string | null) => {
-    const answer = await send<SettingsAnswer>(PATH, "PATCH", { changes: [{ key, value }] })
-    if (answer) setData(answer)
-    return Boolean(answer)
-  }
-  const drop = async (key?: string) => {
-    const answer = await send<SettingsAnswer>(PATH, "DELETE", key ? { key } : {})
-    if (!answer) return
-    setData(answer)
-    setReviewing(false)
-  }
-  const apply = async () => {
-    const answer = await act<{ count: number }>("apply", { stamp: page?.stamp })
-    if (!answer) return void load()
-    setReviewing(false)
-    setResults(null)
-    say(answer.count === 1 ? text({ en: "1 change counts now", de: "1 Änderung gilt jetzt" }) : text({ en: `${answer.count} changes count now`, de: `${answer.count} Änderungen gelten jetzt` }))
-    await load()
-  }
-  const undo = async (version: number) => {
-    if (!(await act("undo", { version }))) return
-    await load()
-    setReviewing(true)
-  }
-  const test = async () => {
-    setResults(null)
-    const answer = await act<{ results: Probe[] }>("test", { area })
-    if (answer) setResults({ area, list: answer.results })
-  }
+  const { apply, undo, test, change, drop } = settingsActions({ send, setData, setReviewing, act, page, load, setResults, say, text, area })
 
   const values = new Map(page?.values.map((state) => [state.key, state]))
   const drafts = page?.values.filter((state) => state.draft) ?? []
@@ -164,26 +58,7 @@ export function SettingsTool() {
             {page.restart.website.length > 0 && <Restart who={text({ en: "The website needs a restart", de: "Die Website braucht einen Neustart" })} action="restart_frontend" keys={page.restart.website.map(nameOf)} />}
 
             {reviewing && drafts.length > 0 && (
-              <section ref={review} tabIndex={-1} aria-label={text({ en: "Overview of the changes", de: "Übersicht der Änderungen" })} className="mb-8 border-l-2 border-primary pl-5 outline-none">
-                <h2 className="font-sans text-xl font-semibold tracking-normal">{text({ en: "This will change", de: "Das ändert sich" })}</h2>
-                <ul className="mt-3 space-y-3">
-                  {drafts.map((state) => {
-                    const entry = settingOf(state.key)!
-                    return (
-                      <li key={state.key} className="break-words">
-                        <p className="font-medium">{text(entry.name)}{entry.restart && <span className="font-normal text-foreground/60"> · {text({ en: "after a restart", de: "nach einem Neustart" })}</span>}</p>
-                        <p><ChangeWords entry={entry} before={state.now} after={state.draft!} />{state.draftBy && <span className="text-foreground/60"> · {state.draftBy}</span>}</p>
-                        {page.renew.includes(state.key) && <p className="text-amber-300">{text({ en: "Has to be entered again.", de: "Muss neu eingegeben werden." })}</p>}
-                      </li>
-                    )
-                  })}
-                </ul>
-                {page.renew.filter((key) => !values.get(key)?.draft).map((key) => <p key={key} className="mt-3 text-amber-300">{text({ en: `${nameOf(key)} has to be entered again, because its address changes.`, de: `${nameOf(key)} muss neu eingegeben werden, weil sich die Adresse dazu ändert.` })}</p>)}
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  <button type="button" disabled={busy || page.renew.length > 0} onClick={() => void apply()} className="btn btn-flow disabled:opacity-50">{text({ en: "Apply", de: "Übernehmen" })}</button>
-                  <button type="button" onClick={() => setReviewing(false)} className="btn btn-line">{text({ en: "Back", de: "Zurück" })}</button>
-                </div>
-              </section>
+              <SettingsReview {...{ review, drafts, page, values, nameOf, busy, apply, setReviewing }} />
             )}
 
             <Choices label={text({ en: "View", de: "Ansicht" })} value={view} onChange={(next) => { setView(next); setReviewing(false) }} options={[
@@ -233,52 +108,5 @@ export function SettingsTool() {
         )}
       </State>
     </>
-  )
-}
-
-function Restart({ who, action, keys }: { who: string; action: "restart" | "restart_frontend"; keys: string[] }) {
-  const text = useText()
-  const { run, busy } = useTeamAction()
-  return (
-    <section className="mb-6 border-l-2 border-amber-400 pl-5">
-      <p className="font-semibold">{who}</p>
-      <p className="mt-1 max-w-[64ch] break-words text-foreground/75">{text({ en: "It reads these values only at its start: ", de: "Diese Werte werden nur beim Start gelesen: " })}{keys.join(", ")}.</p>
-      <div className="mt-3">
-        <SureButton
-          disabled={busy}
-          question={action === "restart" ? text({ en: "The music pauses everywhere for about a minute. Restart now?", de: "Die Musik macht überall etwa eine Minute Pause. Jetzt neu starten?" }) : text({ en: "Website and Control Panel are gone for a moment. Restart now?", de: "Website und Control Panel sind kurz weg. Jetzt neu starten?" })}
-          yes={text({ en: "Restart", de: "Neu starten" })}
-          onYes={() => run("/api/admin/bot-control", "POST", { action }, text({ en: "The restart is on its way", de: "Der Neustart läuft" }))}
-        >
-          {text({ en: "Restart", de: "Neu starten" })}
-        </SureButton>
-      </div>
-    </section>
-  )
-}
-
-/** Asks for the code of the authenticator app before anything is shown. */
-function Door({ gate, busy, onCode }: { gate: Gate; busy: boolean; onCode: (_code: string) => Promise<void> }) {
-  const text = useText()
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    await onCode(String(new FormData(form).get("code") ?? "").replace(/\s/g, ""))
-    form.reset()
-  }
-  if (gate === "two_factor_setup")
-    return (
-      <section className="max-w-[64ch]">
-        <Heading>{text({ en: "First set up two-factor sign-in", de: "Richte zuerst die Zwei-Faktor-Anmeldung ein" })}</Heading>
-        <p className="text-foreground/75">{text({ en: "The passwords of VectoBeat are kept here. That is why this page only opens with a code from an app on your phone. You switch it on in your account, it takes two minutes.", de: "Hier liegen die Zugänge von VectoBeat. Deshalb öffnet sich diese Seite nur mit einem Code aus einer App auf deinem Handy. Einschalten kannst du das in deinem Konto, es dauert zwei Minuten." })}</p>
-        <Link href="/account?tab=security" className="btn btn-flow mt-5">{text({ en: "Set up in the account", de: "Im Konto einrichten" })}</Link>
-      </section>
-    )
-  return (
-    <form onSubmit={(event) => void submit(event)} className="grid max-w-md gap-5">
-      <p className="text-foreground/75">{text({ en: "Please enter the code from your authenticator app. The settings then stay open for ten minutes.", de: "Bitte gib den Code aus deiner Authenticator-App ein. Danach bleiben die Einstellungen zehn Minuten offen." })}</p>
-      <Labelled label={text({ en: "Code", de: "Code" })}><input name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} className="field font-mono text-lg tracking-[0.3em]" /></Labelled>
-      <button type="submit" disabled={busy} className="btn btn-flow justify-self-start disabled:opacity-50">{busy ? text({ en: "Checking …", de: "Wird geprüft …" }) : text({ en: "Open the settings", de: "Einstellungen öffnen" })}</button>
-    </form>
   )
 }

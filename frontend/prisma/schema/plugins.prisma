@@ -1,0 +1,68 @@
+// Plugins and where they come from.
+
+// Plugin Marketplace
+model Plugin {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  version     String
+  author      String
+  price       Decimal  @default(0.00) @db.Decimal(10, 2)
+  downloads   Int      @default(0)
+  rating      Float    @default(0.0)
+  verified    Boolean  @default(false)
+  enabled     Boolean  @default(true)
+  configSchema Json?   @map("config_schema")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  requiresDedicatedShard Boolean @default(false) @map("requires_dedicated_shard")
+  sources     PluginSource[]
+  installations PluginInstallation[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@index([downloads(sort: Desc)])
+  @@index([rating(sort: Desc)])
+  @@map("plugins")
+}
+
+enum PluginLanguage {
+  PYTHON
+  JAVASCRIPT
+  TYPESCRIPT
+  LUA
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model PluginSource {
+  id        String   @id @default(uuid())
+  pluginId  String   @map("plugin_id")
+  language  PluginLanguage
+  filename  String
+  content   String   @db.LongText
+  entryPoint Boolean @default(false) @map("entry_point")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  @@map("plugin_sources")
+}
+
+model PluginInstallation {
+  id        String   @id @default(uuid())
+  pluginId  String   @map("plugin_id")
+  guildId   String   @map("guild_id")
+  config    Json?
+  enabled   Boolean  @default(true)
+  installedAt DateTime @default(now()) @map("installed_at")
+
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+
+  @@unique([pluginId, guildId])
+  @@index([guildId])
+  @@map("plugin_installations")
+}

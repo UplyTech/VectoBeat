@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import { CornerDownLeft, ListMusic, Search, SlidersHorizontal, Terminal } from "lucide-react"
-import { PANEL_COMMANDS, parseCommand } from "./command-line"
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { CornerDownLeft, ListMusic, Search, SlidersHorizontal } from "lucide-react"
 import { Cover } from "./cover"
 import { usePlayer } from "./player-context"
 import { ServerIcon, type PanelServer } from "./server-switch"
@@ -14,21 +13,8 @@ import { SERVER_FEATURE_GROUPS } from "@/lib/server-settings"
 import { commandName } from "@/lib/command-names"
 import { useText, useTr, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
-
-type Hit = { id: string; name: string; note?: string; picture: ReactNode; run: () => void }
-
-/** Which page shows a group of settings. */
-const PAGE_OF: Record<string, string> = { streaming: "sound", queue: "sound", members: "dj", region: "region", branding: "look", automation: "automation", itself: "automation", security: "automation", analytics: "data", webhooks: "data" }
-/** Settings that are not part of the shared list. */
-const MORE_SETTINGS = [
-  { field: "start-volume", view: "sound", label: { en: "Volume at the start", de: "Lautstärke zu Beginn" } },
-  { field: "home-channel", view: "sound", label: { en: "Usual voice channel", de: "Üblicher Sprachkanal" } },
-  { field: "right-addMode", view: "dj", label: { en: "Add songs", de: "Lieder hinzufügen" } },
-  { field: "right-skipMode", view: "dj", label: { en: "Skip songs", de: "Lieder überspringen" } },
-  { field: "right-sortMode", view: "dj", label: { en: "Sort the queue", de: "Warteschlange sortieren" } },
-]
-const PER_KIND = 5
-const plain = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+import { plain, PER_KIND, MORE_SETTINGS, PAGE_OF, type Hit } from "./palette/hits"
+import { commandHits } from "./palette/command-hits"
 
 /** Finds pages, settings, songs, playlists and servers. A line with a slash is a command. */
 export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, onServer, onClose }: { groups: PanelGroup[]; servers: PanelServer[]; playlists: boolean; onSelect: (_view: string) => void; onServer: (_id: string) => void; onClose: () => void }) {
@@ -70,22 +56,7 @@ export function Palette({ groups, servers, playlists: hasPlaylists, onSelect, on
 
   const sections: Array<{ title: string; hits: Hit[] }> = []
   if (isCommand) {
-    const line = query.trim()
-    const command = parseCommand(line, language)
-    const typed = line.slice(1).split(/\s/)[0].toLowerCase()
-    const picture = <Terminal size={20} />
-    const hits: Hit[] = command
-      ? [{ id: "run", name: line, note: text({ en: "Enter carries it out", de: "Enter führt ihn aus" }), picture, run: leave(() => ("view" in command ? onSelect(command.view) : void act(command.action, command.data, command.action === "play" ? added : { done: text({ en: `${line} is done`, de: `${line} ist erledigt` }) }))) }]
-      : PANEL_COMMANDS.filter((name) => name.startsWith(typed) || commandName(`/${name}`, language).startsWith(`/${typed}`)).map((name) => ({
-          id: name,
-          name: commandName(`/${name}`, language),
-          note: name === "play" ? text({ en: "with a title or a link", de: "mit einem Titel oder Link" }) : name === "volume" ? text({ en: "with a number from 0 to 200", de: "mit einer Zahl von 0 bis 200" }) : name === "loop" ? "off, track, queue" : undefined,
-          picture,
-          run: () => {
-            setQuery(`${commandName(`/${name}`, language)}${["play", "volume", "loop"].includes(name) ? " " : ""}`)
-            input.current?.focus()
-          },
-        }))
+    const hits = commandHits({ query, language, text, leave, onSelect, act, added, setQuery, focus: () => input.current?.focus() })
     sections.push({ title: text({ en: "Commands", de: "Befehle" }), hits })
   } else {
     const viewHits = pages.filter((page) => fits(tr(page.label), page.label)).slice(0, words.length ? PER_KIND : 6).map(({ id: view, label, Icon }) => ({ id: `view-${view}`, name: tr(label), picture: <Icon size={20} />, run: leave(() => onSelect(view)) }))

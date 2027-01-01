@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { answer, slowDown } from "@/lib/community/core"
 import { favorites, ownRecords, readDesign, saveDesign } from "@/lib/community/profile"
 import { requireUser } from "@/lib/route-guards"

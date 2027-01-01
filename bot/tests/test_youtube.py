@@ -8,12 +8,12 @@ import lavalink
 import pytest
 from lavalink.server import LoadResult, LoadType
 
-from src.services.lavalink_service import MusicClient
+from src.services.lavalink.client import MusicClient
 from src.services.managed_settings_service import ManagedSettings
 from src.services.panel_errors import PanelError
 from src.services.panel_service import PanelService
 from src.utils import youtube
-from tests.test_trouble import Server, track
+from tests.trouble_kit import Server, track
 
 
 @pytest.fixture(autouse=True)

@@ -8,7 +8,8 @@ import logging
 from discord.ext import commands
 import lavalink
 
-from src.services.lavalink_service import LavalinkManager, VectoPlayer
+from src.services.lavalink_service import LavalinkManager
+from src.services.lavalink.player import VectoPlayer
 from src.services.server_settings_service import ServerSettingsService
 
 

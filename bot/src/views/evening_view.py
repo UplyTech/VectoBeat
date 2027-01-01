@@ -10,7 +10,8 @@ import discord
 
 from src.services.guild_options_service import DEFAULT_ZONE, zone_of
 from src.services.panel_errors import PanelError
-from src.utils.cards import CardView, plain
+from src.utils.card_view import CardView
+from src.utils.cards import plain
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.permissions import manages_server
 

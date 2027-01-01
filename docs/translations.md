@@ -56,10 +56,10 @@ Only translators that the team has taken in, for accepted texts in their languag
 ## After changing texts
 
 ```
-cd bot && python -m src.utils.i18n template de   # adds new keys, then fill them in
-python -m src.utils.i18n check                   # wrong placeholders, names and lengths
-python -m src.utils.i18n sources                 # texts/bot.json and texts/commands.json for the website
-cd ../frontend && npm run i18n -- sources        # texts/website.json
+cd bot && python -m src.utils.translation_checks template de   # adds new keys, then fill them in
+python -m src.utils.translation_checks check                   # wrong placeholders, names and lengths
+python -m src.utils.translation_checks sources                 # texts/bot.json and texts/commands.json for the website
+cd ../frontend && npm run i18n -- sources        # texts/website-*.json
 npm run i18n -- check
 ```
 

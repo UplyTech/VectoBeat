@@ -1,94 +1,20 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { COOKIE_BANNER_COPY } from "@/lib/cookie-banner-copy"
 import { CountrySelect } from "@/components/site/country-select"
 import { LanguageSwitch } from "@/components/site/language-switch"
 import { legalHref, useText, useUiLanguage } from "@/lib/ui-language"
-import { apiClient } from "@/lib/api-client"
-import { OPEN_CONSENT_EVENT, resolveConsentConflict, type LocalConsentRecord } from "@/lib/consent"
-
-type ConsentPreferences = {
-  analytics: boolean
-}
-
-type StoredConsent = LocalConsentRecord
-
-type SyncResult = { ok: boolean; serverUpdatedAt: string | null }
-
-type SessionInfo = {
-  token: string
-  discordId: string
-}
+import { OPEN_CONSENT_EVENT } from "@/lib/consent"
+import { writeConsentCookie, syncConsent, defaultConsent, readConsentCookie, type ConsentPreferences } from "./cookie-banner/consent"
+import type { SessionInfo } from "./cookie-banner/shared"
+import { useConsentSteps } from "./cookie-banner/use-consent-steps"
+import { useFirstQuestion } from "./cookie-banner/use-first-question"
 
 declare global {
   interface Window {
     __vectobeatConsent?: ConsentPreferences
-  }
-}
-
-const COOKIE_NAME = "vectobeat_cookie_consent"
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
-const CONSENT_INTERVAL_MS = COOKIE_MAX_AGE * 1000
-const defaultConsent: ConsentPreferences = { analytics: false }
-
-const readConsentCookie = (): StoredConsent | null => {
-  if (typeof window === "undefined") return null
-  try {
-    const raw = window.localStorage.getItem(COOKIE_NAME)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (typeof parsed.analytics === "boolean" && typeof parsed.acceptedAt === "number") {
-      if (Date.now() - parsed.acceptedAt > CONSENT_INTERVAL_MS) {
-        return null
-      }
-      return {
-        analytics: parsed.analytics,
-        acceptedAt: parsed.acceptedAt,
-        serverUpdatedAt: typeof parsed.serverUpdatedAt === "string" ? parsed.serverUpdatedAt : null,
-      }
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
-const writeConsentCookie = (
-  consent: ConsentPreferences,
-  options: { acceptedAt?: number; serverUpdatedAt?: string | null } = {},
-) => {
-  if (typeof window === "undefined") return
-  const record: StoredConsent = {
-    analytics: consent.analytics,
-    acceptedAt: options.acceptedAt ?? Date.now(),
-    serverUpdatedAt: options.serverUpdatedAt ?? null,
-  }
-  try {
-    window.localStorage.setItem(COOKIE_NAME, JSON.stringify(record))
-  } catch (error) {
-    console.error("[VectoBeat] Failed to persist consent:", error)
-  }
-}
-
-const clearConsentCookie = () => {
-  if (typeof window === "undefined") return
-  try {
-    window.localStorage.removeItem(COOKIE_NAME)
-  } catch (error) {
-    console.error("[VectoBeat] Failed to clear consent:", error)
-  }
-}
-
-const syncConsent = (consent: ConsentPreferences) => {
-  if (typeof window !== "undefined") {
-    window.__vectobeatConsent = consent
-    document.dispatchEvent(
-      new CustomEvent("vectobeat:consent", {
-        detail: consent,
-      }),
-    )
   }
 }
 
@@ -105,166 +31,9 @@ export function CookieBanner() {
   const [syncError, setSyncError] = useState(false)
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null)
 
-  const pushProfileConsent = useCallback(
-    async (
-      analyticsValue: boolean,
-      options?: { silent?: boolean; sessionOverride?: SessionInfo | null },
-    ): Promise<SyncResult> => {
-      const sessionPayload = options?.sessionOverride ?? sessionInfo
-      if (!sessionPayload) {
-        if (!options?.silent) {
-          setSyncError(false)
-        }
-        return { ok: true, serverUpdatedAt: null }
-      }
+  const { pushProfileConsentRef, enforceConsent, revokeConsent, pushProfileConsent } = useConsentSteps(sessionInfo, setSyncError)
 
-      try {
-        const saved = await apiClient<any>("/api/account/privacy", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${sessionPayload.token}`,
-          },
-          body: JSON.stringify({
-            discordId: sessionPayload.discordId,
-            analyticsOptIn: analyticsValue,
-          }),
-          cache: "no-store",
-        })
-
-        if (saved?.saved === false) {
-          throw new Error("privacy_not_saved")
-        }
-
-        if (!options?.silent) {
-          setSyncError(false)
-        }
-
-        return { ok: true, serverUpdatedAt: typeof saved?.updatedAt === "string" ? saved.updatedAt : null }
-      } catch (error) {
-        console.error("[VectoBeat] Failed to sync analytics consent:", error)
-        if (!options?.silent) {
-          setSyncError(true)
-        }
-        return { ok: false, serverUpdatedAt: null }
-      }
-    },
-    [sessionInfo],
-  )
-
-  const pushProfileConsentRef = useRef<typeof pushProfileConsent | null>(null)
-
-  // Applies a consent that is already stored. Storing happens in commitConsent, so a
-  // declined analytics choice stays recorded and the banner does not come back on
-  // every page load.
-  const enforceConsent = useCallback((value: ConsentPreferences) => {
-    syncConsent(value)
-  }, [])
-
-  const revokeConsent = useCallback(() => {
-    clearConsentCookie()
-    syncConsent(defaultConsent)
-  }, [])
-
-  useEffect(() => {
-    pushProfileConsentRef.current = pushProfileConsent
-  }, [pushProfileConsent])
-
-  useEffect(() => {
-    let cancelled = false
-
-    const initializeConsent = async () => {
-      const stored = readConsentCookie()
-      const shouldShowBanner = !stored
-      let baseline: ConsentPreferences = stored ? { analytics: stored.analytics } : defaultConsent
-
-      if (typeof window !== "undefined") {
-        const token = localStorage.getItem("discord_token")
-        const discordId = localStorage.getItem("discord_user_id")
-        // The token is optional: without one the session cookie is used (R6-3).
-        const sessionCandidate = discordId ? { token: token ?? "", discordId } : null
-        if (!cancelled) {
-          setSessionInfo(sessionCandidate)
-        }
-
-        if (sessionCandidate) {
-          try {
-            const payload = await apiClient<any>(
-              `/api/account/privacy?discordId=${encodeURIComponent(sessionCandidate.discordId)}`,
-              {
-                headers: {
-                  Authorization: `Bearer ${sessionCandidate.token}`,
-                },
-                cache: "no-store",
-              },
-            )
-            if (typeof payload?.analyticsOptIn === "boolean") {
-              const serverConsent = {
-                analytics: Boolean(payload.analyticsOptIn),
-                updatedAt: typeof payload.updatedAt === "string" ? payload.updatedAt : null,
-              }
-              if (stored) {
-                // Values differ: the newer decision wins on both sides, so a
-                // revocation in the account settings is not overwritten locally.
-                const winner =
-                  stored.analytics === serverConsent.analytics
-                    ? null
-                    : resolveConsentConflict(stored, serverConsent)
-                if (winner === "server") {
-                  baseline = { analytics: serverConsent.analytics }
-                  const serverTime = Date.parse(serverConsent.updatedAt ?? "")
-                  writeConsentCookie(baseline, {
-                    acceptedAt: Number.isFinite(serverTime) ? Math.min(serverTime, Date.now()) : Date.now(),
-                    serverUpdatedAt: serverConsent.updatedAt,
-                  })
-                } else if (winner === "local") {
-                  const syncFn = pushProfileConsentRef.current
-                  if (syncFn) {
-                    const result = await syncFn(stored.analytics, {
-                      silent: true,
-                      sessionOverride: sessionCandidate,
-                    })
-                    if (result.ok && result.serverUpdatedAt) {
-                      writeConsentCookie(stored, {
-                        acceptedAt: stored.acceptedAt,
-                        serverUpdatedAt: result.serverUpdatedAt,
-                      })
-                    }
-                  }
-                } else if (serverConsent.updatedAt && stored.serverUpdatedAt !== serverConsent.updatedAt) {
-                  // Same value: remember the server time for the next comparison.
-                  writeConsentCookie(stored, {
-                    acceptedAt: stored.acceptedAt,
-                    serverUpdatedAt: serverConsent.updatedAt,
-                  })
-                }
-              } else {
-                baseline = { analytics: serverConsent.analytics }
-              }
-            }
-          } catch (error) {
-            console.error("[VectoBeat] Unable to load privacy settings:", error)
-          }
-        }
-      }
-
-      if (!cancelled) {
-        if (stored) {
-          enforceConsent(baseline)
-        } else {
-          revokeConsent()
-        }
-        // Keep the banner open if "Cookie settings" was clicked while loading.
-        setVisible((open) => open || shouldShowBanner)
-        setMounted(true)
-      }
-    }
-
-    void initializeConsent()
-    return () => {
-      cancelled = true
-    }
-  }, [enforceConsent, revokeConsent])
+  useFirstQuestion({ setSessionInfo, pushProfileConsentRef, enforceConsent, revokeConsent, setVisible, setMounted })
 
   // "Cookie settings" in the footer reopens the banner. Showing it changes
   // nothing; the stored choice only changes when the visitor picks a button.

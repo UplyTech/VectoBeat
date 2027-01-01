@@ -1,0 +1,140 @@
+// What website and bot count.
+
+model SitePageView {
+  id        String   @id @default(uuid())
+  path      String   @db.VarChar(191)
+  referrer  String?
+  referrerHost String? @map("referrer_host")
+  referrerPath String? @map("referrer_path") @db.VarChar(191)
+  country   String?
+  ipHash    String?  @map("ip_hash")
+  userAgent String?  @map("user_agent") @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([path, createdAt], name: "site_page_views_path_created_idx")
+  @@index([createdAt], name: "site_page_views_created_idx")
+  @@map("site_page_views")
+}
+
+model BotMetricSnapshot {
+  id              String   @id @default(uuid())
+  recordedAt      DateTime @default(now()) @map("recorded_at")
+  guildCount      Int      @map("guild_count")
+  activeListeners Int      @map("active_listeners")
+  totalStreams    Int      @map("total_streams")
+  uptimePercent   Float    @map("uptime_percent")
+  avgResponseMs   Int      @map("avg_response_ms")
+  voiceConnections Int     @map("voice_connections")
+  incidents24h    Int      @map("incidents_24h")
+  commands24h     Int      @map("commands_24h")
+  shardsOnline    Int      @map("shards_online")
+  shardsTotal     Int      @map("shards_total")
+
+  @@index([recordedAt], name: "bot_metric_snapshots_recorded_at_idx")
+  @@map("bot_metric_snapshots")
+}
+
+model BotUsageTotals {
+  key            String   @id @default("usage_totals")
+  totalStreams   Int      @default(0) @map("total_streams")
+  commandsTotal  Int      @default(0) @map("commands_total")
+  incidentsTotal Int      @default(0) @map("incidents_total")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("bot_usage_totals")
+}
+
+model AnalyticsSnapshot {
+  id        String   @id @default(uuid())
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "analytics_snapshots_created_idx")
+  @@map("analytics_snapshots")
+}
+
+model BotActivityEvent {
+  id        String   @id @default(uuid())
+  type      String
+  name      String?
+  guildId   String?  @map("guild_id")
+  success   Boolean?
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "bot_activity_events_created_idx")
+  @@index([type], name: "bot_activity_events_type_idx")
+  @@map("bot_activity_events")
+}
+
+model AutomationAction {
+  id          String   @id @default(uuid())
+  guildId     String   @map("guild_id")
+  tier        String?
+  shardId     Int?     @map("shard_id")
+  action      String
+  category    String?
+  description String? @db.Text
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "automation_actions_guild_created_idx")
+  @@index([createdAt], name: "automation_actions_created_idx")
+  @@map("automation_actions")
+}
+
+model QueueSnapshot {
+  guildId   String   @id @map("guild_id")
+  tier      String?
+  payload   Json
+  expiresAt DateTime? @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([expiresAt], name: "queue_snapshots_expires_idx")
+  @@map("queue_snapshots")
+}
+
+model BotCommand {
+  id          String   @id @default(uuid())
+  name        String
+  description String? @db.Text
+  category    String
+  usage       String? @db.Text
+  /// Order in the list of the bot
+  place       Int      @default(0)
+  /// The entry as the bot sent it: parameters, translations and so on
+  details     Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([category, name], name: "bot_commands_category_name_key")
+  @@index([category], name: "bot_commands_category_idx")
+  @@map("bot_commands")
+}
+
+model IncidentMirror {
+  id            String   @id @default(uuid())
+  sourceGuildId String   @map("source_guild_id")
+  targetLabel   String   @map("target_label")
+  tier          String?
+  settings      Json
+  createdBy     String?  @map("created_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([sourceGuildId, targetLabel, createdAt], name: "incident_mirror_guild_label_created_idx")
+  @@map("incident_mirrors")
+}
+
+// Bot Federation
+model BotInstance {
+  id        String   @id @default(uuid())
+  instanceId String  @unique @map("instance_id")
+  region    String
+  status    String   @default("online")
+  lastHeartbeat DateTime @default(now()) @map("last_heartbeat")
+  meta      Json?
+
+  @@map("bot_instances")
+}

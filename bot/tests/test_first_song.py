@@ -8,7 +8,7 @@ import pytest
 
 from src.services.first_song_service import CELEBRATE_SECONDS, celebrated, key_of
 from tests.session_world import World, http_error, song
-from tests.test_session import play
+from tests.session_kit import play
 
 FIRST = "very first song"
 

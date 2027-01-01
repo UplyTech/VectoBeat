@@ -1,7 +1,11 @@
 import { LEGACY_TIER_MAP, isMembershipTier, type MembershipTier } from "../memberships"
-import { askUplytech, UplytechError, type ClientDeps } from "./client"
+import { askUplytech, UplytechError } from "./client"
 import { PRODUCT, uplytech, type UplytechConfig } from "./config"
-import { note, sharedStore, type Store } from "./store"
+import { note, sharedStore } from "./store"
+import type { Deps, CentralPlan, Raw } from "./plans/types"
+import { inBatches } from "./plans/batches"
+
+export type { CentralPlan } from "./plans/types"
 
 /**
  * Plans that UplyTech has given to a server. They only count where VectoBeat has
@@ -9,18 +13,16 @@ import { note, sharedStore, type Store } from "./store"
  * An answer is good for five minutes. While the API is away the last one counts, for a day at most.
  */
 export const FRESH_MS = 5 * 60_000
+
 export const KEPT_MS = 24 * 3_600_000
-const AT_ONCE = 100
 const COLLECT_MS = 10
+
 /** After a failure nobody asks again for this long, and nobody waits longer than MOST_MS for an answer. */
 const REST_MS = 30_000
+
 const MOST_MS = 2000
 const CHANGED = "plans:changed"
 export const HELD = "plans:held"
-
-export type CentralPlan = { tier: MembershipTier; until: string | null; license: string | null; at: number }
-type Raw = any
-type Deps = Omit<ClientDeps, "config"> & { config?: () => UplytechConfig | null; store?: Store; now?: () => number; collectMs?: number; mostMs?: number }
 
 export const isGuildId = (value: unknown): value is string => typeof value === "string" && /^\d{5,20}$/.test(value)
 const past = (until: unknown, now: number) => typeof until === "string" && !(Date.parse(until) > now)
@@ -64,35 +66,7 @@ export const createPlanReader = (deps: Deps = {}) => {
     return result
   }
 
-  // Questions that come at the same time share one request.
-  let waiting = new Map<string, Array<{ done: (_plan: CentralPlan) => void; failed: (_error: unknown) => void }>>()
-  const running = new Map<string, Promise<CentralPlan>>()
-  const send = async () => {
-    const batch = waiting
-    waiting = new Map()
-    const config = readConfig()
-    const ids = [...batch.keys()]
-    for (let start = 0; start < ids.length; start += AT_ONCE) {
-      const part = ids.slice(start, start + AT_ONCE)
-      try {
-        if (!config?.plans) throw new UplytechError("off")
-        const plans = await ask(part, config)
-        for (const id of part) batch.get(id)!.forEach(({ done }) => done(plans.get(id)!))
-      } catch (error) {
-        for (const id of part) batch.get(id)!.forEach(({ failed }) => failed(error))
-      }
-    }
-  }
-  const load = (id: string) => {
-    const known = running.get(id)
-    if (known) return known
-    const work = new Promise<CentralPlan>((done, failed) => {
-      if (!waiting.size) setTimeout(() => void send(), collectMs)
-      waiting.set(id, [...(waiting.get(id) ?? []), { done, failed }])
-    }).finally(() => running.delete(id))
-    running.set(id, work)
-    return work
-  }
+  const load = inBatches({ readConfig, ask, collectMs })
 
   const known = async (id: string): Promise<CentralPlan | null> => {
     try {

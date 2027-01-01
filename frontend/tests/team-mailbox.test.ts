@@ -2,60 +2,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ticketFromMessageId, ticketMessageId, withoutQuote } from "@/lib/team/mail-thread"
-import { answerMail, changeMail, cleanMailHtml, listMails, mailboxSetup, readMail, syncMailbox, type MailClient } from "@/lib/team/mailbox"
-import { TeamError } from "@/lib/team/errors"
+import { answerMail, changeMail, cleanMailHtml, listMails, readMail, syncMailbox } from "@/lib/team/mailbox"
 import { fileResponse, refuseFile, safeFileName } from "@/lib/team/files"
-import { createFakePrisma, type Row } from "./fake-prisma"
-
-const TICKET = "11111111-2222-4333-8444-555555555555"
-const ACTOR = { discordId: "9", name: "Kim" }
-
-const mail = (fields: { id?: string; from?: string; subject?: string; reply?: string; body?: string; extra?: string }) =>
-  Buffer.from(
-    [
-      `Message-ID: ${fields.id ?? "<a@example.org>"}`,
-      `From: ${fields.from ?? "Ada <ada@example.org>"}`,
-      "To: support@example.test",
-      `Subject: ${fields.subject ?? "Kein Ton"}`,
-      "Date: Sat, 26 Dec 2026 10:00:00 +0000",
-      ...(fields.reply ? [`In-Reply-To: ${fields.reply}`, `References: <older@x> ${fields.reply}`] : []),
-      ...(fields.extra ? [fields.extra] : ["Content-Type: text/plain; charset=utf-8"]),
-      "",
-      fields.body ?? "Es kommt kein Ton.",
-    ].join("\r\n"),
-  )
-
-/** An inbox with numbered mails. Any call that would change it does not exist. */
-const inbox = (sources: Record<number, Buffer>, log: string[] = []): (() => Promise<MailClient>) => async () => ({
-  connect: async () => void log.push("connect"),
-  getMailboxLock: async (path, options) => {
-    log.push(`${path} readOnly=${options.readOnly}`)
-    return { release: () => void log.push("release") }
-  },
-  mailbox: { uidValidity: 7n },
-  search: async (query) => {
-    const uids = Object.keys(sources).map(Number)
-    if (!query.uid) return uids
-    const from = Number(query.uid.split(":")[0])
-    const found = uids.filter((uid) => uid >= from)
-    return found.length ? found : [Math.max(...uids)]
-  },
-  fetchOne: async (uid) => ({ source: sources[Number(uid)] }),
-  logout: async () => void log.push("logout"),
-  close: () => undefined,
-})
-
-const world = () => {
-  const tables: Record<string, Row[]> = {
-    contactMessage: [{ id: TICKET, name: "Ada", email: "ada@example.org", subject: "Kein Ton", message: "Hilfe", status: "resolved", updatedAt: new Date(0), createdAt: new Date(0) }],
-    contactMessageThread: [],
-    supportMail: [],
-    supportMailFile: [],
-    teamAudit: [],
-    userContact: [],
-  }
-  return { tables, db: createFakePrisma(tables) }
-}
+import { type Row } from "./fake-prisma"
+import { world, mail, inbox, TICKET, ACTOR } from "./support/team-mailbox"
 
 test("mails are fetched read-only, once each, and wait in the inbox", async () => {
   const { tables, db } = world()
@@ -179,17 +129,4 @@ test("quotes are cut, but a mail that is only a quote stays readable", () => {
   assert.equal(withoutQuote("Am Montag geht es nicht.\nBitte Dienstag."), "Am Montag geht es nicht.\nBitte Dienstag.")
   assert.equal(ticketFromMessageId(ticketMessageId(TICKET)), TICKET)
   assert.equal(ticketFromMessageId("<ticket.nope.x@y>"), null)
-})
-
-test("without setup the page learns which variables are missing, never a value", async () => {
-  assert.deepEqual(mailboxSetup({ SUPPORT_IMAP_USER: "me" }), { ready: false, missing: ["SUPPORT_IMAP_HOST", "SUPPORT_IMAP_PASSWORD"] })
-  assert.deepEqual(mailboxSetup({ SUPPORT_IMAP_USER: "me", SUPPORT_IMAP_HOST: "h", SUPPORT_IMAP_PASSWORD: "p" }), { ready: true, host: "h", port: 993, secure: true, user: "me", password: "p" })
-  const { db } = world()
-  await assert.rejects(syncMailbox({ db, force: true }), (error: TeamError) => error.status === 409 && error.code === "not_set_up" && !JSON.stringify(error.details).includes("p@"))
-})
-
-test("a mailbox that does not answer is an answer of its own", async () => {
-  const { db } = world()
-  const open = async () => ({ ...(await inbox({})()), connect: async () => Promise.reject(new Error("AUTH user pass")) })
-  await assert.rejects(syncMailbox({ db, force: true, open }), (error: TeamError) => error.status === 502 && error.message === "mailbox_away")
 })

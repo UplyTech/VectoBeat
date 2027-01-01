@@ -9,7 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.utils.cards import plain
-from src.utils.command_info import about
+from src.utils.command_topics import about
 from src.utils.i18n import language_for, mark, t
 from src.views.support_view import TopicView
 

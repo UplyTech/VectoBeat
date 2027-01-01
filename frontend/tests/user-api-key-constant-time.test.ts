@@ -4,15 +4,15 @@
  */
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs from "node:fs"
 import * as apiAuth from "@/lib/api-auth"
 import { getUserApiKey, verifyUserApiKey } from "@/lib/db"
+import { sourceOf } from "./sources"
 
 const authExports = apiAuth as unknown as Record<string, unknown>
 const original = apiAuth.matchesSecret
 
 test("verifyUserApiKey uses matchesSecret and no direct comparison", () => {
-  const source = fs.readFileSync("lib/db.ts", "utf8")
+  const source = sourceOf("lib/db.ts")
   const start = source.indexOf("export const verifyUserApiKey")
   const body = source.slice(start, source.indexOf("\n}\n", start))
   assert.ok(body.includes("matchesSecret("), "verifyUserApiKey does not call matchesSecret")

@@ -12,7 +12,7 @@ from lavalink.events import QueueEndEvent, TrackStartEvent
 
 from src.services import seats
 from src.services.volume_service import by_people
-from src.utils.i18n import ENGLISH
+from src.utils.language_files import ENGLISH
 from src.views.evening_view import SaveEvening
 from src.views.offer_view import OfferButton
 from src.views.player_view import PlayerControls

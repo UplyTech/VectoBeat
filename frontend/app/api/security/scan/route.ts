@@ -1,69 +1,18 @@
 import crypto from "crypto"
-import { TextDecoder } from "util"
 import { NextRequest, NextResponse } from "next/server"
 import { fileTypeFromBuffer } from "file-type"
 import { requireUser } from "@/lib/route-guards"
+import {
+  BLOCKED_MIME,
+  BLOCKED_EXTENSIONS,
+  TEXTUAL_MIME_PREFIXES,
+  TEXTUAL_EXTENSIONS,
+  looksLikeTextBuffer,
+  extractTextPreview,
+  SUSPICIOUS_PATTERNS,
+} from "./_parts/patterns"
 
-const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024 // 15MB cap
-const BLOCKED_MIME = new Set([
-  "application/x-msdownload",
-  "application/x-msdos-program",
-  "application/x-msi",
-  "application/java-archive",
-  "application/x-bat",
-  "application/x-sh",
-  "application/x-elf",
-  "application/vnd.ms-cab-compressed",
-])
-
-const BLOCKED_EXTENSIONS = new Set(["exe", "bat", "cmd", "com", "jar", "msi", "scr", "ps1", "vbs", "apk"])
-
-const containsCurlPipe = (input: string): boolean => {
-  const lower = input.toLowerCase()
-
-  const curlIndex = lower.indexOf("curl ")
-  if (curlIndex === -1) return false
-
-  const pipeIndex = lower.indexOf("|", curlIndex)
-  return pipeIndex !== -1
-}
-
-const SUSPICIOUS_PATTERNS: Array<
-  RegExp | ((input: string) => boolean)
-> = [
-    /powershell/i,
-    /Invoke-WebRequest/i,
-    /cmd\.exe/i,
-    /<script/i,
-    /document\.write/i,
-    /eval\(/i,
-    /WScript\.Shell/i,
-    /AutoOpen/i,
-    /vbaProject/i,
-    /base64,/i,
-    /chmod\s+\+x/i,
-    containsCurlPipe,
-  ]
-
-const TEXTUAL_MIME_PREFIXES = ["text/", "application/json", "application/xml", "application/javascript", "application/x-sh"]
-const TEXTUAL_EXTENSIONS = new Set(["txt", "json", "xml", "csv", "md", "yaml", "yml", "js", "ts", "sh", "py", "rb", "lua"])
-
-const looksLikeTextBuffer = (buffer: Buffer) => {
-  const sample = buffer.subarray(0, Math.min(buffer.length, 1024))
-  let suspicious = 0
-  for (const byte of sample) {
-    if (byte === 9 || byte === 10 || byte === 13) continue
-    if (byte >= 32 && byte <= 126) continue
-    suspicious++
-  }
-  return suspicious / sample.length < 0.1
-}
-
-const extractTextPreview = (buffer: Buffer) => {
-  const slice = buffer.subarray(0, Math.min(buffer.length, 4000))
-  const decoder = new TextDecoder("utf-8", { fatal: false })
-  return decoder.decode(slice)
-}
+const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
 
 // Support Desk attachment scan: signed-in users only (15 MB per call).
 export async function POST(request: NextRequest) {

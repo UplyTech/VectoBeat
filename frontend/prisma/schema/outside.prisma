@@ -1,0 +1,64 @@
+// Devices and the accounts at UplyTech.
+
+/// One browser that wants to be told something. Address and keys are encrypted.
+model PushDevice {
+  id           String    @id @default(uuid())
+  discordId    String    @map("discord_id") @db.VarChar(32)
+  endpointHash String    @unique @map("endpoint_hash") @db.VarChar(64)
+  payload      String    @db.Text
+  iv           String    @db.VarChar(32)
+  tag          String    @db.VarChar(32)
+  /// For example "Firefox, Android", so that people recognise it.
+  label        String    @default("") @db.VarChar(80)
+  language     String    @default("en") @db.VarChar(12)
+  wantsNext    Boolean   @default(false) @map("wants_next")
+  wantsBot     Boolean   @default(false) @map("wants_bot")
+  wantsSupport Boolean   @default(false) @map("wants_support")
+  wantsEvening Boolean   @default(false) @map("wants_evening")
+  /// Servers for evenings, separated by commas.
+  guildIds     String    @default("") @map("guild_ids") @db.VarChar(2000)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+
+  @@index([discordId])
+  @@map("push_devices")
+}
+
+/// Somebody has connected the UplyTech account on purpose. Never public, unlike UserLinkedAccount.
+model UplytechAccount {
+  discordId String   @id @map("discord_id") @db.VarChar(32)
+  accountId String   @map("account_id") @db.VarChar(64)
+  /// Name of the account over there, to recognise it.
+  name      String   @db.VarChar(120)
+  linkedAt  DateTime @default(now()) @map("linked_at")
+
+  @@map("uplytech_accounts")
+}
+
+/// Events for the UplyTech API. Apart from community_outbox, whose rows all go to the bot.
+model UplytechEvent {
+  id        String   @id @default(uuid())
+  event     String   @db.VarChar(32)
+  data      Json
+  tries     Int      @default(0)
+  nextAt    DateTime @default(now()) @map("next_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([nextAt], name: "uplytech_events_next_idx")
+  @@map("uplytech_events")
+}
+
+/// Second copy of playlists, schedules, rules and options of servers (bot/src/services/storage.py). Redis is where the bot works.
+model BotRecord {
+  /// SHA-256 of the key: names of playlists may be long and differ only in accents.
+  id        String   @id @db.VarChar(64)
+  key       String   @db.Text
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  kind      String   @db.VarChar(8)
+  value     String   @db.LongText
+  digest    String   @db.VarChar(64)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([guildId], name: "bot_records_guild_idx")
+  @@map("bot_records")
+}

@@ -1,117 +1,26 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { Check, SkipForward, ThumbsUp, Tv } from "lucide-react"
+import { Tv } from "lucide-react"
 import { Notice, PlainPage } from "./plain-page"
 import { useSession } from "./use-session"
 import { Waiting } from "@/components/trouble/waiting"
 import { Cover } from "@/components/panel/cover"
 import { usePanelRequest } from "@/components/panel/use-panel-request"
-import { clock, type Track } from "@/components/panel/use-music"
-import { ApiError } from "@/lib/api-client"
+import { clock } from "@/components/panel/use-music"
 import { useText } from "@/lib/ui-language"
-
-type Vote = { missing: number; voted: boolean }
-type MemberState = {
-  server: string
-  playing: boolean
-  paused: boolean
-  position: number
-  nowPlaying: Track | null
-  queue: Track[]
-  queueLength: number
-  inVoice: boolean
-  listening: boolean
-  mayRequest: boolean
-  requestByVote: boolean
-  mayVote: boolean
-  skip: Vote | null
-  votes: Array<Vote & { id: string; kind: "add" | "sort"; label: string }>
-}
-
-const POLL = 5000
-const WORDS: Record<string, { en: string; de: string }> = {
-  members_look_only: { en: "On this server you can only look.", de: "Auf diesem Server kannst du nur zuschauen." },
-  add_dj_only: { en: "Only DJs add songs here.", de: "Lieder fügen hier nur DJs hinzu." },
-  skip_dj_only: { en: "Only DJs skip songs here.", de: "Lieder überspringen hier nur DJs." },
-  join_voice: { en: "Join a voice channel in Discord first.", de: "Geh zuerst in Discord in einen Sprachkanal." },
-  join_channel: { en: "Join the voice channel of the bot to vote.", de: "Zum Abstimmen musst du im Sprachkanal des Bots sein." },
-  nothing_found: { en: "Nothing found. Try another title or a link.", de: "Nichts gefunden. Versuch einen anderen Titel oder einen Link." },
-  nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },
-  not_connected: { en: "The bot is not in a voice channel.", de: "Der Bot ist in keinem Sprachkanal." },
-  song_too_long: { en: "This song is too long for this server.", de: "Dieses Lied ist zu lang für diesen Server." },
-  person_limit: { en: "You already have as many songs in the queue as one person may have.", de: "Du hast schon so viele Lieder in der Warteschlange, wie eine Person haben darf." },
-  queue_full: { en: "The queue is full.", de: "Die Warteschlange ist voll." },
-  youtube_off: { en: "Nothing is played from YouTube at the moment. Search for the title or take a link from SoundCloud.", de: "Von YouTube wird gerade nichts gespielt. Such nach dem Titel oder nimm einen Link von SoundCloud." },
-  source_not_in_plan: { en: "This server cannot play songs from this source.", de: "Lieder aus dieser Quelle kann dieser Server nicht spielen." },
-  missing_permission: { en: "The bot may not join or speak in your channel.", de: "Der Bot darf deinen Kanal nicht betreten oder dort nicht sprechen." },
-  vote_over: { en: "This vote is already over.", de: "Diese Abstimmung ist schon vorbei." },
-  too_many_requests: { en: "That was a lot at once. Try again in a minute.", de: "Das war viel auf einmal. Versuch es in einer Minute noch einmal." },
-}
-const codeOf = (failure: unknown) => (failure instanceof ApiError ? failure.message : "")
+import { useMember } from "./member-page/use-member"
+import { MembersClosed } from "./member-page/members-closed"
+import { CurrentSong } from "./member-page/current-song"
+import { WORDS } from "./member-page/words"
+import { MemberVotes } from "./member-page/member-votes"
 
 /** /s/<server>: what is playing, the queue, one song request, votes. */
 export function MemberPage({ guildId }: { guildId: string }) {
   const text = useText()
   const session = useSession()
   const ask = usePanelRequest()
-  const [state, setState] = useState<MemberState | null>(null)
-  const [closed, setClosed] = useState<string | null>(null)
-  const [query, setQuery] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState<{ good: boolean; words: string } | null>(null)
-  const [position, setPosition] = useState(0)
-  const since = useRef(0)
-  const signedIn = typeof session === "object" && session !== null
-
-  const send = useCallback(async <R,>(action: string, data?: Record<string, string>) => (await ask<{ result: R }>("/api/members", { method: "POST", data: { guildId, action, data } })).result, [ask, guildId])
-  const load = useCallback(async () => {
-    try {
-      setState(await send<MemberState>("state"))
-      since.current = performance.now()
-      setClosed(null)
-    } catch (failure) {
-      setClosed(codeOf(failure) || "bot_unreachable")
-    }
-  }, [send])
-
-  useEffect(() => {
-    if (!signedIn) return
-    void load()
-    const poll = window.setInterval(() => document.visibilityState === "visible" && void load(), POLL)
-    return () => window.clearInterval(poll)
-  }, [signedIn, load])
-  useEffect(() => {
-    setPosition(state?.position ?? 0)
-    if (!state?.nowPlaying || state.paused) return
-    const end = state.nowPlaying.duration
-    const tick = window.setInterval(() => setPosition(Math.min(end, state.position + performance.now() - since.current)), 500)
-    return () => window.clearInterval(tick)
-  }, [state])
-
-  const attempt = async (work: () => Promise<string>) => {
-    setBusy(true)
-    setNote(null)
-    try {
-      setNote({ good: true, words: await work() })
-    } catch (failure) {
-      setNote({ good: false, words: text(WORDS[codeOf(failure)] ?? { en: "That did not work. Please try again.", de: "Das hat nicht geklappt. Bitte versuch es noch einmal." }) })
-    }
-    setBusy(false)
-    void load()
-  }
-  const more = (count: number) => (count === 1 ? text({ en: "1 more vote is needed.", de: "Es fehlt noch 1 Stimme." }) : text({ en: `${count} more votes are needed.`, de: `Es fehlen noch ${count} Stimmen.` }))
-  const request = (event: FormEvent) => {
-    event.preventDefault()
-    const wish = query.trim()
-    if (!wish) return
-    void attempt(async () => {
-      const answer = await send<{ status: "added" | "vote"; title: string; missing?: number }>("request", { query: wish })
-      setQuery("")
-      return answer.status === "added" ? text({ en: `“${answer.title}” is in the queue.`, de: `„${answer.title}“ ist in der Warteschlange.` }) : text({ en: `“${answer.title}” is put to the vote. `, de: `Über „${answer.title}“ wird abgestimmt. ` }) + more(answer.missing ?? 1)
-    })
-  }
+  const { attempt, send, more, signedIn, state, closed, position, busy, request, query, setQuery, note } = useMember({ session, ask, guildId })
   const vote = (id?: string) =>
     void attempt(async () => {
       const { missing } = await send<{ missing: number }>("vote", id ? { id } : undefined)
@@ -135,17 +44,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
     )
   }
   if (closed === "members_off" || closed === "not_a_member") {
-    return (
-      <PlainPage>
-        {closed === "members_off" ? (
-          <Notice title={text({ en: "This page is off", de: "Diese Seite ist aus" })}>{text({ en: "Whoever runs the server can switch it on in the Control Panel, under Rights and DJs.", de: "Wer den Server betreibt, kann sie im Control Panel unter „Rechte und DJs“ einschalten." })}</Notice>
-        ) : (
-          <Notice title={text({ en: "You are not on this server", de: "Du bist nicht auf diesem Server" })} action={<Link href={`/login?next=/s/${guildId}`} className="btn btn-line">{text({ en: "Sign in again", de: "Neu anmelden" })}</Link>}>
-            {text({ en: "Have you just joined it on Discord? Then sign in here once more, so that we see it.", de: "Bist du ihm auf Discord gerade erst beigetreten? Dann melde dich hier noch einmal an, damit wir es sehen." })}
-          </Notice>
-        )}
-      </PlainPage>
-    )
+    return <MembersClosed closed={closed} guildId={guildId} />
   }
   if (!state) {
     return (
@@ -167,34 +66,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
       {closed && <p role="alert" className="mt-3 text-amber-300">{text({ en: "The bot is not answering right now. This is the last we know.", de: "Der Bot antwortet gerade nicht. Das hier ist der letzte Stand." })}</p>}
 
       <section className="mt-7" aria-label={text({ en: "Now", de: "Jetzt" })}>
-        {song ? (
-          <>
-            <div className="flex items-center gap-4 sm:gap-5">
-              <Cover title={song.title} url={song.artworkUrl} className="size-20 sm:size-28" />
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-xl font-bold sm:text-2xl">{song.title}</p>
-                <p className="truncate text-foreground/70">{song.author}</p>
-              </div>
-            </div>
-            <div className="mt-4 flex items-center gap-3 text-sm tabular-nums text-foreground/65">
-              <span>{clock(position)}</span>
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${song.duration ? Math.min(100, (position / song.duration) * 100) : 0}%` }} />
-              </span>
-              <span>{clock(song.duration)}</span>
-            </div>
-            {state.mayVote && state.skip && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" onClick={() => vote()} disabled={busy || state.skip.voted || !state.listening} className="btn btn-line disabled:opacity-55">
-                  {state.skip.voted ? <Check size={18} /> : <SkipForward size={18} />} {state.skip.voted ? text({ en: "You voted for skipping", de: "Du hast fürs Überspringen gestimmt" }) : text({ en: "Skip this song", de: "Dieses Lied überspringen" })}
-                </button>
-                <span className="text-foreground/65">{state.listening ? more(Math.max(1, state.skip.missing)) : text(WORDS.join_channel)}</span>
-              </div>
-            )}
-          </>
-        ) : (
-          <p className="text-xl text-foreground/75">{text({ en: "Nothing is playing right now.", de: "Gerade läuft nichts." })}</p>
-        )}
+        <CurrentSong song={song} position={position} state={state} vote={vote} busy={busy} more={more} />
       </section>
 
       {state.mayRequest && (
@@ -215,29 +87,7 @@ export function MemberPage({ guildId }: { guildId: string }) {
       )}
       <div role="status">{note && <p className={note.good ? "mt-4 text-emerald-400" : "mt-4 text-amber-300"}>{note.words}</p>}</div>
 
-      {state.votes.length > 0 && (
-        <section className="mt-10">
-          <h2 className="font-sans text-xl font-bold tracking-normal">{text({ en: "Open votes", de: "Offene Abstimmungen" })}</h2>
-          <ul className="mt-3 border-t border-border">
-            {state.votes.map((entry) => {
-              const label = entry.label.replace(/[*`]/g, "")
-              return (
-                <li key={entry.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/70 py-3">
-                  <span className="min-w-0 flex-1 basis-48">
-                    <span className="block font-semibold">{label}</span>
-                    <span className="text-foreground/65">{more(Math.max(1, entry.missing))}</span>
-                  </span>
-                  {state.mayVote && (
-                    <button type="button" onClick={() => vote(entry.id)} disabled={busy || entry.voted || !state.listening} aria-label={text({ en: `Vote for ${label}`, de: `Für ${label} stimmen` })} className="btn btn-sm btn-line disabled:opacity-55">
-                      {entry.voted ? <Check size={16} /> : <ThumbsUp size={16} />} {entry.voted ? text({ en: "Voted", de: "Abgestimmt" }) : text({ en: "I'm for it", de: "Dafür" })}
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
+      <MemberVotes state={state} more={more} vote={vote} busy={busy} />
 
       <section className="mt-10">
         <h2 className="font-sans text-xl font-bold tracking-normal">{text({ en: "Up next", de: "Als Nächstes" })}</h2>

@@ -1,25 +1,17 @@
 /** Achievements, points, ideas, playlist of the week and the things that need consent. */
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createFakePrisma, type Row } from "./fake-prisma"
+import { type Row } from "./fake-prisma"
 import { forgetMusic, progress, unlock } from "../lib/community/achievement-store"
 import { ACHIEVEMENTS, levelOf, metalOf, recordsFor, RECORDS } from "../lib/community/achievements"
 import { friendBoard, loadWorldBoard } from "../lib/community/boards"
-import { CommunityError } from "../lib/community/core"
 import { closeWeek, playlistUrl, votePlaylist, weekOf } from "../lib/community/events"
 import { befriend } from "../lib/community/friends"
 import { decide, listIdeas, loadIdeas, suggest, vote } from "../lib/community/ideas"
 import { buildCommunityMail, mailReply, stopMails } from "../lib/community/mails"
 import { redeem, redeeming } from "../lib/community/pro-days"
-import { chooseProfile, tidyDesign } from "../lib/community/profile"
-import { parseReview, reviewPlaces } from "../lib/reviews"
-
-const A = "1000000001"
-const B = "1000000002"
-const GUILD = "2000000001"
-const code = (wanted: string) => (error: unknown) => error instanceof CommunityError && error.code === wanted
-const allowed = async () => ({ member: {}, staff: false, helper: false, role: "member" }) as never
-const world = (all: Record<string, Row[]> = {}) => ({ all, db: createFakePrisma(all, { idea: { status: "open", visibility: "public", votes: 0, createdAt: new Date() }, weeklyPlaylist: { visibility: "public", votes: 0 } }) })
+import { tidyDesign } from "../lib/community/profile"
+import { world, A, B, GUILD, allowed, code } from "./support/community-rewards"
 
 test("the register is sound", () => {
   assert.equal(new Set(ACHIEVEMENTS.map((entry) => entry.id)).size, ACHIEVEMENTS.length)
@@ -145,19 +137,4 @@ test("mails go only to people who wanted them, and the link ends them", async ()
 test("a design keeps only what exists and what was won", () => {
   const design = tidyDesign({ cover: "x", colour: "blue", record: "gold", sections: ["about", "about", "hack"], shelf: [{ title: " One ", artist: "A" }, { title: "" }, ...Array(20).fill({ title: "Two", artist: "B" })] }, ["black"])
   assert.deepEqual([design.cover, design.colour, design.record, design.sections, design.shelf.length, design.shelf[0].title], ["grooves", "blue", "black", ["about"], 12, "One"])
-})
-
-test("the profile question is only over once the choice is stored", async () => {
-  const { db, all } = world()
-  await assert.rejects(chooseProfile(A, true, async () => Promise.reject(new Error("away")), db))
-  assert.equal((all.communityMember ?? []).length, 0)
-  await chooseProfile(A, false, async () => undefined, db)
-  assert.ok(all.communityMember[0].profileChoiceAt)
-})
-
-test("reviews need words, stars and consent, and other places need an address", () => {
-  const good = { name: "Mila", rating: 2, message: "Works most of the time.", consent: true }
-  assert.equal(parseReview(good)?.rating, 2)
-  for (const bad of [{ ...good, consent: false }, { ...good, rating: 6 }, { ...good, message: "ok" }, null]) assert.equal(parseReview(bad), null)
-  assert.deepEqual(reviewPlaces({ TRUSTPILOT_URL: "http://x", TOPGG_URL: "https://top.gg/bot/1" }).map((place) => place.name), ["top.gg"])
 })

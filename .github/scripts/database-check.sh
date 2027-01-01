@@ -11,7 +11,7 @@ sql() { node -e '
     const rows = await c.query(statement); if (Array.isArray(rows)) console.log(rows.map((row) => Object.values(row).join(" ")).join("\n")); await c.end()
   }).catch((error) => { console.error(error.message); process.exit(1) })' "{\"host\":\"127.0.0.1\",\"user\":\"root\",\"password\":\"ci\",\"database\":\"$1\"}" "$2"; }
 # MariaDB stores JSON as text, which the comparison may report. MySQL is what production uses.
-same_as_schema() { case "$(sql mysql "SELECT VERSION()")" in *MariaDB*) echo "comparison skipped on MariaDB" ;; *) npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code ;; esac; }
+same_as_schema() { case "$(sql mysql "SELECT VERSION()")" in *MariaDB*) echo "comparison skipped on MariaDB" ;; *) npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code ;; esac; }
 
 echo "::group::New database"
 export DATABASE_URL="$server/vectobeat"

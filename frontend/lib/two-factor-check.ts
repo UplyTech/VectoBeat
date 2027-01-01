@@ -2,7 +2,6 @@ import {
   consumeBackupCode,
   consumeTwoFactorStep,
   getTwoFactorAttemptState,
-  getUserContact,
   lockTwoFactor,
   releaseSessionTwoFactorAttempt,
   reserveSessionTwoFactorAttempt,
@@ -13,70 +12,19 @@ import {
 } from "./db"
 import { matchTwoFactorStep } from "./two-factor"
 import { normalizeBackupCode } from "./backup-codes"
-import { recipientLanguage } from "./email-language"
-import { sendTwoFactorAlertEmail } from "./email-notifications"
-import { logError } from "./utils/error-handling"
+import { hardLockedResult, lockedResult, sessionEnded, type TwoFactorCheckResult } from "./two-factor-check/answers"
+import {
+  TWO_FACTOR_CONSECUTIVE_MAX,
+  TWO_FACTOR_SESSION_MAX_ATTEMPTS,
+  TWO_FACTOR_WINDOW_MS,
+  TWO_FACTOR_BACKOFF_FROM,
+  TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS,
+} from "./two-factor-check/limits"
+import { wrongCode } from "./two-factor-check/wrong-code"
 
-/** Failed codes a session (pending or active) may send before it is revoked. */
-export const TWO_FACTOR_SESSION_MAX_ATTEMPTS = 5
-/** Failed codes per account and window, over all sessions, before the account's challenge locks. */
-export const TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS = 20
-/** Window of the account limit, and how long the lock lasts. */
-export const TWO_FACTOR_WINDOW_MS = 15 * 60 * 1000
-/** From this many failures in a row, every further failure locks the account with exponential backoff (R6-1). */
-export const TWO_FACTOR_BACKOFF_FROM = 10
-/** Longest backoff lock. */
-export const TWO_FACTOR_BACKOFF_MAX_MS = 24 * 60 * 60 * 1000
-/**
- * Failures in a row after which new sign-ins cannot check codes at all
- * (NIST SP 800-63B 5.2.2: at most 100). Lifted only by the owner from a
- * confirmed session with a valid code, or by staff.
- */
-export const TWO_FACTOR_CONSECUTIVE_MAX = 100
+export * from "./two-factor-check/limits"
 
-export type TwoFactorCheckResult =
-  | { ok: true; step: number | null; method: "totp" | "backup" }
-  | { ok: false; status: 400 | 401 | 423 | 429; error: string; retryAfterSeconds?: number }
-
-const lockedResult = (until: Date, now: number): TwoFactorCheckResult => ({
-  ok: false,
-  status: 429,
-  error: "Too many invalid codes for this account. Try again later.",
-  retryAfterSeconds: Math.max(1, Math.ceil((until.getTime() - now) / 1000)),
-})
-
-const hardLockedResult = (): TwoFactorCheckResult => ({
-  ok: false,
-  status: 423,
-  error:
-    "Too many invalid codes for this account. Sign-in with a code is blocked until you confirm a code on a device that is still signed in, or support unlocks the account.",
-})
-
-const sessionEnded = (): TwoFactorCheckResult => ({
-  ok: false,
-  status: 401,
-  error: "Too many invalid codes. This session was ended; sign in again.",
-})
-
-/**
- * Emails the owner (R7-1) when the backoff starts and when the hard lock is
- * reached, once each, if login alerts are on. Never fails the check.
- */
-const alertOwner = async (discordId: string, kind: "backoff" | "hard-lock", loginAlerts: boolean) => {
-  if (!loginAlerts) return
-  try {
-    const contact = await getUserContact(discordId)
-    if (contact.email) await sendTwoFactorAlertEmail({ to: contact.email, kind, language: await recipientLanguage({ discordId }) })
-  } catch (error) {
-    logError("Failed to send the 2FA lock alert", error)
-  }
-}
-
-/** Backoff lock after the n-th failure in a row: 15 min, 30 min, 1 h, ... up to 24 h. */
-export const twoFactorBackoffMs = (consecutive: number) =>
-  consecutive < TWO_FACTOR_BACKOFF_FROM
-    ? 0
-    : Math.min(TWO_FACTOR_WINDOW_MS * 2 ** Math.min(consecutive - TWO_FACTOR_BACKOFF_FROM, 20), TWO_FACTOR_BACKOFF_MAX_MS)
+export type { TwoFactorCheckResult } from "./two-factor-check/answers"
 
 /**
  * Checks a TOTP code for an account, with attempt limits and a replay guard.
@@ -191,22 +139,5 @@ export const checkTwoFactorCode = async (
     return { ok: true, step, method: backupCode ? "backup" : "totp" }
   }
 
-  const windowFull = accountAttempt >= TWO_FACTOR_ACCOUNT_MAX_ATTEMPTS
-  const lockMs = Math.max(twoFactorBackoffMs(consecutive), windowFull ? TWO_FACTOR_WINDOW_MS : 0)
-  if (lockMs > 0) {
-    await lockTwoFactor(discordId, new Date(now + lockMs))
-  }
-  if (consecutive === TWO_FACTOR_BACKOFF_FROM) await alertOwner(discordId, "backoff", state.loginAlerts)
-  if (consecutive === TWO_FACTOR_CONSECUTIVE_MAX) await alertOwner(discordId, "hard-lock", state.loginAlerts)
-  if (sessionHash && sessionAttempt >= TWO_FACTOR_SESSION_MAX_ATTEMPTS) {
-    await revokeSessionByHash(discordId, sessionHash)
-    return sessionEnded()
-  }
-  return { ok: false, status: 400, error: "Invalid verification code." }
+  return wrongCode({ discordId, now, accountAttempt, consecutive, loginAlerts: state.loginAlerts, sessionHash, sessionAttempt })
 }
-
-/** Response init for a failed check: status and, when locked, Retry-After. */
-export const twoFactorFailureInit = (result: Extract<TwoFactorCheckResult, { ok: false }>): ResponseInit => ({
-  status: result.status,
-  ...(result.retryAfterSeconds ? { headers: { "Retry-After": String(result.retryAfterSeconds) } } : {}),
-})

@@ -4,23 +4,18 @@ import { useEffect, useRef, useState, type FocusEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, X } from "lucide-react"
+import { LayoutDashboard, Menu, Settings, ShieldCheck, X } from "lucide-react"
 import { isTeamRole } from "@/lib/team/roles"
-import { RoleBadge } from "./role-badge"
 import { LanguageSwitch } from "./site/language-switch"
 import { SmartLink } from "./site/smart-link"
 import { buildDiscordLoginUrl } from "@/lib/config"
 import { useAuth } from "@/lib/hooks/useAuth"
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
-import { LINKS, MENUS } from "@/lib/site-links"
+import { LINKS } from "@/lib/site-links"
 import { useText } from "@/lib/ui-language"
-import { cn } from "@/lib/utils"
-
-const Avatar = ({ url, name }: { url?: string | null; name?: string | null }) => (
-  <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-bold text-white">
-    {url ? <Image src={url} alt="" width={32} height={32} className="size-full object-cover" unoptimized /> : (name ?? "?").slice(0, 1).toUpperCase()}
-  </span>
-)
+import { DesktopMenus } from "./navigation/desktop-menus"
+import { AccountMenu } from "./navigation/account-menu"
+import { MobileMenu } from "./navigation/mobile-menu"
 
 export default function Navigation() {
   const text = useText()
@@ -83,85 +78,12 @@ export default function Navigation() {
           <span className="font-display text-xl font-extrabold tracking-tight">VectoBeat</span>
         </Link>
 
-        <div className="hidden flex-1 items-center gap-1 lg:flex">
-          {MENUS.map((menu) => {
-            const open = openMenu === menu.id
-            const active = menu.links.some((link) => !link.external && pathname.startsWith(link.href))
-            return (
-              <div key={menu.id} data-menu className="relative" onBlur={closeOnLeave}>
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={open ? `menu-${menu.id}` : undefined}
-                  onClick={() => setOpenMenu(open ? null : menu.id)}
-                  className={cn(
-                    "flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-base font-medium transition-colors hover:text-foreground",
-                    open || active ? "text-foreground" : "text-foreground/75",
-                  )}
-                >
-                  {text(menu.label)}
-                  <ChevronDown size={16} className={cn("transition-transform", open && "rotate-180")} />
-                </button>
-                {open && (
-                  <div
-                    id={`menu-${menu.id}`}
-                    className={cn(
-                      "absolute left-0 top-12 grid gap-1 rounded-xl border border-border bg-popover p-2 shadow-2xl shadow-black/60",
-                      menu.links.length > 6 ? "w-[600px] grid-cols-2" : "w-[330px]",
-                    )}
-                  >
-                    {menu.links.map((link) => (
-                      <SmartLink key={link.href} link={link} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setOpenMenu(null)} className="group rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/6">
-                        <span className="block text-base font-semibold group-hover:text-primary">{text(link.label)}</span>
-                        {link.hint && <span className="mt-0.5 block text-sm text-foreground/60">{text(link.hint)}</span>}
-                      </SmartLink>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-          <Link
-            href="/pricing"
-            aria-current={pathname === "/pricing" ? "page" : undefined}
-            className={cn("flex min-h-10 items-center rounded-lg px-3 text-base font-medium transition-colors hover:text-foreground", pathname === "/pricing" ? "text-foreground" : "text-foreground/75")}
-          >
-            {text(LINKS.pricing.label)}
-          </Link>
-        </div>
+        <DesktopMenus openMenu={openMenu} pathname={pathname} closeOnLeave={closeOnLeave} setOpenMenu={setOpenMenu} />
 
         <div className="ml-auto flex items-center gap-2">
           <LanguageSwitch className="hidden lg:inline-flex" />
           {isLoggedIn && user ? (
-            <div data-menu className="relative hidden lg:block" onBlur={closeOnLeave}>
-              <button
-                type="button"
-                aria-expanded={openMenu === "account"}
-                aria-controls={openMenu === "account" ? "menu-account" : undefined}
-                onClick={() => setOpenMenu(openMenu === "account" ? null : "account")}
-                className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-base font-semibold transition-colors hover:bg-foreground/6"
-              >
-                <Avatar url={user.avatarUrl} name={name} />
-                <span className="max-w-[12ch] truncate">{name}</span>
-                <ChevronDown size={16} />
-              </button>
-              {openMenu === "account" && (
-                <div id="menu-account" className="absolute right-0 top-12 w-64 rounded-xl border border-border bg-popover p-2 shadow-2xl shadow-black/60">
-                  <div className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="truncate text-sm text-foreground/60">{user.email || user.username}</span>
-                    <RoleBadge role={user.role} />
-                  </div>
-                  {accountLinks.map(({ href, label, Icon }) => (
-                    <Link key={href} href={href} className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-base font-medium hover:bg-foreground/6 hover:text-primary">
-                      <Icon size={18} /> {label}
-                    </Link>
-                  ))}
-                  <button type="button" onClick={() => void handleLogout()} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-base font-medium text-red-400 hover:bg-red-500/10">
-                    <LogOut size={18} /> {text({ en: "Sign out", de: "Abmelden" })}
-                  </button>
-                </div>
-              )}
-            </div>
+            <AccountMenu {...{ closeOnLeave, openMenu, setOpenMenu, user, name, accountLinks, handleLogout }} />
           ) : (
             <a href={buildDiscordLoginUrl("/control-panel")} className="btn btn-quiet hidden lg:inline-flex">
               {text({ en: "Sign in", de: "Anmelden" })}
@@ -182,53 +104,7 @@ export default function Navigation() {
       </div>
 
       {mobileOpen && (
-        <div id="menu-mobile" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain bg-background lg:hidden">
-          <div className="wrap flex min-h-full flex-col gap-8 py-8">
-            <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
-              {MENUS.map((menu) => (
-                <div key={menu.id}>
-                  <p id={`menu-mobile-${menu.id}`} className="mb-2 text-sm font-medium text-foreground/55">{text(menu.label)}</p>
-                  <ul aria-labelledby={`menu-mobile-${menu.id}`}>
-                    {menu.links.map((link) => (
-                      <li key={link.href}>
-                        <SmartLink link={link} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setMobileOpen(false)} className="font-display flex min-h-11 items-center text-2xl font-bold hover:text-primary" />
-                      </li>
-                    ))}
-                    {menu.id === "product" && (
-                      <li>
-                        <SmartLink link={LINKS.pricing} onClick={() => setMobileOpen(false)} className="font-display flex min-h-11 items-center text-2xl font-bold hover:text-primary" />
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              ))}
-              {isLoggedIn && user && (
-                <div>
-                  <p className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground/55">
-                    <Avatar url={user.avatarUrl} name={name} /> {name}
-                  </p>
-                  {accountLinks.map(({ href, label }) => (
-                    <Link key={href} href={href} onClick={() => setMobileOpen(false)} className="font-display flex min-h-11 items-center text-2xl font-bold hover:text-primary">
-                      {label}
-                    </Link>
-                  ))}
-                  <button type="button" onClick={() => void handleLogout()} className="font-display flex min-h-11 items-center text-2xl font-bold text-red-400">
-                    {text({ en: "Sign out", de: "Abmelden" })}
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="mt-auto grid gap-3">
-              <LanguageSwitch className="justify-self-start" />
-              <SmartLink link={LINKS.invite} className="btn btn-lg btn-flow" />
-              {!isLoggedIn && (
-                <a href={buildDiscordLoginUrl("/control-panel")} className="btn btn-lg btn-line">
-                  {text({ en: "Sign in with Discord", de: "Mit Discord anmelden" })}
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
+        <MobileMenu {...{ pathname, setMobileOpen, isLoggedIn, user, name, accountLinks, handleLogout }} />
       )}
     </nav>
   )

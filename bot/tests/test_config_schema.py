@@ -4,16 +4,10 @@ Ensures default values, field validators and AppConfig parsing are correct.
 """
 
 import pytest
-from src.configs.schema import (
-    StatusAPIConfig,
-    ControlPanelAPIConfig,
-    LavalinkConfig,
-    BotConfig,
-    BotIntents,
-    RedisConfig,
-    QueueSyncConfig,
-    AppConfig,
-)
+from src.configs.sections.services import StatusAPIConfig, ControlPanelAPIConfig, LavalinkConfig, QueueSyncConfig
+from src.configs.sections.core import BotConfig, BotIntents
+from src.configs.sections.storage import RedisConfig
+from src.configs.schema import AppConfig
 
 
 # ─── StatusAPIConfig ───────────────────────────────────────────────────────────

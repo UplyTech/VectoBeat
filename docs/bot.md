@@ -25,8 +25,8 @@ Every text a user sees is written in English in the code, as `t("Nothing is play
 
 - Which language: the one chosen with `/settings language`, otherwise the user's Discord language for private answers and the server's for public messages, otherwise English.
 - Names, descriptions and options of the commands are translated too, see [docs/translations.md](./translations.md). In a text, write a command as `` `/play` ``, also in the translation: `t()` puts in the name of the language and makes it something to tap.
-- New language: volunteers translate it on the website, see [docs/translations.md](./translations.md). By hand: `python -m src.utils.i18n template fr` (run in `bot/`) writes `src/locales/fr.json` with every text and empty values. The bot offers a language once 80 percent of it are filled in, or when the website says that it is online.
-- After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.i18n check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
+- New language: volunteers translate it on the website, see [docs/translations.md](./translations.md). By hand: `python -m src.utils.translation_checks template fr` (run in `bot/`) writes `src/locales/fr.json` with every text and empty values. The bot offers a language once 80 percent of it are filled in, or when the website says that it is online.
+- After changing texts: run `template de` again to add the new keys (translations are kept), then `python -m src.utils.translation_checks check`. It lists missing, unused and too long texts and wrong `{placeholders}` per language.
 - Texts kept in a constant are wrapped in `mark("…")` and passed to `t` later. For numbers use `tn("{count} song", "{count} songs", number, lang)`.
 
 ### Tone

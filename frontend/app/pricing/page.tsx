@@ -1,23 +1,22 @@
-export const dynamic = "force-dynamic"
-
 import { Words } from "@/components/site/words"
 import Link from "next/link"
-import { Check, Minus } from "lucide-react"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
 import { Plans } from "@/components/plans"
 import { ClosingCta } from "@/components/site/closing-cta"
 import { Faq } from "@/components/site/faq"
-import { Band, Head, Slips } from "@/components/site/blocks"
+import { Head, Slips } from "@/components/site/blocks"
 import { PageHeader } from "@/components/site/page-header"
-import { T } from "@/components/site/t"
 import { FAQ_GROUPS } from "@/lib/faq"
 import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/memberships"
 import { paymentsEnabled } from "@/lib/payments"
 import { jsonLd } from "@/lib/json-ld"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { getText } from "@/lib/ui-language-server"
-import { cn } from "@/lib/utils"
+import { TIERS } from "./_parts/rows"
+import { PlanComparison } from "./_parts/plan-comparison"
+
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata() {
   const text = await getText()
@@ -28,62 +27,6 @@ export async function generateMetadata() {
     keywords: ["vectobeat pricing", "discord music bot price", "free discord music bot", "discord bot premium"],
     language: text.language,
   })
-}
-
-const TIERS = Object.keys(MEMBERSHIP_TIERS) as MembershipTier[]
-
-/** The only plan comparison on the site. */
-const COMPARISON_ROWS: Array<{ feature: string; tiers: Record<MembershipTier, string | boolean> }> = [
-  {
-    feature: "Music sources",
-    tiers: { free: "5 sources", starter: "15 sources", pro: "All sources", enterprise: "All sources" },
-  },
-  {
-    feature: "Queue length",
-    tiers: { free: "100 songs", starter: "50,000 songs", pro: "50,000 songs", enterprise: "50,000 songs" },
-  },
-  {
-    feature: "Longest song",
-    tiers: { free: "10 minutes", starter: "12 minutes", pro: "No limit", enterprise: "No limit" },
-  },
-  {
-    feature: "Sound",
-    tiers: { free: "Soft, with less treble", starter: "Soft, with less treble", pro: "Full, with all the treble", enterprise: "Full, with all the treble" },
-  },
-  {
-    feature: "Saved playlists",
-    tiers: { free: false, starter: "50", pro: "Unlimited", enterprise: "Unlimited" },
-  },
-  {
-    feature: "Automatic actions and suggestions",
-    tiers: { free: "Manual", starter: "Manual", pro: "All of it", enterprise: "Set up with you" },
-  },
-  {
-    feature: "Analytics and exports",
-    tiers: { free: "Server totals", starter: "Per server", pro: "API, CSV and JSON export", enterprise: "Made to fit" },
-  },
-  {
-    feature: "Own prefix and colours",
-    tiers: { free: false, starter: true, pro: true, enterprise: true },
-  },
-  {
-    feature: "API access",
-    tiers: { free: false, starter: false, pro: true, enterprise: true },
-  },
-  {
-    feature: "Your own name and logo",
-    tiers: { free: false, starter: false, pro: false, enterprise: true },
-  },
-  {
-    feature: "Support answers you first",
-    tiers: { free: false, starter: true, pro: true, enterprise: true },
-  },
-]
-
-const Value = ({ value }: { value: string | boolean }) => {
-  if (value === true) return <Check aria-label="Yes" size={20} className="text-primary" />
-  if (value === false) return <Minus aria-label="No" size={20} className="text-foreground/60" />
-  return <T>{value}</T>
 }
 
 export default async function PricingPage() {
@@ -137,57 +80,7 @@ export default async function PricingPage() {
           <Slips items={picks.map((pick) => [pick.who, <span key={pick.tier}><strong>{MEMBERSHIP_TIERS[pick.tier].name}.</strong> {pick.why}</span>])} />
         </section>
 
-        <Band tone="violet" id="compare" className="mt-24">
-          <h2 className="text-4xl font-extrabold sm:text-6xl"><Words>{text({ en: "Side by side", de: "Im Vergleich" })}</Words></h2>
-          <table className="mt-10 hidden w-full table-fixed text-left text-lg md:table">
-            <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="w-[30%] py-4 pr-4 font-medium text-foreground/60">{text({ en: "What you get", de: "Was du bekommst" })}</th>
-                {TIERS.map((id) => (
-                  <th key={id} scope="col" className={cn("px-4 py-4 font-display text-xl font-extrabold", id === "pro" && "text-primary")}>
-                    {MEMBERSHIP_TIERS[id].name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARISON_ROWS.map((row) => (
-                <tr key={row.feature} className="border-b border-border/70">
-                  <th scope="row" className="py-4 pr-4 font-semibold">
-                    <T>{row.feature}</T>
-                  </th>
-                  {TIERS.map((id) => (
-                    <td key={id} className={cn("px-4 py-4 text-foreground/75", id === "pro" && "bg-black/25 font-medium text-foreground")}>
-                      <Value value={row.tiers[id]} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="mt-6 space-y-3 md:hidden">
-            {TIERS.map((id) => (
-              <details key={id} open={id === "pro"} className="group bg-black/25 px-5">
-                <summary className="font-display flex min-h-14 cursor-pointer list-none items-center justify-between text-xl font-extrabold [&::-webkit-details-marker]:hidden">
-                  {MEMBERSHIP_TIERS[id].name}
-                  <span className="text-primary transition-transform group-open:rotate-180">▾</span>
-                </summary>
-                <dl className="border-t border-border pb-3">
-                  {COMPARISON_ROWS.map((row) => (
-                    <div key={row.feature} className="flex items-center justify-between gap-4 border-b border-border/50 py-3 last:border-0">
-                      <dt className="text-foreground/75">
-                        <T>{row.feature}</T>
-                      </dt>
-                      <dd className="shrink-0 text-right font-medium">
-                        <Value value={row.tiers[id]} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </details>
-            ))}
-          </div>
-        </Band>
+        <PlanComparison text={text} />
 
         <section className="wrap grid gap-x-14 gap-y-8 pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
           <div>

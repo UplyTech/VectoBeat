@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { getBotGuildPresence } from "@/lib/bot-status"
 import { answer, CommunityError, slowDown } from "@/lib/community/core"
 import { deleteReview, listPublishedReviews, parseReview, saveReview } from "@/lib/reviews"

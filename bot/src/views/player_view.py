@@ -7,52 +7,15 @@ name, so the same rules apply.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import Any, Optional
 
 import discord
 
 from src.services import seats
-from src.utils.cards import CardView, plain
-from src.utils.embeds import EmbedFactory
-from src.utils.i18n import language_for, mark, t
-from src.utils.replies import short_answer
-from src.utils.tone import say
-
-VOLUME_STEP = 10
-# ID, emoji, label, row
-BUTTONS: Tuple[Tuple[str, str, Optional[str], int], ...] = (
-    ("pause", "⏯️", None, 0), ("skip", "⏭️", None, 0), ("stop", "⏹️", None, 0), ("quieter", "🔉", None, 0), ("louder", "🔊", None, 0),
-    ("queue", "📜", mark("Queue"), 1), ("lyrics", "🎤", mark("Lyrics"), 1), ("heart", "❤️", None, 1),
-)
-
-
-@dataclass(frozen=True)
-class Card:
-    """What is on the message. Two equal cards need no update."""
-
-    title: str
-    author: str
-    uri: Optional[str]
-    cover: Optional[str]
-    progress: str
-    paused: bool
-    volume: int
-    upcoming: Tuple[str, ...]
-    more: int
-    requester: Optional[str]
-    avatar: Optional[str]
-    credit: Optional[str]
-    accent: int
-    lang: str
-
-
-def _plain(text: str) -> str:
-    return discord.utils.escape_markdown(text).replace("[", "\\[").replace("]", "\\]")
-
-
-def _is_link(url: Optional[str]) -> bool:
-    return bool(url and url.startswith(("https://", "http://")))
+from src.utils.card_view import CardView
+from src.utils.i18n import t
+from src.views.player_buttons import BUTTONS, press
+from src.views.player_card import Card, _is_link, _plain, _upcoming
 
 
 class ControlButton(discord.ui.Button[Any]):
@@ -121,70 +84,3 @@ class IdleView(discord.ui.LayoutView):
         text = t("Write the name of a song here, or paste a link. I'll play it in your voice channel.", lang)
         self.add_item(discord.ui.Container(discord.ui.TextDisplay(f"### 🎵 {t('What do you want to hear?', lang)}\n{text}")))
         self.stop()
-
-
-def _upcoming(card: Card) -> List[str]:
-    lines = [f"`{place}` {_plain(entry)[:200]}" for place, entry in enumerate(card.upcoming, 1)]
-    if card.more:
-        lines.append(t("… and {count} more", card.lang, count=card.more))
-    return lines or [t("The queue is empty.", card.lang)]
-
-
-def card_embed(guild_id: int, card: Card) -> discord.Embed:
-    """The same as an embed, for when Discord refuses the layout."""
-    lang = card.lang
-    embed = EmbedFactory(guild_id, lang).primary(card.title[:256], f"{_plain(card.author)}\n{card.progress}")
-    if _is_link(card.uri):
-        embed.url = card.uri
-    if card.requester:
-        embed.add_field(name=t("Requested by", lang), value=card.requester, inline=True)
-    embed.add_field(name=t("Volume", lang), value=f"`{card.volume}%`", inline=True)
-    if card.paused:
-        embed.add_field(name=t("Status", lang), value=t("⏸️ Paused", lang), inline=True)
-    embed.add_field(name=t("Up next", lang), value="\n".join(_upcoming(card)), inline=False)
-    if card.credit:
-        embed.add_field(name=t("For the description of your stream", lang), value=card.credit[:1000], inline=False)
-    if _is_link(card.cover):
-        embed.set_thumbnail(url=card.cover)
-    return embed
-
-
-async def press(bot: Any, inter: Any, action: str) -> None:
-    """Run the command behind a button."""
-    if inter.guild is None:
-        return
-    player = bot.lavalink.player_manager.get(inter.guild.id)
-    controls = bot.get_cog("MusicControls")
-    if action == "pause":
-        command = controls.resume if player and player.paused else controls.pause
-        await command.callback(controls, inter)
-    elif action in ("skip", "stop"):
-        await getattr(controls, action).callback(controls, inter)
-    elif action in ("quieter", "louder"):
-        step = VOLUME_STEP if action == "louder" else -VOLUME_STEP
-        level = max(0, min(200, int(player.volume if player else 100) + step))
-        await controls.volume.callback(controls, inter, level)
-    elif action == "queue":
-        cog = bot.get_cog("QueueCommands")
-        await cog.queue.callback(cog, inter)
-    elif action == "lyrics":
-        await bot.get_cog("PrefixEvents").lyrics(inter, private=True)
-    elif action == "heart":
-        await _heart(bot, inter, player)
-    bot.session.changed(inter.guild.id)
-
-
-async def _heart(bot: Any, inter: Any, player: Any) -> None:
-    """Save the current song for this person, or take it out again. Only the person sees the answer."""
-    if player is None or player.current is None or player.fetch("quiz"):
-        await short_answer(inter, "Nothing is playing right now.")
-        return
-    lang = language_for(inter)
-    result = await bot.favorites.toggle(inter.user.id, player.current)
-    if result == "added":
-        text = say(bot, inter.guild.id, "Saved to your favorites.", lang)
-    elif result == "removed":
-        text = t("Removed from your favorites.", lang)
-    else:
-        text = t("Your favorites are full. `/favorites remove` makes room.", lang)
-    await inter.response.send_message(view=plain(text), ephemeral=True)

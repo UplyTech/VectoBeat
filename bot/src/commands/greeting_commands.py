@@ -12,7 +12,7 @@ from redis import RedisError
 
 from src.services.greeting_service import LONGEST_SECONDS
 from src.utils.cards import plain
-from src.utils.command_info import FUN, about
+from src.utils.command_topics import FUN, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock

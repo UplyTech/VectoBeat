@@ -82,7 +82,7 @@ mysqldump --single-transaction --routines --no-tablespaces -h <host> -u <user> -
 
 ### A new migration
 
-Change `schema.prisma`, run `npm run db:migrate:dev` against a local database, read the SQL, and commit both. CI builds the database from the migrations on MySQL and MariaDB, compares it with the schema and tests the way from `db push` (`.github/scripts/database-check.sh`).
+Change the file in `prisma/schema/`, run `npm run db:migrate:dev` against a local database, read the SQL, and commit both. CI builds the database from the migrations on MySQL and MariaDB, compares it with the schema and tests the way from `db push` (`.github/scripts/database-check.sh`).
 
 ## Redis
 

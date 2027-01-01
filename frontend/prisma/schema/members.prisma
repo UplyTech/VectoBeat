@@ -1,0 +1,129 @@
+// People of the community and what they have reached.
+
+/// What a person has decided for the community pages. The row appears with the first decision.
+model CommunityMember {
+  discordId        String    @id @map("discord_id") @db.VarChar(32)
+  /// Version of the forum rules that were agreed to (lib/community/rules.ts).
+  rulesVersion     Int       @default(0) @map("rules_version")
+  rulesAcceptedAt  DateTime? @map("rules_accepted_at")
+  /// Reliable member with a few rights of the moderation.
+  helper           Boolean   @default(false)
+  /// Last answer of the bot: is the person on our Discord server, and with which roles?
+  onServer         Boolean   @default(false) @map("on_server")
+  roles            Json?
+  checkedAt        DateTime? @map("checked_at")
+  /// Replies in Discord threads: name | anonymous | none. Null is treated like anonymous.
+  discordReplies   String?   @map("discord_replies") @db.VarChar(16)
+  /// Answer to "show or hide my profile?". Null means not asked yet, the profile stays hidden.
+  profileChoiceAt  DateTime? @map("profile_choice_at")
+  /// Appears in the ranking over all servers.
+  worldRanking     Boolean   @default(false) @map("world_ranking")
+  achievementMessages Boolean @default(true) @map("achievement_messages")
+  mailReplies      DateTime? @map("mail_replies")
+  mailIdeas        DateTime? @map("mail_ideas")
+  mailToken        String?   @unique @map("mail_token") @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@map("community_members")
+}
+
+model ProfileDesign {
+  discordId  String   @id @map("discord_id") @db.VarChar(32)
+  cover      String   @default("grooves") @db.VarChar(24)
+  colour     String   @default("orange") @db.VarChar(24)
+  record     String   @default("black") @db.VarChar(24)
+  /// Sections in their order. What is missing is not shown.
+  sections   Json
+  /// Up to twelve songs with title and artist.
+  shelf      Json
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("profile_designs")
+}
+
+/// Achievements of people and servers. What exists stands in lib/community/achievements.ts.
+model AchievementUnlock {
+  /// person | server
+  subject     String   @db.VarChar(8)
+  subjectId   String   @map("subject_id") @db.VarChar(32)
+  achievement String   @db.VarChar(48)
+  level       Int
+  unlockedAt  DateTime @default(now()) @map("unlocked_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@id([subject, subjectId, achievement])
+  @@map("achievement_unlocks")
+}
+
+/// Last known sums of a server, sent by the bot. Without anybody's ID.
+model ServerProgress {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  counts    Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("server_progress")
+}
+
+/// Points account: one row per booking, the balance is the sum.
+model PointBooking {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id") @db.VarChar(32)
+  amount    Int
+  reason    String   @db.VarChar(24)
+  /// What it was for. Together with the reason it is booked only once.
+  ref       String   @db.VarChar(96)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([discordId, reason, ref], name: "point_bookings_once")
+  @@map("point_bookings")
+}
+
+/// Pro days that were not bought. Kept apart from subscriptions, which stay with Stripe.
+model ProDay {
+  id        String   @id @default(uuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  guildName String?  @map("guild_name") @db.VarChar(120)
+  discordId String?  @map("discord_id") @db.VarChar(32)
+  /// points, tester or launch
+  source    String   @db.VarChar(16)
+  days      Int
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, endsAt], name: "pro_days_guild_idx")
+  @@index([discordId], name: "pro_days_person_idx")
+  @@map("pro_days")
+}
+
+/// People who test new things before everybody else.
+model Tester {
+  discordId String    @id @map("discord_id") @db.VarChar(32)
+  name      String    @db.VarChar(80)
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String    @map("guild_name") @db.VarChar(120)
+  wish      String    @default("") @db.VarChar(500)
+  /// The person wants to be named on the page.
+  showName  Boolean   @default(false) @map("show_name")
+  /// waiting, in or out
+  state     String    @default("waiting") @db.VarChar(12)
+  createdAt DateTime  @default(now()) @map("created_at")
+  decidedAt DateTime? @map("decided_at")
+
+  @@index([state, createdAt], name: "testers_state_idx")
+  @@map("testers")
+}
+
+/// Friends: one row per pair, the smaller ID first. It counts once both have agreed.
+model Friendship {
+  personA    String    @map("person_a") @db.VarChar(32)
+  personB    String    @map("person_b") @db.VarChar(32)
+  askedBy    String    @map("asked_by") @db.VarChar(32)
+  acceptedAt DateTime? @map("accepted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@id([personA, personB])
+  @@index([personB], name: "friendships_b_idx")
+  @@map("friendships")
+}

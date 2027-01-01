@@ -8,12 +8,11 @@
  * uploads to S3 or SFTP with at-rest encryption.
  */
 
-import fs from "fs/promises"
-import path from "path"
-import os from "os"
-import crypto from "crypto"
-import { execFile } from "child_process"
-import { fileURLToPath } from "url"
+import fs from "node:fs/promises"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { uploadToS3, uploadToSftp } from "./compliance/delivery.mjs"
+import { encryptBuffer, readKey } from "./compliance/encryption.mjs"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -42,90 +41,9 @@ const GUILD_ID = process.env.COMPLIANCE_EXPORT_GUILD_ID
 const DISCORD_ID = process.env.COMPLIANCE_EXPORT_DISCORD_ID
 const OUTPUT_ROOT = process.env.COMPLIANCE_EXPORT_OUTPUT || path.join(__dirname, "..", "compliance-exports")
 
-const keyBuffer = (() => {
-  const raw = process.env.COMPLIANCE_ENCRYPTION_KEY.trim()
-  let buffer: Buffer | null = null
-  try {
-    buffer = Buffer.from(raw, "base64")
-  } catch {
-    buffer = null
-  }
-  if (!buffer || buffer.length !== 32) {
-    const hex = Buffer.from(raw, "hex")
-    if (hex.length !== 32) {
-      console.error("[compliance-export] COMPLIANCE_ENCRYPTION_KEY must be 32-byte base64 or hex string.")
-      process.exit(1)
-    }
-    buffer = hex
-  }
-  return buffer
-})()
+const KEY = readKey(process.env.COMPLIANCE_ENCRYPTION_KEY)
 
-const ensureDir = async (dir: string) => {
-  await fs.mkdir(dir, { recursive: true })
-}
-
-const encryptBuffer = (buffer: Buffer) => {
-  const iv = crypto.randomBytes(12)
-  const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, iv)
-  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()])
-  const authTag = cipher.getAuthTag()
-  return {
-    iv: iv.toString("base64"),
-    authTag: authTag.toString("base64"),
-    ciphertext: encrypted.toString("base64"),
-  }
-}
-
-const execCommand = async (command: string, args: string[], env: NodeJS.ProcessEnv = process.env) =>
-  new Promise<void>((resolve, reject) => {
-    const child = execFile(command, args, { env, stdio: "inherit" }, (error) => {
-      if (error) {
-        reject(error)
-      } else {
-        resolve()
-      }
-    })
-    child.on("error", reject)
-  })
-
-const uploadToS3 = async (filePath: string, keyName: string) => {
-  const bucket = process.env.COMPLIANCE_S3_BUCKET
-  const region = process.env.COMPLIANCE_S3_REGION || process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION
-  if (!bucket || !region) {
-    throw new Error("COMPLIANCE_S3_BUCKET and COMPLIANCE_S3_REGION are required for S3 delivery.")
-  }
-  const prefix = process.env.COMPLIANCE_S3_PREFIX || ""
-  const target = `s3://${bucket}/${[prefix, keyName].filter(Boolean).join("/")}`
-  await execCommand(
-    "aws",
-    ["s3", "cp", filePath, target, "--sse", "AES256"],
-    { ...process.env, AWS_DEFAULT_REGION: region, AWS_REGION: region },
-  )
-}
-
-const uploadToSftp = async (filePath: string, remoteKey: string) => {
-  const host = process.env.COMPLIANCE_SFTP_HOST
-  const user = process.env.COMPLIANCE_SFTP_USER
-  const port = process.env.COMPLIANCE_SFTP_PORT || "22"
-  const identityFile = process.env.COMPLIANCE_SFTP_IDENTITY_FILE
-  const remoteDir = process.env.COMPLIANCE_SFTP_PATH || "/uploads"
-  if (!host || !user || !identityFile) {
-    throw new Error(
-      "COMPLIANCE_SFTP_HOST, COMPLIANCE_SFTP_USER, and COMPLIANCE_SFTP_IDENTITY_FILE are required for SFTP delivery.",
-    )
-  }
-  const batchFile = path.join(os.tmpdir(), `sftp-batch-${Date.now()}.txt`)
-  const remotePath = `${remoteDir.replace(/\/$/, "")}/${remoteKey}`
-  await fs.writeFile(batchFile, `put "${filePath}" "${remotePath}"\n`)
-  try {
-    await execCommand("sftp", ["-i", identityFile, "-o", "StrictHostKeyChecking=yes", "-P", port, "-b", batchFile, `${user}@${host}`])
-  } finally {
-    await fs.unlink(batchFile).catch(() => {})
-  }
-}
-
-const fetchExport = async (type: string) => {
+const fetchExport = async (type) => {
   const params = new URLSearchParams({
     guildId: GUILD_ID,
     discordId: DISCORD_ID,
@@ -146,14 +64,13 @@ const fetchExport = async (type: string) => {
 
 const run = async () => {
   const createdAt = new Date().toISOString()
-  await ensureDir(OUTPUT_ROOT)
   const guildDir = path.join(OUTPUT_ROOT, GUILD_ID)
-  await ensureDir(guildDir)
+  await fs.mkdir(guildDir, { recursive: true })
   for (const type of EXPORT_TYPES) {
     try {
       console.log(`[compliance-export] Fetching ${type} export…`)
       const raw = await fetchExport(type)
-      const encrypted = encryptBuffer(raw)
+      const encrypted = encryptBuffer(raw, KEY)
       const fileName = `${createdAt.replace(/[:.]/g, "-")}-${type}.${EXPORT_FORMAT}.enc.json`
       const payload = {
         version: 1,

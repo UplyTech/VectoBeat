@@ -8,7 +8,8 @@ from typing import Any
 import discord
 
 from src.configs.settings import CONFIG
-from src.utils.cards import card, CardView, plain
+from src.utils.cards import card, plain
+from src.utils.card_view import CardView
 from src.utils.i18n import language_for, mark, t
 from src.utils.legal_links import PRIVACY_URL, WEBSITE_URL
 from src.utils.support_topics import TOPICS, SupportTopic

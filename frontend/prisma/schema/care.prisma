@@ -1,0 +1,74 @@
+// Personal help for larger servers.
+
+model ConciergeRequest {
+  id          String   @id @default(uuid())
+  guildId     String   @map("guild_id")
+  tier        String?
+  contact     String? @db.Text
+  summary     String @db.Text
+  hours       Int      @default(1)
+  slaMinutes  Int?     @map("sla_minutes")
+  status      String   @default("open")
+  resolvedBy  String?  @map("resolved_by")
+  resolvedById String? @map("resolved_by_id")
+  resolutionNote String? @map("resolution_note") @db.Text
+  respondedAt DateTime? @map("responded_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "concierge_requests_guild_created_idx")
+  @@map("concierge_requests")
+}
+
+model SuccessPodRequest {
+  id             String            @id @default(uuid())
+  guildId        String            @map("guild_id")
+  guildName      String?           @map("guild_name")
+  tier           String?
+  contact        String? @db.Text
+  summary        String            @db.Text
+  status         String            @default("submitted")
+  assignedTo     String?           @map("assigned_to")
+  assignedContact String?          @map("assigned_contact")
+  submittedAt    DateTime          @default(now()) @map("submitted_at")
+  acknowledgedAt DateTime?         @map("acknowledged_at")
+  scheduledAt    DateTime?         @map("scheduled_at")
+  scheduledFor   DateTime?         @map("scheduled_for")
+  resolvedAt     DateTime?         @map("resolved_at")
+  resolutionNote String?           @map("resolution_note") @db.Text
+  createdBy      String?           @map("created_by")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+  timelineEntries SuccessPodEvent[]
+
+  @@index([guildId, submittedAt], name: "success_pod_requests_guild_submitted_idx")
+  @@map("success_pod_requests")
+}
+
+model SuccessPodEvent {
+  id        String           @id @default(uuid())
+  requestId String           @map("request_id")
+  kind      String
+  note      String?          @db.Text
+  actor     String?
+  actorId   String?          @map("actor_id")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  request SuccessPodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt], name: "success_pod_events_request_created_idx")
+  @@map("success_pod_events")
+}
+
+model ScaleAccountContact {
+  id               String   @id @default(uuid())
+  guildId          String   @unique @map("guild_id")
+  managerName      String?  @map("manager_name")
+  managerEmail     String?  @map("manager_email")
+  managerDiscord   String?  @map("manager_discord")
+  escalationChannel String? @map("escalation_channel")
+  escalationNotes  String?  @db.Text @map("escalation_notes")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("scale_account_contacts")
+}

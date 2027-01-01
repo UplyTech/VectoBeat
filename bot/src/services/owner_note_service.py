@@ -18,7 +18,8 @@ import discord
 
 from src.configs.settings import CONFIG
 from src.services.recap_service import WEBSITE
-from src.utils.cards import card, CardView
+from src.utils.cards import card
+from src.utils.card_view import CardView
 from src.utils.i18n import guild_language, mark, t
 
 logger = logging.getLogger("VectoBeat.OwnerNote")

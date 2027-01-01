@@ -12,7 +12,7 @@ from typing import Any, Dict
 
 from src.services import seats
 from src.services.bot_options import option, stays_connected
-from src.services.song_rules import listeners_of
+from src.services.voting.votes import listeners_of
 
 logger = logging.getLogger("VectoBeat.EmptyChannel")
 MINUTE = 60

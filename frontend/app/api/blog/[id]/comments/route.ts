@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { addComment, deleteComment, listComments } from "@/lib/community/comments"
 import { answer, slowDown } from "@/lib/community/core"
 import { recordBotActivityEvent } from "@/lib/db"

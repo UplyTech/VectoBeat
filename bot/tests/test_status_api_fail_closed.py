@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from src.configs.schema import StatusAPIConfig
+from src.configs.sections.services import StatusAPIConfig
 from src.services.status_api_service import StatusAPIService
 
 
@@ -72,10 +72,10 @@ async def test_key_in_the_query_string_is_not_accepted(param):
 
 
 def test_comparison_is_constant_time():
-    source = (StatusAPIService.__module__.replace(".", "/") + ".py")
     from pathlib import Path
 
-    text = (Path(__file__).resolve().parents[1] / source).read_text(encoding="utf-8")
+    folder = Path(__file__).resolve().parents[1] / "src" / "services" / "status_api"
+    text = "".join(path.read_text("utf-8") for path in folder.glob("*.py"))
     assert "hmac.compare_digest" in text
     assert 'auth_header != f"Bearer' not in text
 

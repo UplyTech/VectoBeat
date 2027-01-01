@@ -10,7 +10,7 @@ import asyncio
 
 import aiohttp
 
-from src.configs.schema import AlertsConfig
+from src.configs.sections.services import AlertsConfig
 from src.services.server_settings_service import ServerSettingsService
 from src.services.queue_telemetry_service import QueueTelemetryService
 

@@ -12,7 +12,9 @@ import os
 from typing import Any, Optional
 
 from src.configs import managed
-from src.configs.schema import ControlPanelAPIConfig
+from src.configs import managed_fetch
+from src.configs import managed_store
+from src.configs.sections.services import ControlPanelAPIConfig
 from src.services import seats
 from src.utils.youtube import needs_replacement, youtube_enabled
 
@@ -54,15 +56,15 @@ class ManagedSettings:
             return False
         async with self._lock:
             try:
-                answer = await asyncio.to_thread(managed.fetch, self.config.base_url, api_key, version=managed.CURRENT.version)
-            except (managed.Unreachable, managed.Refused) as exc:
+                answer = await asyncio.to_thread(managed_fetch.fetch, self.config.base_url, api_key, version=managed.CURRENT.version)
+            except (managed_fetch.Unreachable, managed_fetch.Refused) as exc:
                 logger.warning("Settings not renewed: %s", exc)
                 return False
             if not answer["managed"] or answer.get("changed") is False:
                 return False
             before = youtube_enabled()
             managed.apply(answer, os.environ)
-            await asyncio.to_thread(managed.keep, answer, api_key)
+            await asyncio.to_thread(managed_store.keep, answer, api_key)
         logger.info("New settings from the Control Panel, version %s.", answer["version"])
         try:
             await self.bot.watch.renew()

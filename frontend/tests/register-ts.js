@@ -50,7 +50,11 @@ const compileTs = (module, filename) => {
     },
     fileName: filename,
   })
-  module._compile(transpiled.outputText, filename)
+  // A test may replace a function in the file that passes it on. The change then reaches the file it comes from.
+  const patchable = transpiled.outputText
+    .replace(/get: function \(\) \{ return ([\w.]+); \} \}/g, 'get: function () { return $1; }, set: function (v) { $1 = v; }, configurable: true }')
+    .replace('get: function() { return m[k]; } }', 'get: function() { return m[k]; }, set: function(v) { m[k] = v; }, configurable: true }')
+  module._compile(patchable, filename)
 }
 
 Module._extensions['.ts'] = compileTs

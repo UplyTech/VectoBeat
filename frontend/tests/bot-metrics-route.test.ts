@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
 import { LIVE_STATUS_CACHE_MS, createBotMetricsHandlers } from "@/app/api/bot/metrics/route"
+import { baseDeps, buildRequest, NUMERIC_FIELDS } from "./support/bot-metrics-route"
 
 test("GET /api/bot/metrics reuses the live status within the cache window", async () => {
   let pulls = 0
@@ -46,48 +47,6 @@ test("a failed live pull is cached too and falls back to the stored snapshot", a
   assert.equal(pulls, 1)
   assert.equal(body.snapshot, null)
 })
-
-const buildRequest = (url: string, token?: string) =>
-  new NextRequest(new Request(url, { headers: token ? { authorization: `Bearer ${token}` } : {} }))
-
-const liveStatus = {
-  guildCount: 2,
-  guilds: [
-    { id: "111", name: "Private Guild", memberCount: 42, icon: "https://cdn.example/icon.png" },
-    { id: "222", name: "Other Guild", memberCount: 7, icon: null },
-  ],
-  playersDetail: [{ guildId: "111", isPlaying: true, track: "secret" }],
-  players: 1,
-  activePlayers: 1,
-  listeners: 3,
-  voiceConnections: 1,
-  totalStreams: 99,
-  uptimePercent: 99.5,
-  latency: 41.2,
-  shardsOnline: 1,
-  shardsTotal: 1,
-  incidents24h: 0,
-  commands24h: 12,
-  status: "online",
-}
-
-const NUMERIC_FIELDS = [
-  "guildCount",
-  "activeListeners",
-  "totalStreams",
-  "uptimePercent",
-  "avgResponseMs",
-  "voiceConnections",
-  "incidents24h",
-  "commands24h",
-  "shardsOnline",
-  "shardsTotal",
-]
-
-const baseDeps = {
-  fetchHistory: async () => [],
-  fetchLiveStatus: async () => liveStatus,
-}
 
 test("GET /api/bot/metrics without a session returns only numeric snapshot fields", async () => {
   const { GET } = createBotMetricsHandlers({

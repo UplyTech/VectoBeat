@@ -8,8 +8,8 @@ import lavalink
 import pytest
 
 from src.commands.music_controls import MusicControls
-from src.services.lavalink_service import VectoPlayer
-from tests.test_panel_service import make
+from src.services.lavalink.player import VectoPlayer
+from tests.panel_service_kit import make
 
 
 def _track(title):

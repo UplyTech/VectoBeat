@@ -9,14 +9,15 @@ import pytest
 import pytest_asyncio
 from discord.ext import commands
 
-from src.commands.help_commands import GUIDE_URL
+from src.commands.help.common import GUIDE_URL
 from src.utils import i18n
+from src.utils import language_files
 
 
 @pytest_asyncio.fixture
 async def cog():
     bot = commands.Bot(command_prefix="!", intents=discord.Intents.none(), help_command=None)
-    for path in sorted((i18n.SOURCE_DIR / "commands").glob("*_*.py")):
+    for path in sorted((language_files.SOURCE_DIR / "commands").glob("*_*.py")):
         if path.stem != "__init__":
             await bot.load_extension(f"src.commands.{path.stem}")
     yield bot.get_cog("HelpCommands")

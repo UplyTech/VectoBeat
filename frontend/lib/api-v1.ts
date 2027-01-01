@@ -3,99 +3,13 @@ import { NextResponse, type NextRequest } from "next/server"
 import { bearerTokenFrom, matchesSecret } from "./api-auth"
 import { DEFAULT_API_SCOPES, isExpiredToken } from "./api-scopes"
 import { callGuildAction } from "./bot-status"
-import { getGuildSubscriptionTier, getPool, getServerSettings, recordApiTokenEvent } from "./db"
+import { getGuildSubscriptionTier, recordApiTokenEvent } from "./db"
 import { tierCovers } from "./panel-music"
-import { resolveClientIp, resolveClientLocation } from "./request-metadata"
-import type { ServerApiToken } from "./server-settings"
 import { deliverTelemetryWebhook } from "./telemetry-webhooks"
 import { logError } from "./utils/error-handling"
-
-type Scope = "queue.read" | "queue.write" | "integrations.manage"
-type Owner = { guildId: string; tokens: ServerApiToken[] }
-type Caller = { guildId: string; actor: { actorId?: string } }
-
-type Deps = {
-  findOwner?: (_hash: string) => Promise<Owner | null>
-  fetchTier?: typeof getGuildSubscriptionTier
-  /** Counts one request and returns the seconds to wait, 0 when there is room. */
-  limit?: (_tokenId: string) => Promise<number>
-  call?: typeof callGuildAction
-  deliver?: typeof deliverTelemetryWebhook
-  audit?: typeof recordApiTokenEvent
-}
-
-const TOKEN_FORMAT = /^vb_[0-9a-f]{48}$/
-const PLAYER_ACTIONS = new Set(["pause", "resume", "skip", "volume"])
-const BODY_LIMIT = 10_000
-const AUDIT_PAUSE_MS = 10 * 60_000
-
-class ApiFailure extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly headers: Record<string, string> = {},
-  ) {
-    super(message)
-  }
-}
-
-const unauthorized = (code: string, message: string) => new ApiFailure(401, code, message, { "WWW-Authenticate": "Bearer" })
-
-/** What the bot answers when it cannot do something. The status code comes from the bot. */
-const BOT_MESSAGES: Record<string, string> = {
-  not_connected: "The bot is not in a voice channel.",
-  nothing_playing: "Nothing is playing right now.",
-  nothing_found: "No song matches this query.",
-  queue_changed: "There is no such song at this position any more. Read the queue again.",
-  queue_full: "The queue is full.",
-  source_not_in_plan: "This music source is switched off or not part of the plan of this server.",
-  no_voice_channel: "Nobody is in a voice channel, so the bot does not know where to play.",
-  missing_permission: "The bot may not join or speak in this voice channel.",
-  bot_not_on_server: "The bot is not on this server.",
-  storage_unavailable: "The bot cannot reach its storage right now. Try again later.",
-  bot_unreachable: "The bot does not answer right now. Try again later.",
-}
-
-const defaultFindOwner = async (hash: string): Promise<Owner | null> => {
-  const db = getPool()
-  if (!db) throw new Error("No database configured")
-  const rows = await db.$queryRaw<Array<{ guildId: string }>>`
-    SELECT guild_id AS guildId FROM server_settings
-    WHERE JSON_CONTAINS(settings, JSON_OBJECT('hash', CONVERT(${hash} USING utf8mb4)), '$.apiTokens') LIMIT 1`
-  if (!rows.length) return null
-  const { guildId } = rows[0]
-  return { guildId, tokens: (await getServerSettings(guildId)).apiTokens }
-}
-
-const defaultLimit = async (tokenId: string) => {
-  // Loaded late, because the module connects to Redis at once.
-  const { apiRateLimiter } = await import("./rate-limit")
-  try {
-    await apiRateLimiter.consume(`v1:${tokenId}`)
-    return 0
-  } catch (rejected) {
-    if (rejected instanceof Error) throw rejected
-    return Math.max(1, Math.ceil((rejected as { msBeforeNext: number }).msBeforeNext / 1000))
-  }
-}
-
-
-const readBody = async (request: NextRequest): Promise<Record<string, unknown>> => {
-  if (Number(request.headers.get("content-length") ?? 0) > BODY_LIMIT) throw new ApiFailure(413, "body_too_large", "The body is too large.")
-  const raw = await request.text()
-  if (raw.length > BODY_LIMIT) throw new ApiFailure(413, "body_too_large", "The body is too large.")
-  try {
-    const body = JSON.parse(raw)
-    if (body && typeof body === "object" && !Array.isArray(body)) return body
-  } catch {
-    // answered below
-  }
-  throw new ApiFailure(400, "invalid_json", "The body has to be a JSON object.")
-}
-
-const toTrack = (track: any) =>
-  track ? { title: track.title, author: track.author, duration: track.duration, uri: track.uri ?? null, requester: track.requester ?? null } : null
+import { defaultFindOwner, defaultLimit, TOKEN_FORMAT, type Deps, type Scope, type Caller } from "./api-v1/owners"
+import { unauthorized, ApiFailure, BOT_MESSAGES, toTrack, readBody, PLAYER_ACTIONS } from "./api-v1/requests"
+import { recorder } from "./api-v1/recording"
 
 /** The public API under /api/v1: one token stands for one server. */
 export const createApiV1 = (deps: Deps = {}) => {
@@ -105,33 +19,7 @@ export const createApiV1 = (deps: Deps = {}) => {
   const call = deps.call ?? callGuildAction
   const deliver = deps.deliver ?? deliverTelemetryWebhook
   const audit = deps.audit ?? recordApiTokenEvent
-  const lastAudit = new Map<string, number>()
-
-  /** Programs may ask every few seconds: reads are recorded once per ten minutes, changes always. */
-  const record = async (request: NextRequest, guildId: string, token: ServerApiToken, endpoint: string, scope: Scope) => {
-    if (scope === "queue.read") {
-      const key = `${token.id} ${endpoint}`
-      const now = Date.now()
-      if (now - (lastAudit.get(key) ?? 0) < AUDIT_PAUSE_MS) return
-      if (lastAudit.size > 5_000) lastAudit.clear()
-      lastAudit.set(key, now)
-    }
-    await audit({
-      guildId,
-      tokenId: token.id,
-      action: "used",
-      actorId: null,
-      actorName: "api",
-      metadata: {
-        endpoint,
-        scopes: [scope],
-        tokenLabel: token.label,
-        ipAddress: resolveClientIp(request),
-        location: resolveClientLocation(request),
-        userAgent: request.headers.get("user-agent") || null,
-      },
-    })
-  }
+  const record = recorder(audit)
 
   const authenticate = async (request: NextRequest, endpoint: string, scope: Scope): Promise<Caller> => {
     const presented = bearerTokenFrom(request.headers.get("authorization"))

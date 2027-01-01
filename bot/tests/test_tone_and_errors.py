@@ -6,9 +6,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from src.services.server_settings_service import ServerSettingsService
-from src.configs.schema import ControlPanelAPIConfig
-from src.services.song_rules import votes_needed
+from src.configs.sections.services import ControlPanelAPIConfig
+from src.services.voting.rules import votes_needed
 from src.utils import i18n
+from src.utils import language_files
 from src.utils.replies import ERROR_SECONDS, send_short, short_answer
 from src.utils.tone import SENTENCES, TONES, say
 from src.services.bot_options import option, stays_connected
@@ -28,7 +29,7 @@ def test_every_sentence_has_three_different_versions_in_both_languages():
     assert 20 <= len(SENTENCES) <= 30
     for row in SENTENCES:
         assert len(row) == len(TONES) and len(set(row)) == len(TONES)
-        assert len({frozenset(i18n.placeholders(text)) for text in row}) == 1
+        assert len({frozenset(language_files.placeholders(text)) for text in row}) == 1
         for text in row:
             assert text in i18n._catalogues["de"], text
 

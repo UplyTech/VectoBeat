@@ -9,7 +9,6 @@
  * unsubscribe token is stored as is, because every newsletter has to put it
  * into a link; it allows nothing but deleting that one address.
  */
-import crypto from "crypto"
 import { getPrismaClient } from "./prisma"
 import { sendNotificationEmail } from "./mailer"
 import { escapeMarkdown as md, renderMarkdownEmail } from "./email-templates"
@@ -17,34 +16,12 @@ import { pick, type Words } from "./i18n/translate"
 import type { UiLanguage } from "./ui-language-detect"
 import { logError } from "./utils/error-handling"
 import { RETENTION } from "./retention"
+import { newsletterConfirmUrl, newToken, hashToken, isToken } from "./newsletter/links"
 
-const appUrl =
-  process.env.NEXT_PUBLIC_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-const normalizedAppUrl = appUrl.replace(/\/$/, "")
+export { normalizeNewsletterEmail, newsletterConfirmUrl, newsletterUnsubscribeUrl, newsletterOneClickUrl } from "./newsletter/links"
 
 /** Do not send a second confirmation mail to the same address within this time. */
 const RESEND_PAUSE_MS = 10 * 60 * 1000
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-const newToken = () => crypto.randomBytes(32).toString("base64url")
-const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex")
-const isToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(value)
-
-export const normalizeNewsletterEmail = (value: unknown) => {
-  if (typeof value !== "string") return null
-  const email = value.trim().toLowerCase()
-  if (email.length > 190 || !EMAIL_PATTERN.test(email)) return null
-  return email
-}
-
-export const newsletterConfirmUrl = (token: string) =>
-  `${normalizedAppUrl}/newsletter?action=confirm&token=${encodeURIComponent(token)}`
-export const newsletterUnsubscribeUrl = (token: string) =>
-  `${normalizedAppUrl}/newsletter?action=unsubscribe&token=${encodeURIComponent(token)}`
-/** Target of the List-Unsubscribe header (RFC 8058 one-click POST). */
-export const newsletterOneClickUrl = (token: string) =>
-  `${normalizedAppUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`
 
 const sendConfirmationMail = async (to: string, token: string, language: UiLanguage) => {
   const say = <T,>(words: Words<T>) => pick(words, language)

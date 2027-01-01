@@ -5,43 +5,19 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional
 
 import aiohttp
 import lavalink
 
-from src.configs.schema import QueueSyncConfig
+from src.configs.sections.services import QueueSyncConfig
 from src.services import seats
+from src.services.queue_sync.snapshots import QueueSnapshot, SyncPayload, TrackSnapshot
 from src.services.server_settings_service import ServerSettingsService
 from src.utils.tracks import visible_song
 
 SNAPSHOT_TIERS = {"starter", "pro", "enterprise"}
 REALTIME_TIERS = {"pro", "enterprise"}
-
-
-class TrackSnapshot(TypedDict):
-    title: str
-    author: str
-    duration: int
-    uri: Optional[str]
-    artworkUrl: Optional[str]
-    source: Optional[str]
-    requester: Optional[str]
-
-
-class QueueSnapshot(TypedDict):
-    nowPlaying: Optional[TrackSnapshot]
-    queue: List[TrackSnapshot]
-    paused: bool
-    volume: Optional[int]
-
-
-class SyncPayload(QueueSnapshot):
-    guildId: str
-    updatedAt: str
-    reason: str
-    metadata: Dict[str, Any]
-
 
 class QueueSyncService:
     """Send queue state snapshots to the control panel for real-time sync."""

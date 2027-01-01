@@ -9,15 +9,11 @@ import fs from "node:fs"
 import path from "node:path"
 import type Stripe from "stripe"
 import { runCheckoutDuties } from "@/lib/stripe-checkout-duties"
-
-globalThis.fetch = (async () => {
-  throw new Error("network access is disabled in this test")
-}) as typeof fetch
-
-const root = path.join(__dirname, "..")
+import { sourceOf } from "./sources"
+import { root, stubClient } from "./support/stripe-webhook-single"
 
 test("the second URL is an alias of the one handler", async () => {
-  const alias = fs.readFileSync(path.join(root, "app", "api", "stripe", "webhook", "route.ts"), "utf8")
+  const alias = sourceOf("app", "api", "stripe", "webhook", "route.ts")
   assert.match(alias, /export \{ POST \} from "@\/app\/api\/webhooks\/stripe\/route"/)
   assert.doesNotMatch(alias, /constructEvent|switch/)
    
@@ -25,39 +21,11 @@ test("the second URL is an alias of the one handler", async () => {
   const b = require("@/app/api/webhooks/stripe/route")
    
   assert.equal(a.POST, b.POST)
-  const handler = fs.readFileSync(path.join(root, "app", "api", "webhooks", "stripe", "route.ts"), "utf8")
+  const handler = sourceOf("app", "api", "webhooks", "stripe", "route.ts")
   assert.match(handler, /runCheckoutDuties\(checkoutSession, stripe\)/)
   const docs = fs.readFileSync(path.join(root, "..", "docs", "deployment.md"), "utf8")
   assert.match(docs, /https:\/\/vectobeat\.uplytech\.de\/api\/webhooks\/stripe/)
   assert.match(docs, /Do not register both/)
-})
-
-export const stubClient = (subscription: Stripe.Subscription, calls: string[], overrides: Record<string, any> = {}) => ({
-  subscriptions: {
-    retrieve: async (id: string) => {
-      calls.push(`retrieve ${id}`)
-      return subscription
-    },
-    update: async (id: string) => {
-      calls.push(`update ${id}`)
-      return {}
-    },
-  },
-  subscriptionSchedules: {
-    create: async () => {
-      calls.push("schedule.create")
-      return { id: "sub_sched_1", phases: [{ start_date: 1, end_date: 2 }] } as unknown as Stripe.SubscriptionSchedule
-    },
-    update: async () => {
-      calls.push("schedule.update")
-      return {}
-    },
-    release: async () => {
-      calls.push("schedule.release")
-      return {}
-    },
-    ...overrides,
-  },
 })
 
 test("a completed checkout runs the schedule and the confirmation", async () => {

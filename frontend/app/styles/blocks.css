@@ -1,0 +1,86 @@
+/* Buttons, bands and moving parts. */
+
+/* ------------------------------------------------------------------ */
+/* Building blocks                                                     */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-5 xl:px-0;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center text-[15px] font-semibold leading-tight transition-[transform,background-color,border-color,color] duration-200;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-lg {
+    @apply min-h-14 px-7 py-3.5 text-lg;
+  }
+  .btn-sm {
+    @apply min-h-9 rounded-md px-3.5 py-1.5 text-sm;
+  }
+  /* The one main action of a section: orange running into violet. */
+  .btn-flow {
+    color: #1a0b02;
+    background: linear-gradient(100deg, #ff8a1e 0%, #ff9a3c 22%, #ffb07a 36%, #b98cff 58%, #9d70ff 74%, #ff9a3c 100%);
+    background-size: 190% 100%;
+    background-position: 30% 50%;
+    animation: flow 9s ease-in-out infinite alternate;
+  }
+  .btn-flow:hover {
+    transform: translateY(-2px);
+  }
+  .btn-line {
+    @apply border border-foreground/20 text-foreground hover:border-primary hover:text-primary;
+  }
+  /* On the orange ground the gradient would disappear, so the main action turns black there. */
+  .on-orange .btn-flow {
+    background: #1a0b02;
+    color: #fff;
+    animation: none;
+  }
+  .on-orange .btn-line {
+    @apply border-2 border-[#1a0b02]/60 text-[#1a0b02] hover:border-[#1a0b02] hover:bg-[#1a0b02] hover:text-white;
+  }
+  .btn-quiet {
+    @apply text-foreground/75 hover:bg-foreground/5 hover:text-foreground;
+  }
+  .panel {
+    @apply rounded-xl border border-border/70 bg-card/70;
+  }
+  /* The small clock and calendar in a field are drawn by the browser, black on black without this. */
+  input, select, textarea {
+    color-scheme: dark;
+  }
+  .field {
+    @apply w-full min-h-11 rounded-lg border border-border bg-background/80 px-3.5 py-2.5 text-[15px] text-foreground placeholder:text-foreground/55 focus:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40;
+  }
+}
+
+@keyframes flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes level { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes strip { to { transform: translateX(-50%); } }
+
+.backdrop-turn { animation: turn 90s linear infinite; transform-origin: center; }
+.backdrop-turn-slow { animation: turn 160s linear infinite reverse; transform-origin: center; }
+/* A coloured band at the end of a page touches the footer. */
+main:has(> .band:last-child) + footer, main:has(> #finale) + footer { margin-top: 0; background: #1b0c38; }
+
+/* Runs up like a real turntable, then keeps its speed. */
+.record-start { animation: spin-up 900ms cubic-bezier(.5,0,1,.6), turn 1.1s linear 900ms infinite; transform-origin: center; }
+@keyframes spin-up { to { transform: rotate(360deg); } }
+.sleeve-in { animation: sleeve-in 230ms cubic-bezier(.3,.8,.4,1) both; }
+.sleeve-out { animation: sleeve-out 400ms cubic-bezier(.6,0,.3,1) both; }
+@keyframes sleeve-in { from { transform: translateX(-102%); } to { transform: none; } }
+@keyframes sleeve-out { from { transform: none; } to { transform: translateX(102%); } }
+.record-turn { animation: turn 14s linear infinite; transform-origin: 300px 300px; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } }
+.msg-in { animation: msg-in 260ms ease-out; }
+.level-bar { animation: level 1.6s ease-in-out infinite; transform-origin: bottom; }
+.drift { animation: drift 6s ease-in-out infinite; }
+.strip { animation: strip 40s linear infinite; }

@@ -1,11 +1,11 @@
 /** "Tell me when it starts": one mail once paid plans can be bought. Consent, unsubscribe and deletion. No network. */
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs from "node:fs"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
+import { sourceOf } from "./sources"
 
  
 const prismaModule = require("@/lib/prisma") as Record<string, unknown>
@@ -133,7 +133,7 @@ test("unconfirmed entries go after 30 days, confirmed ones after 12 months", asy
 test("the plan cards offer it only while sales are off, and the privacy policy names it", () => {
   assert.match(renderToStaticMarkup(createElement(Plans, { paymentsEnabled: false })), /Sag mir Bescheid, wenn es losgeht|Tell me when it starts/)
   assert.doesNotMatch(renderToStaticMarkup(createElement(Plans, { paymentsEnabled: true })), /Sag mir Bescheid|Tell me when/)
-  const policy = fs.readFileSync("lib/legal/privacy.ts", "utf8")
+  const policy = sourceOf("lib/legal/privacy.ts")
   assert.match(policy, /Sag mir Bescheid, wenn es losgeht/)
   assert.match(policy, /Tell me when it starts/)
 })

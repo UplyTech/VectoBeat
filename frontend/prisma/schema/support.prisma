@@ -1,0 +1,144 @@
+// Tickets, mails and access for the team.
+
+model ContactMessage {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  company     String?
+  topic       String?
+  priority    String   @default("normal")
+  subject     String?
+  message     String   @db.LongText
+  status      String   @default("open")
+  response    String?  @db.LongText
+  respondedBy String?  @map("responded_by")
+  respondedAt DateTime? @map("responded_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  /// desk | form | mail | discord | chat; empty for entries from before the team area.
+  source       String?  @db.VarChar(8)
+  assignedTo   String?  @map("assigned_to") @db.VarChar(32)
+  assignedName String?  @map("assigned_name") @db.VarChar(100)
+  /// Who has written it, for tickets from Discord and from the chat in the panel.
+  discordId    String?  @map("discord_id") @db.VarChar(32)
+  guildId      String?  @map("guild_id") @db.VarChar(32)
+  guildName    String?  @map("guild_name") @db.VarChar(120)
+  /// How the bot was doing on this server, only with consent. No songs and no names.
+  botState     Json?    @map("bot_state")
+  conversation ContactMessageThread[]
+
+  @@index([discordId, updatedAt], name: "contact_messages_discord_idx")
+  @@map("contact_messages")
+}
+
+model ContactMessageThread {
+  id            String   @id @default(uuid())
+  ticketId      String   @map("ticket_id")
+  authorId      String?  @map("author_id")
+  authorName    String?  @map("author_name")
+  role          String   @default("user")
+  body          String   @db.LongText
+  attachments   Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  ticket ContactMessage @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId], name: "contact_message_threads_ticket_id_idx")
+  @@index([ticketId, createdAt], name: "contact_message_threads_ticket_id_created_at_idx")
+  @@map("contact_message_threads")
+}
+
+/// Notes on a ticket that only the team sees. Kept apart from the conversation so they cannot reach the customer.
+model TicketNote {
+  id         String   @id @default(uuid())
+  ticketId   String   @map("ticket_id")
+  authorId   String   @map("author_id") @db.VarChar(32)
+  authorName String?  @map("author_name") @db.VarChar(100)
+  body       String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([ticketId, createdAt], name: "ticket_notes_ticket_idx")
+  @@map("ticket_notes")
+}
+
+/// Mails of the support mailbox, received and sent.
+model SupportMail {
+  id          String   @id @default(uuid())
+  /// in | out
+  direction   String   @db.VarChar(3)
+  /// SHA-256 of the Message-ID, so a mail is stored once however long its ID is.
+  messageHash String   @unique @map("message_hash") @db.VarChar(64)
+  messageId   String   @map("message_id") @db.Text
+  references  String?  @map("reference_ids") @db.Text
+  ticketId    String?  @map("ticket_id")
+  fromName    String?  @map("from_name") @db.VarChar(191)
+  fromAddress String   @map("from_address") @db.VarChar(254)
+  toAddress   String?  @map("to_address") @db.VarChar(254)
+  subject     String?  @db.VarChar(500)
+  text        String   @db.LongText
+  /// Already cleaned: no scripts, styles, pictures or forms.
+  html        String?  @db.LongText
+  /// new | done | spam
+  status      String   @default("new") @db.VarChar(8)
+  /// bulk mail or an automatic answer; never answered automatically
+  automatic   Boolean  @default(false)
+  uidValidity String?  @map("uid_validity") @db.VarChar(24)
+  uid         Int?
+  receivedAt  DateTime @map("received_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  files       SupportMailFile[]
+
+  @@index([status, receivedAt], name: "support_mails_status_idx")
+  @@index([ticketId, receivedAt], name: "support_mails_ticket_idx")
+  @@index([fromAddress], name: "support_mails_from_idx")
+  @@map("support_mails")
+}
+
+model SupportMailFile {
+  id      String  @id @default(uuid())
+  mailId  String  @map("mail_id")
+  name    String  @db.VarChar(191)
+  type    String  @db.VarChar(100)
+  size    Int
+  /// type | size: why the file was not kept
+  refused String? @db.VarChar(8)
+  content Bytes?  @db.LongBlob
+
+  mail SupportMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
+
+  @@index([mailId], name: "support_mail_files_mail_idx")
+  @@map("support_mail_files")
+}
+
+/// Which GitHub issue came from which ticket or error.
+model TeamIssueLink {
+  id        String   @id @default(uuid())
+  /// ticket | error
+  kind      String   @db.VarChar(8)
+  ref       String   @db.VarChar(64)
+  issue     Int
+  createdBy String   @map("created_by") @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([kind, ref], name: "team_issue_links_ref_idx")
+  @@map("team_issue_links")
+}
+
+/// Somebody of the team asks to look into the panel of a server. Nothing opens before the owner says yes.
+model SupportAccess {
+  id        String    @id @default(uuid())
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String?   @map("guild_name") @db.VarChar(120)
+  ticketId  String?   @map("ticket_id")
+  askedBy   String    @map("asked_by") @db.VarChar(32)
+  askedName String?   @map("asked_name") @db.VarChar(100)
+  /// waiting | allowed | declined | ended | never (this server does not want to be asked)
+  state     String    @default("waiting") @db.VarChar(8)
+  decidedBy String?   @map("decided_by") @db.VarChar(32)
+  decidedAt DateTime? @map("decided_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "support_access_guild_idx")
+  @@map("support_access")
+}

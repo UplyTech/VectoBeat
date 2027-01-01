@@ -1,22 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { ChevronDown, FileDown } from "lucide-react"
+import { FileDown } from "lucide-react"
 import { Choice } from "./feature-settings"
 import { eventWords, foldRepeats, type LogEvent, type LogKind } from "./security-log"
-import { settingName, settingValue } from "./setting-words"
 import { Empty, ViewHeader } from "./ui"
 import { saveFile, usePanelRequest } from "./use-panel-request"
 import { useLocale, useText, useTr } from "@/lib/ui-language"
-
-const PAGE = 30
-const KINDS: Array<{ id: LogKind | "all"; label: { en: string; de: string } }> = [
-  { id: "all", label: { en: "Everything", de: "Alles" } },
-  { id: "settings", label: { en: "Settings", de: "Einstellungen" } },
-  { id: "keys", label: { en: "API keys", de: "API-Schlüssel" } },
-  { id: "logins", label: { en: "Sign-ins", de: "Anmeldungen" } },
-  { id: "bot", label: { en: "The bot", de: "Der Bot" } },
-]
+import { PAGE, KINDS } from "./security/kinds"
+import { LogLine } from "./security/log-line"
 
 /** Who changed what. One sentence per event, grouped by day. */
 export function SecurityView({ guildId }: { guildId: string }) {
@@ -108,7 +100,7 @@ export function SecurityView({ guildId }: { guildId: string }) {
         <section key={day} className="mb-8">
           <h2 className="mb-2 font-sans text-lg font-semibold tracking-normal text-foreground/70">{day}</h2>
           <ul className="border-t border-border">
-            {list.map(renderLine)}
+            {list.map((line) => <LogLine key={line.id} line={line} />)}
           </ul>
         </section>
       ))}
@@ -119,56 +111,4 @@ export function SecurityView({ guildId }: { guildId: string }) {
       )}
     </>
   )
-
-  function renderLine(line: LogEvent & { times: number }) {
-    const facts = factsOf(line)
-    const head = (
-      <>
-        <span className="min-w-0 flex-1 basis-56">
-          {line.actor && <span className="font-semibold">{line.actor}: </span>}
-          {eventWords(line, text, tr)}
-          {line.times > 1 && <span className="text-foreground/60"> ({text({ en: `${line.times} times`, de: `${line.times}-mal` })})</span>}
-        </span>
-        <time dateTime={line.createdAt} className="shrink-0 tabular-nums text-foreground/60">
-          {new Date(line.createdAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
-        </time>
-      </>
-    )
-    if (!facts.length) return <li key={line.id} className="flex items-baseline gap-4 border-b border-border/70 py-3 pr-7">{head}</li>
-    return (
-      <li key={line.id} className="border-b border-border/70">
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-baseline gap-4 py-3 hover:text-primary [&::-webkit-details-marker]:hidden">
-            {head}
-            <ChevronDown aria-hidden size={16} className="-ml-2 shrink-0 self-center text-foreground/50 transition-transform group-open:rotate-180" />
-          </summary>
-          <dl className="grid gap-x-6 gap-y-1 pb-4 text-base sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
-            {facts.map(([name, value]) => (
-              <div key={name} className="contents">
-                <dt className="text-foreground/60">{name}</dt>
-                <dd className="mb-1 break-words sm:mb-0">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      </li>
-    )
-  }
-
-  function factsOf(line: LogEvent): Array<[string, string]> {
-    const data = line.metadata ?? {}
-    const facts: Array<[string, unknown]> =
-      line.action === "settings_changed" && Array.isArray(data.changes)
-        ? (data.changes as Array<{ key: string; from?: unknown; to?: unknown }>).filter((change) => "to" in change).map((change): [string, unknown] => [settingName(change.key, tr), text({ en: `${settingValue(change.key, change.from, text, tr)}, now ${settingValue(change.key, change.to, text, tr)}`, de: `vorher ${settingValue(change.key, change.from, text, tr)}, jetzt ${settingValue(change.key, change.to, text, tr)}` })])
-        : [
-            [text({ en: "Where from", de: "Von wo" }), data.place],
-            [text({ en: "IP address", de: "IP-Adresse" }), data.ip],
-            [text({ en: "Device", de: "Gerät" }), data.device],
-            [text({ en: "Called", de: "Aufgerufen" }), data.address],
-            [text({ en: "Expires", de: "Läuft ab" }), data.expiresAt && new Date(data.expiresAt).toLocaleString(locale)],
-            [text({ en: "Command", de: "Befehl" }), data.command && `/${data.command}`],
-            [text({ en: "Songs left", de: "Lieder übrig" }), data.remaining],
-          ]
-    return facts.filter(([, value]) => value !== undefined && value !== null && value !== "").map(([name, value]) => [name, String(value)])
-  }
 }

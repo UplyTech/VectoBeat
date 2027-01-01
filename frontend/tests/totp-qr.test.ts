@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { totpQrDataUrl } from "@/lib/totp-qr"
+import { sourceOf } from "./sources"
 
 const OTPAUTH = "otpauth://totp/VectoBeat:tester?secret=JBSWY3DPEHPK3PXP&issuer=VectoBeat"
 
@@ -31,7 +32,7 @@ test("anything that is not an otpauth URI yields no QR code", () => {
 
 test("the 2FA page and the CSP no longer reference an external QR service", () => {
   const root = path.resolve(__dirname, "..")
-  const page = fs.readFileSync(path.join(root, "app", "two-factor", "page.tsx"), "utf8")
+  const page = sourceOf("app", "two-factor", "page.tsx")
   assert.doesNotMatch(page, /qrserver|create-qr-code|https?:\/\/[^"`]*qr/i)
   assert.match(page, /totpQrDataUrl\(otpauth\)/)
   const csp = fs.readFileSync(path.join(root, "lib", "csp.mjs"), "utf8")

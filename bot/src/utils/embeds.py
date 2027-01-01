@@ -3,7 +3,8 @@
 import discord
 from typing import Optional, Iterable, Callable, Dict, Any
 from src.configs.settings import CONFIG
-from src.utils.i18n import ENGLISH, t
+from src.utils.language_files import ENGLISH
+from src.utils.i18n import t
 
 _branding_resolver: Optional[Callable[[Optional[int]], Optional[Dict[str, Any]]]] = None
 

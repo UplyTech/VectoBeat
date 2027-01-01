@@ -8,9 +8,10 @@ import pytest
 
 from src.commands.music_controls import MusicControls
 from src.commands.queue_commands import QueueCommands
-from src.configs.schema import ControlPanelAPIConfig
-from src.services.server_settings_service import GuildSettingsState, ServerSettingsService
-from tests.test_voteskip import DJ_ROLE, Server, shown
+from src.configs.sections.services import ControlPanelAPIConfig
+from src.services.server_settings.states import GuildSettingsState
+from src.services.server_settings_service import ServerSettingsService
+from tests.voteskip_kit import DJ_ROLE, Server, shown
 
 
 def song(title, minutes=3, requester=None):

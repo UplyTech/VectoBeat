@@ -7,7 +7,7 @@ import pytest
 
 from src.services.panel_service import PanelError
 from src.services.profile_service import GuildProfileManager, start_volume
-from tests.test_panel_service import make, track
+from tests.panel_service_kit import make, track
 
 
 def song(title, duration=200_000, **extra):

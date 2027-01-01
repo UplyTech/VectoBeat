@@ -11,7 +11,7 @@ import discord
 from src.services import seats
 from src.services.bot_options import option
 from src.services.guild_options_service import GuildOptions, zone_of
-from src.services.listening_stats_service import evening_of
+from src.services.listening_stats.months import evening_of
 from src.utils.cards import plain
 from src.utils.i18n import guild_language, tn
 from src.utils.moods import mood_for

@@ -23,6 +23,13 @@ jobs:
     name: Control panel
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
+      AUTH_SECRET: "ci-build-only"
+      STRIPE_SECRET_KEY: "dummy_stripe_key"
+      DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,57 +45,22 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prisma client
         working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
-          AUTH_SECRET: "ci-build-only"
-          STRIPE_SECRET_KEY: "dummy_stripe_key"
-          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npx prisma generate
       - name: Type-check
         if: ${{ !cancelled() }}
         working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
-          AUTH_SECRET: "ci-build-only"
-          STRIPE_SECRET_KEY: "dummy_stripe_key"
-          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npm run type-check
       - name: Lint
         if: ${{ !cancelled() }}
         working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
-          AUTH_SECRET: "ci-build-only"
-          STRIPE_SECRET_KEY: "dummy_stripe_key"
-          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npm run lint
       - name: Tests
         if: ${{ !cancelled() }}
         working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
-          AUTH_SECRET: "ci-build-only"
-          STRIPE_SECRET_KEY: "dummy_stripe_key"
-          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npm run test:coverage
       - name: Build
         if: ${{ !cancelled() }}
         working-directory: frontend
-        env:
-          CI: "true"
-          NEXT_TELEMETRY_DISABLED: "1"
-          DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/vectobeat"
-          AUTH_SECRET: "ci-build-only"
-          STRIPE_SECRET_KEY: "dummy_stripe_key"
-          DATA_ENCRYPTION_KEY: "ci_placeholder_key_32_characters!"
         run: npm run build
 
   database:
@@ -155,6 +127,8 @@ jobs:
         # pip cannot be told to skip build hooks: if a dependency ships only an sdist, its build
         # backend (setup.py / PEP 517) runs. The machine is thrown away and holds no secrets.
         run: pip install --require-hashes -r requirements-dev.txt
+      - name: No file is too large
+        run: python3 scripts/check_file_sizes.py
       - name: Compile
         working-directory: bot
         run: python -m compileall -q src

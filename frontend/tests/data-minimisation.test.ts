@@ -10,6 +10,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { truncateIp } from "@/lib/ip-truncate"
 import { truncateIp as reExported } from "@/lib/login-events"
+import { sourceOf } from "./sources"
 
 globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test")
@@ -17,7 +18,7 @@ globalThis.fetch = (async () => {
 
 const root = path.join(__dirname, "..")
 const read = (...parts: string[]) => fs.readFileSync(path.join(root, ...parts), "utf8")
-const db = read("lib", "db.ts")
+const db = sourceOf("lib", "db.ts")
 const between = (source: string, from: string, to: string) => {
   const start = source.indexOf(from)
   assert.ok(start >= 0, `missing: ${from}`)
@@ -53,20 +54,20 @@ test("the migration shortens existing session IPs and strips the token log", () 
 })
 
 test("the staff overview gets no IP or place of sessions", () => {
-  const admin = between(db, "db.userSession.findMany({\n        where: { discordId: { in: ids } }", "}),")
+  const admin = between(db, "db.userSession.findMany({\n      where: { discordId: { in: ids } }", "}),")
   assert.doesNotMatch(admin, /ipAddress: true|location: true/)
-  const info = between(db, "sessionInfo: (() => {", "})(),")
+  const info = between(db, "export const sessionInfoOf =", ": undefined")
   assert.doesNotMatch(info, /lastIp|lastLocation|ipAddress|location/)
-  const page = read("app", "control-panel", "admin", "page.tsx")
+  const page = sourceOf("app", "control-panel", "admin", "page.tsx")
   assert.doesNotMatch(page, /Last IP|Last location|lastIp|lastLocation/)
 })
 
 test("an API token use is logged and shown with time and token name only", () => {
-  const queue = read("app", "api", "external", "queue", "route.ts")
+  const queue = sourceOf("app", "api", "external", "queue", "route.ts")
   const call = between(queue, "await recordApiTokenEvent({", "})")
   assert.doesNotMatch(call, /ipAddress|location|userAgent/)
   assert.match(call, /tokenLabel: match\.label/)
-  const events = between(db, "const apiEvents: SecurityAccessLogRecord[]", "const matchesActor")
+  const events = between(db, "export const apiUse = ", "export const matchesActor")
   assert.match(events, /ipAddress: null,\s*location: null,\s*userAgent: null,/)
   assert.match(events, /actorName: tokenLabel/)
   assert.match(events, /createdAt: row\.createdAt\.toISOString\(\)/)

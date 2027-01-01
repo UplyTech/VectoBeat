@@ -7,7 +7,8 @@ from typing import Any
 
 import discord
 
-from src.utils.cards import CardView, plain
+from src.utils.card_view import CardView
+from src.utils.cards import plain
 from src.utils.i18n import guild_language, language_for, t
 from src.utils.moods import MOOD_NAMES, MOODS
 

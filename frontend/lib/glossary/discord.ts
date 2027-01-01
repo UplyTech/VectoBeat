@@ -1,0 +1,116 @@
+/** Words around Discord. */
+import type { Term } from "./shared"
+
+export const DISCORD_TERMS: Term[] = [
+  // ---- Discord
+  {
+    id: "server", group: "discord", see: ["voice-channel", "role", "shard"],
+    term: { en: "Server", de: "Server" },
+    short: { en: "On Discord, a place with its own channels, roles and people. It is not a computer in a cellar, although it sounds like one.", de: "Bei Discord ein Ort mit eigenen Kanälen, Rollen und Leuten. Mit einem Rechner im Keller hat das nichts zu tun, auch wenn es so klingt." },
+    more: { en: "Settings, playlists and plans of VectoBeat always belong to one server. If you run two, each has its own.", de: "Einstellungen, Playlists und Pläne von VectoBeat gehören immer zu einem Server. Betreibst du zwei, hat jeder seine eigenen." },
+    link: "/guide/first-song",
+  },
+  {
+    id: "voice-channel", group: "discord", see: ["stage-channel", "bitrate", "push-to-talk"],
+    term: { en: "Voice channel", de: "Sprachkanal" },
+    short: { en: "A room for talking and listening. Whoever taps on it is inside, without anybody having to pick up.", de: "Ein Raum zum Reden und Zuhören. Wer darauf tippt, ist drin, ohne dass jemand abheben muss." },
+    more: { en: "This is where the bot plays. Discord allows it one voice channel per server at a time, so two rooms cannot have their own music at once.", de: "Hier spielt der Bot. Discord erlaubt ihm einen Sprachkanal pro Server, zwei Räume mit eigener Musik gehen also nicht gleichzeitig." },
+    link: "/features/player",
+  },
+  {
+    id: "stage-channel", group: "discord", see: ["voice-channel", "server-event"],
+    term: { en: "Stage channel", de: "Stage-Kanal" },
+    short: { en: "A voice channel with a stage: a few people speak, the rest listen.", de: "Ein Sprachkanal mit Bühne: Einige sprechen, der Rest hört zu." },
+    more: { en: "Good for readings and announcements. A bot sits in the audience there at first, so somebody has to invite it to speak, or nobody will hear a thing.", de: "Gut für Lesungen und Ansagen. Ein Bot sitzt dort erst mal im Publikum, also muss ihn jemand auf die Bühne holen, sonst hört ihn keiner." },
+  },
+  {
+    id: "role", group: "discord", see: ["dj-role", "permission"],
+    term: { en: "Role", de: "Rolle" },
+    short: { en: "A label for people on a server that brings rights with it, and often a colour.", de: "Ein Etikett für Leute auf einem Server, an dem Rechte hängen und oft auch eine Farbe." },
+    more: { en: "Instead of giving rights to thirty people one by one, you give them to the role. Then you hand out the role.", de: "Statt dreißig Leuten einzeln etwas zu erlauben, erlaubst du es der Rolle. Danach verteilst du nur noch die Rolle." },
+    link: "/features/dj-roles",
+  },
+  {
+    id: "permission", group: "discord", see: ["role", "bot"],
+    term: { en: "Permission", de: "Berechtigung" },
+    short: { en: "Says what somebody may do in a channel or on the server, for example write or speak. It holds for bots as well.", de: "Legt fest, was jemand in einem Kanal oder auf dem Server darf, etwa schreiben oder sprechen. Das gilt auch für Bots." },
+    more: { en: "If the bot sits silently in the channel, a missing “Speak” is a hot suspect. /permissions shows what is missing.", de: "Sitzt der Bot stumm im Kanal, steht ein fehlendes „Sprechen“ ganz oben auf der Verdächtigenliste. /permissions zeigt, was fehlt." },
+    link: "/permissions",
+  },
+  {
+    id: "bot", group: "discord", see: ["slash-command", "permission"],
+    term: { en: "Bot", de: "Bot" },
+    short: { en: "A member of your server that is a program. It reacts to commands and never asks what is for dinner.", de: "Ein Mitglied deines Servers, das ein Programm ist. Es reagiert auf Befehle und fragt nie, was es zu essen gibt." },
+    more: { en: "Only somebody with the right “Manage Server” can invite one. Before that Discord shows which permissions it wants.", de: "Einladen kann ihn nur jemand mit dem Recht „Server verwalten“. Vorher zeigt Discord, welche Berechtigungen er haben möchte." },
+    link: "/blog/nine-permissions",
+  },
+  {
+    id: "slash-command", group: "discord", see: ["prefix", "bot"],
+    term: { en: "Slash command", de: "Slash-Befehl" },
+    short: { en: "A command that begins with a slash, such as /play. While you type, Discord shows what is possible.", de: "Ein Befehl, der mit einem Schrägstrich beginnt, etwa /play. Beim Tippen zeigt Discord, was möglich ist." },
+    more: { en: "You do not have to learn anything by heart. Type the slash, choose, done.", de: "Auswendig lernen musst du nichts. Schrägstrich tippen, auswählen, fertig." },
+    link: "/commands",
+  },
+  {
+    id: "prefix", group: "discord", see: ["slash-command"],
+    term: { en: "Prefix", de: "Präfix" },
+    short: { en: "The character in front of commands that you write as a normal message. In !play it is the exclamation mark.", de: "Das Zeichen vor Befehlen, die du als normale Nachricht schreibst. Bei !play ist es das Ausrufezeichen." },
+    more: { en: "If two bots listen to the same prefix, both answer, and nobody is happier for it. Your own prefix comes with Starter.", de: "Hören zwei Bots auf dasselbe Präfix, antworten beide, und glücklicher macht das niemanden. Ein eigenes gibt es ab Starter." },
+    link: "/features/look",
+  },
+  {
+    id: "server-event", group: "discord", see: ["schedule", "stage-channel"],
+    term: { en: "Server event", de: "Server-Event" },
+    short: { en: "An appointment that you create on your Discord server. Whoever presses “Interested” is reminded.", de: "Ein Termin, den du auf deinem Discord-Server anlegst. Wer auf „Interessiert“ drückt, wird erinnert." },
+    more: { en: "Works better than “let's meet some time this week”. From Pro on the bot joins an event in a voice channel by itself.", de: "Klappt besser als „wir könnten ja mal wieder“. Ab Pro kommt der Bot zu einem Event im Sprachkanal von selbst dazu." },
+    link: "/guide/music-evening",
+  },
+  {
+    id: "bitrate", group: "discord", see: ["opus", "server-boost", "voice-channel"],
+    term: { en: "Bitrate", de: "Bitrate" },
+    short: { en: "Says how much data is used for one second of sound. You find it in kbit/s in the settings of a voice channel.", de: "Sagt, wie viele Daten für eine Sekunde Ton übrig sind. In den Einstellungen eines Sprachkanals steht sie in kbit/s." },
+    more: { en: "More data keeps more details, but only up to the point where your headphones or your ears give up. For voices the default is enough.", de: "Mehr Daten behalten mehr Feinheiten, aber nur bis zu dem Punkt, an dem Kopfhörer oder Ohren nicht mehr mitkommen. Für Stimmen reicht der Standardwert." },
+    link: "/blog/headphones-or-speakers",
+  },
+  {
+    id: "opus", group: "discord", see: ["bitrate", "treble"],
+    term: { en: "Opus", de: "Opus" },
+    short: { en: "The format in which Discord sends sound. It makes voices and music small enough for the line.", de: "Das Format, in dem Discord Ton verschickt. Es macht Stimmen und Musik klein genug für die Leitung." },
+    more: { en: "Every music bot has to go through it. Nobody can therefore bring you a studio recording untouched, whatever the advertising says.", de: "Da muss jeder Musikbot durch. Eine unveränderte Studioaufnahme kann dir auf Discord also niemand liefern, egal was die Werbung sagt." },
+    link: "/features/sound",
+  },
+  {
+    id: "latency", group: "discord", see: ["voice-channel", "lavalink"],
+    term: { en: "Latency", de: "Latenz" },
+    short: { en: "The time something needs to arrive, measured in milliseconds. Many people call it ping.", de: "Die Zeit, die etwas braucht, um anzukommen, gemessen in Millisekunden. Viele sagen dazu Ping." },
+    more: { en: "It is why singing together over Discord always sounds like a canon. With /ping you see how fast the bot answers.", de: "Ihretwegen klingt gemeinsames Singen über Discord immer nach Kanon. Mit /ping siehst du, wie schnell der Bot antwortet." },
+    link: "/blog/bot-is-there-but-silent",
+  },
+  {
+    id: "push-to-talk", group: "discord", see: ["voice-channel", "echo"],
+    term: { en: "Push to talk", de: "Push-to-Talk" },
+    short: { en: "Your microphone is only on while you hold a key.", de: "Dein Mikrofon ist nur an, solange du eine Taste drückst." },
+    more: { en: "On music evenings a blessing. Nobody has to listen to your crisps, and the music does not come back through your speakers.", de: "An Musikabenden ein Segen. Niemand muss deinen Chips zuhören, und die Musik kommt nicht über deine Boxen zurück." },
+    link: "/blog/headphones-or-speakers",
+  },
+  {
+    id: "echo", group: "discord", see: ["push-to-talk"],
+    term: { en: "Echo", de: "Echo" },
+    short: { en: "Everybody hears the music twice, because somebody's microphone picks it up from their speakers.", de: "Alle hören die Musik doppelt, weil ein Mikrofon sie aus den Boxen wieder aufnimmt." },
+    more: { en: "Usually it is the one person who hears no echo. Headphones or push to talk solve it.", de: "Schuld ist meistens die Person, die selbst kein Echo hört. Kopfhörer oder Push-to-Talk helfen." },
+    link: "/blog/headphones-or-speakers",
+  },
+  {
+    id: "server-boost", group: "discord", see: ["bitrate", "server"],
+    term: { en: "Server boost", de: "Server-Boost" },
+    short: { en: "Support that members buy from Discord for a server. In return the server gets extras such as a higher bitrate.", de: "Unterstützung, die Mitglieder bei Discord für einen Server kaufen. Der Server bekommt dafür Extras wie eine höhere Bitrate." },
+    more: { en: "The money goes to Discord, not to the bots. A boost and a plan of VectoBeat have nothing to do with each other.", de: "Das Geld geht an Discord und nicht an die Bots. Ein Boost und ein Plan von VectoBeat haben nichts miteinander zu tun." },
+  },
+  {
+    id: "shard", group: "discord", see: ["server", "bot"],
+    term: { en: "Shard", de: "Shard" },
+    short: { en: "A part of a bot that looks after some of its servers. Big bots split themselves up so that no connection to Discord gets too full.", de: "Ein Teil eines Bots, der sich um einige seiner Server kümmert. Große Bots teilen sich auf, damit keine Verbindung zu Discord zu voll wird." },
+    more: { en: "As a guest you never notice. It only matters when somebody says “shard 3 is down”: then some servers are quiet and others are not.", de: "Als Gast merkst du davon nichts. Wichtig wird es erst, wenn jemand „Shard 3 ist weg“ sagt: Dann ist es auf manchen Servern still und auf anderen nicht." },
+    link: "/status",
+  },
+]

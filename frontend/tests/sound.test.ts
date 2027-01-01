@@ -39,7 +39,7 @@ test("the record turns the short way round and 33 times a minute", () => {
 })
 
 test("tempo and length in the app match the script that makes the files, and every file is there and small", () => {
-  const script = fs.readFileSync(path.join(root, "scripts", "make-tunes.py"), "utf8")
+  const script = ["make-tunes.py", "tunes/calm.py", "tunes/loud.py"].map((file) => fs.readFileSync(path.join(root, "scripts", file), "utf8")).join("\n")
   for (const tune of TUNES) {
     const name = script.match(new RegExp(`"${tune.id}": (\\w+)`))?.[1]
     assert.ok(script.split(`def ${name}():`)[1].includes(`Song(${tune.bpm}, ${tune.bars})`), tune.id)

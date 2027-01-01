@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from src.services.bot_options import option
-from src.services.song_rules import listeners_of
+from src.services.voting.votes import listeners_of
 
 # From so many people on, and how loud the music still is then.
 STEPS = ((11, 50), (7, 65), (4, 80))

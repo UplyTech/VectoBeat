@@ -7,7 +7,7 @@ import pytest
 
 from src.services import song_filter
 from src.services.song_filter import check, credit, is_explicit
-from src.services.song_rules import take_turns
+from src.services.voting.rules import take_turns
 from tests.test_tone_and_errors import bot_with
 
 

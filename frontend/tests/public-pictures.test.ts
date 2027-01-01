@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
+import { sourceOf } from "./sources"
 
 const root = process.cwd()
 const files = (dir: string): string[] =>
@@ -18,7 +19,7 @@ test("every picture and sound named in the code is there", () => {
 })
 
 test("the skull has a hat for every festive time", () => {
-  const code = fs.readFileSync(path.join(root, "components", "site", "skull-toy.tsx"), "utf8")
+  const code = sourceOf("components", "site", "skull-toy.tsx")
   const hats = [...(code.match(/const HATS = \{([^}]*)\}/)?.[1] ?? "").matchAll(/: "(\w+)"/g)].map(([, name]) => name)
   assert.ok(hats.length >= 4)
   assert.deepEqual(hats.filter((name) => !fs.existsSync(path.join(root, "public", "3d", `skull-${name}.webp`))), [])

@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
 import { pathToFileURL } from "node:url"
+import { sourceOf } from "./sources"
 
 const frontendRoot = path.resolve(__dirname, "..")
 
@@ -21,7 +22,7 @@ const loadHeaderRules = (nodeEnv: string) => {
 }
 
 test("layout carries no Content-Security-Policy meta tag", () => {
-  const layout = fs.readFileSync(path.join(frontendRoot, "app", "layout.tsx"), "utf8")
+  const layout = sourceOf("app", "layout.tsx")
   assert.doesNotMatch(layout, /httpEquiv=["']Content-Security-Policy["']/i)
 })
 

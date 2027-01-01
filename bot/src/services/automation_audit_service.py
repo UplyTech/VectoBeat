@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 
 import aiohttp
 
-from src.configs.schema import ControlPanelAPIConfig
+from src.configs.sections.services import ControlPanelAPIConfig
 from src.services.server_settings_service import ServerSettingsService
 
 AUDIT_TIERS = {"pro", "enterprise"}

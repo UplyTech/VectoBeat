@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs from "node:fs"
 import { verifiedDiscordEmail } from "@/lib/discord-email"
+import { sourceOf } from "./sources"
 
 test("only a Discord-verified email counts", () => {
   assert.equal(verifiedDiscordEmail({ email: "a@example.test", verified: true }), "a@example.test")
@@ -13,7 +13,7 @@ test("only a Discord-verified email counts", () => {
 })
 
 test("the Discord callback stores and forwards only the verified email", () => {
-  const source = fs.readFileSync("app/api/auth/discord/callback/route.ts", "utf8")
+  const source = sourceOf("app/api/auth/discord/callback/route.ts")
   assert.ok(source.includes("verifiedDiscordEmail(userData)"))
   assert.ok(!source.includes("userData.email"), "the raw Discord email is still used")
 })

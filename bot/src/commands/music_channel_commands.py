@@ -9,7 +9,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.utils.cards import card, plain
-from src.utils.command_info import PLAY, SET_UP, about
+from src.utils.command_topics import PLAY, SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, language_for, mark, t
 from src.utils.permissions import manages_server, permission_label

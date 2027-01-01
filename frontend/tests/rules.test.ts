@@ -4,7 +4,7 @@ import test from "node:test"
 import { MATCHES, RULE_LIMIT, complete, isComplete, type Rule } from "../components/panel/rules"
 
 test("bot and panel know the same combinations", () => {
-  const python = readFileSync("../bot/src/services/rules_service.py", "utf8")
+  const python = readFileSync("../bot/src/services/rules/common.py", "utf8")
   const table = python.slice(python.indexOf("MATCHES:"), python.indexOf("}", python.indexOf("MATCHES:")))
   const known = Object.fromEntries([...table.matchAll(/"(\w+)": \(([^)]*)\)/g)].map(([, when, then]) => [when, [...then.matchAll(/"(\w+)"/g)].map((match) => match[1])]))
   assert.deepEqual(known, MATCHES)

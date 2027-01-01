@@ -1,0 +1,93 @@
+/* Scrolling, less motion and the way past the menu. */
+
+/* Enhanced custom animations for VectoBeat with multiple fade-in variations and performance metrics */
+
+[data-animate-on-scroll]:not([data-animate-on-scroll="off"]) {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-animate-on-scroll]:not([data-animate-on-scroll="off"]) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Responsive and accessible utility classes */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .text-5xl {
+    @apply text-3xl;
+  }
+  .text-4xl {
+    @apply text-2xl;
+  }
+  .text-3xl {
+    @apply text-xl;
+  }
+  .gap-8 {
+    @apply gap-4;
+  }
+  .py-20 {
+    @apply py-12;
+  }
+  .px-4 {
+    @apply px-3;
+  }
+}
+
+/* Performance optimization for smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+/* While the cookie question covers the lower edge, focused elements stop above it. */
+html:has([data-cookie-question]) {
+  scroll-padding-bottom: 18rem;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  width: auto;
+  height: auto;
+  padding: 0.5rem 1.25rem;
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  text-decoration: none;
+  z-index: 100;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  outline: 3px solid var(--ring);
+}

@@ -9,7 +9,8 @@ from typing import Any, Optional
 import discord
 from discord.ext import commands
 
-from src.utils.cards import card, CardView
+from src.utils.cards import card
+from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
 from src.utils.legal_links import WEBSITE_URL

@@ -7,7 +7,8 @@ from typing import Any
 
 import discord
 
-from src.utils.cards import CardView, kept, plain
+from src.utils.card_view import CardView
+from src.utils.cards import kept, plain
 from src.utils.i18n import language_for, mark, t
 from src.utils.legal_links import PRIVACY_URL, WEBSITE_URL
 

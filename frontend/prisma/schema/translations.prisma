@@ -1,0 +1,57 @@
+// Translations by volunteers.
+
+/// Translations that volunteers send in on /translate.
+model TranslationSuggestion {
+  id         String    @id @default(uuid())
+  language   String    @db.VarChar(12)
+  source     String    @db.Text
+  sourceHash String    @map("source_hash") @db.VarChar(64)
+  text       String    @db.Text
+  /// waiting | accepted | declined | replaced | draft (from an import, nobody has checked it)
+  status     String    @default("waiting") @db.VarChar(8)
+  /// Why the team declined it. The person reads it.
+  reason     String?   @db.VarChar(500)
+  /// Empty once the account is deleted, and for drafts.
+  authorId   String?   @map("author_id") @db.VarChar(32)
+  /// Only set when the person wants to be named on the list of helpers.
+  authorName String?   @map("author_name") @db.VarChar(60)
+  reviewedBy String?   @map("reviewed_by") @db.VarChar(32)
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@unique([language, sourceHash, authorId], name: "translation_suggestions_once")
+  @@index([status, language], name: "translation_suggestions_status_idx")
+  @@map("translation_suggestions")
+}
+
+/// People who translate VectoBeat with us, one entry for each language.
+model Translator {
+  discordId String    @map("discord_id") @db.VarChar(32)
+  language  String    @db.VarChar(12)
+  name      String    @db.VarChar(80)
+  /// Why they would like to, in their own words.
+  wish      String    @default("") @db.VarChar(1000)
+  /// May stand by name on /translate.
+  showName  Boolean   @default(false) @map("show_name")
+  /// waiting | in | out
+  state     String    @default("waiting") @db.VarChar(8)
+  /// What the team wrote with its decision.
+  message   String    @default("") @db.VarChar(1000)
+  decidedBy String?   @map("decided_by") @db.VarChar(32)
+  decidedAt DateTime? @map("decided_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@id([discordId, language])
+  @@index([state, language], name: "translators_state_idx")
+  @@map("translators")
+}
+
+/// Languages that everybody can choose. English and German are always there and have no entry.
+model OnlineLanguage {
+  language String   @id @db.VarChar(12)
+  since    DateTime @default(now())
+
+  @@map("online_languages")
+}

@@ -8,62 +8,29 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import discord
 from lavalink.errors import RequestError
 
 from src.services.bot_options import may_note
+from src.services.trouble.matching import SOURCES, _words, same_song
+from src.services.trouble.note import _Note
 from src.utils.cards import plain
 from src.utils.i18n import guild_language, mark, t
 from src.utils.youtube import MIRRORED, SONG_LEFT_OUT, YOUTUBE, youtube_enabled
 
 logger = logging.getLogger("VectoBeat.Trouble")
-
 ATTEMPTS = 3
 GIVE_UP_AFTER = 5
 SEARCH_SECONDS = 8
 NOTE_SECONDS = 30.0
 # A song that ran for this long was fine, whatever happened to it then.
 PLAYED_MS = 10_000
-# The same recording has the same length, give or take an intro.
-LENGTH_MS = 7_000
-SOURCES: Tuple[Tuple[str, str], ...] = (
-    ("ytmsearch", "youtube"), ("ytsearch", "youtube"), ("scsearch", "soundcloud"), ("dzsearch", "deezer"), ("amsearch", "applemusic"))
-# Other recordings of the same title.
-VERSIONS = frozenset("live cover remix karaoke instrumental nightcore slowed reverb sped acoustic 8d mashup reaction".split())
-FILLERS = frozenset("official video audio music lyrics lyric hd hq 4k feat ft the a remastered remaster visualizer".split())
-
 OTHER_SOURCE = mark("**{title}** broke off. I'm playing it from another source.")
 SKIPPED = mark("**{title}** can't be played right now. On to the next song.")
 GAVE_UP = mark("No song can be played at the moment. The queue stays as it is, `/resume` goes on with it.")
-
-
-def _words(text: Any) -> set[str]:
-    return set(re.findall(r"\w+", str(text or "").lower()))
-
-
-def same_song(wanted: Any, other: Any) -> bool:
-    """Return whether ``other`` is the same recording, judged by title, artist and length."""
-    if abs(int(wanted.duration or 0) - int(other.duration or 0)) > LENGTH_MS:
-        return False
-    title, artist, found = _words(wanted.title), _words(wanted.author), _words(other.title) | _words(other.author)
-    if (title | artist) & VERSIONS != found & VERSIONS:
-        return False
-    # Many titles are "artist - title", so the artist alone says nothing.
-    needed = (title - artist - FILLERS) or title
-    return len(needed & found) >= max(1, round(len(needed) * 0.8))
-
-
-@dataclass
-class _Note:
-    channel: Any
-    message_id: int
-    until: float
-
 
 class Troubles:
     def __init__(self, bot: Any) -> None:

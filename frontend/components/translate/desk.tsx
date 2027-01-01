@@ -2,63 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useCommunity } from "@/components/community/use-community"
-import type { Area, TextRow } from "@/lib/translations"
-import { REPOSITORY_URL } from "@/lib/site-links"
+import type { Area } from "@/lib/translations"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { AREA_ORDER, AREA_WORDS } from "./area-words"
+import { Original, Surroundings, type DeskLanguage, type State, type List } from "./desk/surroundings"
 
-export type DeskLanguage = { code: string; name: string; done: number; total: number }
-type List = { texts: TextRow[]; total: number; page: number; pages: number }
-type State = "open" | "draft" | "all"
-
-const HOLE = /(\{[^{}]*\})/g
-
-/** Where a sentence stands: the page, and what is above and below it there. */
-function Surroundings({ row }: { row: TextRow }) {
-  const text = useText()
-  if (!row.places.length && !row.near.length) return null
-  return (
-    <details className="mt-4 max-w-[72ch] text-foreground/70">
-      <summary className="min-h-9 cursor-pointer font-medium text-foreground/80 hover:text-foreground">{text({ en: "Where does this stand?", de: "Wo steht das?" })}</summary>
-      <ul className="mt-1 space-y-1">
-        {row.places.map((place) => (
-          <li key={place.file} className="break-words">
-            {place.page ? (
-              <a href={place.page} target="_blank" className="text-primary underline underline-offset-4">{text({ en: `Page ${place.page}`, de: `Seite ${place.page}` })}</a>
-            ) : (
-              <a href={`${REPOSITORY_URL}/blob/main/${place.file}`} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-[0.92em] underline underline-offset-4">{place.file}</a>
-            )}
-          </li>
-        ))}
-      </ul>
-      {row.near.length > 0 && (
-        <>
-          <p className="mt-3">{text({ en: "Right next to it:", de: "Direkt daneben:" })}</p>
-          <ul lang="en" className="mt-1 space-y-1 border-l-2 border-border pl-4">{row.near.map((words) => <li key={words} className="break-words">{words}</li>)}</ul>
-        </>
-      )}
-    </details>
-  )
-}
-
-/** The English original. What VectoBeat fills in is marked, and of a command name the word that is asked for. */
-function Original({ row }: { row: TextRow }) {
-  const text = useText()
-  const mark = "rounded bg-secondary/35 px-1.5 font-mono text-[0.85em]"
-  if (row.kind === "name") {
-    const end = row.text.endsWith(":") ? row.text.length - 1 : row.text.length
-    const start = Math.max(row.text.lastIndexOf(" ") + 1, /^[/!]/.test(row.text) ? 1 : 0)
-    const [before, word, after] = [row.text.slice(0, start), row.text.slice(start, end), row.text.slice(end)]
-    return (
-      <>
-        <p lang="en" className="mt-2 break-words font-mono text-2xl font-semibold"><span className="text-foreground/55">{before}</span>{word}<span className="text-foreground/55">{after}</span></p>
-        {row.about && <p className="mt-2 max-w-[60ch] text-lg text-foreground/80">{text({ en: "What it does: ", de: "Was er macht: " })}<span lang="en">{row.about}</span></p>}
-      </>
-    )
-  }
-  return <p lang="en" className="mt-2 max-w-[60ch] whitespace-pre-wrap break-words text-2xl font-semibold leading-snug">{row.text.split(HOLE).map((piece, index) => (index % 2 ? <code key={index} className={mark}>{piece}</code> : piece))}</p>
-}
+export type { DeskLanguage } from "./desk/surroundings"
+export { NameSwitch } from "./desk/name-switch"
 
 /** One sentence after the other. The next one is there as soon as one is sent or skipped. */
 export function Desk({ language, area: fixed, named, onSent }: { language: DeskLanguage; /** Only this part, in the order of the pages. Without it one can choose, and the order is mixed. */ area?: Area; named: boolean; onSent?: () => void }) {
@@ -176,30 +127,5 @@ export function Desk({ language, area: fixed, named, onSent }: { language: DeskL
       )}
       <p role="status" className={cn("mt-4 min-h-6", note?.good === false ? "text-amber-300" : "text-foreground/75")}>{note?.words}</p>
     </div>
-  )
-}
-
-/** Whether the own name may stand on the list. Counts for everything the person has written. */
-export function NameSwitch({ start, onChange }: { start: boolean; onChange?: (_named: boolean) => void }) {
-  const text = useText()
-  const { ask, problem } = useCommunity()
-  const [named, setNamed] = useState(start)
-  const [failed, setFailed] = useState<string | null>(null)
-  const change = async (on: boolean) => {
-    setNamed(on)
-    setFailed(null)
-    try {
-      await ask("/api/translate", { method: "PATCH", data: { named: on } })
-      onChange?.(on)
-    } catch (error) {
-      setNamed(!on)
-      setFailed(problem(error))
-    }
-  }
-  return (
-    <label className="flex items-start gap-3">
-      <input type="checkbox" checked={named} onChange={(event) => void change(event.target.checked)} className="mt-1 size-5 shrink-0 accent-primary" />
-      <span>{text({ en: "Put my name on the list of helpers", de: "Nehmt mich mit Namen in die Mitmachliste auf" })}<span className="mt-0.5 block text-foreground/65">{text({ en: "Your Discord name, visible to everybody on the page Translate. You can take it off again at any time.", de: "Dein Discord-Name, für alle sichtbar auf der Seite Übersetzen. Du kannst ihn jederzeit wieder herausnehmen." })}</span>{failed && <span role="alert" className="mt-1 block text-amber-300">{failed}</span>}</span>
-    </label>
   )
 }

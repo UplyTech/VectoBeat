@@ -1,27 +1,11 @@
 """Settings from the Control Panel: fetched before the bot starts, never logged, and never waited for without end."""
 
-import asyncio
-import json
 import logging
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import pytest
 
-from src.configs import managed
-from src.services.managed_settings_service import ManagedSettings
-from src.services.watch_service import Watch
-
-KEY = "a-key-between-bot-and-website-123"
-ANSWER = {"managed": True, "version": 4, "changed": True, "keys": ["DISCORD_TOKEN", "LAVALINK_HOST", "YOUTUBE_ENABLED"], "unreadable": [],
-          "values": {"DISCORD_TOKEN": "secret.token.value", "YOUTUBE_ENABLED": "true"}}
-
-
-@pytest.fixture(autouse=True)
-def fresh(monkeypatch):
-    monkeypatch.setattr(managed, "CURRENT", managed.Managed())
+from src.configs import managed, managed_fetch, managed_store
+from tests.managed_settings_kit import ANSWER, KEY, away, fresh
 
 
 class Clock:
@@ -42,10 +26,6 @@ def env(**more):
 def load(environment, ask, tmp_path, clock=None):
     clock = clock or Clock()
     return managed.load(environment, store=tmp_path / "settings.sealed", ask=ask, sleep=clock.sleep, clock=clock)
-
-
-def away(*_arguments, **_options):
-    raise managed.Unreachable("status 503")
 
 
 def test_the_panel_counts_and_the_env_is_ignored(tmp_path, caplog):
@@ -94,7 +74,7 @@ def test_a_wrong_key_is_no_reason_to_wait(tmp_path):
     clock = Clock()
 
     def ask(*_arguments, **_options):
-        raise managed.Refused("no")
+        raise managed_fetch.Refused("no")
     with pytest.raises(SystemExit):
         load(env(), ask, tmp_path, clock)
     assert clock.now == 0
@@ -110,93 +90,10 @@ def test_the_last_answer_is_stored_encrypted_and_helps_without_the_website(tmp_p
     assert load(values, away, tmp_path, clock)
     assert values["DISCORD_TOKEN"] == "secret.token.value"
     assert clock.now <= managed.WAIT_WITH_STORE_SECONDS
-    assert managed.kept("another-key-another-key", store) is None
+    assert managed_store.kept("another-key-another-key", store) is None
     store.write_bytes(b"broken")
-    assert managed.kept(KEY, store) is None
+    assert managed_store.kept(KEY, store) is None
 
 
 def test_tests_and_tools_never_ask():
     assert not managed._is_bot()
-
-
-@pytest.fixture
-def website():
-    seen = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            seen.append((self.path, self.headers.get("Authorization")))
-            status, body = self.server.answer
-            self.send_response(status)
-            if status == 302:
-                self.send_header("Location", "/elsewhere")
-            self.end_headers()
-            self.wfile.write(json.dumps(body).encode())
-
-        def log_message(self, *_arguments):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    server.answer, server.seen = (200, ANSWER), seen
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield server
-    server.shutdown()
-    server.server_close()
-
-
-def test_the_question_carries_the_key_only_in_its_header(website):
-    address = f"http://127.0.0.1:{website.server_port}"
-    assert managed.fetch(address, KEY, start=True) == ANSWER
-    assert website.seen == [("/api/bot/settings?start=1", f"Bearer {KEY}")]
-    for status, body, kind in ((401, {}, managed.Refused), (403, {}, managed.Refused), (404, {}, managed.Unreachable), (503, {}, managed.Unreachable),
-                               (302, {}, managed.Unreachable), (200, {"managed": True}, managed.Unreachable), (200, {**ANSWER, "values": {"PATH": "x"}}, managed.Unreachable)):
-        website.answer = (status, body)
-        with pytest.raises(kind):
-            managed.fetch(address, KEY)
-    assert "/elsewhere" not in [path for path, _key in website.seen]
-    with pytest.raises(managed.Refused):
-        managed.fetch("file:///etc/passwd", KEY)
-
-
-def test_new_values_count_without_a_restart(monkeypatch, tmp_path):
-    import os
-    for name in ANSWER["keys"]:
-        monkeypatch.setenv(name, "old")
-    monkeypatch.setenv("YOUTUBE_ENABLED", "false")
-    managed.CURRENT.version = 3
-    asked = []
-
-    def fetch(_base, _key, **options):
-        asked.append(options)
-        return ANSWER if options["version"] == 3 else {"managed": True, "version": 4, "changed": False}
-    monkeypatch.setattr(managed, "fetch", fetch)
-    monkeypatch.setattr(managed, "keep", lambda *_arguments: None)
-
-    async def scenario():
-        bot = SimpleNamespace(watch=SimpleNamespace(renew=AsyncMock()), search_cache=SimpleNamespace(clear=lambda: None))
-        service = ManagedSettings(bot, SimpleNamespace(api_key=KEY, base_url="http://x"))
-        assert await service.refresh()
-        assert os.environ["YOUTUBE_ENABLED"] == "true" and "LAVALINK_HOST" not in os.environ
-        bot.watch.renew.assert_awaited_once()
-        assert not await service.refresh()
-        monkeypatch.setattr(managed, "fetch", away)
-        assert not await service.refresh()
-        assert os.environ["YOUTUBE_ENABLED"] == "true"
-    asyncio.run(scenario())
-    assert [entry["version"] for entry in asked] == [3, 4]
-
-
-def test_a_new_alarm_channel_counts_at_once(monkeypatch):
-    async def scenario():
-        bot = SimpleNamespace(community=SimpleNamespace(api=SimpleNamespace(enabled=True, base_url="http://x")), wait_until_ready=AsyncMock())
-        monkeypatch.delenv("TEAM_ALERT_WEBHOOK", raising=False)
-        watch = Watch(bot)
-        await watch.start()
-        assert watch._task is None
-        monkeypatch.setenv("TEAM_ALERT_WEBHOOK", "https://discord.com/api/webhooks/1/abc")
-        await watch.renew()
-        assert watch.webhook and watch._task is not None
-        monkeypatch.delenv("TEAM_ALERT_WEBHOOK")
-        await watch.renew()
-        assert watch._task is None and watch._session is None
-    asyncio.run(scenario())

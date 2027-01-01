@@ -1,0 +1,39 @@
+// Keys for programs.
+
+model ApiTokenEvent {
+  id        String   @id @default(uuid())
+  guildId   String   @map("guild_id")
+  tokenId   String   @map("token_id")
+  action    String
+  actorId   String?  @map("actor_id")
+  actorName String?  @map("actor_name")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([guildId, createdAt], name: "api_token_events_guild_created_idx")
+  @@map("api_token_events")
+}
+
+enum ApiCredentialStatus {
+  active
+  disabled
+}
+
+model ApiCredential {
+  id             String              @id @default(uuid())
+  type           String
+  label          String?
+  valueHash      String              @map("value_hash")
+  encryptedValue String              @map("encrypted_value") @db.LongText
+  iv             String
+  authTag        String              @map("auth_tag")
+  status         ApiCredentialStatus @default(active)
+  createdBy      String?             @map("created_by")
+  metadata       Json?
+  createdAt      DateTime            @default(now()) @map("created_at")
+  deactivatedAt  DateTime?           @map("deactivated_at")
+
+  @@index([type, status], name: "api_credentials_type_status_idx")
+  @@index([createdAt], name: "api_credentials_created_idx")
+  @@map("api_credentials")
+}

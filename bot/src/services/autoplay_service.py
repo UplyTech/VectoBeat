@@ -11,8 +11,8 @@ from typing import Any, Dict, List, Optional
 import lavalink
 from redis import RedisError
 
-from src.configs.schema import RedisConfig
-from src.services.storage import connect
+from src.configs.sections.storage import RedisConfig
+from src.services.store.client import connect
 from src.utils.tracks import track_from_payload, track_payload
 
 

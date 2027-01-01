@@ -6,11 +6,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from src.configs.schema import ControlPanelAPIConfig
-from src.services import connections_service
-from src.services.connections_service import Connections, enough
+from src.configs.sections.services import ControlPanelAPIConfig
+from src.services.connections_service import Connections
+from src.services.connections import sending
+from src.services.connections.sending import enough
 from tests.session_world import World
-from tests.test_trouble import track
+from tests.trouble_kit import track
 
 
 def connected(tmp_path, **wishes):
@@ -37,7 +38,7 @@ async def test_nobody_is_named_without_a_connection(tmp_path):
 @pytest.mark.asyncio
 async def test_only_who_wants_it_and_was_there_long_enough(tmp_path, monkeypatch):
     world, service = connected(tmp_path, listeners=(7, 8, 55))
-    monkeypatch.setattr(connections_service, "enough", lambda _ms: 0.04)
+    monkeypatch.setattr(sending, "enough", lambda _ms: 0.04)
     service.started(world.player, world.player.current)
     await asyncio.sleep(0.015)
     del world.voice.voice_states[8]
@@ -51,7 +52,7 @@ async def test_only_who_wants_it_and_was_there_long_enough(tmp_path, monkeypatch
 @pytest.mark.asyncio
 async def test_a_pause_does_not_count_and_the_next_song_ends_it(tmp_path, monkeypatch):
     world, service = connected(tmp_path, listeners=(7,))
-    monkeypatch.setattr(connections_service, "enough", lambda _ms: 0.04)
+    monkeypatch.setattr(sending, "enough", lambda _ms: 0.04)
     world.player.paused = True
     service.started(world.player, world.player.current)
     await asyncio.sleep(0.06)

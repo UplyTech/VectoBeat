@@ -1,30 +1,8 @@
-/** Last.fm, ListenBrainz, Twitch and the overlay. In-memory database, no network. */
-process.env.DATA_ENCRYPTION_KEY = "a-key-for-the-tests"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import test from "node:test"
 import { createFakePrisma, type Row } from "./fake-prisma"
-
-const ME = "111111111111111111"
-const OTHER = "222222222222222222"
-const GUILD = "900000000000000001"
-const env = { LASTFM_API_KEY: "key", LASTFM_API_SECRET: "secret", TWITCH_CLIENT_ID: "client", TWITCH_CLIENT_SECRET: "hidden" }
-
-const dates = { userConnection: { createdAt: new Date(0) }, serverConnection: { createdAt: new Date(0) } }
-
-type Call = { url: string; body: string; headers: Record<string, string> }
-/** Answers by the end of the address and remembers what was asked. */
-const network = (answers: Record<string, Array<[number, unknown]>>) => {
-  const calls: Call[] = []
-  const fetcher = (async (url: string, init: RequestInit = {}) => {
-    calls.push({ url: String(url), body: String(init.body ?? ""), headers: (init.headers ?? {}) as Record<string, string> })
-    const list = answers[Object.keys(answers).find((end) => String(url).endsWith(end)) ?? ""]
-    const [status, body] = (list?.length ?? 0) > 1 ? list!.shift()! : (list?.[0] ?? [500, null])
-    return new Response(JSON.stringify(body), { status })
-  }) as unknown as typeof fetch
-  return { calls, fetcher }
-}
-const load = async () => ({ ...(await import("../lib/connections/store")), ...(await import("../lib/connections/from-bot")), ...(await import("../lib/connections/services")), ...(await import("../lib/connections/names")) })
+import { load, dates, ME, OTHER, network, heardSong, env, GUILD, twitchKeys, nowPlaying } from "./support/connections"
 
 test("artist and song are read from what a video is called", async () => {
   const { songNames } = await load()
@@ -41,8 +19,6 @@ test("the signature is the one from the Last.fm documentation", async () => {
   const expected = createHash("md5").update("api_keyxxxmethodauth.getSessiontokenyyymysecret").digest("hex")
   assert.equal(lastfmSignature({ token: "yyy", method: "auth.getSession", api_key: "xxx" }, "mysecret"), expected)
 })
-
-const heardSong = { kind: "heard", title: "Halden - Second Sunrise", author: "Halden", source: "youtube", duration: 224_000, startedAt: 1_767_000_000, requester: ME, listeners: [ME, OTHER, "333333333333333333"] }
 
 test("only people with a connection of their own get a song, and keys are stored encrypted", async () => {
   const { savePerson, fromBot, listPerson } = await load()
@@ -87,9 +63,6 @@ test("a service that is away breaks nothing, and short or strange songs are left
   assert.equal(calls.length, 1)
   await assert.rejects(fromBot({ events: new Array(101).fill({}) }, { db }), { code: "invalid_events" })
 })
-
-const twitchKeys = { access: "a1", refresh: "r1", userId: "77", checkedAt: Date.now(), on: true }
-const nowPlaying = { kind: "playing", guildId: GUILD, title: "Second Sunrise", author: "Halden", source: "spotify" }
 
 test("the song goes into the Twitch chat, and an old key is renewed once", async () => {
   const { saveServer, findServer, open, fromBot } = await load()

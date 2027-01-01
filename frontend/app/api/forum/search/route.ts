@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { answer } from "@/lib/community/core"
 import { searchSolved } from "@/lib/community/forum"
 

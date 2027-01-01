@@ -14,7 +14,7 @@ from discord.ext import commands
 from src.services.guild_options_service import GuildOptions, zone_of
 from src.services.own_files import MAX_FILES, is_sound, load
 from src.utils.cards import plain
-from src.utils.command_info import PLAY, about
+from src.utils.command_topics import PLAY, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.moods import mood_for, mood_songs
 from src.utils.replies import short_answer

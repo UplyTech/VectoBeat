@@ -1,56 +1,30 @@
 """Every text a user sees has to exist in every language, and a bad translation must never break the bot."""
 
 import ast
-import json
 import re
-from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
-from discord import app_commands
-from discord.ext import commands
 
-from src.commands.settings_commands import SettingsCommands
-from src.services.profile_service import GuildProfileManager
-from src.utils import command_names, i18n
+from src.utils import i18n, language_files, translation_checks, translation_keys
 from src.utils.i18n import language_for, guild_language, t, tn
+from tests.i18n_kit import _interaction, catalogues
 
-SOURCES = sorted(i18n.SOURCE_DIR.rglob("*.py"))
-
-
-@pytest.fixture
-def catalogues(monkeypatch):
-    """Replace the language files for one test."""
-    fake = {"de": {"Hi {name}": "Hallo {name}"}, "es": {"Hi {name}": ""}, "xx": {}}
-    monkeypatch.setattr(i18n, "_catalogues", fake)
-    monkeypatch.setattr(i18n, "_online", {"de", "es", "xx"})
-    monkeypatch.setattr(i18n, "_reported", set())
-    return fake
-
-
-def _interaction(server="auto", locale="en-US", guild_locale="en-US"):
-    profiles = GuildProfileManager()
-    profiles.get(1).language = server
-    guild = SimpleNamespace(id=1, preferred_locale=guild_locale)
-    return SimpleNamespace(
-        client=SimpleNamespace(profile_manager=profiles), guild=guild, locale=locale, guild_locale=guild_locale
-    )
-
+SOURCES = sorted(language_files.SOURCE_DIR.rglob("*.py"))
 
 # ------------------------------------------------------------------ language files
-@pytest.mark.parametrize("language", [path.stem for path in i18n.LOCALES_DIR.glob("*.json")])
+@pytest.mark.parametrize("language", [path.stem for path in language_files.LOCALES_DIR.glob("*.json")])
 def test_language_file_is_complete(language):
     """No unused text, the same placeholders, and names and texts of commands as Discord allows them.
 
     A language that everybody can choose also has every text.
     """
-    assert i18n.problems(language, complete=language == i18n.COMPLETE) == []
+    assert translation_checks.problems(language, complete=language == language_files.COMPLETE) == []
 
 
 def test_english_command_texts_fit_into_discord():
-    too_long = [key for key, command in i18n.collect_keys().items() if command and len(key) > i18n.MAX_COMMAND_TEXT]
+    too_long = [key for key, command in translation_keys.collect_keys().items() if command and len(key) > translation_checks.MAX_COMMAND_TEXT]
     assert too_long == []
 
 
@@ -65,16 +39,14 @@ def test_every_placeholder_is_filled_in():
                 continue
             for argument in node.args[: 2 if node.func.id == "tn" else 1]:
                 assert not isinstance(argument, ast.JoinedStr), f"{path.name}:{node.lineno} f-string in t()"
-                for text in i18n._literals(argument):
-                    assert i18n.placeholders(text) <= given, f"{path.name}:{node.lineno} {text!r}"
-
+                for text in translation_keys._literals(argument):
+                    assert language_files.placeholders(text) <= given, f"{path.name}:{node.lineno} {text!r}"
 
 # Names and units that are the same in every language.
 NEUTRAL = {"Bot", "CPU", "Discord", "Free", "Lavalink", "MB", "Python", "RAM", "SSL", "Shard", "Shards", "System", "Widget",
            "VectoBeat", "discord", "min", "ms", "py"}
 SENDERS = {"add_field", "append", "edit", "Embed", "error", "primary", "Select", "SelectOption", "send", "send_message",
            "set_author", "set_footer", "success", "warning", "Button", "button"}
-
 
 def _visible(node):
     """Return the literal parts of a text, without what goes through ``t``."""
@@ -96,7 +68,7 @@ def _visible(node):
 def test_no_text_is_hard_coded():
     found = []
     for path in SOURCES:
-        if path.parent.name not in ("commands", "events", "utils") or path.name == "i18n.py":
+        if path.relative_to(language_files.SOURCE_DIR).parts[0] not in ("commands", "events", "utils") or path.name.startswith("translation_"):
             continue
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
             parts = []
@@ -165,79 +137,3 @@ def test_english_is_the_last_resort():
     inter = _interaction(locale="fr", guild_locale="ja")
     assert language_for(inter) == language_for(inter, public=True) == guild_language(inter.client, inter.guild) == "en"
     assert guild_language(SimpleNamespace(), None) == "en"
-
-
-# ------------------------------------------------------------------ slash commands
-@pytest.mark.asyncio
-async def test_commands_reach_discord_in_german():
-    bot = commands.Bot(command_prefix="!", intents=discord.Intents.none())
-    for path in (i18n.SOURCE_DIR / "commands").glob("*_*.py"):
-        if path.stem != "__init__":
-            await bot.load_extension(f"src.commands.{path.stem}")
-    translator = i18n.CommandTranslator()
-    seen = []
-
-    def check(entry):
-        if "description" in entry and entry["description"] != "…":
-            assert len(entry["description"]) <= 100
-            assert len(entry["description_localizations"]["de"]) <= 100
-            assert command_names.is_valid(entry["name_localizations"]["de"]), entry["name"]
-            assert set(entry["name_localizations"]) == {"de"}, "only languages that are online"
-            assert "en-US" not in entry["description_localizations"]
-            seen.append(entry["name"])
-        said = [option.get("name_localizations", {}).get("de", option["name"]) for option in entry.get("options", [])]
-        assert len(said) == len(set(said)), entry["name"]
-        for child in [*entry.get("options", []), *entry.get("choices", [])]:
-            check(child)
-
-    for command in bot.tree.get_commands():
-        check(await command.get_translated_payload(bot.tree, translator))
-    assert {"play", "settings", "language", "query"} <= set(seen)
-    await bot.close()
-
-
-@pytest.mark.asyncio
-async def test_too_long_command_text_is_not_sent(catalogues):
-    """Discord would reject the whole sync."""
-    catalogues["de"]["Play"] = "x" * 101
-    context = app_commands.TranslationContext(app_commands.TranslationContextLocation.command_description, MagicMock())
-    translator = i18n.CommandTranslator()
-    assert await translator.translate(app_commands.locale_str("Play"), discord.Locale.german, context) is None
-
-
-@pytest.mark.asyncio
-async def test_language_command_stores_the_choice(tmp_path):
-    inter = _interaction()
-    inter.client.profile_manager.path = tmp_path / "profiles.json"
-    inter.user = MagicMock(spec=discord.Member)
-    inter.user.guild_permissions = discord.Permissions(manage_guild=True)
-    inter.response = SimpleNamespace(send_message=AsyncMock())
-    cog = SettingsCommands(inter.client)
-    german = next(choice for choice in cog.language._params["language"].choices if choice.name == "Deutsch")
-
-    await cog.language.callback(cog, inter, german)
-
-    embed = inter.response.send_message.await_args.kwargs["view"].embed
-    assert embed.description == "Auf diesem Server spreche ich jetzt Deutsch."
-    restarted = GuildProfileManager(path=inter.client.profile_manager.path)
-    await restarted.start()
-    assert restarted.get(1).language == "de"
-
-
-# ------------------------------------------------------------------ tools for translators
-def test_template_keeps_existing_translations(monkeypatch, tmp_path):
-    monkeypatch.setattr(i18n, "LOCALES_DIR", Path(tmp_path))
-    (tmp_path / "fr.json").write_text(json.dumps({"Queue": "File d'attente"}), "utf-8")
-    assert i18n.main(["template", "fr"]) == 0
-    texts = json.loads((tmp_path / "fr.json").read_text("utf-8"))
-    assert set(texts) == {i18n.NAME_KEY, *i18n.collect_keys()}
-    assert {key: value for key, value in texts.items() if value} == {"Queue": "File d'attente"}
-
-
-def test_check_reports_problems(catalogues, capsys):
-    catalogues["de"]["Page {page} of {pages}"] = "Seite {page}"
-    assert i18n.main(["check"]) == 1
-    output = capsys.readouterr().out
-    assert "missing: Queue" in output
-    assert "placeholders differ: Page {page} of {pages}" in output
-    assert "no longer used: Hi {name}" in output

@@ -1,0 +1,138 @@
+// Ideas, votes and evenings.
+
+model Idea {
+  id               String    @id @default(uuid())
+  title            String    @db.VarChar(140)
+  body             String    @db.Text
+  /// open | planned | building | done | declined
+  status           String    @default("open") @db.VarChar(16)
+  reason           String?   @db.VarChar(600)
+  authorId         String?   @map("author_id") @db.VarChar(32)
+  authorName       String?   @map("author_name") @db.VarChar(80)
+  visibility       String    @default("public") @db.VarChar(16)
+  votes            Int       @default(0)
+  discordMessageId String?   @map("discord_message_id") @db.VarChar(32)
+  doneAt           DateTime? @map("done_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([visibility, status], name: "ideas_status_idx")
+  @@index([authorId], name: "ideas_author_idx")
+  @@map("ideas")
+}
+
+model IdeaVote {
+  ideaId    String   @map("idea_id") @db.VarChar(64)
+  voterId   String   @map("voter_id") @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([ideaId, voterId])
+  @@index([voterId], name: "idea_votes_voter_idx")
+  @@map("idea_votes")
+}
+
+model Review {
+  id          String    @id @default(uuid())
+  discordId   String    @unique @map("discord_id") @db.VarChar(32)
+  name        String    @db.VarChar(60)
+  server      String?   @db.VarChar(80)
+  rating      Int
+  message     String    @db.VarChar(1200)
+  /// VectoBeat was on one of the person's servers when the review was sent.
+  usesBot     Boolean   @default(false) @map("uses_bot")
+  /// waiting | published | refused
+  status      String    @default("waiting") @db.VarChar(16)
+  refusal     String?   @db.VarChar(300)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+
+  @@index([status, publishedAt], name: "reviews_status_idx")
+  @@map("reviews")
+}
+
+/// Playlist of the week: suggestions, one vote per person and week.
+model WeeklyPlaylist {
+  id         String   @id @default(uuid())
+  /// ISO week, for example 2027-W01
+  week       String   @db.VarChar(8)
+  title      String   @db.VarChar(100)
+  url        String   @db.VarChar(300)
+  authorId   String?  @map("author_id") @db.VarChar(32)
+  authorName String?  @map("author_name") @db.VarChar(80)
+  visibility String   @default("public") @db.VarChar(16)
+  votes      Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([week, visibility], name: "weekly_playlists_week_idx")
+  @@index([authorId], name: "weekly_playlists_author_idx")
+  @@map("weekly_playlists")
+}
+
+model WeeklyVote {
+  week       String @db.VarChar(8)
+  voterId    String @map("voter_id") @db.VarChar(32)
+  playlistId String @map("playlist_id") @db.VarChar(64)
+
+  @@id([week, voterId])
+  @@index([playlistId], name: "weekly_votes_playlist_idx")
+  @@map("weekly_votes")
+}
+
+/// Quiz evening or listening party.
+model CommunityEvent {
+  id        String    @id @default(uuid())
+  /// quiz | party
+  kind      String    @db.VarChar(12)
+  title     String    @db.VarChar(120)
+  body      String    @db.VarChar(1000)
+  startsAt  DateTime  @map("starts_at")
+  /// Playlist of a listening party.
+  url       String?   @db.VarChar(300)
+  cancelled Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([startsAt], name: "community_events_start_idx")
+  @@map("community_events")
+}
+
+model PartyServer {
+  eventId   String    @map("event_id") @db.VarChar(64)
+  guildId   String    @map("guild_id") @db.VarChar(32)
+  guildName String    @map("guild_name") @db.VarChar(120)
+  joinedBy  String?   @map("joined_by") @db.VarChar(32)
+  /// Set by the bot once the music has started there.
+  playedAt  DateTime? @map("played_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@id([eventId, guildId])
+  @@index([joinedBy], name: "party_servers_person_idx")
+  @@map("party_servers")
+}
+
+/// Servers whose owners agree to be shown as server of the month.
+model MonthCandidate {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  guildName String   @map("guild_name") @db.VarChar(120)
+  about     String   @db.VarChar(400)
+  invite    String?  @db.VarChar(120)
+  agreedBy  String?  @map("agreed_by") @db.VarChar(32)
+  agreedAt  DateTime @default(now()) @map("agreed_at")
+  /// First day of the month it was chosen for, for example 2027-01
+  month     String?  @unique @db.VarChar(7)
+
+  @@index([agreedBy], name: "month_candidates_person_idx")
+  @@map("month_candidates")
+}
+
+/// Things the bot has to do on Discord. It asks for them and reports back.
+model CommunityOutbox {
+  id        String    @id @default(uuid())
+  kind      String    @db.VarChar(24)
+  payload   Json
+  tries     Int       @default(0)
+  nextAt    DateTime  @default(now()) @map("next_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([nextAt], name: "community_outbox_next_idx")
+  @@map("community_outbox")
+}

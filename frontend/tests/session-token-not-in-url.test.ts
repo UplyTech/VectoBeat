@@ -17,6 +17,7 @@ import path from "node:path"
 import { NextRequest } from "next/server"
 import { createFakePrisma, type Row } from "./fake-prisma"
 import { installDiscordStub, returnFromDiscord } from "./discord-stub"
+import { sourceOf } from "./sources"
 
 process.env.SKIP_BOT_STATUS = "1"
 
@@ -83,7 +84,7 @@ test("an empty or placeholder bearer header falls back to the session cookie", (
 })
 
 test("the page-view tracker sends the path without its query string", () => {
-  const source = fs.readFileSync("components/site-analytics.tsx", "utf8")
+  const source = sourceOf("components/site-analytics.tsx")
   assert.ok(!/searchParams/.test(source), "the tracker still reads the query string")
 })
 

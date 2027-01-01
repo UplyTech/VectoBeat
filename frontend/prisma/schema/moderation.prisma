@@ -1,0 +1,58 @@
+// Reports, warnings and objections.
+
+// Moderation
+model UserInfraction {
+  id          String   @id @default(uuid())
+  discordId   String   @map("discord_id")
+  type        String   // ban, warn, kick
+  reason      String   @db.Text
+  moderatorId String   @map("moderator_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  appeals     BanAppeal[]
+
+  @@index([discordId], name: "user_infractions_discord_idx")
+  @@map("user_infractions")
+}
+
+model BanAppeal {
+  id            String   @id @default(uuid())
+  discordId     String   @map("discord_id")
+  infractionId  String   @map("infraction_id")
+  status        String   @default("pending") // pending, accepted, denied
+  message       String   @db.Text
+  moderatorNote String?  @map("moderator_note") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  infraction    UserInfraction @relation(fields: [infractionId], references: [id], onDelete: Cascade)
+
+  @@index([discordId], name: "ban_appeals_discord_idx")
+  @@index([infractionId], name: "ban_appeals_infraction_idx")
+  @@map("ban_appeals")
+}
+
+model CommunityReport {
+  id         String    @id @default(uuid())
+  /// thread | post | idea | playlist
+  kind       String    @db.VarChar(16)
+  targetId   String    @map("target_id") @db.VarChar(64)
+  reporterId String    @map("reporter_id") @db.VarChar(32)
+  reason     String    @db.VarChar(24)
+  note       String?   @db.VarChar(500)
+  /// open | removed | kept
+  status     String    @default("open") @db.VarChar(16)
+  handledBy  String?   @map("handled_by") @db.VarChar(32)
+  handledAt  DateTime? @map("handled_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@unique([kind, targetId, reporterId], name: "community_reports_once")
+  @@index([status, createdAt], name: "community_reports_status_idx")
+  @@map("community_reports")
+}
+
+/// Words that hold a text back until somebody has looked at it.
+model FilterWord {
+  word      String   @id @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("filter_words")
+}

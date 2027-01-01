@@ -1,46 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import { Check, Copy } from "lucide-react"
-import { Block, ViewHeader } from "./ui"
+import { ViewHeader } from "./ui"
 import { BotMessage } from "@/components/site/bot-message"
 import { QueueList } from "@/components/site/queue-list"
 import { apiClient } from "@/lib/api-client"
-import { commandPicker, groupCommands, writeCommand, type BotCommand, type CommandParameter } from "@/lib/bot-commands"
-import { commandName, optionName } from "@/lib/command-names"
+import { commandPicker, groupCommands, writeCommand, type BotCommand } from "@/lib/bot-commands"
+import { commandName } from "@/lib/command-names"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
-
-type Values = Record<string, string>
-
-/** The field that fits what the bot expects: a choice, a switch, a number or text. */
-function ParameterField({ parameter, value, onChange }: { parameter: CommandParameter; value: string; onChange: (value: string) => void }) {
-  const text = useText()
-  const name = optionName(parameter.name, useUiLanguage())
-  const choices = parameter.type === "boolean" ? [{ en: "Yes", de: "Ja" }, { en: "No", de: "Nein" }] : parameter.choices
-  const isNumber = parameter.type === "integer" || parameter.type === "number"
-  return (
-    <label className="grid gap-1.5 font-medium">
-      <span>
-        <code className="font-mono">{name}</code>{name !== parameter.name && <code lang="en" className="ml-2 font-mono text-sm font-normal text-foreground/60">{parameter.name}</code>}
-        {!parameter.required && <span className="font-normal text-foreground/60"> {text({ en: "(optional)", de: "(kann fehlen)" })}</span>}
-      </span>
-      {text(parameter.description) && <span className="font-normal text-foreground/65">{text(parameter.description)}</span>}
-      {choices.length > 0 ? (
-        <select value={value} onChange={(event) => onChange(event.target.value)} className="field">
-          <option value="">{text({ en: "Choose", de: "Auswählen" })}</option>
-          {choices.map((choice) => (
-            <option key={choice.en} value={text(choice)}>
-              {text(choice)}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input value={value} type={isNumber ? "number" : "text"} min={parameter.min ?? undefined} max={parameter.max ?? undefined} onChange={(event) => onChange(event.target.value)} className="field" />
-      )}
-    </label>
-  )
-}
+import type { Values } from "./commands/parameter-field"
+import { CommandChoice } from "./commands/command-choice"
 
 /** Put a command together. List, order, fields and examples come from the running bot. */
 export function CommandsView({ accent }: { accent: string }) {
@@ -123,52 +93,7 @@ export function CommandsView({ accent }: { accent: string }) {
         ))}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Block>
-          <div className="grid gap-4">
-            <label className="grid gap-1.5 font-medium">
-              {text({ en: "Command", de: "Befehl" })}
-              <select
-                value={command.name}
-                onChange={(event) => {
-                  const next = commands?.find((entry) => entry.name === event.target.value)
-                  if (next) pick(next)
-                }}
-                className="field font-mono"
-              >
-                {groups.map((group) => (
-                  <optgroup key={group.category.en} label={text(group.category)}>
-                    {group.commands.map((entry) => (
-                      <option key={entry.name} value={entry.name}>
-                        {commandName(`/${entry.name}`, language)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <span className="font-normal text-foreground/65">{text(command.description)}{language !== "en" && commandName(command.name, language) !== command.name && <> {text({ en: "In English:", de: "Auf Englisch:" })} <span lang="en">/{command.name}</span></>}</span>
-            </label>
-            {command.parameters.map((parameter) => (
-              <ParameterField key={`${command.name} ${parameter.name}`} parameter={parameter} value={filled[parameter.name] ?? ""} onChange={(value) => { setName(command.name); setValues({ ...filled, [parameter.name]: value }) }} />
-            ))}
-            {command.needs.length > 0 && <p className="text-foreground/65">{text({ en: "Needs the right:", de: "Braucht das Recht:" })} {command.needs.map((right) => text(right)).join(", ")}</p>}
-            <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3">
-              <span role="status" className="sr-only">{copied && text({ en: "Copied", de: "Kopiert" })}</span>
-              <code className="min-w-0 break-words font-mono text-lg text-primary">{full}</code>
-              <button
-                type="button"
-                onClick={() =>
-                  void navigator.clipboard.writeText(full).then(() => {
-                    setCopied(true)
-                    window.setTimeout(() => setCopied(false), 1600)
-                  })
-                }
-                className="btn btn-sm btn-line"
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? text({ en: "Copied", de: "Kopiert" }) : text({ en: "Copy", de: "Kopieren" })}
-              </button>
-            </div>
-          </div>
-        </Block>
+        <CommandChoice {...{ command, commands, pick, groups, filled, setName, setValues, copied, full, setCopied }} />
         <BotMessage command={full} title={answer.title} tint={accent} buttons={answer.buttons}>
           {answer.body}
         </BotMessage>

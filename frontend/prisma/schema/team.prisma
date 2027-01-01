@@ -1,0 +1,103 @@
+// What the team does and sets.
+
+/// Every change somebody of the team makes: who, what, on which entry. No message texts.
+model TeamAudit {
+  id        String   @id @default(uuid())
+  actorId   String   @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  area      String   @db.VarChar(24)
+  action    String   @db.VarChar(48)
+  target    String?  @db.VarChar(191)
+  details   Json?
+  /// null while it runs, false when it did not work.
+  ok        Boolean?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "team_audit_created_idx")
+  @@index([target, createdAt], name: "team_audit_target_idx")
+  @@map("team_audit")
+}
+
+/// Servers that came and went, per day (Berlin). Only numbers.
+model TeamDay {
+  day    String @id @db.VarChar(10)
+  joined Int    @default(0)
+  lost   Int    @default(0)
+
+  @@map("team_days")
+}
+
+/// One value of the Control Panel (docs/settings.md), encrypted with the name of the setting as additional data.
+model SettingValue {
+  key       String   @id @db.VarChar(64)
+  payload   String   @db.Text
+  iv        String   @db.VarChar(32)
+  tag       String   @db.VarChar(32)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("setting_values")
+}
+
+/// Changes that nobody has applied yet. Without a payload the setting goes back to its standard.
+model SettingDraft {
+  key       String   @id @db.VarChar(64)
+  payload   String?  @db.Text
+  iv        String?  @db.VarChar(32)
+  tag       String?  @db.VarChar(32)
+  /// Taken back from the history, from before this version.
+  before    Int?
+  actorId   String   @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("setting_drafts")
+}
+
+/// What was applied together. The version counts up with every one of them.
+model SettingRevision {
+  version   Int      @id
+  kind      String   @db.VarChar(16)
+  actorId   String?  @map("actor_id") @db.VarChar(32)
+  actorName String?  @map("actor_name") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "setting_revisions_created_idx")
+  @@map("setting_revisions")
+}
+
+/// The value of one setting before and after a revision, both encrypted. Null: the standard counted.
+model SettingChange {
+  version       Int
+  key           String  @db.VarChar(64)
+  beforePayload String? @map("before_payload") @db.Text
+  beforeIv      String? @map("before_iv") @db.VarChar(32)
+  beforeTag     String? @map("before_tag") @db.VarChar(32)
+  afterPayload  String? @map("after_payload") @db.Text
+  afterIv       String? @map("after_iv") @db.VarChar(32)
+  afterTag      String? @map("after_tag") @db.VarChar(32)
+
+  @@id([version, key])
+  @@map("setting_changes")
+}
+
+/// A single row. `takenOver` holds the names that were already copied from the .env once.
+model SettingState {
+  id         Int      @id
+  version    Int      @default(0)
+  takenOver  Json     @map("taken_over")
+  /// The version with which the bot has started.
+  botVersion Int?     @map("bot_version")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("setting_state")
+}
+
+/// Sessions that have confirmed a 2FA code for the settings, for ten minutes.
+model SettingAccess {
+  sessionHash String   @id @map("session_hash") @db.VarChar(128)
+  discordId   String   @map("discord_id") @db.VarChar(32)
+  until       DateTime
+
+  @@index([until], name: "setting_access_until_idx")
+  @@map("setting_access")
+}

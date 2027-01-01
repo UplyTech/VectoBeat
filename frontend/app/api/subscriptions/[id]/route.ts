@@ -1,34 +1,10 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { deleteSubscriptionById, getSubscriptionById, updateSubscriptionById } from "@/lib/db"
 import { requireTeam } from "@/lib/route-guards"
 import { auditTeam } from "@/lib/team/audit"
+import { parseString, parsePrice, parseDateInput } from "./_parts/inputs"
 
 type SubscriptionRouteParams = { params: Promise<{ id: string }> }
-
-const parseDateInput = (value: unknown) => {
-  if (typeof value !== "string" && !(value instanceof Date)) {
-    return null
-  }
-  const date = value instanceof Date ? value : new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-const parsePrice = (value: unknown) => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : null
-  }
-  return null
-}
-
-const parseString = (value: unknown) => {
-  if (typeof value !== "string") return null
-  const trimmed = value.trim()
-  return trimmed.length ? trimmed : null
-}
 
 // Raw subscription records (tier, price, period): staff only, like
 // /api/admin/subscriptions. Users read theirs via /api/subscriptions.

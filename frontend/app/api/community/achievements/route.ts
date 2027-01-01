@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { refreshPerson, unlocksOf } from "@/lib/community/achievement-store"
 import { answer } from "@/lib/community/core"
 import { account } from "@/lib/community/points"

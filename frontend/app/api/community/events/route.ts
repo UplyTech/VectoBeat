@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { answer, slowDown } from "@/lib/community/core"
 import { announce, cancelEvent, chooseServer, suggestPlaylist, votePlaylist } from "@/lib/community/events"
 import { requireTeam, requireUser } from "@/lib/route-guards"

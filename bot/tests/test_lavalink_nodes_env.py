@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from src.configs.settings import parse_lavalink_nodes
+from src.configs.env_lavalink import parse_lavalink_nodes
 
 BOT_DIR = Path(__file__).resolve().parents[1]
 ROOT = BOT_DIR.parent
 
-_spec = importlib.util.spec_from_file_location("validate_env", ROOT / "scripts" / "validate_env.py")
-validate_env = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(validate_env)
+_spec = importlib.util.spec_from_file_location("env_checks", ROOT / "scripts" / "env_checks.py")
+env_checks = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(env_checks)
 
 NODE = {"name": "main", "host": "lavalink.test", "port": 2333, "password": "node-secret", "https": False}
 
@@ -48,41 +48,41 @@ def test_bot_startup_reports_invalid_nodes_json():
 
 
 def test_validate_env_accepts_nodes_with_their_own_passwords():
-    missing, insecure, errors = validate_env.check_lavalink({"LAVALINK_NODES": json.dumps([NODE]), "LAVALINK_PASSWORD": ""})
+    missing, insecure, errors = env_checks.check_lavalink({"LAVALINK_NODES": json.dumps([NODE]), "LAVALINK_PASSWORD": ""})
     assert (missing, insecure, errors) == ([], [], [])
 
 
 def test_validate_env_uses_lavalink_password_for_nodes_without_one():
     node = {k: v for k, v in NODE.items() if k != "password"}
-    assert validate_env.check_lavalink({"LAVALINK_NODES": json.dumps([node]), "LAVALINK_PASSWORD": "shared"}) == ([], [], [])
-    missing, _, _ = validate_env.check_lavalink({"LAVALINK_NODES": json.dumps([node]), "LAVALINK_PASSWORD": ""})
+    assert env_checks.check_lavalink({"LAVALINK_NODES": json.dumps([node]), "LAVALINK_PASSWORD": "shared"}) == ([], [], [])
+    missing, _, _ = env_checks.check_lavalink({"LAVALINK_NODES": json.dumps([node]), "LAVALINK_PASSWORD": ""})
     assert missing == ["LAVALINK_NODES[main].password"]
 
 
 @pytest.mark.parametrize("password", ["default_password", "youshallnotpass"])
 def test_validate_env_flags_default_node_passwords(password):
-    _, insecure, _ = validate_env.check_lavalink({"LAVALINK_NODES": json.dumps([{**NODE, "password": password}])})
+    _, insecure, _ = env_checks.check_lavalink({"LAVALINK_NODES": json.dumps([{**NODE, "password": password}])})
     assert insecure == ["LAVALINK_NODES[main].password"]
 
 
 def test_validate_env_reports_invalid_nodes_json_separately():
-    missing, insecure, errors = validate_env.check_lavalink({"LAVALINK_NODES": "[{oops"})
+    missing, insecure, errors = env_checks.check_lavalink({"LAVALINK_NODES": "[{oops"})
     assert missing == [] and insecure == []
     assert errors and "not valid JSON" in errors[0]
 
 
 def test_validate_env_without_nodes_needs_host_port_and_password():
-    missing, _, _ = validate_env.check_lavalink({"LAVALINK_HOST": "h", "LAVALINK_PORT": "2333"})
+    missing, _, _ = env_checks.check_lavalink({"LAVALINK_HOST": "h", "LAVALINK_PORT": "2333"})
     assert missing == ["LAVALINK_PASSWORD"]
 
 
 def test_env_example_lavalink_setup_passes_validate_env():
-    env = validate_env.parse_env_file(ROOT / ".env.example")
-    missing, insecure, errors = validate_env.check_lavalink(env)
+    env = env_checks.parse_env_file(ROOT / ".env.example")
+    missing, insecure, errors = env_checks.check_lavalink(env)
     assert (missing, insecure, errors) == ([], [], [])
 
 
 def test_validate_env_refuses_short_main_keys_without_showing_them():
-    errors = validate_env.check_main_keys({"DATA_ENCRYPTION_KEY": "zu-kurz", "TWO_FACTOR_ENCRYPTION_KEY": "x" * 32})
+    errors = env_checks.check_main_keys({"DATA_ENCRYPTION_KEY": "zu-kurz", "TWO_FACTOR_ENCRYPTION_KEY": "x" * 32})
     assert len(errors) == 1 and errors[0].startswith("DATA_ENCRYPTION_KEY") and "zu-kurz" not in errors[0]
-    assert validate_env.check_main_keys({"DATA_ENCRYPTION_KEY": "x" * 32, "TWO_FACTOR_ENCRYPTION_KEY": ""}) == []
+    assert env_checks.check_main_keys({"DATA_ENCRYPTION_KEY": "x" * 32, "TWO_FACTOR_ENCRYPTION_KEY": ""}) == []

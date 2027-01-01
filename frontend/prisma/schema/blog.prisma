@@ -1,0 +1,126 @@
+// Articles, comments and the newsletter.
+
+enum BlogReactionType {
+  up
+  down
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  excerpt     String? @db.Text
+  content     String   @db.LongText
+  author      String
+  category    String?
+  readTime    String?  @map("read_time")
+  views       Int      @default(0)
+  featured    Boolean  @default(false)
+  image       String?  @db.Text
+  publishedAt DateTime @default(now()) @map("published_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  /// When the message for our Discord server was ordered (lib/blog/plan.ts).
+  announcedAt DateTime? @map("announced_at")
+
+  @@map("blog_posts")
+}
+
+/// An article of the series in content/blog and whether it is out. The text is in the files.
+model BlogPlan {
+  slug        String    @id @db.VarChar(80)
+  position    Int
+  /// waiting | skipped | out
+  state       String    @default("waiting") @db.VarChar(8)
+  /// What the team has changed: { de?: { title, excerpt, content }, en?: … }
+  edited      Json?
+  views       Int       @default(0)
+  publishedAt DateTime? @map("published_at")
+
+  @@index([state, position], name: "blog_plan_state_idx")
+  @@map("blog_plan")
+}
+
+/// One row: when the next article comes, and up to when the weekly mail has told about articles.
+model BlogPlanSettings {
+  id          String    @id @db.VarChar(8)
+  running     Boolean   @default(false)
+  hour        Int       @default(17)
+  everyDays   Int       @default(2) @map("every_days")
+  timeZone    String    @default("Europe/Berlin") @map("time_zone") @db.VarChar(40)
+  startedAt   DateTime? @map("started_at")
+  nextAt      DateTime? @map("next_at")
+  mailedUntil DateTime  @default(now()) @map("mailed_until")
+
+  @@map("blog_plan_settings")
+}
+
+model BlogReaction {
+  id             String          @id @default(uuid())
+  postIdentifier String          @map("post_identifier")
+  reaction       BlogReactionType
+  count          Int             @default(0)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@unique([postIdentifier, reaction], name: "blog_reactions_post_identifier_reaction_key")
+  @@index([postIdentifier], name: "blog_reactions_post_idx")
+  @@map("blog_reactions")
+}
+
+model BlogReactionVote {
+  id             String          @id @default(uuid())
+  postIdentifier String          @map("post_identifier")
+  authorId       String          @map("author_id")
+  reaction       BlogReactionType
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@unique([postIdentifier, authorId], name: "blog_reaction_votes_post_identifier_author_id_key")
+  @@index([postIdentifier], name: "blog_reaction_votes_post_idx")
+  @@index([authorId], name: "blog_reaction_votes_author_idx")
+  @@map("blog_reaction_votes")
+}
+
+model BlogComment {
+  id             String   @id @default(uuid())
+  postIdentifier String   @map("post_identifier")
+  authorId       String   @map("author_id")
+  author         String
+  body           String @db.Text
+  /// public, held or hidden
+  visibility     String   @default("public") @db.VarChar(12)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([postIdentifier, createdAt], name: "blog_comments_post_idx")
+  @@index([authorId], name: "blog_comments_author_idx")
+  @@map("blog_comments")
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String?
+  subscribedAt DateTime @default(now()) @map("subscribed_at")
+  // Double opt-in: null until the link in the confirmation mail is used.
+  confirmedAt  DateTime? @map("confirmed_at")
+  // Null for sign-ups from before double opt-in (no confirmation mail sent).
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+  // SHA-256 of the confirmation token; cleared on confirmation.
+  confirmTokenHash String? @unique @map("confirm_token_hash") @db.VarChar(64)
+  // Personal unsubscribe token for the link in every newsletter.
+  unsubscribeToken String? @unique @map("unsubscribe_token") @db.VarChar(64)
+
+  @@index([confirmedAt, confirmationSentAt], name: "newsletter_subscribers_confirmation_idx")
+  @@map("newsletter_subscribers")
+}
+
+model NewsletterCampaign {
+  id             String   @id @default(uuid())
+  subject        String
+  body           String @db.LongText
+  sentBy         String?  @map("sent_by")
+  sentAt         DateTime? @map("sent_at")
+  recipientCount Int      @default(0) @map("recipient_count")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("newsletter_campaigns")
+}

@@ -10,6 +10,7 @@ import nodemailer from "nodemailer"
 import * as prismaModule from "@/lib/prisma"
 import { MAIL_TOPICS, mailAllowed } from "@/lib/mail-consent"
 import { createFakePrisma, type Row } from "./fake-prisma"
+import { ownerOf, sourceOf } from "./sources"
 
 const sent: Array<Record<string, unknown>> = []
 process.env.SMTP_HOST = "mail.test"
@@ -43,7 +44,7 @@ test("without a choice the defaults of the account page count", async () => {
     const { delivered } = await sendNotificationEmail({ about, to: "new@example.org", subject: "x", html: "x" })
     assert.equal(delivered, MAIL_TOPICS[about], about)
   }
-  const page = fs.readFileSync(path.join(process.cwd(), "app/account/page.tsx"), "utf8")
+  const page = sourceOf("app/account/page.tsx")
   for (const about of topics) assert.match(page, new RegExp(`${about}: ${MAIL_TOPICS[about]},`), about)
 })
 
@@ -76,12 +77,12 @@ test("a mail that comes in any case has a reason to, and no way leads around the
   const files = ["app", "lib"].flatMap((folder) => (fs.readdirSync(path.join(process.cwd(), folder), { recursive: true }) as string[]).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file.split(path.sep).join("/")}`))
   const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8")
   assert.deepEqual(files.filter((file) => /createTransport\(/.test(read(file))), ["lib/mailer.ts"])
-  assert.deepEqual(files.filter((file) => file !== "lib/mailer.ts" && /about: [^\n]*"needed"/.test(read(file))).sort(), needed)
-  assert.deepEqual(files.filter((file) => /about: "asked"/.test(read(file))).sort(), ["lib/community/mails.ts", "lib/plan-notice.ts"])
+  assert.deepEqual(files.filter((file) => file !== "lib/mailer.ts" && /about: [^\n]*"needed"/.test(read(file))).map(ownerOf).filter((file, i, all) => all.indexOf(file) === i).sort(), needed)
+  assert.deepEqual(files.filter((file) => /about: "asked"/.test(read(file))).map(ownerOf).filter((file, i, all) => all.indexOf(file) === i).sort(), ["lib/community/mails.ts", "lib/plan-notice.ts"])
 })
 
 test("mails about changed switches and API keys belong to the switch for safety unless access is lost", () => {
   assert.equal(mails.notificationSettingsMail({ to: "a@example.org", notifications: {}, language: "en" }).about, "securityNotifications")
-  const route = fs.readFileSync(path.join(process.cwd(), "app/api/control-panel/api-tokens/route.ts"), "utf8")
+  const route = sourceOf("app/api/control-panel/api-tokens/route.ts")
   assert.match(route, /"mark_leak" \? "needed" : "securityNotifications"/)
 })

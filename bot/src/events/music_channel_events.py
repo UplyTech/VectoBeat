@@ -18,7 +18,8 @@ from src.utils.cards import plain
 from src.utils.i18n import guild_language, mark, t
 from src.utils.message_interaction import TidyInteraction
 from src.utils.permissions import permission_label
-from src.utils.prefix import DEFAULT_PREFIX, after_prefix
+from src.utils.prefix_names import DEFAULT_PREFIX
+from src.utils.prefix import after_prefix
 from src.utils.replies import short_answer
 
 MAX_LENGTH = 300

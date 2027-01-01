@@ -1,31 +1,12 @@
 /** Licences at UplyTech: five minutes fresh, a day without an answer, the webhook, and VectoBeat always first. */
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createHmac } from "node:crypto"
 import { createBreaker } from "@/lib/uplytech/client"
 import { setupOf, uplytech } from "@/lib/uplytech/config"
-import { centralPlans, createPlanReader } from "@/lib/uplytech/plans"
+import { createPlanReader } from "@/lib/uplytech/plans"
 import { memoryStore } from "@/lib/uplytech/store"
 import { receiveWebhook, signatureFits } from "@/lib/uplytech/webhook"
-import { createFakePrisma, type Row } from "./fake-prisma"
-
-const GUILD = "123456789012345678"
-const OTHER = "223456789012345678"
-const ENV = { NODE_ENV: "production", UPLYTECH_ENABLED: "true", UPLYTECH_API_URL: "https://api.test/", UPLYTECH_API_KEY: "utk_secret", UPLYTECH_WEBHOOK_SECRET: "a".repeat(32) }
-const MINUTE = 60_000
-
-const world = (env: Record<string, string> = ENV) => {
-  const state = { now: 1_800_000_000_000, away: false, asked: [] as Array<{ url: string; body: any; headers: Record<string, string> }>, plans: { [GUILD]: "pro" } as Record<string, string>, until: null as string | null }
-  const fetcher = (async (url: string, init: RequestInit) => {
-    const body = init.body ? JSON.parse(String(init.body)) : null
-    state.asked.push({ url, body, headers: init.headers as Record<string, string> })
-    if (state.away) throw new Error("away")
-    return Response.json(body.subject_refs.map((ref: string) => ({ licensed: ref in state.plans, tier: state.plans[ref] ?? "free", features: [], license_id: null, expires_at: state.until, subject: { type: "discord_guild", ref } })))
-  }) as unknown as typeof fetch
-  const store = memoryStore(() => state.now)
-  const reader = createPlanReader({ config: () => uplytech(env), store, now: () => state.now, fetcher, breaker: createBreaker(() => state.now), wait: async () => undefined, collectMs: 0 })
-  return { state, store, reader }
-}
+import { world, GUILD, MINUTE, OTHER, ENV, signed, NOW, SECRET, hook, config } from "./support/uplytech-plans"
 
 test("an answer counts for five minutes, then it is asked again", async () => {
   const { state, reader } = world()
@@ -98,12 +79,6 @@ test("switched off, without a key or with an unusable address nothing is asked",
   assert.ok(!JSON.stringify(setupOf(ENV)).includes("utk_secret"))
 })
 
-const SECRET = "s".repeat(32)
-const signed = (body: string, seconds: number, secret = SECRET) => `t=${seconds},v1=${createHmac("sha256", secret).update(`${seconds}.${body}`).digest("hex")}`
-const NOW = 1_800_000_000_000
-const config = uplytech({ ...ENV, UPLYTECH_WEBHOOK_SECRET: `${"o".repeat(32)},${SECRET}` })
-const hook = (body: string, signature: string | null) => new Request("https://vectobeat.test/api/webhooks/uplytech", { method: "POST", body, headers: signature ? { "x-uplytech-signature": signature } : {} })
-
 test("the signature covers time and body", () => {
   assert.ok(signatureFits(signed("{}", NOW / 1000), "{}", ["x".repeat(32), SECRET], NOW))
   assert.ok(!signatureFits(signed("{}", NOW / 1000), "{ }", [SECRET], NOW))
@@ -148,40 +123,4 @@ test("after a change the plan is asked for again, and the old one stays if nobod
   await reader.changed()
   state.now += 1
   assert.equal(await reader.tier(GUILD), "starter")
-})
-
-const prisma = require("@/lib/prisma") as Record<string, unknown>
-const db = require("@/lib/db") as typeof import("@/lib/db")
-
-test("VectoBeat comes first: a bought plan, an unpaid one and Pro days win, only an empty server gets the licence", async () => {
-  const saved = { ...process.env }
-  const plan = centralPlans.tier
-  const client = prisma.getPrismaClient
-  const tables: Record<string, Row[]> = { subscription: [], proDay: [] }
-  prisma.getPrismaClient = () => createFakePrisma(tables)
-  let asked = 0
-  centralPlans.tier = async () => {
-    asked += 1
-    return "enterprise"
-  }
-  try {
-    assert.equal(await db.getGuildSubscriptionTier(GUILD), "free", "off")
-    assert.deepEqual(await db.getServerTiers([GUILD]), {}, "off")
-    assert.equal(asked, 0)
-    Object.assign(process.env, ENV)
-    assert.equal(await db.getGuildSubscriptionTier(GUILD), "enterprise")
-    assert.deepEqual(await db.getServerTiers([GUILD]), { [GUILD]: "enterprise" })
-    for (const [status, tier, expected] of [["active", "starter", "starter"], ["active", "free", "free"], ["past_due", "pro", "pro"], ["unpaid", "pro", "free"], ["canceled", "pro", "enterprise"]] as const) {
-      tables.subscription = [{ id: "sub_1", guildId: GUILD, status, tier, updatedAt: new Date() }]
-      assert.equal(await db.getGuildSubscriptionTier(GUILD), expected, status)
-    }
-    tables.subscription = []
-    tables.proDay = [{ guildId: GUILD, startsAt: new Date(0), endsAt: new Date(Date.now() + 1e9) }]
-    assert.equal(await db.getGuildSubscriptionTier(GUILD), "pro")
-  } finally {
-    centralPlans.tier = plan
-    prisma.getPrismaClient = client
-    for (const key of Object.keys(ENV)) if (!(key in saved)) delete process.env[key]
-    Object.assign(process.env, saved)
-  }
 })

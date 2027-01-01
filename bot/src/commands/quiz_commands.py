@@ -11,10 +11,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from src.commands.discover_commands import MOOD_CHOICES, mood_songs
-from src.services.playlist_service import PlaylistStorageError
-from src.services.quiz_service import CHOICES, Quiz, playable
+from src.services.playlists.errors import PlaylistStorageError
+from src.services.quiz.common import CHOICES
+from src.services.quiz_service import Quiz
+from src.services.quiz.titles import playable
 from src.utils.cards import plain
-from src.utils.command_info import FUN, about
+from src.utils.command_topics import FUN, about
 from src.utils.i18n import language_for, mark, t
 from src.utils.replies import send_short, short_answer
 

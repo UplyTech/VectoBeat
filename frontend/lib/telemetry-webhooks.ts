@@ -1,11 +1,9 @@
 import { createHmac } from "node:crypto"
-import { lookup } from "node:dns"
-import { request as httpRequest } from "node:http"
-import { request as httpsRequest } from "node:https"
-import { BlockList, isIP, type LookupFunction } from "node:net"
-
 import { getServerSettings } from "@/lib/db"
 import { logError } from "./utils/error-handling"
+import { PRIVATE, postToCustomer } from "./telemetry-webhooks/addresses"
+
+export { isPrivateAddress, postToCustomer } from "./telemetry-webhooks/addresses"
 
 type TelemetryEnvelope = {
   ts: number
@@ -29,8 +27,6 @@ const EVENT_MAP: Record<string, string> = {
   billing_usage: "billing_usage",
 }
 
-const TIMEOUT_MS = 5_000
-
 const normalizeEvent = (event: string) => {
   const key = event?.toLowerCase().trim()
   return EVENT_MAP[key] || key || "unknown"
@@ -40,64 +36,12 @@ const buildSignature = (secret: string, body: string) => {
   return createHmac("sha256", secret).update(body).digest("hex")
 }
 
-const PRIVATE = new BlockList()
 for (const [net, bits] of [
   ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
   ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4],
 ] as const) PRIVATE.addSubnet(net, bits, "ipv4")
+
 for (const [net, bits] of [["::", 127], ["64:ff9b::", 96], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) PRIVATE.addSubnet(net, bits, "ipv6")
-
-/** True for addresses that do not belong to the public internet, and for anything that is no address. */
-export const isPrivateAddress = (address: string) => {
-  const family = isIP(address)
-  return family === 0 || PRIVATE.check(address, family === 6 ? "ipv6" : "ipv4")
-}
-
-const notPublic = () => new Error("The webhook address is not public")
-
-// Checked while connecting, so a name cannot change its address after the check.
-const publicLookup: LookupFunction = (hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (error, addresses) => {
-    if (error) return callback(error, "", 0)
-    if (addresses.length === 0 || addresses.some((entry) => isPrivateAddress(entry.address))) return callback(notPublic(), "", 0)
-    if (options.all) return callback(null, addresses)
-    callback(null, addresses[0].address, addresses[0].family)
-  })
-}
-
-/**
- * Sends a body to an address a customer has entered and returns the status code.
- * Our own network is off limits, redirects are not followed.
- */
-export const postToCustomer = (
-  address: string,
-  body: string,
-  headers: Record<string, string>,
-  allowPrivate = process.env.NODE_ENV !== "production",
-) =>
-  new Promise<number>((resolve, reject) => {
-    const url = new URL(address)
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("The webhook address has to start with https://")
-    const host = url.hostname.replace(/^\[|\]$/g, "")
-    // Node asks the lookup only for names, not for literal addresses.
-    if (!allowPrivate && isIP(host) && isPrivateAddress(host)) throw notPublic()
-    const send = url.protocol === "https:" ? httpsRequest : httpRequest
-    const outgoing = send(
-      url,
-      {
-        method: "POST",
-        headers: { ...headers, "Content-Length": String(Buffer.byteLength(body)) },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        ...(allowPrivate ? {} : { lookup: publicLookup }),
-      },
-      (response) => {
-        resolve(response.statusCode ?? 0)
-        response.destroy()
-      },
-    )
-    outgoing.on("error", reject)
-    outgoing.end(body)
-  })
 
 type Deps = { fetchSettings?: typeof getServerSettings; send?: typeof postToCustomer }
 

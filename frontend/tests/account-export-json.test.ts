@@ -10,6 +10,7 @@ import { NextRequest } from "next/server"
 import { buildJsonExport, redactSecrets } from "@/lib/account-export-json"
 import { privacy } from "@/lib/legal/privacy"
 import { documentText } from "@/lib/legal/types"
+import { databaseSchema, sourceOf } from "./sources"
 
 const blocked = () => {
   throw new Error("network access is disabled in this test")
@@ -87,7 +88,7 @@ test("privacy policy and account page offer the JSON export", async () => {
   assert.match(documentText(privacy.en), /as a PDF and in machine-readable form as JSON/)
   const fs = await import("node:fs")
   const path = await import("node:path")
-  const page = fs.readFileSync(path.join(__dirname, "..", "app", "account", "page.tsx"), "utf8")
+  const page = sourceOf("app", "account", "page.tsx")
   assert.match(page, /handleDownloadData\("json"\)/)
 })
 
@@ -95,7 +96,7 @@ test("security S11: every column of the exported models is either allowlisted or
   const fs = await import("node:fs")
   const path = await import("node:path")
   const { EXPORT_FIELDS, EXPORT_SECTIONS, WITHHELD_FIELDS } = await import("@/lib/account-export-json")
-  const schema = fs.readFileSync(path.join(__dirname, "..", "prisma", "schema.prisma"), "utf8")
+  const schema = databaseSchema()
   const modelNames = new Set([...schema.matchAll(/^model (\w+) \{/gm)].map((match) => match[1]))
   for (const model of new Set(Object.values(EXPORT_SECTIONS))) {
     const body = schema.match(new RegExp(String.raw`^model ${model} \{([\s\S]*?)^\}`, "m"))?.[1]

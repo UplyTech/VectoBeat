@@ -9,7 +9,7 @@ from typing import Any, TypedDict
 
 import lavalink
 
-from src.configs.schema import CacheConfig
+from src.configs.sections.storage import CacheConfig
 
 logger = logging.getLogger("VectoBeat.SearchCache")
 

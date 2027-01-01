@@ -13,48 +13,20 @@ What the code of a command cannot say stands next to it:
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 
 import discord
 from discord import app_commands
 
 from src.utils import command_names
-from src.utils.i18n import ENGLISH, languages, mark, names_of, t
-from src.utils.permissions import permission_label
-from src.utils.prefix import PREFIX_COMMANDS, SLASH_NAMES
+from src.utils.command_topics import LAST_PLACE, Topic
+from src.utils.language_files import ENGLISH
+from src.utils.i18n import mark, names_of
+from src.utils.prefix_names import PREFIX_COMMANDS, SLASH_NAMES
 
-LAST_PLACE = 1000
 # Functions with which a command checks the rights of a person, and what they ask for.
 OWN_CHECKS = {"_ensure_manage_guild": "manage_guild", "_prepare_settings_update": "manage_guild", "manages_server": "manage_guild", "_is_admin": "administrator"}
-
-
-@dataclass(frozen=True)
-class Topic:
-    """A button on the first page of /help. It appears as soon as one command belongs to it."""
-
-    place: int
-    emoji: str
-    name: str
-
-
-PLAY = Topic(1, "🎵", mark("Play music"))
-PLAYING = Topic(2, "⏯️", mark("While it plays"))
-QUEUE = Topic(3, "📜", mark("Queue"))
-FUN = Topic(4, "❤️", mark("Favorites and fun"))
-SET_UP = Topic(5, "⚙️", mark("Set up"))
-
-
-def about(*, topic: Optional[Topic] = None, place: int = LAST_PLACE, words: str = "", example: str = "", needs: str = "", staff: bool = False) -> Dict[str, Any]:
-    """Describe a command for the help.
-
-    ``words`` are the ones people use for what it does, in any language. ``example`` is what
-    could stand behind it. ``needs`` names a right that the command checks by itself.
-    """
-    return {"topic": topic, "place": place, "words": words, "example": example, "needs": needs, "staff": staff}
-
 
 @dataclass(frozen=True)
 class Parameter:
@@ -162,67 +134,3 @@ def usable(entries: Iterable[CommandInfo], permissions: Optional[discord.Permiss
         if not entry.staff and (in_server or not entry.server_only)
         and (not in_server or permissions is None or permissions.administrator or all(getattr(permissions, name, True) for name in entry.needs))
     ]
-
-
-# ------------------------------------------------------------------ for the website
-def _translations(entry: CommandInfo) -> Dict[str, Any]:
-    texts = [entry.text, entry.area, *(part.text for part in entry.parameters if part.text), *(name for part in entry.parameters for name in part.choices)]
-    rights = {permission_label(name, ENGLISH): name for name in entry.needs}
-    if entry.topic:
-        texts.append(entry.topic.name)
-    return {
-        language: {
-            **{text: said for text in texts if (said := t(text, language)) != text},
-            **{label: permission_label(name, language) for label, name in rights.items()},
-        }
-        for language in languages() if language != ENGLISH
-    }
-
-
-def reference(tree: Any) -> List[Dict[str, Any]]:
-    """Return the public list for the website, with the texts in every language of the bot."""
-    return [
-        {
-            "name": entry.slash,
-            "description": entry.text,
-            "category": entry.area,
-            "usage": entry.usage,
-            "example": entry.example,
-            "words": entry.words,
-            "topic": entry.topic.name if entry.topic else None,
-            "needs": [permission_label(name, ENGLISH) for name in entry.needs],
-            "serverOnly": entry.server_only,
-            "chatNames": list(entry.chat_names),
-            "parameters": [
-                {"name": part.name, "description": part.text, "required": part.required, "type": part.kind,
-                 "choices": list(part.choices), "min": part.lowest, "max": part.highest}
-                for part in entry.parameters
-            ],
-            "translations": _translations(entry),
-        }
-        for entry in all_commands(tree) if not entry.staff
-    ]
-
-
-def version(entries: Sequence[Dict[str, Any]]) -> str:
-    """Changes as soon as anything in the list changes."""
-    return hashlib.sha256(json.dumps(entries, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
-
-
-class CommandLinks:
-    """Discord's own numbers of the commands: with them a command in a message can be tapped."""
-
-    def __init__(self, tree: Any) -> None:
-        self.tree = tree
-        self._known: Tuple[str, ...] = ()
-
-    async def refresh(self) -> None:
-        """Ask Discord again only when the loaded commands have changed."""
-        names = tuple(sorted(command.name for command in self.tree.get_commands()))
-        if names == self._known:
-            return
-        command_names.remember_numbers(await self.tree.fetch_commands())
-        self._known = names
-
-    def show(self, entry: CommandInfo, lang: str = ENGLISH) -> str:
-        return command_names.link(entry.name, names_of(lang)) or f"**{entry.slash_in(lang)}**"

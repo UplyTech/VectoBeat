@@ -13,7 +13,7 @@ from typing import Any, Dict, Optional
 import aiohttp
 import aiofiles
 
-from src.configs.schema import AnalyticsConfig
+from src.configs.sections.services import AnalyticsConfig
 
 
 class CommandAnalyticsService:

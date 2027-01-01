@@ -11,7 +11,7 @@ from src.services.bot_options import stays_connected
 from src.services.watch_service import Watch
 from src.utils.support_topics import TOPICS
 from src.views.support_view import ReplyModal, ReplyTicket, TicketModal, TopicView, WriteView
-from tests.test_community import community
+from tests.community_kit import community
 
 TICKET = "2705dc00-1102-4e15-aea2-dc037e76f921"
 

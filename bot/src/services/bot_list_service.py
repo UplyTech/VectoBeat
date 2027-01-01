@@ -4,10 +4,8 @@ import logging
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import aiohttp
-import discord
-from discord.ext import commands
 
-from src.configs.schema import BotListConfig
+from src.configs.sections.core import BotListConfig
 
 if TYPE_CHECKING:
     from src.main import VectoBeat

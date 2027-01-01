@@ -56,6 +56,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: No file is too large
+        run: python3 scripts/check_file_sizes.py
+
       - name: Compile, pytest
         run: |
           bash .github/scripts/ci-docker.sh python:3.14-slim bot <<'SH'

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { PageHeader } from "@/components/site/page-header"
 import { CANCELLATION_COPY, type CancellationLanguage } from "@/lib/contract-cancellation-copy"
 import { SUPPORT_EMAIL } from "@/lib/legal/company"
-
-type Receipt = { reference: string; receivedAt: string; summary: Array<[string, string]> }
+import type { Receipt } from "./contract-cancellation/shared"
+import { ReceiptBox } from "./contract-cancellation/receipt-box"
 
 /**
  * § 312k BGB: step 1 is the button "Verträge hier kündigen" (page title and
@@ -63,31 +63,7 @@ export function ContractCancellationForm({ language }: { language: CancellationL
   }
 
   if (receipt) {
-    return (
-      <section ref={receiptBox} tabIndex={-1} aria-labelledby="cancellation-received" className="wrap pt-28 outline-none md:pt-36" data-cancellation-receipt>
-        <div className="max-w-3xl space-y-6">
-          <h1 id="cancellation-received" className="text-4xl font-extrabold sm:text-5xl">
-            {t.receivedTitle}
-          </h1>
-          <p role="status" className="text-lg text-foreground/75">{t.save}</p>
-          <dl className="panel divide-y divide-border bg-card">
-            <div className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
-              <dt className="text-foreground/65">{t.reference}</dt>
-              <dd className="font-mono">{receipt.reference}</dd>
-            </div>
-            {receipt.summary.map(([label, value]) => (
-              <div key={label} className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-foreground/65">{label}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <button type="button" onClick={() => window.print()} className="btn btn-line">
-            {t.print}
-          </button>
-        </div>
-      </section>
-    )
+    return <ReceiptBox receiptBox={receiptBox} t={t} receipt={receipt} />
   }
 
   const choice = "flex cursor-pointer items-center gap-3 rounded-lg border border-border px-4 py-3 has-[:checked]:border-primary"

@@ -1,37 +1,7 @@
 /** The plan of the blog: start, every two days, pauses, order, own articles, Discord and the weekly mail. */
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createFakePrisma, type Row } from "./fake-prisma"
-import type { Article } from "../lib/blog/articles"
-
- 
-const files = require("@/lib/blog/articles") as Record<string, unknown>
-const plan = require("@/lib/blog/plan") as typeof import("../lib/blog/plan")
-const open = require("@/lib/blog/public") as typeof import("../lib/blog/public")
-const weekly = require("@/lib/blog/weekly") as typeof import("../lib/blog/weekly")
-const { fromBot } = require("@/lib/community/discord-bridge") as typeof import("../lib/community/discord-bridge")
-const { addComment } = require("@/lib/community/comments") as typeof import("../lib/community/comments")
-const { CommunityError } = require("@/lib/community/core") as typeof import("../lib/community/core")
- 
-
-const article = (slug: string, order: number): Article => {
-  const text = (language: string) => ({ title: `${slug} ${language}`, excerpt: `About ${slug}`, content: "Text" })
-  return { slug, order, category: "music", author: "team", long: false, picture: "radio", music: null, needs: null, texts: { de: text("de"), en: text("en") } }
-}
-files.allArticles = () => ["one", "two", "three", "four"].map((slug, index) => article(slug, index + 1))
-
-// Friday, 1 January 2027, 10:00 in Berlin.
-const START = new Date("2027-01-01T09:00:00Z")
-const at = (iso: string) => new Date(iso)
-const world = () => {
-  const all: Record<string, Row[]> = { blogPlan: [], blogPost: [], communityOutbox: [], newsletterCampaign: [], filterWord: [] }
-  const fake = createFakePrisma(all, { blogPlan: { edited: null, views: 0, publishedAt: null }, communityOutbox: { tries: 0, nextAt: new Date(0), createdAt: new Date(0) } })
-  // Like Prisma, a record that was read does not change when somebody writes afterwards.
-  const settings = { ...fake.blogPlanSettings, findUnique: async (query: Row) => structuredClone(await fake.blogPlanSettings.findUnique(query)) }
-  return { all, db: new Proxy(fake, { get: (target, name: string) => (name === "blogPlanSettings" ? settings : target[name]) }) }
-}
-const out = (all: Record<string, Row[]>) => all.blogPlan.filter((row) => row.state === "out").map((row) => row.slug)
-const code = (wanted: string) => (error: unknown) => error instanceof CommunityError && error.code === wanted
+import { plan, world, START, code, at, out, open, own, addComment } from "./support/blog-plan"
 
 test("the clock in Berlin counts, in winter, in summer and on the days in between", () => {
   const slot = (day: string, hour = 17) => plan.slotOn(day, hour, "Europe/Berlin").toISOString()
@@ -133,8 +103,6 @@ test("a changed text counts for its language, and can be dropped again", async (
   assert.equal((await open.loadArticle("one", "de", db, now))?.title, "one de")
 })
 
-const own = (slug: string, publishedAt: string): Row => ({ id: `id-${slug}`, slug, title: slug, excerpt: null, content: "Text", author: "Tim", category: null, image: "/uploads/a.png", views: 3, publishedAt: at(publishedAt), announcedAt: null })
-
 test("own articles and those of the plan are one list, with views and comments", async () => {
   const { all, db } = world()
   all.blogPost.push(own("older", "2026-12-01T10:00:00Z"), own("later", "2027-01-02T10:00:00Z"))
@@ -156,39 +124,4 @@ test("an own article is announced once, when its time has come, and old ones nev
   await plan.announceOwn(db, at("2027-01-02T10:00:30Z"))
   await plan.announceOwn(db, at("2027-01-02T10:01:30Z"))
   assert.deepEqual(all.communityOutbox.map((row) => row.payload.slug), ["id-later"])
-})
-
-test("the bot gets title, short text, picture and address in both languages", async () => {
-  const { db } = world()
-  await plan.startPlan(db, START)
-  const { errands } = (await fromBot({ action: "poll" }, db)) as { errands: Array<{ kind: string; data: Record<string, any> }> }
-  assert.equal(errands[0].kind, "article")
-  assert.equal(errands[0].data.path, "/blog/one")
-  assert.deepEqual([errands[0].data.texts.de.title, errands[0].data.texts.en.excerpt], ["one de", "About one"])
-  assert.match(errands[0].data.texts.de.picture, /^https:\/\/\S+\/api\/share-picture\?/)
-})
-
-test("one mail on Friday at 17:00 with the news of the week, and none without news", async () => {
-  const { all, db } = world()
-  const mails: string[][] = []
-  const send = async ({ de }: { de: Array<{ title: string }> }) => (mails.push(de.map((entry) => entry.title)), { subject: "Neu im Blog", targeted: 2, delivered: 1 })
-  assert.equal(weekly.lastMailTime(START, "Europe/Berlin").toISOString(), "2026-12-25T16:00:00.000Z")
-  all.blogPost.push(own("before", "2026-12-30T10:00:00Z"))
-  await weekly.sendWeekly(db, at("2027-01-01T08:59:00Z"), send)
-  await plan.startPlan(db, START)
-  await weekly.sendWeekly(db, at("2027-01-01T15:59:00Z"), send)
-  assert.equal(mails.length, 0)
-  await Promise.all([weekly.sendWeekly(db, at("2027-01-01T16:00:10Z"), send), weekly.sendWeekly(db, at("2027-01-01T16:00:10Z"), send)])
-  assert.deepEqual(mails, [["one de"]], "what was there before the plan is not told again")
-  await plan.publishDue(db, at("2027-01-03T16:00:10Z"))
-  await plan.publishDue(db, at("2027-01-05T16:00:10Z"))
-  await plan.pausePlan(db)
-  await weekly.sendWeekly(db, at("2027-01-07T16:00:10Z"), send)
-  assert.equal(mails.length, 1)
-  // The server was away on Friday evening: the mail comes on Saturday.
-  await weekly.sendWeekly(db, at("2027-01-09T08:00:00Z"), send)
-  assert.deepEqual(mails[1], ["two de", "three de"])
-  await weekly.sendWeekly(db, at("2027-01-15T16:00:10Z"), send)
-  assert.equal(mails.length, 2)
-  assert.deepEqual(all.newsletterCampaign.map((row) => row.recipientCount), [2, 2])
 })

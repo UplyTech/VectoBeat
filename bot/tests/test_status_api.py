@@ -6,7 +6,7 @@ Focuses on event recording, auth enforcement, and push configuration.
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from src.services.status_api_service import StatusAPIService
-from src.configs.schema import StatusAPIConfig
+from src.configs.sections.services import StatusAPIConfig
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────

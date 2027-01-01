@@ -1,6 +1,6 @@
 /**
  * Names of the commands in every language, as Discord shows them. The list comes from the
- * bot (`python -m src.utils.i18n sources`), accepted translations lie over it.
+ * bot (`python -m src.utils.translation_checks sources`), accepted translations lie over it.
  *
  *   commandName("/playlist save", "de")      -> "/playlist speichern"
  *   commandLine("/play query:lofi", "de")    -> "/spielen lied:lofi"

@@ -49,11 +49,7 @@ jobs:
       # Production only runs what is on main: a branch or a tag whose commit
       # is not contained in main is refused.
       - name: The commit is on main
-        run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "::error::$(git rev-parse --short HEAD) is not on main; only main or tags from main are deployed"
-            exit 1
-          fi
+        run: bash .github/scripts/on-main.sh
 
       # All names at once, and never a value.
       - name: The secrets are there
@@ -101,18 +97,7 @@ jobs:
         id: before
         env:
           DOCKER_HOST: ssh://vectobeat-server
-        run: |
-          for service in frontend bot; do
-            old="$(docker image inspect -f '{{.Id}}' "vectobeat-$service:rollback" 2>/dev/null || true)"
-            container="$(docker compose ps -q "$service")"
-            if [ -n "$container" ]; then
-              docker tag "$(docker inspect -f '{{.Image}}' "$container")" "vectobeat-$service:rollback"
-              echo "$service: rollback image kept"
-              echo "$service=$old" >> "$GITHUB_OUTPUT"
-            else
-              echo "$service: does not run yet"
-            fi
-          done
+        run: bash .github/scripts/deploy-images.sh keep
 
       - name: Bring the images to the server
         run: |
@@ -142,13 +127,7 @@ jobs:
         env:
           DOCKER_HOST: ssh://vectobeat-server
           VECTOBEAT_TAG: rollback
-        run: |
-          if docker image inspect vectobeat-frontend:rollback >/dev/null 2>&1 && docker image inspect vectobeat-bot:rollback >/dev/null 2>&1; then
-            docker compose up -d --no-build
-            echo "rolled back to the previous images"
-          else
-            echo "::warning::no previous images to roll back to"
-          fi
+        run: bash .github/scripts/deploy-images.sh back
 
       # Only the two images that were the rollback until now. One that has a name or is in use stays.
       - name: Remove the images of the version before the last
@@ -156,14 +135,7 @@ jobs:
         env:
           DOCKER_HOST: ssh://vectobeat-server
           OLD: ${{ steps.before.outputs.frontend }} ${{ steps.before.outputs.bot }}
-        run: |
-          for image in $OLD; do
-            if [ "$(docker image inspect -f '{{len .RepoTags}}' "$image" 2>/dev/null)" = 0 ] && docker image rm "$image" >/dev/null 2>&1; then
-              echo "removed"
-            else
-              echo "still in use, kept"
-            fi
-          done
+        run: bash .github/scripts/deploy-images.sh tidy
 
       - name: Remove settings and key
         if: always()

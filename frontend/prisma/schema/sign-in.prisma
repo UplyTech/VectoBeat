@@ -1,0 +1,74 @@
+// Sessions, sign-ins and the second step.
+
+model UserSecurity {
+  discordId          String   @id @map("discord_id")
+  twoFactorEnabled   Boolean  @default(false) @map("two_factor_enabled")
+  twoFactorSecret    String?  @map("two_factor_secret")
+  loginAlerts        Boolean  @default(true) @map("login_alerts")
+  backupCodesRemaining Int     @default(5) @map("backup_codes_remaining")
+  activeSessions     Int      @default(1) @map("active_sessions")
+  lastPasswordChange DateTime? @map("last_password_change")
+  // Account-wide TOTP attempt limit per window and replay guard (lib/two-factor-check.ts).
+  twoFactorFailedAttempts Int       @default(0) @map("two_factor_failed_attempts")
+  twoFactorLockedUntil    DateTime? @map("two_factor_locked_until")
+  twoFactorLastStep       Int?      @map("two_factor_last_step")
+  twoFactorWindowStart    DateTime? @map("two_factor_window_start")
+  // Failed codes in a row over all windows (R6-1); reset only by a successful sign-in, the owner or staff.
+  twoFactorConsecutiveFailures Int  @default(0) @map("two_factor_consecutive_failures")
+  // 2FA was marked on without a secret and was turned off (R6-6); the account page asks for a new setup.
+  twoFactorSetupRequired  Boolean   @default(false) @map("two_factor_setup_required")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("user_security")
+}
+
+model UserSession {
+  id         String   @id @default(uuid())
+  discordId  String   @map("discord_id")
+  sessionHash String  @map("session_hash")
+  userAgent  String?  @map("user_agent") @db.Text
+  ipAddress  String?  @map("ip_address")
+  location   String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastActive DateTime @default(now()) @map("last_active")
+  revokedAt  DateTime? @map("revoked_at")
+  // Set at login when the account has 2FA on; cleared by a valid TOTP challenge.
+  twoFactorPending Boolean @default(false) @map("two_factor_pending")
+  // Failed challenge codes of this session; the session is revoked after the limit.
+  twoFactorFailedAttempts Int @default(0) @map("two_factor_failed_attempts")
+
+  @@unique([discordId, sessionHash], name: "user_sessions_discord_id_session_hash_key")
+  @@index([discordId], name: "user_sessions_discord_id_idx")
+  @@map("user_sessions")
+}
+
+model UserLoginEvent {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  sessionId String?  @map("session_id")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent") @db.Text
+  location  String?
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([discordId], name: "user_login_events_discord_id_idx")
+  @@map("user_login_events")
+}
+
+model UserBackupCode {
+  id            String   @id @default(uuid())
+  discordId     String   @map("discord_id")
+  // Codes from before R6-12 (encrypted); new codes only have codeHash.
+  encryptedCode String?  @map("encrypted_code")
+  iv            String?
+  authTag       String?  @map("auth_tag")
+  // Salted scrypt hash (lib/backup-codes.ts).
+  codeHash      String?  @map("code_hash")
+  usedAt        DateTime? @map("used_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([discordId], name: "user_backup_codes_discord_id_idx")
+  @@map("user_backup_codes")
+}

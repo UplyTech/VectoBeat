@@ -1,0 +1,83 @@
+// The forum.
+
+model ForumCategory {
+  id          String   @id @default(uuid())
+  title       String
+  description String?  @db.Text
+  slug        String   @unique
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  threads     ForumThread[]
+
+  @@map("forum_categories")
+}
+
+model ForumThread {
+  id          String       @id @default(uuid())
+  categoryId  String       @map("category_id")
+  title       String
+  summary     String?      @db.Text
+  status      String       @default("open")
+  authorId    String?      @map("author_id")
+  authorName  String?      @map("author_name")
+  tags        String?
+  replies     Int          @default(0)
+  lastReplyAt DateTime?    @map("last_reply_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  /// public | held (waits for a check) | hidden (taken off by the team)
+  visibility      String  @default("public") @db.VarChar(16)
+  /// Thread on our Discord server that belongs to it.
+  discordThreadId String? @unique @map("discord_thread_id") @db.VarChar(32)
+
+  category ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  posts    ForumPost[]
+
+  @@index([categoryId], name: "forum_threads_category_idx")
+  @@index([authorId], name: "forum_threads_author_idx")
+  @@index([createdAt], name: "forum_threads_created_idx")
+  @@map("forum_threads")
+}
+
+model ForumPost {
+  id         String      @id @default(uuid())
+  threadId   String      @map("thread_id")
+  authorId   String?     @map("author_id")
+  authorName String?     @map("author_name")
+  body       String      @db.Text
+  role       String      @default("member")
+  isSolution Boolean     @default(false) @map("is_solution")
+  /// public | held | hidden, as in ForumThread
+  visibility String      @default("public") @db.VarChar(16)
+  /// site | discord
+  source     String      @default("site") @db.VarChar(16)
+  /// Lets an edit or a deletion on Discord reach the forum too.
+  discordMessageId String? @unique @map("discord_message_id") @db.VarChar(32)
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  thread ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt], name: "forum_posts_thread_created_idx")
+  @@map("forum_posts")
+}
+
+model ForumEvent {
+  id           String   @id @default(uuid())
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String   @map("entity_id")
+  actorId      String?  @map("actor_id")
+  actorName    String?  @map("actor_name")
+  actorRole    String   @default("member") @map("actor_role")
+  categorySlug String?  @map("category_slug")
+  threadId     String?  @map("thread_id")
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], name: "forum_events_created_idx")
+  @@index([threadId, createdAt], name: "forum_events_thread_idx")
+  @@index([categorySlug], name: "forum_events_category_idx")
+  @@map("forum_events")
+}

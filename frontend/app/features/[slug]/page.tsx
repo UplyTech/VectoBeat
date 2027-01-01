@@ -1,13 +1,8 @@
-export const dynamic = "force-dynamic"
-
-import { Words } from "@/components/site/words"
 import { notFound } from "next/navigation"
-import { Plus } from "lucide-react"
 import { CopyCommand } from "@/components/blog/copy-command"
-import type { SceneId } from "@/components/blog/scenes"
 import Footer from "@/components/footer"
 import Navigation from "@/components/navigation"
-import { Band, Head, SceneTile } from "@/components/site/blocks"
+import { Band, Head } from "@/components/site/blocks"
 import { Assemble } from "@/components/site/assemble"
 import { PageHeader } from "@/components/site/page-header"
 import { Shot } from "@/components/site/shot"
@@ -20,6 +15,10 @@ import { MEMBERSHIP_TIERS } from "@/lib/memberships"
 import { buildPageMetadata, siteUrl } from "@/lib/seo"
 import { LINKS } from "@/lib/site-links"
 import { getText } from "@/lib/ui-language-server"
+import { FunctionQuestions } from "./_parts/function-questions"
+import { FunctionNext } from "./_parts/function-next"
+
+export const dynamic = "force-dynamic"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -119,35 +118,9 @@ export default async function FunctionPage({ params }: Props) {
           <SmartLink link={LINKS.pricing} className="btn btn-lg btn-line mt-8">{text({ en: "Compare plans", de: "Pläne vergleichen" })}</SmartLink>
         </Band>
 
-        <section className="wrap grid gap-x-16 gap-y-8 py-20 md:py-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
-          <Head title={text({ en: "People ask", de: "Wird oft gefragt" })} />
-          <div className="space-y-3">
-            {questions.map(({ q, a }) => (
-              <details key={q} className="group bg-card">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 px-5 py-4 text-xl font-semibold hover:text-primary sm:px-7 [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <Plus aria-hidden size={24} className="shrink-0 text-primary transition-transform group-open:rotate-45" />
-                </summary>
-                <p className="max-w-[60ch] px-5 pb-6 text-lg leading-relaxed text-foreground/85 sm:px-7">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <FunctionQuestions text={text} questions={questions} />
 
-        <section className="wrap pb-24">
-          <Head title={text({ en: "Goes well with it", de: "Passt gut dazu" })} />
-          <ul className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((one) => <li key={one.slug}><SceneTile href={`/features/${one.slug}`} scene={one.scene} title={text(one.name)} body={text(one.tile)} className="h-full" /></li>)}
-          </ul>
-          {reading.length > 0 && (
-            <>
-              <h2 className="mt-20 text-3xl font-extrabold sm:text-4xl"><Words>{text({ en: "From the blog", de: "Aus dem Blog" })}</Words></h2>
-              <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {reading.map((article) => <li key={article.slug}><SceneTile href={`/blog/${article.slug}`} scene={(article.picture ?? entry.scene) as SceneId} title={article.title} body={article.excerpt} className="h-full" /></li>)}
-              </ul>
-            </>
-          )}
-        </section>
+        <FunctionNext text={text} others={others} reading={reading} entry={entry} />
       </main>
       <Footer />
     </div>

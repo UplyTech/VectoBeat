@@ -15,12 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?")
-# File, and the places in it. The bot reads bot/package.json; the number in settings.py is only for a missing file.
+# File, and the places in it. The bot reads bot/package.json.
 PLACES = {
     "frontend/package.json": r'\A(\{\s*"name": "[^"]+",\s*"version": ")[^"]+',
     "frontend/package-lock.json": r'("name": "vectobeat-frontend",\s*"version": ")[^"]+',
     "bot/package.json": r'\A(\{\s*"name": "[^"]+",\s*"version": ")[^"]+',
-    "bot/src/configs/settings.py": r'(VERSION = "|_pkg\.get\("version", ")[^"]+',
 }
 
 

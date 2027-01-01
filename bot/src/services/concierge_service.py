@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 
 import aiohttp
 
-from src.configs.schema import ControlPanelAPIConfig
+from src.configs.sections.services import ControlPanelAPIConfig
 
 
 class ConciergeService:

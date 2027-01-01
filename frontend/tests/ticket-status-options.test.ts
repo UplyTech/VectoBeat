@@ -4,7 +4,7 @@
  */
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs from "node:fs"
+import { sourceOf } from "./sources"
 import {
   MEMBER_TICKET_STATUSES,
   TICKET_STATUS_OPTIONS,
@@ -52,9 +52,9 @@ test("unknown statuses are shown as open", () => {
 })
 
 test("the Support Desk and the ticket API use these helpers", () => {
-  const ui = fs.readFileSync("components/support-desk.tsx", "utf8")
+  const ui = sourceOf("components/support-desk.tsx")
   assert.match(ui, /memberTicketStatusOptions\(currentTicketStatus\)\.map/)
   assert.doesNotMatch(ui, /USER_STATUS_OPTIONS|STATUS_OPTIONS\.filter/)
-  const api = fs.readFileSync("app/api/support-tickets/[id]/route.ts", "utf8")
+  const api = sourceOf("app/api/support-tickets/[id]/route.ts")
   assert.match(api, /memberMaySetTicketStatus\(statusUpdate, ticket\.status\)/)
 })

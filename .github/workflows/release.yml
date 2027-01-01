@@ -44,27 +44,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
-          # Full history, so that origin/main is known for the check below.
+          # Full history, so that origin/main is known.
           fetch-depth: 0
           persist-credentials: false
 
       - name: The tag points to a commit on main
-        run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "::error::$(git rev-parse --short HEAD) is not on main; releases are cut from main only"
-            exit 1
-          fi
+        run: bash .github/scripts/on-main.sh
 
       - name: Resolve the tag
         id: tag
         env:
           INPUT_TAG: ${{ inputs.tag }}
-        run: |
-          tag="${INPUT_TAG:-${GITHUB_REF#refs/tags/}}"
-          case "$tag" in v[0-9]*) ;; *) echo "::error::'$tag' is not a v* tag"; exit 1 ;; esac
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          case "$tag" in *-*) echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=" >> "$GITHUB_OUTPUT" ;; esac
+        run: bash .github/scripts/release-tag.sh
 
       # Stops here if the files name another version or the changelog has no section for it.
       - name: Version and notes
@@ -75,11 +66,7 @@ jobs:
       - name: The signing key is configured
         env:
           KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
-        run: |
-          if [ -z "$KEY" ]; then
-            echo "::error::secret RELEASE_SIGNING_KEY is empty. It is set at organisation level by the owner; an unsigned release is not created."
-            exit 1
-          fi
+        run: '[ -n "$KEY" ] || { echo "::error::The secret RELEASE_SIGNING_KEY is empty. The owner sets it for the organisation. Nothing is released unsigned."; exit 1; }'
 
       - name: Build and push the images
         id: images
@@ -94,24 +81,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
           VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          rm -rf release && mkdir release
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          REG="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/vectobeat"
-          docker build -f frontend/Dockerfile \
-            --build-arg NEXT_PUBLIC_URL --build-arg NEXT_PUBLIC_DISCORD_CLIENT_ID --build-arg NEXT_PUBLIC_DISCORD_SERVER_ID \
-            --build-arg NEXT_PUBLIC_INVITE_TO_WELCOME --build-arg NEXT_PUBLIC_PRICING_CURRENCY --build-arg CSP_IMG_SOURCES \
-            -t "$REG/frontend:$VERSION" -t "$REG/frontend:latest" .
-          docker push "$REG/frontend:$VERSION"
-          docker push "$REG/frontend:latest"
-          docker inspect --format '{{index .RepoDigests 0}}' "$REG/frontend:$VERSION" > release/frontend.digest
-          docker build -f bot/Dockerfile -t "$REG/bot:$VERSION" -t "$REG/bot:latest" .
-          docker push "$REG/bot:$VERSION"
-          docker push "$REG/bot:latest"
-          docker inspect --format '{{index .RepoDigests 0}}' "$REG/bot:$VERSION" > release/bot.digest
-          docker logout ghcr.io
-          echo "frontend=$(cat release/frontend.digest)" >> "$GITHUB_OUTPUT"
-          echo "bot=$(cat release/bot.digest)" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/release-images.sh
 
       - name: Checksums and provenance
         run: |
@@ -122,21 +92,7 @@ jobs:
       - name: Sign
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
-        run: |
-          umask 077
-          key="${RUNNER_TEMP}/release-signing.key"
-          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key"
-          for f in release/*; do
-            case "$f" in *.sig) continue ;; esac
-            openssl dgst -sha256 -sign "$key" -out "$f.sig.der" "$f"
-            base64 -w0 "$f.sig.der" > "$f.sig"
-            rm -f "$f.sig.der"
-          done
-          openssl dgst -sha256 -verify release-signing.pub -signature <(base64 -d release/SHA256SUMS.sig) release/SHA256SUMS
-
-      - name: Remove the key file
-        if: always()
-        run: rm -f "${RUNNER_TEMP}/release-signing.key"
+        run: bash .github/scripts/release-sign.sh
 
       - name: Create the GitHub release
         env:
@@ -179,31 +135,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
-        run: |
-          case "$IMAGE" in ghcr.io/*@sha256:*) ;; *) echo "::error::no image digest from the release job"; exit 1 ;; esac
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker pull "$IMAGE"
-          mkdir -p scan && docker save "$IMAGE" -o scan/image.tar
-          docker run --rm -v "$PWD/scan:/scan" "$TRIVY" image --input /scan/image.tar --format cyclonedx --output /scan/sbom.cdx.json
-          python3 .github/scripts/image-provenance.py > scan/provenance.json
+        run: bash .github/scripts/image-parts.sh
 
-      - name: Sign and attach
-        run: |
-          cosign sign --yes "$IMAGE"
-          cosign attest --yes --type slsaprovenance1 --predicate scan/provenance.json "$IMAGE"
-          cosign attest --yes --type cyclonedx --predicate scan/sbom.cdx.json "$IMAGE"
-
-      - name: Verify
+      - name: Sign, attach and verify
         env:
           IDENTITY: https://github.com/${{ github.workflow_ref }}
-        run: |
-          for type in slsaprovenance1 cyclonedx; do
-            cosign verify-attestation --type "$type" --certificate-identity "$IDENTITY" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$IMAGE" > /dev/null
-          done
-          cosign verify --certificate-identity "$IDENTITY" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$IMAGE" > /dev/null
-          echo "\`$IMAGE\` signed by \`$IDENTITY\`" >> "$GITHUB_STEP_SUMMARY"
+        run: bash .github/scripts/image-sign.sh
 
       - name: Sign out
         if: always()

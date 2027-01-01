@@ -24,7 +24,6 @@ def test_legal_buttons_point_to_privacy_imprint_terms():
 
 
 def test_help_and_botinfo_use_the_legal_links():
-    help_src = (SRC / "help_commands.py").read_text(encoding="utf-8")
-    info_src = (SRC / "info_commands.py").read_text(encoding="utf-8")
+    help_src, info_src = ("".join(path.read_text("utf-8") for path in (SRC / name).glob("*.py")) for name in ("help", "info"))
     assert "add_legal_buttons(self, lang" in help_src and "legal_footer(lang)" in help_src
     assert "add_legal_buttons(view, lang)" in info_src

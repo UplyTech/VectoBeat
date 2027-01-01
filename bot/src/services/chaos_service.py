@@ -5,13 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from typing import Any, Deque, Dict, List, Optional, Tuple, cast
 from collections import deque
 
 import discord
 import lavalink
 
-from src.configs.schema import ChaosConfig
+from src.configs.sections.services import ChaosConfig
 from src.utils.i18n import mark
 
 # A text for ``t`` and the values for its placeholders.
@@ -89,7 +89,6 @@ class ChaosService:
     async def _scenario_disconnect_voice(self, *, triggered_by: str) -> Details:
         if not self.bot.voice_clients:
             return mark("I am not in any voice channel, so there was nothing to disconnect."), {}
-        from typing import cast
         voice_client = cast(discord.VoiceClient, secrets.choice(self.bot.voice_clients))
         channel = getattr(voice_client, "channel", None)
         await voice_client.disconnect(force=True)

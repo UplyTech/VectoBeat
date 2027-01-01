@@ -46,3 +46,6 @@ export const getTr = async () => {
   const language = await getUiLanguage()
   return (text: string) => translate(text, language)
 }
+
+/** What `getText` hands over, for parts of a page that get it from there. */
+export type PageText = Awaited<ReturnType<typeof getText>>

@@ -1,27 +1,13 @@
 import { inLoop } from "./spin"
-import { LEAD, loopSeconds, tuneById, tuneFile, type Tune, type TuneId } from "./tunes"
+import { LEAD, loopSeconds, tuneById, tuneFile, type TuneId } from "./tunes"
+import { START, BANDS, type DeckState, type Band } from "./deck/state"
+import { buildMachine, loudness, type Machine } from "./deck/machine"
+import { BAND_DECIBELS, LOUDEST } from "./deck/shared"
 
-export const BANDS = ["bass", "voice", "treble"] as const
-export type Band = (typeof BANDS)[number]
-/** The middle of a fader changes nothing, the ends are this many decibels away. */
-export const BAND_DECIBELS = 14
-/** Everything of the volume fader is loud enough to notice and the top is not frightening. */
-const LOUDEST = 0.9
+export { BAND_DECIBELS } from "./deck/shared"
 
-export type DeckState = {
-  tune: Tune | null
-  playing: boolean
-  loading: boolean
-  /** The browser cannot play it or the file did not arrive. */
-  failed: boolean
-  held: boolean
-  bands: Record<Band, number>
-  volume: number
-}
-
-const START: DeckState = { tune: null, playing: false, loading: false, failed: false, held: false, bands: { bass: 0, voice: 0, treble: 0 }, volume: 0.65 }
-
-type Machine = { context: AudioContext; node: AudioWorkletNode; filters: Record<Band, BiquadFilterNode>; gain: GainNode; meter: AnalyserNode }
+export { BANDS } from "./deck/state"
+export type { Band, DeckState } from "./deck/state"
 
 /**
  * The one record player of the website. The chat on the home page, the record, the mixing desk and the living
@@ -51,19 +37,9 @@ class Deck {
   }
 
   private build = async (): Promise<Machine> => {
-    const context = new AudioContext()
-    await context.audioWorklet.addModule("/audio/record-player.js")
-    const node = new AudioWorkletNode(context, "record-player", { numberOfInputs: 0, outputChannelCount: [2] })
-    node.port.onmessage = ({ data }) => {
-      this.last = { ...data, when: performance.now() }
-    }
-    const filter = (type: BiquadFilterType, frequency: number) => new BiquadFilterNode(context, { type, frequency, Q: type === "peaking" ? 0.6 : 0.7 })
-    const filters = { bass: filter("lowshelf", 170), voice: filter("peaking", 1500), treble: filter("highshelf", 4500) }
-    const gain = new GainNode(context, { gain: 0 })
-    const limiter = new DynamicsCompressorNode(context, { threshold: -8, knee: 4, ratio: 16, attack: 0.003, release: 0.15 })
-    const meter = new AnalyserNode(context, { fftSize: 512, smoothingTimeConstant: 0.72 })
-    node.connect(filters.bass).connect(filters.voice).connect(filters.treble).connect(gain).connect(limiter).connect(meter).connect(context.destination)
-    this.ready = { context, node, filters, gain, meter }
+    this.ready = await buildMachine((place) => {
+      this.last = { ...place, when: performance.now() }
+    })
     for (const band of BANDS) this.turn(band, this.state.bands[band])
     this.setVolume(this.state.volume)
     return this.ready
@@ -166,16 +142,7 @@ class Deck {
     if (!meter) return new Array<number>(count).fill(0)
     this.bins ??= new Uint8Array(meter.frequencyBinCount)
     meter.getByteFrequencyData(this.bins)
-    const from = Math.log(1)
-    const to = Math.log(this.bins.length * 0.7)
-    return Array.from({ length: count }, (_, i) => {
-      const a = Math.floor(Math.exp(from + ((to - from) * i) / count))
-      const b = Math.max(a + 1, Math.floor(Math.exp(from + ((to - from) * (i + 1)) / count)))
-      let most = 0
-      for (let k = a; k < b; k += 1) most = Math.max(most, this.bins![k])
-      // Low notes are always the strongest. The display evens that out, or its left side would stand still.
-      return (most / 255) ** (2.6 - (1.4 * i) / count)
-    })
+    return loudness(this.bins, count)
   }
 }
 

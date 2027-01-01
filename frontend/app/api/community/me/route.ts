@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { updateUserPrivacy } from "@/lib/db"
 import { answer, community, CommunityError } from "@/lib/community/core"
 import { acceptRules, checkMembership, getMember, saveMember, setMails } from "@/lib/community/members"

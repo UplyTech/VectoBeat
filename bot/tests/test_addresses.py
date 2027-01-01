@@ -5,7 +5,7 @@ import socket
 import pytest
 from lavalink.server import LoadResult
 
-from src.services import lavalink_service
+from src.services.lavalink import client as lavalink_client
 from src.utils import addresses
 
 
@@ -41,7 +41,7 @@ async def test_the_music_server_is_not_asked(monkeypatch):
         return LoadResult.empty()
 
     monkeypatch.setattr("lavalink.Client.get_tracks", ask)
-    client = lavalink_service.MusicClient(1)
+    client = lavalink_client.MusicClient(1)
     for query in ("http://127.0.0.1/a.mp3", "HTTP://redis:6379/", "scsearch:night drive"):
         await client.get_tracks(query)
     assert asked == ["scsearch:night drive"]
@@ -52,7 +52,7 @@ def test_nothing_the_bot_writes_can_ring_a_whole_server():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1] / "src"
-    for name in ("main.py", "services/extra_bots.py"):
+    for name in ("main.py", "services/extra/bot.py"):
         calls = [node for node in ast.walk(ast.parse((root / name).read_text("utf-8"))) if isinstance(node, ast.Call) and any(word.arg == "chunk_guilds_at_startup" for word in node.keywords)]
         assert calls
         for call in calls:

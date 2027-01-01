@@ -1,7 +1,7 @@
 /**
  * Every text that can be translated: which part it belongs to, where it stands and how long it
  * may get. Only for the server. The lists are written by `npm run i18n -- sources` and
- * `python -m src.utils.i18n sources`.
+ * `python -m src.utils.translation_checks sources`.
  */
 import crypto from "crypto"
 import { COMMAND_NAMES, COMMANDS } from "../command-names"
@@ -9,7 +9,9 @@ import { CATALOGS } from "./catalogs"
 import type { UiLanguage } from "./languages"
 import { MORE_CATALOGS } from "./more-catalogs"
 import botTexts from "./texts/bot.json"
-import websiteTexts from "./texts/website.json"
+import websiteCatalog from "./texts/website-catalog.json"
+import websiteInline from "./texts/website-inline.json"
+import websitePlaces from "./texts/website-places.json"
 
 export type Part = "website" | "bot"
 export const AREAS = ["website", "panel", "bot", "names", "mail"] as const
@@ -19,7 +21,7 @@ export type Kind = "text" | "name" | null
 
 type BotTexts = Record<string, { de: string; kind?: string; about?: string; at?: string[] }>
 export type TextLists = { website: { catalog: string[]; inline: string[]; places?: Record<string, string> }; bot: BotTexts }
-export const LISTS: TextLists = { website: websiteTexts, bot: botTexts as BotTexts }
+export const LISTS: TextLists = { website: { catalog: websiteCatalog, inline: websiteInline, places: websitePlaces }, bot: botTexts as BotTexts }
 
 export type Place = { file: string; /** Address, if the file is a page of its own. */ page: string | null }
 export type Entry = {
@@ -48,7 +50,8 @@ const PANEL = /^(app\/(control-panel|account)\/|components\/(panel|account)\/|co
 const areaOfFile = (file: string): Area => (MAIL.test(file) ? "mail" : PANEL.test(file) ? "panel" : "website")
 
 const placeOf = (file: string, part: Part): Place => {
-  const page = part === "website" ? /^app((?:\/[a-z-]+)*)\/page\.tsx$/.exec(file) : null
+  // A part of a page stands on that page.
+  const page = part === "website" ? /^app((?:\/[a-z-]+)*)\/(?:page|_parts\/[\w-]+)\.tsx$/.exec(file) : null
   return { file: part === "bot" ? `bot/src/${file}` : `frontend/${file}`, page: page ? page[1] || "/" : null }
 }
 

@@ -1,45 +1,20 @@
 "use client"
 
 import { PageHeader } from "@/components/site/page-header"
-import { SmartLink } from "@/components/site/smart-link"
-import { LINKS } from "@/lib/site-links"
 import { useLocale, useText } from "@/lib/ui-language"
 import { T } from "@/components/site/t"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
-import { Check, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, Suspense } from "react"
 import { MEMBERSHIP_TIERS, isMembershipTier } from "@/lib/memberships"
 import { apiClient } from "@/lib/api-client"
 import { logError } from "@/lib/utils/error-handling"
-
-interface CheckoutSummary {
-  id: string
-  status: string | null
-  paymentStatus: string | null
-  amountTotal: number | null
-  currency: string | null
-  customerEmail: string | null
-  customerName: string | null
-  subscriptionId: string | null
-  nextBilling: string | null
-  tierId: string | null
-  billingCycle: string | null
-  guildId: string | null
-  guildName: string | null
-}
-
-const currencyFormatter = (currency: string, locale: string) =>
-  new Intl.NumberFormat(locale, { style: "currency", currency: currency.toUpperCase() })
-
-const maskSessionId = (value: string | null) => {
-  if (!value) return "unknown"
-  const trimmed = value.replace(/^cs_[^_]*_/i, "")
-  const tail = trimmed.slice(-8)
-  return `••••${tail}`
-}
+import { currencyFormatter, maskSessionId, type CheckoutSummary } from "./_parts/summary"
+import { DonationThanks } from "./_parts/donation-thanks"
+import { WhatNow } from "./_parts/what-now"
 
 export default function SuccessPage() {
   return (
@@ -90,27 +65,7 @@ function SuccessContent() {
 
 
   if (isDonation) {
-    return (
-      <div>
-        <Navigation />
-        <main>
-          <PageHeader
-            object="record"
-            title={text({ en: "Thank you. Really.", de: "Danke. Wirklich." })}
-            intro={text({ en: "Your support pays for the servers the music runs on. Stripe sends you a confirmation by email.", de: "Deine Unterstützung bezahlt die Server, auf denen die Musik läuft. Stripe schickt dir eine Bestätigung per E-Mail." })}
-            actions={
-              <>
-                <Link href="/" className="btn btn-flow">
-                  {text({ en: "To the home page", de: "Zur Startseite" })}
-                </Link>
-                <SmartLink link={LINKS.discord} className="btn btn-line" />
-              </>
-            }
-          />
-        </main>
-        <Footer />
-      </div>
-    )
+    return <DonationThanks />
   }
 
   if (!sessionId) {
@@ -171,42 +126,7 @@ function SuccessContent() {
             </>
           }
         />
-        <section className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "New for you", de: "Neu für dich" })}</h2>
-            <ul className="mt-6 space-y-3 text-lg">
-              {planPerks.map((perk) => (
-                <li key={perk} className="flex gap-3">
-                  <Check size={22} className="mt-0.5 shrink-0 text-primary" />
-                  <span>
-                    <T>{perk}</T>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">{text({ en: "Your order", de: "Deine Buchung" })}</h2>
-            {loading && <p className="mt-4 text-foreground/60">{text({ en: "Asking Stripe …", de: "Stripe wird gefragt …" })}</p>}
-            {error && (
-              <p role="alert" className="mt-4 text-amber-300">
-                <T>{error}</T>
-              </p>
-            )}
-            <dl className="mt-6 border-t border-border">
-              {facts.map((fact) => (
-                <div key={fact.label} className="flex flex-wrap justify-between gap-x-6 border-b border-border py-3.5 text-lg">
-                  <dt className="text-foreground/65">{fact.label}</dt>
-                  <dd className="min-w-0 break-words font-semibold">
-                    <T>{fact.value}</T>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-foreground/60">{text({ en: "You can cancel at any time under Plan and billing.", de: "Kündigen kannst du jederzeit unter Plan und Rechnung." })}</p>
-            <p className="mt-2 text-foreground/60">{text({ en: "The contract confirmation with our terms and the withdrawal notice comes by email.", de: "Die Vertragsbestätigung mit unseren AGB und der Widerrufsbelehrung kommt per E-Mail." })}</p>
-          </div>
-        </section>
+        <WhatNow planPerks={planPerks} loading={loading} error={error} facts={facts} />
       </main>
       <Footer />
     </div>

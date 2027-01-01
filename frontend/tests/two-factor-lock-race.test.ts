@@ -8,86 +8,9 @@
  */
 import test from "node:test"
 import assert from "node:assert/strict"
-import { NextRequest } from "next/server"
 import { authenticator } from "./authenticator"
-import { createFakePrisma, type Row } from "./fake-prisma"
-
-globalThis.fetch = (async () => {
-  throw new Error("network access is disabled in this test")
-}) as typeof fetch
-process.env.SKIP_BOT_STATUS = "1"
-
- 
-const prismaModule = require("@/lib/prisma") as Record<string, unknown>
-const db = require("@/lib/db") as typeof import("@/lib/db") & Record<string, unknown>
-const mailer = require("@/lib/mailer") as Record<string, unknown>
-const { hashSessionToken } = require("@/lib/session") as typeof import("@/lib/session")
-const twoFactor = require("@/lib/two-factor-check") as typeof import("@/lib/two-factor-check")
-const route = (path: string) => require(`@/app/api/${path}/route`) as Record<string, (req: NextRequest) => Promise<Response>>
- 
-
-const OWNER = "171717171717171717"
-const SECRET = authenticator.generateSecret()
-const tables: Record<string, Row[]> = {}
-const fake = createFakePrisma(tables)
-const mails: Array<{ to: string; subject: string }> = []
-const originals: Array<[Record<string, unknown>, string, unknown]> = []
-const patch = (target: Record<string, unknown>, name: string, value: unknown) => {
-  originals.push([target, name, target[name]])
-  target[name] = value
-}
-
-test.beforeEach(() => {
-  for (const key of Object.keys(tables)) delete tables[key]
-  tables.userSecurity = [
-    {
-      discordId: OWNER,
-      twoFactorEnabled: true,
-      twoFactorSecret: SECRET,
-      loginAlerts: true,
-      twoFactorFailedAttempts: 0,
-      twoFactorConsecutiveFailures: 0,
-      twoFactorLockedUntil: null,
-      twoFactorLastStep: null,
-      twoFactorWindowStart: null,
-    },
-  ]
-  tables.userSession = []
-  tables.userBackupCode = []
-  tables.userContact = [{ discordId: OWNER, email: "owner@example.test", phone: null, stripeCustomerId: null }]
-  mails.length = 0
-  patch(prismaModule, "getPrismaClient", () => fake)
-  patch(db, "getStoredUserProfile", async (id: string) => ({ id, username: "owner", guilds: [] }))
-  patch(mailer, "sendNotificationEmail", async (payload: { to: string; subject: string }) => {
-    mails.push({ to: payload.to, subject: payload.subject })
-    return { delivered: true }
-  })
-})
-test.afterEach(() => {
-  while (originals.length) {
-    const [target, name, value] = originals.pop()!
-    target[name] = value
-  }
-})
-
-let counter = 0
-const session = (pending: boolean) => {
-  counter += 1
-  const token = `race-token-${counter}`
-  tables.userSession.push({ id: `s-${counter}`, discordId: OWNER, sessionHash: hashSessionToken(token), revokedAt: null, twoFactorPending: pending, twoFactorFailedAttempts: 0, lastActive: new Date() })
-  return token
-}
-const req = (token: string, body: unknown) =>
-  new NextRequest(
-    new Request("https://vectobeat.example/api/account/security/challenge", {
-      method: "POST",
-      headers: { cookie: `discord_token=${token}; discord_user_id=${OWNER}`, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  )
-const wrongCode = () => String((Number(authenticator.generate(SECRET)) + 1) % 1_000_000).padStart(6, "0")
-const challenge = (token: string, code: string) => route("account/security/challenge").POST(req(token, { discordId: OWNER, token: code }))
-const security = () => tables.userSecurity[0]
+import { type Row } from "./fake-prisma"
+import { security, session, challenge, wrongCode, twoFactor, OWNER, SECRET, hashSessionToken, mails, fake, patch, prismaModule } from "./support/two-factor-lock-race"
 
 test("a parallel burst after an expired backoff lock gets one guess, not twenty", async () => {
   security().twoFactorConsecutiveFailures = 12

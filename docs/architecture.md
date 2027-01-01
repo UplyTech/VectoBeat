@@ -9,7 +9,7 @@ Two programs belong to VectoBeat: the bot and the website with the Control Panel
 | Bot | Slash commands, playing, queue, schedules, quiz and everything else in Discord. Python with discord.py. | `bot/` |
 | Website and Control Panel | All pages, sign-in with Discord, payment, team area, public API. Next.js with Prisma. | `frontend/` |
 | Lavalink | Fetches the songs and sends the sound to Discord. Runs on its own (`docs/INSTALL_LAVALINK.md`), the addresses are entered in the Control Panel. | none |
-| MySQL or MariaDB | Everything that has to last. | `frontend/prisma/schema.prisma` |
+| MySQL or MariaDB | Everything that has to last. | `frontend/prisma/schema/` |
 | Redis | What changes every second, and messages between bot and website. | none |
 | Traefik | Takes the visitors, handles TLS and passes them on. Belongs to the server and not to this repository. | none |
 

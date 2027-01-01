@@ -7,9 +7,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
+import { databaseSchema } from "./sources"
 
 const prisma = path.join(__dirname, "..", "prisma")
-const schema = fs.readFileSync(path.join(prisma, "schema.prisma"), "utf8")
+const schema = databaseSchema()
 const folder = path.join(prisma, "migrations")
 const names = fs.readdirSync(folder).filter((name) => fs.statSync(path.join(folder, name)).isDirectory()).sort()
 const sqlOf = (name: string) => fs.readFileSync(path.join(folder, name, "migration.sql"), "utf8")

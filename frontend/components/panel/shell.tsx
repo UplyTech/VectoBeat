@@ -1,30 +1,22 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ChevronsLeft, ChevronsRight, Disc3, Ellipsis, Keyboard, LayoutDashboard, ListMusic, LogOut, Menu, Search, Settings, SlidersHorizontal, X, type LucideIcon } from "lucide-react"
+import { ChevronsLeft, ChevronsRight, Menu, Search, X, type LucideIcon } from "lucide-react"
 import { MenuEditor } from "./menu-editor"
-import { EMPTY_MENU, arrangeMenu, menuKey, parseMenu, type MenuPrefs } from "./menu-order"
-import { MiniPlayer } from "./mini-player"
-import { useRoom } from "./room-context"
-import { LanguageSwitch } from "@/components/site/language-switch"
+import { arrangeMenu } from "./menu-order"
 import { T } from "@/components/site/t"
-import { useDialogFocus } from "@/lib/hooks/useDialogFocus"
 import { useText, useTr } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
+import { COLLAPSED_KEY, type PanelGroup, type User } from "./shell/types"
+import { usePanelMenu } from "./shell/use-panel-menu"
+import { useDock } from "./shell/use-dock"
+import { PanelNav } from "./shell/panel-nav"
+import { PanelFoot } from "./shell/panel-foot"
+import { RoomFrame } from "./shell/room-frame"
 
-export type PanelItem = { id: string; label: string; Icon: LucideIcon; locked?: boolean; badge?: ReactNode }
-export type PanelGroup = { label: string; items: PanelItem[] }
-type User = { name?: string | null; avatarUrl?: string | null }
-
-const COLLAPSED_KEY = "panel_sidebar_collapsed"
-/** Pages in reach of the thumb. Everything else is behind "More". */
-const BAR = [
-  { id: "start", label: { en: "Overview", de: "Übersicht" }, Icon: LayoutDashboard },
-  { id: "player", label: { en: "Player", de: "Player" }, Icon: Disc3 },
-  { id: "playlists", label: { en: "Playlists", de: "Playlists" }, Icon: ListMusic },
-]
+export type { PanelItem, PanelGroup } from "./shell/types"
 
 /** Frame of Control Panel, admin area and account: collapsible sidebar, full-width menu on phones. */
 export function PanelShell({
@@ -54,62 +46,8 @@ export function PanelShell({
 }) {
   const text = useText()
   const tr = useTr()
-  const [collapsed, setCollapsed] = useState(false)
-  const [open, setOpen] = useState(false)
-  const room = useRoom()
-  const userId = room?.userId
-  const [prefs, setPrefs] = useState<MenuPrefs>(EMPTY_MENU)
-  const [editing, setEditing] = useState(false)
-  const dock = useRef<HTMLDivElement>(null)
-  const dialog = useDialogFocus<HTMLDivElement>(open, () => setOpen(false), { closeWhen: "(min-width: 1024px)" })
-  const current = groups.flatMap((group) => group.items).find((item) => item.id === active)
-
-  useEffect(() => {
-    try {
-      setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1")
-    } catch {
-      // private mode: the sidebar starts open
-    }
-  }, [])
-  useEffect(() => {
-    if (!userId) return
-    try {
-      setPrefs(parseMenu(window.localStorage.getItem(menuKey(userId))))
-    } catch {
-      // private mode: the menu stays as it comes
-    }
-  }, [userId])
-  const savePrefs = (next: MenuPrefs) => {
-    setPrefs(next)
-    try {
-      if (userId) window.localStorage.setItem(menuKey(userId), JSON.stringify(next))
-    } catch {
-      // private mode: only for this visit
-    }
-  }
-  // Notes and small windows stay above the bar at the bottom, and so does whatever has the focus.
-  useEffect(() => {
-    const element = dock.current
-    if (!element) return
-    const root = document.documentElement
-    const measure = () => {
-      root.style.setProperty("--panel-dock", `${element.offsetHeight}px`)
-      root.style.scrollPaddingBottom = `${element.offsetHeight + 16}px`
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => {
-      observer.disconnect()
-      root.style.removeProperty("--panel-dock")
-      root.style.scrollPaddingBottom = ""
-    }
-  }, [room])
-  useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : ""
-    return () => {
-      document.documentElement.style.overflow = ""
-    }
-  }, [open])
+  const { dock, room, open, setCollapsed, collapsed, setOpen, prefs, setEditing, current, dialog, editing, savePrefs } = usePanelMenu(groups, active)
+  useDock({ dock, room, open })
 
   const toggle = () => {
     setCollapsed(!collapsed)
@@ -134,38 +72,7 @@ export function PanelShell({
   const row = (small: boolean) => cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left lg:min-h-10 lg:gap-2.5 lg:px-2.5 text-base font-medium transition-colors", small && "justify-center px-0")
 
   const menu = (small: boolean) => (
-    <nav aria-label={text({ en: "Panel", de: "Panel" })} className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-width:thin] lg:px-2.5">
-      {sections.map((group) => (
-        <div key={group.label} role="group" aria-label={tr(group.label)}>
-          {small ? <span className="mx-3 mb-2 block border-t border-border" /> : <p className="mb-1 px-3 text-sm text-foreground/55"><T>{group.label}</T></p>}
-          <ul className="space-y-0.5">
-            {group.items.map(({ id, label, Icon, badge }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={id === active ? "page" : undefined}
-                  title={small ? tr(label) : undefined}
-                  onClick={() => select(id)}
-                  className={cn(row(small), id === active ? "bg-primary/15 text-primary" : "text-foreground/75 hover:bg-foreground/6 hover:text-foreground")}
-                >
-                  <Icon size={20} className="shrink-0" />
-                  <span className={cn("min-w-0 flex-1 truncate", small && "sr-only")}>
-                    <T>{label}</T>
-                  </span>
-                  {!small && badge}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {room && (
-        <button type="button" onClick={() => { setOpen(false); setEditing(true) }} title={small ? text({ en: "Arrange the menu", de: "Menü anpassen" }) : undefined} className={cn(row(small), "text-foreground/60 hover:bg-foreground/6 hover:text-foreground")}>
-          <SlidersHorizontal size={18} className="shrink-0" />
-          <span className={cn(small && "sr-only")}>{text({ en: "Arrange the menu", de: "Menü anpassen" })}</span>
-        </button>
-      )}
-    </nav>
+    <PanelNav {...{ sections, small, active, select, row, room, setOpen, setEditing }} />
   )
 
   const search = (small: boolean) =>
@@ -178,33 +85,7 @@ export function PanelShell({
     )
 
   const foot = (small: boolean) => (
-    <div className={cn("border-t border-border p-3", small && "flex flex-col items-center")}>
-      <div className={cn("flex items-center gap-2.5 px-2 py-1.5", small && "px-0")}>
-        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-bold text-white">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Discord avatar */}
-          {user?.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : (user?.name ?? "?")[0]?.toUpperCase()}
-        </span>
-        {!small && <span className="min-w-0 flex-1 truncate font-semibold">{user?.name}</span>}
-      </div>
-      <div className={cn("mt-1 flex", small ? "flex-col" : "items-center")}>
-        {(links ?? [{ href: "/account", label: text({ en: "Account", de: "Konto" }), Icon: Settings }]).map(({ href, label, Icon }) => (
-          <Link key={href} href={href} title={label} aria-label={label} className="flex size-10 items-center justify-center rounded-lg text-foreground/65 hover:bg-foreground/6 hover:text-foreground">
-            <Icon size={19} />
-          </Link>
-        ))}
-        {room && (
-          <button type="button" onClick={room.openKeys} title={text({ en: "Keyboard", de: "Tastatur" })} aria-label={text({ en: "Keyboard", de: "Tastatur" })} className="hidden size-10 items-center justify-center rounded-lg text-foreground/65 hover:bg-foreground/6 hover:text-foreground lg:flex">
-            <Keyboard size={19} />
-          </button>
-        )}
-        {onLogout && (
-          <button type="button" onClick={onLogout} title={text({ en: "Sign out", de: "Abmelden" })} aria-label={text({ en: "Sign out", de: "Abmelden" })} className="flex size-10 items-center justify-center rounded-lg text-foreground/65 hover:bg-red-500/10 hover:text-red-400">
-            <LogOut size={19} />
-          </button>
-        )}
-        {!small && <LanguageSwitch className="ml-auto" />}
-      </div>
-    </div>
+    <PanelFoot small={small} user={user} links={links} room={room} onLogout={onLogout} />
   )
 
   const brand = (small: boolean) => (
@@ -258,26 +139,7 @@ export function PanelShell({
         </div>
       )}
 
-      <div className={cn("min-w-0 flex-1", room && "flex min-h-[calc(100dvh-4rem)] flex-col lg:min-h-dvh")}>
-        <main id={contentId} tabIndex={-1} data-room className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-[1180px] px-4 py-7 sm:px-7 lg:px-10 lg:py-10">{children}</div>
-        </main>
-        {room && (
-          <div ref={dock} className="sticky bottom-0 z-40">
-            {active !== "player" && <MiniPlayer onOpen={() => select("player")} />}
-            <nav aria-label={text({ en: "Quick menu", de: "Schnellmenü" })} className="grid grid-cols-4 border-t border-border bg-[#10071e] pb-[env(safe-area-inset-bottom)] lg:hidden">
-              {BAR.map(({ id, label, Icon }) => (
-                <button key={id} type="button" aria-current={id === active ? "page" : undefined} onClick={() => select(id)} className={cn("flex h-16 flex-col items-center justify-center gap-1 text-sm font-medium", id === active ? "text-primary" : "text-foreground/70")}>
-                  <Icon aria-hidden size={22} /> {text(label)}
-                </button>
-              ))}
-              <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={cn("flex h-16 flex-col items-center justify-center gap-1 text-sm font-medium", BAR.some(({ id }) => id === active) ? "text-foreground/70" : "text-primary")}>
-                <Ellipsis aria-hidden size={22} /> {text({ en: "More", de: "Mehr" })}
-              </button>
-            </nav>
-          </div>
-        )}
-      </div>
+      <RoomFrame {...{ room, contentId, children, dock, active, select, open, setOpen }} />
       {editing && <MenuEditor groups={groups} prefs={prefs} onChange={savePrefs} onClose={() => setEditing(false)} />}
     </div>
   )

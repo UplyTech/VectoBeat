@@ -1,0 +1,25 @@
+/* Long texts. */
+
+/* ---------------------------------------------------------------- long texts: a calm violet page */
+.reading {
+  --background: #251049;
+  --card: #2b1459;
+  --popover: #2b1459;
+  --border: #ffffff26;
+  background-color: #251049;
+  color: #f1eaff;
+}
+.article-text > * + * { margin-top: 1.25em; }
+.article-text h2 { margin-top: 2em; font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; scroll-margin-top: 6rem; }
+.article-text h3 { margin-top: 1.7em; font-size: 1.35rem; font-weight: 700; }
+.article-text h2 + *, .article-text h3 + * { margin-top: 0.7em; }
+.article-text ul { list-style: disc; padding-left: 1.3em; }
+.article-text ol { list-style: decimal; padding-left: 1.5em; }
+.article-text li + li { margin-top: 0.45em; }
+.article-text li::marker { color: var(--primary); font-weight: 700; }
+.article-text a { color: var(--primary); text-decoration: underline; text-underline-offset: 0.22em; }
+.article-text a:hover { text-decoration-thickness: 2px; }
+.article-text :not(pre) > code { border-radius: 0.3em; background: rgb(255 255 255 / 0.12); padding: 0.12em 0.4em; font-family: var(--font-mono); font-size: 0.9em; }
+.article-text table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.article-text th, .article-text td { border-bottom: 1px solid var(--border); padding: 0.6em 1.4em 0.6em 0; text-align: left; vertical-align: top; }
+.article-text > p:first-child { font-size: 1.3em; line-height: 1.45; font-weight: 500; }

@@ -1,0 +1,137 @@
+// Who somebody is, and what they have chosen.
+
+model UserProfile {
+  discordId        String   @id @map("discord_id")
+  encryptedPayload String   @map("encrypted_payload") @db.LongText
+  iv               String
+  authTag          String   @map("auth_tag")
+  guildCount       Int      @default(0) @map("guild_count")
+  lastSeen         DateTime @default(now()) @map("last_seen")
+  welcomeSentAt    DateTime? @map("welcome_sent_at")
+  username         String?  @map("username")
+  displayName      String?  @map("display_name")
+  avatarUrl        String?  @map("avatar_url")
+  profileSettings  UserProfileSetting?
+  passwordHistory  UserPasswordHistory[]
+
+  @@map("user_profiles")
+}
+
+model UserProfileSetting {
+  discordId   String   @id @map("discord_id")
+  handle      String   @unique
+  profileName String?  @map("profile_name")
+  headline    String?
+  bio         String?  @db.Text
+  location    String?
+  website     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  profile UserProfile @relation(fields: [discordId], references: [discordId], onDelete: Cascade)
+
+  @@map("user_profile_settings")
+}
+
+model UserContact {
+  discordId String  @id @map("discord_id")
+  email     String?
+  phone     String?
+  stripeCustomerId String? @map("stripe_customer_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_contacts")
+}
+
+model UserPreference {
+  discordId         String   @id @map("discord_id")
+  emailUpdates      Boolean  @default(true) @map("email_updates")
+  productUpdates    Boolean  @default(true) @map("product_updates")
+  weeklyDigest      Boolean  @default(false) @map("weekly_digest")
+  smsAlerts         Boolean  @default(false) @map("sms_alerts")
+  preferredLanguage String   @default("") @map("preferred_language")
+  fullName          String?  @map("full_name")
+  birthDate         String?  @map("birth_date")
+  addressCountry    String?  @map("address_country")
+  addressState      String?  @map("address_state")
+  addressCity       String?  @map("address_city")
+  addressStreet     String?  @map("address_street")
+  addressHouseNumber String? @map("address_house_number")
+  addressPostalCode String?  @map("address_postal_code")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("user_preferences")
+}
+
+model UserNotification {
+  discordId            String   @id @map("discord_id")
+  maintenanceAlerts    Boolean  @default(true) @map("maintenance_alerts")
+  downtimeAlerts       Boolean  @default(true) @map("downtime_alerts")
+  releaseNotes         Boolean  @default(true) @map("release_notes")
+  securityNotifications Boolean  @default(true) @map("security_notifications")
+  betaProgram          Boolean  @default(false) @map("beta_program")
+  communityEvents      Boolean  @default(false) @map("community_events")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("user_notifications")
+}
+
+model UserPrivacy {
+  discordId        String   @id @map("discord_id")
+  profilePublic    Boolean  @default(false) @map("profile_public")
+  searchVisibility Boolean  @default(true) @map("search_visibility")
+  analyticsOptIn   Boolean  @default(false) @map("analytics_opt_in")
+  dataSharing      Boolean  @default(false) @map("data_sharing")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("user_privacy")
+}
+
+model UserPasswordHistory {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user UserProfile @relation(fields: [discordId], references: [discordId], onDelete: Cascade)
+
+  @@index([discordId], name: "user_password_history_discord_id_idx")
+  @@map("user_password_history")
+}
+
+model UserBotSetting {
+  discordId      String   @id @map("discord_id")
+  autoJoinVoice  Boolean  @default(true) @map("auto_join_voice")
+  announceTracks Boolean  @default(true) @map("announce_tracks")
+  djMode         Boolean  @default(false) @map("dj_mode")
+  normalizeVolume Boolean  @default(true) @map("normalize_volume")
+  defaultVolume  Int      @default(70) @map("default_volume")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("user_bot_settings")
+}
+
+model UserRole {
+  discordId String   @id @map("discord_id")
+  role      String   @default("member")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_roles")
+}
+
+model UserLinkedAccount {
+  id        String   @id @default(uuid())
+  discordId String   @map("discord_id")
+  provider  String
+  handle    String
+  metadata  Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("user_linked_accounts")
+}

@@ -10,8 +10,9 @@ from discord import app_commands
 from discord.ext import commands
 from redis import RedisError
 
-from src.utils.cards import card, CardView, plain
-from src.utils.command_info import FUN, about
+from src.utils.cards import card, plain
+from src.utils.card_view import CardView
+from src.utils.command_topics import FUN, about
 from src.utils.i18n import language_for, mark, t, tn
 from src.utils.pagination import EmbedPaginator
 

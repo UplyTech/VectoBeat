@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import lavalink
 
-from src.configs.schema import RedisConfig
+from src.configs.sections.storage import RedisConfig
 from src.services.playlist_service import PlaylistService
-from tests.test_panel_service import make
+from tests.panel_service_kit import make
 
 KAYA, MILA = "42", "43"
 

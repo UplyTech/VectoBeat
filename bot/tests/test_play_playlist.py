@@ -7,7 +7,7 @@ import pytest
 from lavalink import LoadResult
 from lavalink.server import LoadType, PlaylistInfo
 
-from src.services.server_settings_service import QueueCapacity
+from src.services.server_settings.states import QueueCapacity
 from src.utils.tracks import load_kind
 from tests.test_who_may import Music, song
 

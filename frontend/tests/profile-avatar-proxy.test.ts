@@ -7,46 +7,14 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
-import {
-  MAX_AVATAR_BYTES,
-  readLimited,
-  sniffImageType,
-  clearAvatarCache,
-  fetchDiscordAvatar,
-  normalizeDiscordAvatarUrl,
-  profileAvatarPath,
-} from "@/lib/avatar-proxy"
+import { MAX_AVATAR_BYTES, clearAvatarCache, fetchDiscordAvatar, normalizeDiscordAvatarUrl, profileAvatarPath } from "@/lib/avatar-proxy"
 import { createProfileAvatarHandler } from "@/app/api/profile/[slug]/avatar/route"
 import { getPublicProfileAvatarSource } from "@/lib/profile-avatar-source"
 import { createFakePrisma } from "./fake-prisma"
 import { privacy } from "@/lib/legal/privacy"
 import { documentText } from "@/lib/legal/types"
-
-const AVATAR = "https://cdn.discordapp.com/avatars/123456789012345678/abcdef0123456789.png?size=1024"
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
-
-const fakeFetch = (options: { type?: string; body?: Uint8Array; length?: number; ok?: boolean } = {}) => {
-  const calls: Array<{ url: string; init?: Record<string, unknown> }> = []
-  const impl = async (url: string, init?: Record<string, unknown>) => {
-    calls.push({ url, init })
-    const body = options.body ?? PNG
-    return {
-      ok: options.ok ?? true,
-      status: options.ok === false ? 404 : 200,
-      headers: {
-        get: (name: string) => {
-          if (name === "content-type") return options.type ?? "image/png"
-          if (name === "content-length") return String(options.length ?? body.byteLength)
-          return null
-        },
-      },
-      arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer,
-    }
-  }
-  return { impl, calls }
-}
-
-test.beforeEach(() => clearAvatarCache())
+import { sourceOf } from "./sources"
+import { AVATAR, fakeFetch, PNG } from "./support/profile-avatar-proxy"
 
 test("only cdn.discordapp.com avatar paths pass", () => {
   assert.equal(
@@ -158,83 +126,6 @@ test("security S1: the avatar lookup reads only visibility and avatar URL and wr
   assert.deepEqual(await getPublicProfileAvatarSource("carol", db), { restricted: true }, "no privacy row means private")
   assert.equal(await getPublicProfileAvatarSource("nobody", db), null)
   assert.equal(JSON.stringify(tables), before, "no row was created or changed")
-  const route = fs.readFileSync(path.join(__dirname, "..", "app", "api", "profile", "[slug]", "avatar", "route.ts"), "utf8")
+  const route = sourceOf("app", "api", "profile", "[slug]", "avatar", "route.ts")
   assert.doesNotMatch(route, /getPublicProfileBySlug/)
-})
-
-test("security S2: the size limit applies while streaming, also without Content-Length", async () => {
-  const chunk = new Uint8Array(64 * 1024)
-  let reads = 0
-  let cancelled = false
-  const endless = {
-    arrayBuffer: async () => {
-      throw new Error("must not buffer the whole body")
-    },
-    body: {
-      getReader: () => ({
-        read: async () => {
-          reads += 1
-          return { done: false, value: chunk }
-        },
-        cancel: async () => {
-          cancelled = true
-        },
-      }),
-    },
-  }
-  assert.equal(await readLimited(endless, MAX_AVATAR_BYTES), null)
-  assert.ok(cancelled, "the stream was cancelled")
-  assert.equal(reads, MAX_AVATAR_BYTES / chunk.byteLength + 1, "stopped right after the limit")
-
-  let served = false
-  const small = {
-    arrayBuffer: async () => new ArrayBuffer(0),
-    body: {
-      getReader: () => ({
-        read: async () => (served ? { done: true } : ((served = true), { done: false, value: PNG })),
-        cancel: async () => undefined,
-      }),
-    },
-  }
-  assert.deepEqual(await readLimited(small, MAX_AVATAR_BYTES), PNG)
-})
-
-test("security S4: the file signature must match the declared image type", async () => {
-  assert.equal(sniffImageType(PNG), "image/png")
-  assert.equal(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), "image/jpeg")
-  assert.equal(sniffImageType(new TextEncoder().encode("GIF89a....")), "image/gif")
-  assert.equal(sniffImageType(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ")), "image/webp")
-  assert.equal(sniffImageType(new TextEncoder().encode("<html><script>")), null)
-
-  const html = new TextEncoder().encode("<html><script>alert(1)</script></html>")
-  assert.equal(await fetchDiscordAvatar(AVATAR, fakeFetch({ body: html }).impl as never), null, "HTML labelled image/png")
-  clearAvatarCache()
-  assert.equal(await fetchDiscordAvatar(AVATAR, fakeFetch({ type: "image/jpeg" }).impl as never), null, "PNG labelled image/jpeg")
-})
-
-test("review N1: an early refusal cancels the response body", async () => {
-  const run = async (status: number, type: string | null, length: string | null) => {
-    clearAvatarCache()
-    let cancelled = false
-    const result = await fetchDiscordAvatar(
-      AVATAR,
-      (async () => ({
-        ok: status === 200,
-        status,
-        headers: { get: (name: string) => (name === "content-type" ? type : name === "content-length" ? length : null) },
-        arrayBuffer: async () => new ArrayBuffer(0),
-        body: {
-          getReader: () => ({ read: async () => ({ done: true }), cancel: async () => undefined }),
-          cancel: async () => {
-            cancelled = true
-          },
-        },
-      })) as never,
-    )
-    assert.equal(result, null)
-    return cancelled
-  }
-  assert.equal(await run(404, null, null), true, "not ok")
-  assert.equal(await run(200, "text/html", null), true, "wrong type")
-  assert.equal(await run(200, "image/png", String(MAX_AVATAR_BYTES + 1)), true, "declared too large")
 })

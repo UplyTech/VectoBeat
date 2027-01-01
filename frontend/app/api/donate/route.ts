@@ -4,6 +4,8 @@ import type Stripe from "stripe"
 import { getUserPreferences } from "@/lib/db"
 import { verifyRequestForUser } from "@/lib/auth"
 import { setting } from "@/lib/settings"
+import { parseAmountToCents, resolveLocale, MIN_CENTS, currencyNow, smallestAmount } from "./_parts/amount"
+import { buildAddressFromPrefs, createDonationCustomer } from "./_parts/customer"
 
 /**
  * "Unterstützen": a voluntary one-off payment, outside the payment gate on
@@ -15,11 +17,8 @@ import { setting } from "@/lib/settings"
 const appUrl =
   process.env.NEXT_PUBLIC_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
-const normalizedAppUrl = appUrl.replace(/\/$/, "")
 
-const MIN_CENTS = 50
-const currencyNow = () => (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
-const smallestAmount = () => Math.floor(Math.max(MIN_CENTS, Number(setting("DONATION_MIN_AMOUNT_CENTS")) || MIN_CENTS))
+const normalizedAppUrl = appUrl.replace(/\/$/, "")
 
 const productNow = () => ({
   name: setting("DONATION_TITLE") || "VectoBeat unterstützen / Support VectoBeat",
@@ -27,96 +26,6 @@ const productNow = () => ({
     setting("DONATION_DESCRIPTION") ||
     "Freiwillige Zahlung ohne Gegenleistung, keine Spendenquittung. Voluntary payment without anything in return, no donation receipt.",
 })
-
-const allowedLocales = [
-  "auto",
-  "bg",
-  "cs",
-  "da",
-  "de",
-  "el",
-  "en",
-  "en-gb",
-  "es",
-  "es-419",
-  "et",
-  "fi",
-  "fil",
-  "fr",
-  "fr-ca",
-  "hr",
-  "hu",
-  "id",
-  "it",
-  "ja",
-  "ko",
-  "lt",
-  "lv",
-  "ms",
-  "mt",
-  "nb",
-  "nl",
-  "pl",
-  "pt",
-  "pt-br",
-  "ro",
-  "ru",
-  "sk",
-  "sl",
-  "sv",
-  "th",
-  "tr",
-  "vi",
-  "zh",
-  "zh-hk",
-  "zh-tw",
-]
-
-const parseAmountToCents = (value?: unknown): number | null => {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.max(smallestAmount(), Math.floor(value * 100))
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value.replace(",", "."))
-    if (Number.isFinite(parsed)) {
-      return Math.max(smallestAmount(), Math.floor(parsed * 100))
-    }
-  }
-  return null
-}
-
-const resolveLocale = (input?: unknown): string => {
-  const requested = typeof input === "string" ? input.trim().toLowerCase() : ""
-  const envLocale = setting("STRIPE_LOCALE")?.trim().toLowerCase() ?? ""
-  return allowedLocales.find((entry) => entry === requested) ?? allowedLocales.find((entry) => entry === envLocale) ?? "de"
-}
-
-const normalizeCountry = (value?: string | null): string | undefined => {
-  if (!value || typeof value !== "string") return undefined
-  const trimmed = value.trim()
-  if (!trimmed) return undefined
-  return trimmed.toUpperCase().slice(0, 2)
-}
-
-const buildAddressFromPrefs = (prefs: any): Stripe.AddressParam | null => {
-  const country = normalizeCountry(prefs?.addressCountry || null)
-  if (!country) return null
-  return {
-    country,
-    state: prefs?.addressState || undefined,
-    city: prefs?.addressCity || undefined,
-    line1: prefs?.addressStreet
-      ? `${prefs.addressStreet}${prefs.addressHouseNumber ? " " + prefs.addressHouseNumber : ""}`
-      : undefined,
-    postal_code: prefs?.addressPostalCode || undefined,
-  }
-}
-
-// Only for signed-in people, so that nobody can fill our Stripe account with customers. Always a fresh one:
-// an existing customer found by a typed-in email may belong to someone else, and its name and address must
-// not be changed here.
-const createDonationCustomer = async (email: string, name: string, address: Stripe.AddressParam | null) =>
-  stripe.customers.create({ email, name: name || undefined, address: address || undefined, metadata: { source: "donation" } })
 
 export async function POST(request: NextRequest) {
   try {

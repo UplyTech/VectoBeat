@@ -1,6 +1,6 @@
 """Lightweight smoke tests to keep the CI quality gate healthy."""
 
-from src.commands.queue_commands import ms_to_clock
+from src.utils.time import ms_to_clock
 
 
 def test_ms_to_clock_formats_minutes_and_seconds():

@@ -12,7 +12,7 @@ from discord.ext import commands
 
 from src.services.panel_errors import PanelError
 from src.utils.cards import card, plain
-from src.utils.command_info import SET_UP, about
+from src.utils.command_topics import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t, tn
 

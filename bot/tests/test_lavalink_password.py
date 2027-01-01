@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src.configs.schema import LavalinkConfig
-from src.configs.settings import require_lavalink_passwords
+from src.configs.sections.services import LavalinkConfig
+from src.configs.env_lavalink import require_lavalink_passwords
 
 BOT_DIR = Path(__file__).resolve().parents[1]
 

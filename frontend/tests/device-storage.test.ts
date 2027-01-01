@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
+import { sourceOf } from "./sources"
 
 const root = process.cwd()
 const files = (dir: string): string[] =>
@@ -21,7 +22,7 @@ const storedNames = () => {
 }
 
 test("everything stored on the device is named in the privacy policy, in both languages", () => {
-  const policy = fs.readFileSync(path.join(root, "lib", "legal", "privacy.ts"), "utf8")
+  const policy = sourceOf("lib", "legal", "privacy.ts")
   const names = storedNames()
   assert.ok(names.includes("country") && names.includes("panel_menu_"), names.join(", "))
   const missing = names.filter((name) => policy.split(name).length < 3)

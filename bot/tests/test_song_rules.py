@@ -5,11 +5,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from src.configs.schema import ControlPanelAPIConfig
+from src.configs.sections.services import ControlPanelAPIConfig
 from src.services import song_rules
-from src.services.server_settings_service import GuildSettingsState, ServerSettingsService
-from src.services.song_rules import SongRules
-from tests.test_voteskip import BOT_ID, DJ_ROLE, Server
+from src.services.voting import votes
+from src.services.voting import common as voting_common
+from src.services.voting import rules as voting_rules
+from src.services.server_settings.states import GuildSettingsState
+from src.services.server_settings_service import ServerSettingsService
+from src.services.voting.rules import SongRules
+from tests.voteskip_kit import BOT_ID, DJ_ROLE, Server
 
 
 def song(title, minutes=3, requester=None):
@@ -57,33 +61,33 @@ def test_long_songs_and_songs_over_the_limit_are_left_out():
 async def test_a_vote_runs_once_when_more_than_half_agree(tmp_path):
     player = Server(tmp_path, 1, 2, 3).player
     run = AsyncMock()
-    proposal = song_rules.propose(player, "add", "Song", 1, run)
-    assert await song_rules.vote(player, proposal.id, 1, {1, 2, 3}) == (1, False)
-    assert await song_rules.vote(player, proposal.id, 1, {1, 2, 3}) == (1, True)
+    proposal = votes.propose(player, "add", "Song", 1, run)
+    assert await votes.vote(player, proposal.id, 1, {1, 2, 3}) == (1, False)
+    assert await votes.vote(player, proposal.id, 1, {1, 2, 3}) == (1, True)
     run.assert_not_awaited()
-    assert await song_rules.vote(player, proposal.id, 2, {1, 2, 3}) == (0, False)
+    assert await votes.vote(player, proposal.id, 2, {1, 2, 3}) == (0, False)
     run.assert_awaited_once()
-    assert await song_rules.vote(player, proposal.id, 3, {1, 2, 3}) is None
+    assert await votes.vote(player, proposal.id, 3, {1, 2, 3}) is None
 
 
 @pytest.mark.asyncio
 async def test_votes_of_people_who_left_do_not_count_and_old_votes_end(tmp_path, monkeypatch):
     player = Server(tmp_path, 1, 2, 3).player
     run = AsyncMock()
-    proposal = song_rules.propose(player, "add", "Song", 1, run)
-    await song_rules.vote(player, proposal.id, 9, {9, 2, 3})
-    assert await song_rules.vote(player, proposal.id, 2, {2, 3, 4}) == (1, False)
-    monkeypatch.setattr(song_rules.time, "monotonic", lambda: proposal.ends + 1)
-    assert song_rules.open_votes(player) == {}
-    assert await song_rules.vote(player, proposal.id, 3, {2, 3, 4}) is None
+    proposal = votes.propose(player, "add", "Song", 1, run)
+    await votes.vote(player, proposal.id, 9, {9, 2, 3})
+    assert await votes.vote(player, proposal.id, 2, {2, 3, 4}) == (1, False)
+    monkeypatch.setattr("time.monotonic", lambda: proposal.ends + 1)
+    assert votes.open_votes(player) == {}
+    assert await votes.vote(player, proposal.id, 3, {2, 3, 4}) is None
 
 
 @pytest.mark.asyncio
 async def test_only_the_newest_votes_stay_open(tmp_path):
     player = Server(tmp_path, 1).player
-    for number in range(song_rules.OPEN_VOTES + 2):
-        song_rules.propose(player, "add", str(number), 1, AsyncMock())
-    assert [entry.label for entry in song_rules.open_votes(player).values()] == [str(n) for n in range(2, song_rules.OPEN_VOTES + 2)]
+    for number in range(voting_common.OPEN_VOTES + 2):
+        votes.propose(player, "add", str(number), 1, AsyncMock())
+    assert [entry.label for entry in votes.open_votes(player).values()] == [str(n) for n in range(2, voting_common.OPEN_VOTES + 2)]
 
 
 @pytest.mark.asyncio
@@ -97,7 +101,7 @@ async def test_only_the_newest_votes_stay_open(tmp_path):
 async def test_who_is_let_through(tmp_path, mode, roles, admin, expected):
     server = Server(tmp_path, 1, 2)
     member = server.interaction(1, roles=roles, admin=admin).user
-    assert song_rules.verdict(server.bot, 1, member, mode) == expected
+    assert voting_rules.verdict(server.bot, 1, member, mode) == expected
 
 
 @pytest.mark.asyncio

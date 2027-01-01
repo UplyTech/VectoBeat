@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server"
+import type { NextRequest } from "next/server"
 import { answer } from "@/lib/community/core"
 import { requireUser } from "@/lib/route-guards"
 import { myTickets } from "@/lib/support/customer"

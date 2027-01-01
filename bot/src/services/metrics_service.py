@@ -10,7 +10,7 @@ import discord
 import lavalink
 from prometheus_client import CollectorRegistry, Counter, Gauge, start_http_server
 
-from src.configs.schema import MetricsConfig
+from src.configs.sections.services import MetricsConfig
 from src.services.health_service import HealthState
 
 

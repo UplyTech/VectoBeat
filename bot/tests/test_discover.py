@@ -1,41 +1,17 @@
 """/mood, /radio, /playfile, /favorites, the quiz and karaoke."""
 
-import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
+from tests.session_world import song
 
 from src.commands.discover_commands import DiscoverCommands
 from src.commands.favorites_commands import FavoritesCommands
-from src.commands.quiz_commands import QuizCommands
-from src.services import karaoke_service, quiz_service
 from src.services.own_files import is_sound
 from src.services.radio_service import RadioService, Station, is_public
 from src.utils.moods import MOODS
-from tests.session_world import World, song
-
-
-@pytest.fixture
-def world(tmp_path):
-    world = World(tmp_path)
-    world.controls = SimpleNamespace(
-        _throttle_command=AsyncMock(return_value=True), come_along=AsyncMock(return_value=world.player),
-        add_songs=AsyncMock(return_value=1), _require_dj=MagicMock(return_value=None))
-    world.bot.get_cog = {"MusicControls": world.controls}.get
-    return world
-
-
-def interaction(world, user=7):
-    done = []
-
-    async def answer(*_args, **_kwargs):
-        done.append(True)
-
-    return SimpleNamespace(
-        client=world.bot, guild=world.guild, user=SimpleNamespace(id=user), locale="en-US", guild_locale="en-US", channel=world.text,
-        response=SimpleNamespace(send_message=AsyncMock(side_effect=answer), defer=AsyncMock(side_effect=answer), is_done=lambda: bool(done), edit_message=AsyncMock()),
-        followup=SimpleNamespace(send=AsyncMock(return_value=None)))
+from tests.discover_kit import interaction, world
 
 
 # ------------------------------------------------------------------ mood
@@ -149,140 +125,3 @@ async def test_favourites_commands(world):
     assert await world.bot.favorites.count(7) == 1  # asks first
     await inter.response.send_message.await_args.kwargs["view"].yes.callback(interaction(world))
     assert await world.bot.favorites.count(7) == 0
-
-
-# ------------------------------------------------------------------ quiz
-@pytest.fixture
-def quiz(world, monkeypatch):
-    monkeypatch.setattr(quiz_service, "ANSWER_SECONDS", 0.05)
-    monkeypatch.setattr(quiz_service, "REVEAL_SECONDS", 0)
-    world.player.play = AsyncMock(side_effect=lambda track, **_: setattr(world.player, "current", track))
-    return world
-
-
-@pytest.mark.asyncio
-async def test_a_quiz_counts_points_and_puts_the_music_back(quiz):
-    world, before = quiz, quiz.player.current
-    queue = list(world.player.queue)
-    game = quiz_service.Quiz(world.bot, world.player, world.text, [song(name) for name in "ABCDEF"], rounds=2, lang="en")
-
-    async def guess():
-        for _round in range(2):
-            while game.answer_id is None:
-                await asyncio.sleep(0)
-            world.answer = game.choices.index(game.song.title)
-            assert game.song.title not in str(world.text.messages[max(world.text.messages)]["view"].embed.description)
-            assert await game.guess(7, world.answer) == "counted"
-            assert await game.guess(7, world.answer) == "again"
-            assert await game.guess(8, world.answer) == "counted"
-            assert await game.guess(9, (world.answer + 1) % 4) == "counted"
-            current = game.answer_id
-            while game.answer_id == current:
-                await asyncio.sleep(0.005)
-
-    await asyncio.gather(game.run(), guess())
-    text = world.text.text()
-    assert game.points == {7: 4, 8: 2}  # the first right answer counts twice
-    assert text.index("<@7>") < text.index("<@8>") and "<@9>" not in text
-    assert world.player.current is before and world.player.queue == queue
-    assert world.player.play.await_args.kwargs == {"start_time": 50_000}
-    assert world.player.fetch("quiz") is None
-
-
-@pytest.mark.asyncio
-async def test_songs_added_meanwhile_wait_until_after_the_quiz(quiz):
-    world = quiz
-    game = quiz_service.Quiz(world.bot, world.player, world.text, [song(name) for name in "ABCD"], rounds=1, lang="en")
-    task = asyncio.create_task(game.run())
-    await asyncio.sleep(0.01)
-    assert world.player.fetch("quiz") is game and world.player.queue == []
-    world.player.queue.append(song("Wish"))
-    await task
-    assert [track.title for track in world.player.queue] == ["Two", "Three", "Four", "Five", "Wish"]
-
-
-@pytest.mark.asyncio
-async def test_stop_ends_a_quiz_without_music(quiz):
-    world = quiz
-    game = quiz_service.Quiz(world.bot, world.player, world.text, [song(name) for name in "ABCDEF"], rounds=5, lang="en")
-    task = asyncio.create_task(game.run())
-    await asyncio.sleep(0.01)
-    game.end(restore=False)
-    world.player.queue.clear()
-    await asyncio.wait_for(task, 1)
-    assert world.player.queue == [] and world.player.fetch("quiz") is None
-
-
-@pytest.mark.asyncio
-async def test_a_quiz_needs_songs_and_only_runs_once(quiz):
-    world = quiz
-    cog = QuizCommands(world.bot)
-    world.bot.panel._starter_songs = AsyncMock(return_value=[song("A"), song("A"), song("B")])
-    inter = interaction(world)
-    await cog.start.callback(cog, inter, "party", None, 3)
-    assert "not enough" in inter.followup.send.await_args.kwargs["view"].text.lower()
-    world.player.store("quiz", object())
-    inter = interaction(world)
-    await cog.start.callback(cog, inter, "party", None, 3)
-    assert "already" in inter.response.send_message.await_args.kwargs["view"].text
-
-
-@pytest.mark.parametrize("title, short", [("Song (Official Video)", "Song"), ("Song [HD] ft. X", "Song ft. X"), ("(Intro)", "(Intro)")])
-def test_quiz_titles_are_tidied(title, short):
-    assert quiz_service.tidy_title(title) == short
-
-
-# ------------------------------------------------------------------ karaoke
-LINES = {"lines": [{"timestamp": 1000 * at, "text": text} for at, text in ((1, "One"), (4, "Two"), (8, "Three"), (12, "Four"), (16, "Five"))], "provider_url": "https://lrclib.net/songs/1"}
-
-
-def test_karaoke_shows_the_line_that_is_sung():
-    text = karaoke_service.lines_text(LINES["lines"], 4100, "en")
-    assert text.splitlines()[:4] == ["-# One", "## Two", "Three", "Four"]
-    assert karaoke_service.lines_text(LINES["lines"], 0, "en").startswith("## 🎵")
-    assert karaoke_service.wait_until_next(LINES["lines"], 4100) == pytest.approx(3.4, abs=0.6)
-    assert karaoke_service.wait_until_next(LINES["lines"], 2000) == karaoke_service.GAP_SECONDS
-
-
-@pytest.mark.asyncio
-async def test_karaoke_follows_the_song_and_ends_with_it(world, monkeypatch):
-    world.bot.lyrics_service = SimpleNamespace(fetch=AsyncMock(return_value=LINES))
-    steps = []
-
-    async def sleep(_seconds):
-        steps.append(world.text.text())
-        world.player.position += 4_000
-        if len(steps) == 3:
-            world.player.current = None
-
-    monkeypatch.setattr(karaoke_service.asyncio, "sleep", sleep)
-    world.player.position = 4_100
-    karaoke = karaoke_service.Karaoke(world.bot)
-    assert await karaoke.start(world.player, world.text, "en")
-    await karaoke._tasks[1]
-    assert "## Two" in steps[0] and "## Three" in steps[1] and "## Four" in steps[2]
-    assert world.text.messages == {}
-
-
-@pytest.mark.asyncio
-async def test_karaoke_without_lyrics(world):
-    world.bot.lyrics_service = SimpleNamespace(fetch=AsyncMock(return_value=None))
-    assert not await karaoke_service.Karaoke(world.bot).start(world.player, world.text, "en")
-    assert world.text.messages == {}
-
-
-@pytest.mark.asyncio
-async def test_nobody_sees_the_answer_of_a_quiz(tmp_path):
-    from src.services.panel_errors import PanelError
-    from src.services.queue_sync_service import QueueSyncService
-    from tests.test_panel_service import make, track
-
-    service, _bot, player = make(current=track("Secret"))
-    player.store("quiz", object())
-    assert "Secret" not in str(await service.handle(1, "state", {}))
-    await service.on_track_start(SimpleNamespace(track=track("Secret"), player=player))
-    assert await service.stored_history(1) == []
-    with pytest.raises(PanelError, match="nothing_playing"):
-        await service.handle(1, "lyrics", {})
-    names = [name for name in dir(QueueSyncService) if "build" in name or "snapshot" in name or "serial" in name]
-    assert names, "the snapshot for the website has moved"

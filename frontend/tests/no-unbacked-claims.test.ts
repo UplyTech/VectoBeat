@@ -7,6 +7,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
+import { sourceOf } from "./sources"
 
 const frontendRoot = path.resolve(__dirname, "..")
 const repoRoot = path.resolve(frontendRoot, "..")
@@ -86,13 +87,13 @@ test("security review: only regions that exist are offered (one server in German
   })
   assert.ok(regions.size > 0, "plan file has region lists")
   assert.deepEqual([...regions].filter((region) => !["auto", "eu"].includes(region)), [])
-  const settings = fs.readFileSync(path.join(frontendRoot, "lib", "server-settings.ts"), "utf8")
-  const panel = fs.readFileSync(path.join(frontendRoot, "app", "control-panel", "page.tsx"), "utf8")
+  const settings = sourceOf("lib", "server-settings.ts")
+  const panel = sourceOf("app", "control-panel", "page.tsx")
   for (const source of [settings, panel]) {
     assert.doesNotMatch(source, /United States|"APAC"|value: "us"|value: "apac"/)
   }
   assert.doesNotMatch(panel, /seamlessly move players/)
-  assert.match(fs.readFileSync(path.join(repoRoot, "bot", "src", "configs", "schema.py"), "utf8"), /region: str = "eu"/)
+  assert.match(fs.readFileSync(path.join(repoRoot, "bot", "src", "configs", "sections", "services.py"), "utf8"), /region: str = "eu"/)
 })
 
 test("security review: no response-time promise (slaMinutes) in the plans or the concierge API", () => {
@@ -138,7 +139,7 @@ test("docs: no certification, compliance, 24/7, uptime or account-manager claims
 })
 
 test("review N3: old saved regions (us, apac) are shown as auto in the panel", () => {
-  const panel = fs.readFileSync(path.join(frontendRoot, "components", "panel", "region-view.tsx"), "utf8")
+  const panel = sourceOf("components", "panel", "region-view.tsx")
   assert.match(panel, /lavalinkRegion in NAMES \? state\.settings\.lavalinkRegion : "auto"/)
   assert.doesNotMatch(panel, /America|Asia|apac:|us:/)
   const labels = { auto: "Auto", eu: "Europe (Germany)" } as Record<string, string>

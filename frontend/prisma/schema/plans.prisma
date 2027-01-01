@@ -1,0 +1,91 @@
+// Plans, contracts and how they end.
+
+model Subscription {
+  id                String   @id
+  discordId         String   @map("discord_id")
+  guildId           String   @map("guild_id")
+  guildName         String?  @map("guild_name")
+  stripeCustomerId  String?  @map("stripe_customer_id")
+  tier              String
+  status            String   @default("active")
+  monthlyPrice      Decimal  @map("monthly_price") @db.Decimal(10, 2)
+  currentPeriodStart DateTime @map("current_period_start")
+  currentPeriodEnd  DateTime @map("current_period_end")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([discordId], name: "subscriptions_discord_id_idx")
+  @@index([guildId], name: "subscriptions_guild_id_idx")
+  @@map("subscriptions")
+}
+
+/// "Tell me when it starts" while paid plans cannot be bought (lib/plan-notice.ts). Deleted once the mail is out.
+model PlanNotice {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  /// Set for signed-in people, whose address Discord has verified.
+  discordId          String?   @map("discord_id")
+  language           String    @default("en") @db.VarChar(12)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  confirmedAt        DateTime? @map("confirmed_at")
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+  confirmTokenHash   String?   @unique @map("confirm_token_hash") @db.VarChar(64)
+  unsubscribeToken   String    @unique @map("unsubscribe_token") @db.VarChar(64)
+  sendingSince       DateTime? @map("sending_since")
+
+  @@index([discordId])
+  @@map("plan_notices")
+}
+
+// Section 312k BGB: declarations from the cancellation button.
+model ContractCancellation {
+  id                 String    @id @default(uuid())
+  name               String    @db.VarChar(120)
+  email              String    @db.VarChar(254)
+  discordId          String?   @map("discord_id") @db.VarChar(64)
+  contract           String    @db.VarChar(300)
+  kind               String    @db.VarChar(16)
+  reason             String?   @db.Text
+  endAt              String    @map("end_at") @db.VarChar(10)
+  language           String    @db.VarChar(2)
+  receivedAt         DateTime  @default(now()) @map("received_at")
+  confirmationSentAt DateTime? @map("confirmation_sent_at")
+  // email | page_unknown_address | page_limit | page_failed; server-side only.
+  confirmationChannel String?  @map("confirmation_channel") @db.VarChar(24)
+  // Link "Kündigung zum Laufzeitende bestätigen": SHA-256 of the one-time token.
+  confirmTokenHash      String?   @unique @map("confirm_token_hash") @db.VarChar(64)
+  confirmTokenExpiresAt DateTime? @map("confirm_token_expires_at")
+  confirmedAt           DateTime? @map("confirmed_at")
+  supportNotifiedAt      DateTime? @map("support_notified_at")
+  clientLimited          Boolean   @default(false) @map("client_limited")
+  endMailSentAt          DateTime? @map("end_mail_sent_at")
+  cancelledSubscriptions Int?     @map("cancelled_subscriptions")
+
+  @@index([receivedAt], name: "contract_cancellations_received_idx")
+  @@index([supportNotifiedAt, clientLimited, receivedAt], name: "contract_cancellations_support_digest_idx")
+  @@map("contract_cancellations")
+}
+
+/// Section 312f BGB: one contract confirmation per subscription (security review F11).
+model ContractConfirmation {
+  subscriptionId String    @id @map("subscription_id") @db.VarChar(255)
+  claimedAt      DateTime  @default(now()) @map("claimed_at")
+  sentAt         DateTime? @map("sent_at")
+
+  @@map("contract_confirmations")
+}
+
+// Enterprise
+model EnterpriseSetting {
+  id        String   @id @default(uuid())
+  guildId   String   @unique @map("guild_id")
+  domain    String?  @unique
+  ssoEnabled Boolean @default(false) @map("sso_enabled")
+  ssoProvider String? @map("sso_provider")
+  ssoConfig Json?    @map("sso_config")
+  branding  Json?    // { logo: "", colors: {} }
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("enterprise_settings")
+}

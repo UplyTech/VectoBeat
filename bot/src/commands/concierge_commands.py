@@ -2,22 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Optional
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.commands.concierge.checks import ConciergeChecks
 from src.services.concierge_service import ConciergeService
 from src.utils.cards import card, plain
-from src.utils.command_info import about
+from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, mark, t
-from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
 
-CONCIERGE_TIERS = {"enterprise"}
 MSG_UNAVAILABLE = mark("The Concierge is not available right now. Please try again later.")
-
 
 def _service(bot: commands.Bot) -> ConciergeService:
     svc = getattr(bot, "concierge", None)
@@ -26,7 +24,7 @@ def _service(bot: commands.Bot) -> ConciergeService:
     return svc
 
 
-class ConciergeCommands(commands.Cog):
+class ConciergeCommands(ConciergeChecks, commands.Cog):
     """Expose concierge request + staff tooling."""
 
     help_area = mark("Personal help")
@@ -36,39 +34,6 @@ class ConciergeCommands(commands.Cog):
         self.bot = bot
 
     concierge = app_commands.Group(name="concierge", description="Personal help with your server, part of the Enterprise plan.", guild_only=True)
-
-    async def _ensure_concierge_plan(self, inter: discord.Interaction) -> bool:
-        settings = getattr(self.bot, "server_settings", None)
-        if not settings or not inter.guild:
-            return True
-        try:
-            tier = await settings.tier(inter.guild.id)
-        except Exception:
-            tier = "free"
-        if tier.lower() not in CONCIERGE_TIERS:
-            await inter.response.send_message(
-                view=plain(t("The Concierge is part of the **Enterprise** plan.", language_for(inter))),
-                ephemeral=True,
-            )
-            return False
-        return True
-
-    def _is_staff(self, inter: discord.Interaction) -> bool:
-        user = inter.user if isinstance(inter.user, discord.abc.User) else None
-        if has_scope(user, SensitiveScope.CONCIERGE):
-            return True
-        # The bot keeps no members in memory, but Discord sends the one who asks along.
-        return isinstance(user, discord.Member) and user.guild_permissions.manage_guild
-
-    def _log(self, inter: discord.Interaction, action: str, metadata: Optional[Dict[str, Any]] = None) -> None:
-        log_sensitive_action(
-            self.bot,
-            scope=SensitiveScope.CONCIERGE,
-            action=action,
-            guild=inter.guild,
-            user=inter.user if isinstance(inter.user, discord.abc.User) else None,
-            metadata=metadata,
-        )
 
     @concierge.command(name="request", description="Ask us for help, for example with a move or an outage.")
     @app_commands.describe(

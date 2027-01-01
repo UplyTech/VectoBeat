@@ -1,17 +1,13 @@
-import { periodEnd, periodStart } from "@/lib/stripe-period"
 import { NextRequest, NextResponse } from "next/server"
-import { randomUUID } from "crypto"
-import { stripe } from "@/lib/stripe"
 import type Stripe from "stripe"
 import { ensureStripeCustomerForUser } from "@/lib/stripe-customers"
-import { getUserContact, listAllSubscriptions, updateSubscriptionById, upsertSubscription, upsertUserContact } from "@/lib/db"
+import { getUserContact, listAllSubscriptions, updateSubscriptionById, upsertUserContact } from "@/lib/db"
 import { normalizeTierId } from "@/lib/memberships"
 import { paymentsDisabledResponse, paymentsEnabled } from "@/lib/payments"
 import { requireTeam } from "@/lib/route-guards"
-import { setting } from "@/lib/settings"
 import { auditTeam } from "@/lib/team/audit"
-
-const defaultCurrency = () => (setting("STRIPE_DEFAULT_CURRENCY") || "eur").toLowerCase()
+import { createAtStripe } from "./_parts/stripe"
+import { keepPlan } from "./_parts/keep"
 
 export async function GET(request: NextRequest) {
   const discordId = request.nextUrl.searchParams.get("discordId")
@@ -72,51 +68,9 @@ export async function POST(request: NextRequest) {
 
     await upsertUserContact({ discordId: targetDiscordId, stripeCustomerId })
 
-    const parseDate = (value: any) => {
-      const date = value ? new Date(value) : null
-      return date && !Number.isNaN(date.getTime()) ? date : null
-    }
-
     let stripeSubscription: Stripe.Subscription
     try {
-      let stripeProductId = updates.stripeProductId
-      if (!stripeProductId) {
-        const product = await stripe.products.create({
-          name: `${normalizedTier.toUpperCase()} — ${updates.name || updates.guildName || guildId}`,
-          metadata: {
-            tier: normalizedTier,
-            guildId,
-            source: "admin_portal_manual",
-          },
-        })
-        stripeProductId = product.id
-      }
-
-      stripeSubscription = await stripe.subscriptions.create({
-        customer: stripeCustomerId,
-        description: `Admin-created ${normalizedTier} subscription for guild ${guildId}`,
-        payment_behavior: "default_incomplete",
-        payment_settings: { save_default_payment_method: "on_subscription" },
-        collection_method: "charge_automatically",
-        metadata: {
-          discordId: targetDiscordId,
-          guildId,
-          guildName: updates.name || updates.guildName || "",
-          tier: normalizedTier,
-          createdBy: discordId,
-          source: "admin_portal",
-        },
-        items: [
-          {
-            price_data: {
-              currency: defaultCurrency(),
-              unit_amount: Math.round(monthlyPrice * 100),
-              recurring: { interval: "month" },
-              product: stripeProductId,
-            },
-          },
-        ],
-      })
+      stripeSubscription = await createAtStripe({ updates, normalizedTier, guildId, stripeCustomerId, targetDiscordId, createdBy: discordId, monthlyPrice })
     } catch (stripeError: any) {
       console.error("[VectoBeat] Stripe subscription creation failed:", stripeError)
       return NextResponse.json(
@@ -128,40 +82,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const currentPeriodStart = periodStart(stripeSubscription) ?? parseDate(updates.currentPeriodStart) ?? new Date()
-    const currentPeriodEnd = periodEnd(stripeSubscription) ?? parseDate(updates.currentPeriodEnd) ?? new Date()
-
-    try {
-      const subscription = await upsertSubscription({
-        id: stripeSubscription.id || updates.subscriptionId || updates.id || `manual_${randomUUID()}`,
-        discordId: targetDiscordId,
-        guildId,
-        guildName: updates.name ?? updates.guildName ?? null,
-        stripeCustomerId,
-        tier: normalizedTier,
-        status: stripeSubscription.status || updates.status || "active",
-        monthlyPrice,
-        currentPeriodStart,
-        currentPeriodEnd,
-        // Explicit admin action: may assign the subscription to this account.
-        allowOwnerChange: true,
-      })
-
-      if (!subscription) {
-        throw new Error("Database upsert returned null")
-      }
-
-      return NextResponse.json({ subscription })
-    } catch (dbError: any) {
-      console.error("[VectoBeat] Database subscription sync failed:", dbError)
-      return NextResponse.json(
-        {
-          error: "Database sync failed",
-          details: dbError.message || "Unknown database error",
-        },
-        { status: 500 },
-      )
-    }
+    return await keepPlan({ updates, stripeSubscription, targetDiscordId, guildId, stripeCustomerId, normalizedTier, monthlyPrice })
   } catch (error: any) {
     console.error("[VectoBeat] Unexpected failure in subscription creation:", error)
     return NextResponse.json(

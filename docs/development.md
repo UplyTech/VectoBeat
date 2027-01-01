@@ -24,7 +24,7 @@ npm run dev               # http://localhost:3050
 ```
 
 - Before a commit: `npm run lint`, `npm run type-check`, `npm test`.
-- After a change to `prisma/schema.prisma`: `npm run db:migrate:dev`. More in `docs/operations.md`.
+- After a change to `prisma/schema/`: `npm run db:migrate:dev`. More in `docs/operations.md`.
 - New texts always in English and German: `text({ en, de })`, then `npm run i18n -- extract`. More in `docs/translations.md`.
 
 ## Bot

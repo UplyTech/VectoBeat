@@ -6,24 +6,7 @@ import { greetingOf } from "@/lib/season-words"
 import { useText } from "@/lib/ui-language"
 import { cn } from "@/lib/utils"
 import { calm } from "@/lib/motion"
-
-const VIEWS = 24
-const src = (name: string) => `/3d/skull-${name}.webp`
-const view = (index: number) => src(`turn-${String(index).padStart(2, "0")}`)
-/** A tap may wobble this much, in pixels. */
-const TAP = 7
-/** Pixels of finger for one picture further. */
-const PER_VIEW = 13
-
-const WORDS = [
-  { en: "Hey. Not the head.", de: "He. Nicht am Kopf." },
-  { en: "I have nothing but this.", de: "Ich hab doch nur den." },
-  { en: "Softer. I am an antique.", de: "Sachte. Ich bin antik." },
-  { en: "Fine. Once more, then music.", de: "Na gut. Einmal noch, dann Musik." },
-]
-
-/** On festive days it wears a hat until somebody touches it. */
-const HATS = { halloween: "halloween", winter: "winter", newyear: "party", birthday: "party" } as const
+import { VIEWS, view, src, PER_VIEW, TAP, WORDS, HATS } from "./skull-toy/parts"
 
 /** The skull to turn with the finger and to poke. The other 23 sides load when somebody reaches for it. */
 export function SkullToy({ className }: { className?: string }) {

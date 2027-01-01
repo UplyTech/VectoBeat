@@ -4,12 +4,11 @@
  */
 import test from "node:test"
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import path from "node:path"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { NEWSLETTER_COPY } from "@/lib/newsletter-copy"
 import { NewsletterSignup } from "@/components/newsletter-signup"
+import { sourceOf } from "./sources"
 
 test("DE and EN have the same keys and no empty text", () => {
   assert.deepEqual(Object.keys(NEWSLETTER_COPY.de).sort(), Object.keys(NEWSLETTER_COPY.en).sort())
@@ -32,6 +31,6 @@ test("the box renders German by default with labelled fields and the privacy lin
 })
 
 test("no hard-coded English text is left in the component", () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "components", "newsletter-signup.tsx"), "utf8")
+  const source = sourceOf("components", "newsletter-signup.tsx")
   assert.doesNotMatch(source, /Stay in Sync|Unable to subscribe|We send a confirmation mail/)
 })

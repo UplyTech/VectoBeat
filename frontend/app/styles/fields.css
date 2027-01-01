@@ -1,0 +1,98 @@
+/* Fields, sliders and the questions on /welcome. */
+
+@layer components {
+  .slider {
+    appearance: none;
+    height: 24px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--slider-from, #ff8a1e), var(--slider-to, #a874ff)) 0 / var(--fill, 50%) 100% no-repeat, rgb(255 255 255 / 0.16);
+  }
+  .slider::-moz-range-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--slider-from, #ff8a1e), var(--slider-to, #a874ff)) 0 / var(--fill, 50%) 100% no-repeat, rgb(255 255 255 / 0.16);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 99px;
+    background: #fff;
+  }
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 99px;
+    background: #fff;
+  }
+  .slider:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .slider:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+
+/* The volume on /welcome: large enough for a thumb. */
+@layer components {
+  .slider-lg {
+    height: 56px;
+  }
+  .slider-lg::-webkit-slider-runnable-track {
+    height: 14px;
+  }
+  .slider-lg::-moz-range-track {
+    height: 14px;
+  }
+  .slider-lg::-webkit-slider-thumb {
+    width: 40px;
+    height: 40px;
+    margin-top: -13px;
+  }
+  .slider-lg::-moz-range-thumb {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* /welcome: a question slides away like a record sleeve, the next one lies underneath. */
+.sleeve[data-motion^="out"] { animation: question-out 150ms cubic-bezier(0.5, 0, 0.9, 0.5) forwards; pointer-events: none; }
+.sleeve[data-motion^="in"] { animation: question-in 150ms cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+.sleeve[data-motion$="back"] { --slide: 1; }
+.record-spin { animation: turn 2.4s linear infinite; }
+@keyframes question-out {
+  to { transform: translateX(calc(var(--slide, -1) * 70%)) rotate(calc(var(--slide, -1) * 6deg)); opacity: 0; }
+}
+@keyframes question-in {
+  from { transform: translateY(14px) scale(0.96); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleeve, .record-spin { animation: none !important; }
+}
+
+/* The switch "less motion" in the account does what the setting of the system does. */
+[data-motion="less"] { scroll-behavior: auto; }
+[data-motion="less"] *,
+[data-motion="less"] *::before,
+[data-motion="less"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-motion="less"] :is(.enter, .word, .piece, .band-wipe, .drift-back, .header-in, nav[data-site] ~ main *) { animation-timeline: auto !important; animation-duration: 0.01ms !important; }

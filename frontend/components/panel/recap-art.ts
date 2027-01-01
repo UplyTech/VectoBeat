@@ -1,56 +1,9 @@
-export const FORMATS = { story: [1080, 1920], square: [1080, 1080] } as const
-export type Format = keyof typeof FORMATS
+import { FORMATS, GROUNDS, EDGE, type Slide, type Format } from "./recap-art/slide"
+import { picture, wrapWords } from "./recap-art/tools"
 
-/** One picture of a recap. The words come ready in the language of the page. */
-export type Slide = {
-  id: string
-  ground: "night" | "violet" | "orange"
-  /** Sentence above the large words */
-  lead: string
-  big: string
-  under?: string
-  list?: Array<{ name: string; note: string }>
-  /** Hour of the day, drawn around the record */
-  hour?: number
-  bars?: Array<{ name: string; value: number }>
-}
-
-const GROUNDS = {
-  night: { back: "#150a24", ink: "#fff4e2", soft: "#d9c8f5", mark: "#ff8a1e" },
-  violet: { back: "#3b1a78", ink: "#ffffff", soft: "#e4d8ff", mark: "#ffb066" },
-  orange: { back: "#ff8a1e", ink: "#1a0b02", soft: "#3a1c05", mark: "#1a0b02" },
-} as const
-const EDGE = 84
-
-const pictures = new Map<string, Promise<HTMLImageElement>>()
-const picture = (src: string) => {
-  const known = pictures.get(src)
-  if (known) return known
-  const next = new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = reject
-    image.src = src
-  })
-  pictures.set(src, next)
-  return next
-}
-
-/** Breaks words into lines, but not at a protected space. The last line ends with an ellipsis if there is more. */
-export const wrapWords = (words: string, room: number, most: number, width: (_line: string) => number) => {
-  const lines: string[] = []
-  for (const word of words.split(/[ \n]+/).filter(Boolean)) {
-    const last = lines[lines.length - 1]
-    if (last !== undefined && width(`${last} ${word}`) <= room) lines[lines.length - 1] = `${last} ${word}`
-    else lines.push(word)
-  }
-  const cut = lines.length > most
-  return lines.slice(0, most).map((line, i) => {
-    let shown = cut && i === most - 1 ? `${line} …` : line
-    while (width(shown) > room && shown.length > 2) shown = `${shown.replace(/ ?…$/, "").slice(0, -1).trimEnd()}…`
-    return shown
-  })
-}
+export { FORMATS } from "./recap-art/slide"
+export type { Format, Slide } from "./recap-art/slide"
+export { wrapWords } from "./recap-art/tools"
 
 /** Draws one picture in the browser. Nothing is sent anywhere. */
 export const drawSlide = async (slide: Slide, format: Format, server: string): Promise<HTMLCanvasElement | null> => {

@@ -1,0 +1,47 @@
+/* What every page starts from. */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* A grid without its own columns must not get wider than its page because of one long word or a link that cannot wrap. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 108;
+    letter-spacing: -0.015em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  main:focus,
+  [data-cookie-question]:focus {
+    outline: none;
+  }
+  /* Keyboard focus must not end up behind the fixed header. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    scroll-margin-block: 5rem 1rem;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select {
+    cursor: pointer;
+  }
+}

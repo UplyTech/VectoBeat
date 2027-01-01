@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from src.configs.schema import RedisConfig
-from src.configs.settings import require_redis_password
+from src.configs.sections.storage import RedisConfig
+from src.configs.env_lavalink import require_redis_password
 
 BOT_DIR = Path(__file__).resolve().parents[1]
 
