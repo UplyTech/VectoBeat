@@ -14,9 +14,10 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class SuccessAssigning:
+class SuccessAssigning(CommandPart):
     """Names the contact of a server."""
 
     @success.command(name="set-contact", description="Team only: change the contact person.",

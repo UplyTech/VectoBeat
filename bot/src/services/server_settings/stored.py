@@ -6,8 +6,10 @@ import json
 
 import aiofiles
 
+from src.utils.part import Part
 
-class Stored:
+
+class Stored(Part):
     """Keeps the defaults of the owner over a restart."""
 
     # ------------------------------------------------------------------ global default persistence helpers

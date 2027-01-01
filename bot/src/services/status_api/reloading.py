@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from src.utils.part import Part
 
-class Reloading:
+
+class Reloading(Part):
     """Loads settings and commands anew while the bot runs."""
 
     async def _reload_configuration(self) -> None:

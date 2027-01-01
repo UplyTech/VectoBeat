@@ -1,0 +1,41 @@
+name: An idea
+description: Something new, or something that could be better.
+title: "[Idea]: "
+labels: [enhancement, needs triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Auf Deutsch geht es genauso. Ideas without GitHub: [vectobeat.uplytech.de/ideas](https://vectobeat.uplytech.de/ideas), others can vote there.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What bothers you right now?
+      placeholder: When many people are in the channel, nobody knows who added which song.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it be?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Which part is it about?
+      options: [Bot in Discord, Website, Control Panel, Running it myself, API or webhooks, Documentation, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: What have you tried instead?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I have looked whether the idea is already there.
+          required: true
+        - label: I would like to help with a pull request.

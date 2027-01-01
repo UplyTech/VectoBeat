@@ -5,8 +5,10 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Optional
 
+from src.utils.part import Part
 
-class ScalingNumbers:
+
+class ScalingNumbers(Part):
     """The numbers that scaling goes by."""
 
     def _build_payload(self, trigger: str) -> Optional[Dict[str, Any]]:

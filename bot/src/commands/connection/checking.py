@@ -10,13 +10,14 @@ import lavalink
 from src.commands.connection.common import REQUIRED_VOICE_PERMS
 from src.services.profile_service import start_volume
 from src.utils.i18n import t
+from src.utils.part import Part
 from src.utils.permissions import permission_lines
 
 if TYPE_CHECKING:
     from src.main import VectoBeat
 
 
-class Checking:
+class Checking(Part):
     """Checks the voice channel and the permissions in it."""
 
     @staticmethod

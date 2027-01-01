@@ -13,10 +13,11 @@ from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
 from src.utils.legal_links import WEBSITE_URL
+from src.utils.part import Part
 from src.views.support_view import AnswerView
 
 
-class Moderation:
+class Moderation(Part):
     """Roles, removals and support."""
 
     async def _role(self, home: Any, data: Dict[str, Any]) -> None:

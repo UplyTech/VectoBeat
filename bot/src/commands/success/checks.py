@@ -11,6 +11,7 @@ from discord.ext import commands
 from src.commands.success.common import STATUS_LABELS
 from src.utils.cards import plain
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
 
 if TYPE_CHECKING:
@@ -41,7 +42,7 @@ def _format_timestamp(value: Optional[str]) -> str:
     return discord.utils.format_dt(parsed, style="f")
 
 
-class SuccessChecks:
+class SuccessChecks(Part):
     """Who may use the commands of the success team."""
 
     async def _ensure_success_pod_plan(self, inter: discord.Interaction) -> bool:

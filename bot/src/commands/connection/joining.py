@@ -13,12 +13,13 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.permissions import permission_label
 from src.utils.replies import short_answer
 from src.utils.tone import say
 
 
-class Connecting:
+class Connecting(CommandPart):
     """The command /connect."""
 
     @app_commands.command(name="connect", description="Bring me into your voice channel.",

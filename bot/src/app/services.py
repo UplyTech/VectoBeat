@@ -1,8 +1,9 @@
 """Creates every service of the bot. They start later, in ``starting.py``."""
 
-from typing import TYPE_CHECKING
+from typing import Any
 
 from src.configs.settings import CONFIG, EXTRA_BOT_TOKENS
+from src.licensing.service import Licensing
 from src.services.alert_service import AlertService
 from src.services.analytics_export_service import AnalyticsExportService
 from src.services.automation_audit_service import AutomationAuditService
@@ -51,12 +52,10 @@ from src.services.trouble_service import Troubles
 from src.services.watch_service import Watch
 from src.utils.prefix_names import DEFAULT_PREFIX
 
-if TYPE_CHECKING:
-    from src.main import VectoBeat
 
-
-def create_services(bot: "VectoBeat") -> None:
+def create_services(bot: Any) -> None:
     
+    bot.licensing = Licensing(bot)
     bot.lavalink_manager = LavalinkManager(bot, CONFIG.lavalink_nodes)
     bot.profile_manager = GuildProfileManager()
     bot.playlist_service = PlaylistService(CONFIG.redis)

@@ -14,11 +14,12 @@ from src.configs.settings import CONFIG
 from src.utils.command_info import CommandInfo, Parameter
 from src.utils.i18n import names_of, t, tn
 from src.utils.legal_links import legal_footer
+from src.utils.part import Part
 from src.utils.prefix_names import PREFIX_COMMANDS
 from src.utils.prefix import chat_names, description
 
 
-class HelpPages:
+class HelpPages(Part):
     """Builds the pages of the help."""
 
     # ------------------------------------------------------------------ pages

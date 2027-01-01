@@ -13,9 +13,10 @@ from src.services.favorites_service import favorites_key
 from src.services.listening_stats.common import CONSENT, PERIODS, SPLIT
 from src.services.listening_stats.months import evening_of, months_back
 from src.services.panel_errors import PanelError
+from src.utils.part import Part
 
 
-class Reading:
+class Reading(Part):
     """Reads the statistics."""
 
     # ------------------------------------------------------------------ reading

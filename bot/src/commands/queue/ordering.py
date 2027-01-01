@@ -12,6 +12,7 @@ from src.utils.cards import card
 from src.utils.command_topics import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 
 
@@ -21,7 +22,7 @@ def shuffle_tracks(tracks: list) -> None:
         tracks[i], tracks[j] = tracks[j], tracks[i]
 
 
-class Ordering:
+class Ordering(CommandPart):
     """Shuffles and moves songs."""
 
     @app_commands.command(name="shuffle", description="Shuffle the songs in the queue.",

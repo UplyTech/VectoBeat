@@ -17,10 +17,11 @@ from src.services.voting.rules import votes_needed
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import Part
 from src.utils.replies import send_short, short_answer
 
 
-class Voting:
+class Voting(Part):
     """Counts the votes for skipping a song."""
 
     async def vote_to_skip(self, inter: discord.Interaction, view: Optional[VoteSkipView] = None) -> None:

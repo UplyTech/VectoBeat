@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you write about VectoBeat, you can cite it like this.
+title: VectoBeat
+type: software
+abstract: Music bot for Discord with a Control Panel in the browser.
+version: 2.3.4
+license: Elastic-2.0
+repository-code: https://github.com/UplyTech/VectoBeat
+url: https://vectobeat.uplytech.de
+authors:
+  - name: UplyTech
+    website: https://uplytech.de
+  - family-names: Hauke
+    given-names: Tim
+    alias: VectoDE

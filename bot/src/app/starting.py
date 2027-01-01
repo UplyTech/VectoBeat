@@ -1,7 +1,8 @@
 """Starts all services."""
 
 import logging
-import os
+from pathlib import Path
+from typing import List
 
 from src.configs.settings import CONFIG, VERSION
 from src.services.health_service import HealthState
@@ -10,10 +11,17 @@ from src.utils.error_report import start_error_reports
 from src.utils.command_translator import CommandTranslator
 from src.utils.i18n import learn_commands
 from src.utils.logger import setup_logging
+from src.utils.part import Part
 from src.utils.plan_capabilities import load_plan_capabilities_async
 
 
-class Starting:
+def extension_names() -> List[str]:
+    """Every file with commands or events. Their folders hold the parts and are loaded by them."""
+    source = Path(__file__).resolve().parents[1]
+    return [f"src.{kind}.{file.stem}" for kind in ("events", "commands") for file in sorted((source / kind).glob("*.py")) if not file.stem.startswith("__")]
+
+
+class Starting(Part):
     """Starts all services."""
 
     async def setup_hook(self):
@@ -29,6 +37,7 @@ class Starting:
                 "is not allowed in the Discord Developer Portal."
             )
 
+        await self.licensing.start()
         # Before anything reads from Redis.
         try:
             await self.playlist_service._redis.prepare()
@@ -94,14 +103,9 @@ class Starting:
             self._panel_parity_task.cancel()
         self._panel_parity_task = self.loop.create_task(self._validate_panel_parity_on_startup())
 
-        # Load all cogs dynamically
-        for pkg in ("events", "commands"):
-            folder = os.path.join(os.path.dirname(__file__), pkg)
-            for file in os.listdir(folder):
-                if file.endswith(".py") and not file.startswith("__"):
-                    ext = f"src.{pkg}.{file[:-3]}"
-                    await self.load_extension(ext)
-                    self.logger.info("Loaded extension: %s", ext)
+        for name in extension_names():
+            await self.load_extension(name)
+            self.logger.info("Loaded extension: %s", name)
 
         await self.extras.start()
 

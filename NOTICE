@@ -3,4 +3,10 @@ Copyright (c) 2021-present UplyTech
 
 Licensor: UplyTech, Tim Hauke (provider details: https://vectobeat.uplytech.de/imprint)
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+This product is licensed under the Elastic License 2.0 (see LICENSE). Public operation needs a licence key
+from UplyTech (see LICENSING.md).
+
+Versions up to 2.3.4 (commit 97549c7 of 1 January 2027), and contributions by others, are licensed under the
+Apache License, Version 2.0 (see LICENSES/Apache-2.0.txt).
+
+The names and logos "VectoBeat" and "UplyTech" are not covered by these licences.

@@ -20,7 +20,7 @@ export async function generateMetadata() {
     title: text({ en: "About | VectoBeat, the Discord music bot", de: "Über uns | VectoBeat, der Musikbot für Discord" }),
     description: text({ en: "Who builds VectoBeat, why it exists and what it runs on. An open project by UplyTech.", de: "Wer VectoBeat entwickelt, warum es den Bot gibt und worauf er läuft. Ein offenes Projekt von UplyTech." }),
     path: "/about",
-    keywords: ["about vectobeat", "uplytech", "discord music bot open source"],
+    keywords: ["about vectobeat", "uplytech", "discord music bot source code"],
     language: text.language,
   })
 }

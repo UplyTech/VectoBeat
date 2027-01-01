@@ -15,10 +15,11 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.progress import SlashProgress
 
 
-class PlaylistLoad:
+class PlaylistLoad(CommandPart):
     """The command /playlist load."""
 
     @playlist.command(name="load", description="Add a saved playlist to the queue.",

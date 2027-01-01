@@ -1,0 +1,65 @@
+name: Something does not work
+description: A bug in the bot, on the website or in the Control Panel.
+title: "[Bug]: "
+labels: [bug, needs triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Auf Deutsch geht es genauso. Security holes never go here, please use [SECURITY.md](https://github.com/UplyTech/VectoBeat/blob/main/SECURITY.md).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options: [Bot in Discord, Website, Control Panel, Own copy of VectoBeat, API or webhooks, Documentation]
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happens?
+      placeholder: After /skip there is silence, although two more songs are in the queue.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options: [Nothing works any more, An important part does not work, It works with a detour, It only looks wrong]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or day
+      description: With a copy of your own the version, otherwise roughly when it happened.
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages and pictures
+      description: Please remove tokens, passwords and the numbers of servers and people first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I have looked whether somebody has already reported it.
+          required: true
+        - label: There are no secrets in my text or in the pictures.
+          required: true

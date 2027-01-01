@@ -9,9 +9,10 @@ import time
 from typing import Any, Optional, Tuple
 
 from src.commands.info.common import psutil
+from src.utils.part import Part
 
 
-class Measuring:
+class Measuring(Part):
     """Reads the numbers that the info commands show."""
 
     @staticmethod

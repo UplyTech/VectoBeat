@@ -14,9 +14,10 @@ from src.services.health_service import HealthState
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class Ping:
+class Ping(CommandPart):
     """The commands /ping and /uptime."""
 
     # ------------------------------------------------------------------ commands

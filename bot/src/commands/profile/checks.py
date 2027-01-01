@@ -10,12 +10,13 @@ import discord
 from src.commands.profile.common import ANNOUNCEMENT_LABELS, MSG_GUILD_ONLY, MSG_MEMBER_UNKNOWN
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 
 if TYPE_CHECKING:
     from src.services.profile_service import GuildProfile
 
 
-class ProfileChecks:
+class ProfileChecks(Part):
     """Checks and the answer that all profile commands share."""
 
     # ------------------------------------------------------------------ helpers

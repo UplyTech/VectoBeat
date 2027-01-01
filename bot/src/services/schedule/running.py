@@ -17,9 +17,10 @@ from src.services.schedule.times import EVENT_WINDOW, START_WINDOW, is_night, st
 from src.services.volume_service import quieter
 from src.utils.cards import plain
 from src.utils.i18n import guild_language, t
+from src.utils.part import Part
 
 
-class ScheduleRunner:
+class ScheduleRunner(Part):
     """Starts what is due."""
 
     # ------------------------------------------------------------------ every minute

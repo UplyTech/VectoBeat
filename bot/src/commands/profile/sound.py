@@ -13,9 +13,10 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import SET_UP, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class ProfileSound:
+class ProfileSound(CommandPart):
     """How the music sounds and goes on."""
 
     @profile.command(name="set-volume", description="Set the volume I start with on this server.",

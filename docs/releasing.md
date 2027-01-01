@@ -6,28 +6,28 @@ Once a week, on Monday morning, `weekly-release.yml` does all of this by itself 
 
 ## Which number
 
-[Semantic Versioning](https://semver.org): the last number for corrections only, the middle one for new things, the first one when somebody who runs VectoBeat has to change something by hand. What lies under `[Unreleased]` now has much that is new, and the database is moved by itself: `2.4.0`. `python3 scripts/release.py next` names the next one: the middle number if there is an `### Added`, otherwise the last one.
+[Semantic Versioning](https://semver.org): the last number for corrections only, the middle one for new things, the first one when somebody who runs VectoBeat has to change something by hand. What lies under `[Unreleased]` now asks for a licence key in `.env` on public copies, so it is `3.0.0`. `python3 scripts/release.py next` names the next one: the first number if there is a `### Breaking`, the middle one if there is an `### Added`, otherwise the last one.
 
 ## Before
 
 1. All checks on `main` are green, also Browser tests and Security.
 2. Look through `[Unreleased]` in `CHANGELOG.md`. The text becomes the notes of the release as it is.
-3. `python3 scripts/release.py prepare 2.4.0`, then `python3 scripts/release.py notes v2.4.0` and read the result.
-4. Commit this as "Release 2.4.0" and merge it into `main`.
+3. `python3 scripts/release.py prepare 3.0.0`, then `python3 scripts/release.py notes v3.0.0` and read the result.
+4. Commit this as "Release 3.0.0" and merge it into `main`.
 5. The secret `RELEASE_SIGNING_KEY` is set for the organisation and belongs to `release-signing.pub` in the repository:
 
    ```bash
    openssl pkey -in release-signing.key -pubout | diff - release-signing.pub && echo "they belong together"
    ```
 
-6. Try the first run with a preliminary version: `python3 scripts/release.py prepare 2.4.0-rc.1`, tag `v2.4.0-rc.1`. GitHub marks it as a pre-release.
+6. Try the first run with a preliminary version: `python3 scripts/release.py prepare 3.0.0-rc.1`, tag `v3.0.0-rc.1`. GitHub marks it as a pre-release.
 
 ## The tag
 
 ```bash
 git switch main && git pull --ff-only
-git tag -a v2.4.0 -m "VectoBeat 2.4.0"   # -s instead of -a if you have a key for signing
-git push origin v2.4.0
+git tag -a v3.0.0 -m "VectoBeat 3.0.0"   # -s instead of -a if you have a key for signing
+git push origin v3.0.0
 ```
 
 ## After

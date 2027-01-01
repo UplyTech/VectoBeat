@@ -10,9 +10,10 @@ import discord
 from src.services import seats
 from src.services.player_message.common import logger
 from src.services.player_message.shown import Shown
+from src.utils.part import Part
 
 
-class Remembering:
+class Remembering(Part):
     """Remembers which message belongs to which server."""
 
     @staticmethod

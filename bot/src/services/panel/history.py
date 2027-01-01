@@ -11,10 +11,11 @@ import lavalink
 from redis import RedisError
 
 from src.services.panel.common import HISTORY_LENGTH, _track
+from src.utils.part import Part
 from src.utils.tracks import continues
 
 
-class PanelHistory:
+class PanelHistory(Part):
     """The songs that were played."""
 
     # ------------------------------------------------------------------ history

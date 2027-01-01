@@ -2,12 +2,12 @@
 
 # VectoBeat
 
-Musikbot für Discord mit einem Control Panel im Browser, gebaut mit Python, discord.py, Lavalink v4 und Next.js. Kostenlos nutzbar, quelloffen.
+Musikbot für Discord mit einem Control Panel im Browser, gebaut mit Python, discord.py, Lavalink v4 und Next.js. Kostenlos nutzbar, und jeder kann den Code lesen.
 
 [![VectoBeat auf deinen Server holen](https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?logo=discord&logoColor=white)](https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=274914724864&scope=bot%20applications.commands%20identify)
 [![CI](https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml/badge.svg)](https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml)
 [![Security](https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml/badge.svg)](https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml)
-[![Lizenz: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-0A0A0A)](LICENSE)
+[![Lizenz: Elastic 2.0](https://img.shields.io/badge/License-Elastic%202.0-0A0A0A)](LICENSING.md)
 [![Eintrag bei DiscordBotList](https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?logo=discord&logoColor=white)](https://discordbotlist.com/bots/vectobeat)
 [![Unser Discord-Server](https://img.shields.io/badge/Discord-Join%20Support-5865F2?logo=discord&logoColor=white)](https://discord.gg/RkZWWHW9hk)
 
@@ -46,10 +46,12 @@ Ein Bot ist ein Mitglied deines Servers, das ein Programm ist. Zum Einladen brau
 - **Daten:** Was gespeichert wird, warum und wie lange, steht in der [Datenschutzerklärung](https://vectobeat.uplytech.de/privacy). Die persönliche Musik-Statistik ist aus, bis jemand sie einschaltet.
 - **Rechte:** Der Bot verlangt nur die Rechte, die er nutzt, [jedes einzeln erklärt](https://vectobeat.uplytech.de/permissions?lang=de).
 - **Zuverlässigkeit:** Aktueller Zustand und Zahlen vom laufenden Bot auf der [Statusseite](https://vectobeat.uplytech.de/status?lang=de).
-- **Keine Bindung:** Apache License 2.0. Du darfst den Code lesen, ändern und selbst betreiben.
+- **Nichts versteckt:** Der ganze Code liegt hier. Du darfst ihn lesen und ändern und eine Kopie für dich betreiben. Öffentlicher Betrieb braucht eine [Lizenz](LICENSING.md).
 - **Musikquellen:** Die wählt der Betreiber. YouTube ist von Haus aus aus, weil die Nutzungsbedingungen das Abspielen durch Bots nicht erlauben.
 
 ## Ich betreibe es selbst
+
+Auf deinem Computer und im eigenen Netz läuft es sofort, für einen Discord-Server. Für eine öffentliche Kopie brauchst du eine [Lizenz](LICENSING.md), ihr Schlüssel kommt in die `.env` ([docs/licence.md](docs/licence.md)).
 
 Du brauchst MySQL 8.4 oder MariaDB, Redis, einen [Lavalink-v4-Server](docs/INSTALL_LAVALINK.md), Docker und eine Anwendung im [Entwicklerportal von Discord](https://discord.com/developers/applications).
 
@@ -77,9 +79,9 @@ openssl dgst -sha256 -verify release-signing.pub -signature SHA256SUMS.sig.der S
 sha256sum --check SHA256SUMS
 docker pull "$(cat bot.digest)"
 
-# oder mit cosign, hier für eine Version vom Tag v2.4.0
+# oder mit cosign, hier für eine Version vom Tag v3.0.0
 cosign verify "$(cat bot.digest)" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/UplyTech/VectoBeat/.github/workflows/release.yml@refs/tags/v2.4.0
+  --certificate-identity https://github.com/UplyTech/VectoBeat/.github/workflows/release.yml@refs/tags/v3.0.0
 ```
 
 ## Ich schreibe Code
@@ -120,4 +122,6 @@ Sicherheitslücken bitte vertraulich melden, nie in einem öffentlichen Issue: [
 
 ## Lizenz
 
-Copyright (c) 2021-present UplyTech. [Apache License 2.0](LICENSE), siehe auch [NOTICE](NOTICE).
+Copyright (c) 2021-present UplyTech. [Elastic License 2.0](LICENSE). In einfachen Worten, auf Englisch: [LICENSING.md](LICENSING.md).
+
+Lesen, ändern und für sich selbst betreiben ist frei. Öffentlicher Betrieb braucht eine Lizenz von UplyTech, und wer damit Geld verdient, gibt 25 % dieses Umsatzes ab. Name und Logo gehören nicht dazu. [Lizenz anfragen](https://vectobeat.uplytech.de/licence).

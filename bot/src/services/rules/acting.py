@@ -17,6 +17,7 @@ from src.services.rules.common import KNOWN_SECONDS, MARKER_SECONDS, MUSIC_PAUSE
 from src.services.schedule.times import is_night
 from src.services.volume_service import quieter
 from src.utils.moods import mood_songs
+from src.utils.part import Part
 
 
 def _minutes(clock: str) -> int:
@@ -24,7 +25,7 @@ def _minutes(clock: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-class RuleActing:
+class RuleActing(Part):
     """Does what a rule says."""
 
     async def queue_ended(self, player: Any) -> bool:

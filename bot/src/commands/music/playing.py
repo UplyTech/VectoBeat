@@ -11,12 +11,13 @@ from src.services.bot_options import option
 from src.utils.cards import plain
 from src.utils.command_topics import PLAY, about
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 from src.utils.tracks import load_kind
 from src.utils.youtube import LINK_REFUSED, refused
 
 
-class Playing:
+class Playing(CommandPart):
     """The command /play."""
 
     # ------------------------------------------------------------------ commands

@@ -40,6 +40,7 @@ const WORDS: Record<string, { en: string; de: string }> = {
   ...LIBRARY_WORDS,
   bot_unreachable: { en: "The bot is not answering. Try again in a moment.", de: "Der Bot antwortet nicht. Versuch es gleich noch einmal." },
   bot_not_on_server: { en: "The bot is not on this server.", de: "Der Bot ist nicht auf diesem Server." },
+  local_mode: { en: "This copy of VectoBeat has no licence and only plays on one server.", de: "Diese Kopie von VectoBeat hat keine Lizenz und spielt nur auf einem Server." },
   extra_bot_gone: { en: "This bot is not here right now. You see VectoBeat again.", de: "Dieser Bot ist gerade nicht da. Du siehst wieder VectoBeat." },
   not_connected: { en: "The bot is not in a voice channel. Start a song first.", de: "Der Bot ist in keinem Sprachkanal. Starte zuerst ein Lied." },
   nothing_playing: { en: "Nothing is playing right now.", de: "Gerade läuft nichts." },

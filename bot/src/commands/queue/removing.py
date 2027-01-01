@@ -11,10 +11,11 @@ from src.utils.cards import card
 from src.utils.command_topics import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 
 
-class Removing:
+class Removing(CommandPart):
     """Takes songs out of the queue."""
 
     @staticmethod

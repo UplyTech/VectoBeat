@@ -11,9 +11,10 @@ from src.services.panel.common import (
     STARTER_MARK, STARTER_SEARCHES, STARTER_SECONDS, STARTER_SONGS_PER_SEARCH, STARTER_SONG_MS,
 )
 from src.services.playlists.errors import PlaylistStorageError
+from src.utils.part import Part
 
 
-class StarterPlaylist:
+class StarterPlaylist(Part):
     """A first playlist for new servers."""
 
     async def _starter_playlist(self, guild: discord.Guild, wish: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:

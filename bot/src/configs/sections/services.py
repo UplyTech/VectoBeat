@@ -8,7 +8,7 @@ from pydantic import BaseModel, field_validator
 class LavalinkConfig(BaseModel):
     """Connection settings for the Lavalink cluster."""
 
-    host: str = "192.186.172.12"
+    host: str = "127.0.0.1"
     port: int = 2333
     password: str = "youshallnotpass"
     https: bool = False

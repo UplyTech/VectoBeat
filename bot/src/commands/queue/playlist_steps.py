@@ -9,9 +9,10 @@ import lavalink
 
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import t, tn
+from src.utils.part import Part
 
 
-class PlaylistSteps:
+class PlaylistSteps(Part):
     """The single steps of /playlist load."""
 
     @staticmethod

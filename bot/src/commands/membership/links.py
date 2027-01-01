@@ -6,6 +6,7 @@ import aiohttp
 from discord.ext import commands
 
 from src.services.server_settings_service import ServerSettingsService
+from src.utils.part import Part
 
 
 def _settings(bot: commands.Bot) -> ServerSettingsService:
@@ -15,7 +16,7 @@ def _settings(bot: commands.Bot) -> ServerSettingsService:
     return service
 
 
-class CheckoutLinks:
+class CheckoutLinks(Part):
     """Asks the website for a link to the checkout."""
 
     async def _session(self) -> aiohttp.ClientSession:

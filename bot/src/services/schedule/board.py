@@ -13,9 +13,10 @@ from src.services.guild_options_service import zone_of
 from src.services.panel_errors import PanelError
 from src.services.schedule.common import EVENTS_SHOWN, MAX_REMINDER, SCHEDULE_LIMIT
 from src.services.schedule.times import clock_time
+from src.utils.part import Part
 
 
-class ScheduleBoard:
+class ScheduleBoard(Part):
     """What the page for the schedule shows and saves."""
 
     async def board(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:

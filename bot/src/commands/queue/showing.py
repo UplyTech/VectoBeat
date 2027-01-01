@@ -14,12 +14,13 @@ from src.utils.command_topics import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
 from src.utils.pagination import EmbedPaginator
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
 from src.utils.tracks import LOOP_NAMES, visible_song
 
 
-class Showing:
+class Showing(CommandPart):
     """The commands that show the queue."""
 
     @app_commands.command(name="queue", description="Show the songs in the queue.",

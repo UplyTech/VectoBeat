@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from src.services.recap.common import YEAR_FROM_MONTH
+from src.utils.part import Part
 
 
-class RecapBuilding:
+class RecapBuilding(Part):
     """Puts the numbers of a month together."""
 
     # ------------------------------------------------------------------ what is on the pictures

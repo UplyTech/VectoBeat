@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { currentStanding } from "@/lib/license/current"
 import { requireTeam } from "@/lib/route-guards"
 
 export async function GET(request: NextRequest) {
@@ -11,6 +12,7 @@ export async function GET(request: NextRequest) {
   if (!guard.ok) return guard.response
 
   return NextResponse.json({
+    licence: currentStanding(),
     nodeVersion: process.version,
     platform: process.platform,
     arch: process.arch,

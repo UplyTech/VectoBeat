@@ -13,10 +13,11 @@ from src.commands.shared.common import (
 from src.utils.cards import plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.replies import send_short, short_answer
 
 
-class DJGuard:
+class DJGuard(Part):
     """Asks for a DJ role where the server wants one."""
 
     def _require_dj(self, inter: discord.Interaction, *, strict: bool = False) -> Optional[str]:

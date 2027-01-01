@@ -9,9 +9,10 @@ import discord
 
 from src.utils import command_names
 from src.utils.i18n import learn_commands, use_names
+from src.utils.part import Part
 
 
-class CommandSync:
+class CommandSync(Part):
     """Sends the commands to Discord when they have changed."""
 
     async def _commands_mark(self) -> str:

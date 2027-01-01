@@ -1,0 +1,16 @@
+# Spelling of the English documentation. Texts of the website are checked by their own tests, German ones by people.
+[files]
+ignore-hidden = false
+extend-exclude = ["*", "!/*.md", "!/docs/", "!/docs/**", "!/.github/", "!/.github/*.md", "README.de.md", "docs/archiv/", "docs/launch/"]
+
+[default]
+# German sentences between the English ones
+extend-ignore-re = ["(?m)^.*\\b(?:der|die|das|und|nicht|wird|eine?|von|Adresse|Frist)\\b.*$"]
+
+[default.extend-words]
+# Another music bot
+Rythm = "Rythm"
+# Mark for what is still open in the legal notice
+OFFEN = "OFFEN"
+technik = "technik"
+Aktion = "Aktion"

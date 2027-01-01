@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 
 from src.services.player_message.common import GAP_SECONDS, UPDATE_SECONDS, logger
+from src.utils.part import Part
 
 
-class Clock:
+class Clock(Part):
     """Moves the progress bar on."""
 
     # ------------------------------------------------------------------ keeping it up to date

@@ -2,12 +2,12 @@
 
 # VectoBeat
 
-Discord music bot with a Next.js control panel, built on Python, discord.py and Lavalink v4. Free to use, open source.
+Discord music bot with a Next.js control panel, built on Python, discord.py and Lavalink v4. Free to use, and everybody can read the code.
 
 [![Add the VectoBeat bot](https://img.shields.io/badge/Bot%20Invite-Add%20VectoBeat-5865F2?logo=discord&logoColor=white)](https://discord.com/api/oauth2/authorize?client_id=1435859299028172901&permissions=274914724864&scope=bot%20applications.commands%20identify)
 [![CI](https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml/badge.svg)](https://github.com/UplyTech/VectoBeat/actions/workflows/ci.yml)
 [![Security](https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml/badge.svg)](https://github.com/UplyTech/VectoBeat/actions/workflows/security.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-0A0A0A)](LICENSE)
+[![License: Elastic 2.0](https://img.shields.io/badge/License-Elastic%202.0-0A0A0A)](LICENSING.md)
 [![Listing on DiscordBotList](https://img.shields.io/badge/DiscordBotList-View%20Listing-ff3366?logo=discord&logoColor=white)](https://discordbotlist.com/bots/vectobeat)
 [![Our Discord server](https://img.shields.io/badge/Discord-Join%20Support-5865F2?logo=discord&logoColor=white)](https://discord.gg/RkZWWHW9hk)
 
@@ -46,10 +46,12 @@ A bot is a member of your server that is a program. You need the right "Manage S
 - **Data:** what is stored, why and for how long is in the [privacy policy](https://vectobeat.uplytech.de/privacy?lang=en). Personal music statistics are off until somebody switches them on.
 - **Rights:** the bot asks only for the rights it uses, [each one explained](https://vectobeat.uplytech.de/permissions).
 - **Reliability:** current state and numbers from the running bot on the [status page](https://vectobeat.uplytech.de/status).
-- **No lock-in:** Apache License 2.0. You may read, change and run the code yourself.
+- **Nothing hidden:** the whole code is here. You may read and change it, and run a copy for yourself. Public operation needs a [licence](LICENSING.md).
 - **Music sources:** the operator chooses them. YouTube is off by default, because its terms do not allow bots to play its music.
 
 ## I run it myself
+
+On your computer and in your own network it runs right away, for one Discord server. For a public copy you need a [licence](LICENSING.md), its key goes into `.env` ([docs/licence.md](docs/licence.md)).
 
 You need MySQL 8.4 or MariaDB, Redis, a [Lavalink v4 server](docs/INSTALL_LAVALINK.md), Docker and an application in the [Discord developer portal](https://discord.com/developers/applications).
 
@@ -75,9 +77,9 @@ openssl dgst -sha256 -verify release-signing.pub -signature SHA256SUMS.sig.der S
 sha256sum --check SHA256SUMS
 docker pull "$(cat bot.digest)"
 
-# or with cosign, here for a release from the tag v2.4.0
+# or with cosign, here for a release from the tag v3.0.0
 cosign verify "$(cat bot.digest)" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/UplyTech/VectoBeat/.github/workflows/release.yml@refs/tags/v2.4.0
+  --certificate-identity https://github.com/UplyTech/VectoBeat/.github/workflows/release.yml@refs/tags/v3.0.0
 ```
 
 ## I write code
@@ -118,4 +120,6 @@ Please report holes in private, never in a public issue: [SECURITY.md](SECURITY.
 
 ## License
 
-Copyright (c) 2021-present UplyTech. [Apache License 2.0](LICENSE), see also [NOTICE](NOTICE).
+Copyright (c) 2021-present UplyTech. [Elastic License 2.0](LICENSE). In plain words: [LICENSING.md](LICENSING.md).
+
+Reading, changing and running it for yourself is free. Public operation needs a licence from UplyTech, and whoever earns money with it passes on 25 % of that revenue. The name and the logo are not included. [Ask for a licence](https://vectobeat.uplytech.de/licence).

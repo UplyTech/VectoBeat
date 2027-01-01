@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/**"
       - docker-compose.yml
+      - "**/*.md"
   push:
     branches: [main]
   workflow_dispatch:
@@ -32,7 +33,7 @@ jobs:
         run: |
           bash .github/scripts/ci-docker.sh python:3.14-slim . <<'SH'
           pip install --quiet yamllint==1.38.0
-          yamllint --strict -c .github/yamllint.yaml .github/ docker-compose.yml
+          yamllint --strict -c .github/yamllint.yaml .github/ docker-compose.yml docker-compose.dev.yml CITATION.cff
           SH
 
   workflows:
@@ -46,3 +47,22 @@ jobs:
 
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  docs:
+    name: Links and spelling of the documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every link leads somewhere
+        run: python3 scripts/check_links.py
+
+      - name: Spelling
+        run: |
+          bash .github/scripts/ci-docker.sh python:3.14-slim . <<'SH'
+          pip install --quiet typos==1.54.0
+          typos --config .github/typos.toml
+          SH

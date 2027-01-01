@@ -7,8 +7,10 @@ from typing import Any, Dict, Optional
 import discord
 import lavalink
 
+from src.utils.part import Part
 
-class QueueEvents:
+
+class QueueEvents(Part):
     """Tells the control panel and the statistics what happens in the queue."""
 
     async def _publish_queue_state(

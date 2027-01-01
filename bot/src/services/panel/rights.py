@@ -7,9 +7,10 @@ from typing import Any, Dict, List, Optional
 import discord
 
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 
 
-class PanelRights:
+class PanelRights(Part):
     """DJ roles and the questions after the invitation."""
 
     # ------------------------------------------------------------------ DJ roles

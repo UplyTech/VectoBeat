@@ -2,5 +2,6 @@
     "name": "vectobeat-bot",
     "version": "2.3.4",
     "description": "Discord music bot with a Next.js control panel, built on Python, discord.py and Lavalink v4.",
+    "license": "Elastic-2.0",
     "private": true
 }

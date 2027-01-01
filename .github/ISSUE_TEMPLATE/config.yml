@@ -1,8 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 📚 Documentation
-    url: https://github.com/UplyTech/VectoBeat/tree/main/docs
-    about: Reference architecture, setup guides, and runbooks.
-  - name: 💬 Discord Support
+  - name: Report a security hole
+    url: https://github.com/UplyTech/VectoBeat/security/advisories/new
+    about: In private, never as a public issue.
+  - name: Ask for a licence
+    url: https://vectobeat.uplytech.de/licence
+    about: For a copy that others use too, or that earns money.
+  - name: Question on Discord
     url: https://discord.gg/RkZWWHW9hk
-    about: Ask questions and get live help from the community.
+    about: Talk to us and to other admins.
+  - name: Guide
+    url: https://vectobeat.uplytech.de/guide
+    about: From the invite to the first song, and what to do if there is no sound.

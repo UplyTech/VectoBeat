@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Set, Tuple
 from src.services.server_settings.defaults import DEFAULT_SERVER_SETTINGS, SOURCE_ACCESS_POLICIES
 from src.services.server_settings.states import QueueCapacity
 from src.services.song_filter import check
+from src.utils.part import Part
 from src.utils.plan_capabilities import get_plan_capabilities
 from src.utils.tracks import source_name
 
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     import lavalink
 
 
-class PlanLimits:
+class PlanLimits(Part):
     """What the plan of a server allows."""
 
     async def check_queue_capacity(

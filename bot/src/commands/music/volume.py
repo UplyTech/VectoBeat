@@ -10,9 +10,10 @@ from src.utils.cards import card
 from src.utils.command_topics import PLAYING, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class Volume:
+class Volume(CommandPart):
     """The commands /volume and /volumeinfo."""
 
     @app_commands.command(name="volume", description="Set the volume from 0 to 200 percent.",

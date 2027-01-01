@@ -12,6 +12,8 @@ export async function register() {
   // Before anything reads a setting (docs/settings.md).
   const { startSettings } = await import("./lib/settings/sync")
   await startSettings()
+  const { startLicence } = await import("./lib/license/service")
+  await startLicence()
   const { reportShortKeys } = await import("./lib/key-check")
   reportShortKeys()
   if (process.env.RETENTION_JOBS_DISABLED === "true") return

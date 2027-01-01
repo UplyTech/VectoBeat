@@ -12,6 +12,7 @@ from typing import Any, Dict
 import discord
 from discord.ext import commands
 
+from src.licensing.local_mode import may_serve
 from src.services import seats
 from src.services.own_files import is_sound
 from src.utils.cards import plain
@@ -41,7 +42,7 @@ class MusicChannelEvents(commands.Cog):
             return
         if str(message.channel.id) != self.bot.profile_manager.get(guild.id).music_channel_id or message.is_system():
             return
-        if self.bot.session.messages.music_channel(guild) is None:  # may no longer write there
+        if not may_serve(self.bot, guild.id) or self.bot.session.messages.music_channel(guild) is None:  # may no longer write there
             return
         async with self._locks.setdefault(guild.id, asyncio.Lock()):
             inter: Any = TidyInteraction(self.bot, message)

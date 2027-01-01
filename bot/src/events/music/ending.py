@@ -13,12 +13,13 @@ from src.services.bot_options import may_note
 from src.services.lavalink.player import VectoPlayer
 from src.utils.cards import card
 from src.utils.i18n import t
+from src.utils.part import Part
 from src.utils.tone import say
 
 logger = logging.getLogger(__name__)
 
 
-class QueueEnd:
+class QueueEnd(Part):
     """The queue is empty."""
 
     @lavalink.listener(QueueEndEvent)

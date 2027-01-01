@@ -13,6 +13,7 @@ from discord.ext import commands
 
 from src.events.prefix.running import PrefixRunning
 from src.events.prefix.searching import PrefixSearch
+from src.licensing.local_mode import served
 from src.services import seats
 from src.utils.cards import plain
 from src.utils.i18n import language_for, t
@@ -66,7 +67,7 @@ class PrefixEvents(PrefixRunning, PrefixSearch, commands.Cog):
         if not (name or meant):
             return
         try:
-            if not await self._can_answer(inter):
+            if not await self._can_answer(inter) or not await served(inter):
                 return
             if name:
                 await self._run(inter, name, rest, prefix)

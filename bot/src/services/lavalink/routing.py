@@ -8,9 +8,10 @@ import lavalink
 from aiohttp import ClientResponseError, ContentTypeError
 
 from src.services.lavalink.player import VectoPlayer
+from src.utils.part import Part
 
 
-class Routing:
+class Routing(Part):
     """Chooses the music server for a player."""
 
     async def route_player(self, player: VectoPlayer, region: str) -> None:

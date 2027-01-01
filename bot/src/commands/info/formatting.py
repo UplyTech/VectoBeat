@@ -9,9 +9,10 @@ import discord
 
 from src.configs.settings import VERSION
 from src.utils.i18n import t
+from src.utils.part import Part
 
 
-class Formatting:
+class Formatting(Part):
     """Turns numbers and dates into readable text."""
 
     # ------------------------------------------------------------------ helpers

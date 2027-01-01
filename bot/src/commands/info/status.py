@@ -11,9 +11,10 @@ from src.services.health_service import HealthState
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 
 
-class Status:
+class Status(CommandPart):
     """The command /status."""
 
     @app_commands.command(name="status", description="Show in detail how the bot is running.")

@@ -11,9 +11,10 @@ from src.commands.success.group import success
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class SuccessAsking:
+class SuccessAsking(CommandPart):
     """Ask for help and see what became of it."""
 
     @success.command(name="request", description="Send a request to the developer.")

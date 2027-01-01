@@ -19,10 +19,11 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import QUEUE, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.tracks import visible_song
 
 
-class PlaylistSave:
+class PlaylistSave(CommandPart):
     """The command /playlist save."""
 
     @playlist.command(name="save", description="Save the current queue as a playlist.",

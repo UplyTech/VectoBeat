@@ -51,7 +51,7 @@ test("a channel that does not answer stops neither the mail nor the work around 
 })
 
 test("every urgent case has words and a place that calls it", () => {
-  const code = ["lib/push/bot-watch.ts", "lib/community/discord-bridge.ts", "app/api/webhooks/stripe/route.ts", "lib/contract-cancellation.ts", "lib/community/moderation.ts", "lib/settings/service.ts"].map((file) => fs.readFileSync(file, "utf8")).join("\n")
+  const code = ["lib/push/bot-watch.ts", "lib/community/discord-bridge.ts", "app/api/webhooks/stripe/route.ts", "lib/contract-cancellation.ts", "lib/community/moderation.ts", "lib/settings/service.ts", "lib/license/service.ts"].map((file) => fs.readFileSync(file, "utf8")).join("\n")
   for (const kind of Object.keys(ALARMS) as AlarmKind[]) {
     assert.ok(ALARMS[kind](3).de && ALARMS[kind](3).en)
     assert.ok(code.includes(`alarm("${kind}"`), kind)

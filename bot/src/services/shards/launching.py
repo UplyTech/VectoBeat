@@ -6,8 +6,10 @@ import inspect
 
 from discord.gateway import DiscordWebSocket
 
+from src.utils.part import Part
 
-class ShardLaunching:
+
+class ShardLaunching(Part):
     """Restarts a shard that no longer answers."""
 
     async def _restart_shard(self, shard_id: int, *, reason: str) -> None:

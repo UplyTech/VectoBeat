@@ -8,10 +8,11 @@ import aiohttp
 
 from src.services.server_settings.defaults import DEFAULT_SERVER_SETTINGS
 from src.services.server_settings.states import GuildSettingsState
+from src.utils.part import Part
 from src.utils.plan_capabilities import normalize_tier
 
 
-class Remote:
+class Remote(Part):
     """Talks to the website."""
 
     async def fetch_incident_mirror(self, guild_id: int, label: str = "staging") -> Optional[GuildSettingsState]:

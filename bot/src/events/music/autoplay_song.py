@@ -9,12 +9,13 @@ import lavalink
 
 from src.configs.settings import CONFIG
 from src.services.autoplay_service import AutoplayError
+from src.utils.part import Part
 from src.utils.tracks import source_name
 
 logger = logging.getLogger(__name__)
 
 
-class AutoplaySong:
+class AutoplaySong(Part):
     """Finds a song for autoplay and checks it against the rules of the server."""
 
     async def _find_autoplay_song(self, player: lavalink.DefaultPlayer) -> Optional[lavalink.AudioTrack]:

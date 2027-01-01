@@ -10,10 +10,11 @@ from src.utils.cards import card, plain
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.payments import PAYMENTS_SOON_MESSAGE, payments_enabled
 
 
-class Checkout:
+class Checkout(CommandPart):
     """The command /membership checkout."""
 
     @membership.command(name="checkout", description="Book a plan for this server. You pay on Stripe.")

@@ -12,10 +12,11 @@ import discord
 from src.services.panel.common import SEARCHES, SEARCH_SECONDS, SUGGESTIONS, _track
 from src.services.panel_errors import PanelError as PanelError
 from src.services.voting.rules import arrange
+from src.utils.part import Part
 from src.utils.youtube import refused
 
 
-class PanelSearch:
+class PanelSearch(Part):
     """Searches songs and puts them into the queue."""
 
     async def _add(self, guild: discord.Guild, player: Any, tracks: List[Any], reason: str) -> int:

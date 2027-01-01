@@ -12,12 +12,13 @@ from src.commands.queue.group import playlist
 from src.services.playlists.errors import PlaylistStorageError
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.progress import SlashProgress
 from src.utils.tracks import load_kind
 from src.utils.youtube import LINK_REFUSED, refused
 
 
-class PlaylistSync:
+class PlaylistSync(CommandPart):
     """Keeps a saved playlist equal to its source."""
 
     @playlist.command(name="sync", description="Link a playlist from another service. It stays up to date by itself.")

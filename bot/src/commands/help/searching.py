@@ -10,6 +10,7 @@ from src.utils import command_names
 from src.utils.command_info import CommandInfo, all_commands, usable
 from src.utils.language_files import ENGLISH
 from src.utils.i18n import names_of, t
+from src.utils.part import Part
 from src.utils.permissions import permission_label
 
 
@@ -27,7 +28,7 @@ def permission_names(names: Sequence[str], lang: str) -> str:
     return ", ".join(permission_label(name, lang) for name in names)
 
 
-class HelpSearch:
+class HelpSearch(Part):
     """Finds commands for what someone typed."""
 
     # ------------------------------------------------------------------ what there is

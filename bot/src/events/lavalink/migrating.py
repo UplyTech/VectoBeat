@@ -10,10 +10,12 @@ import time
 import aiohttp
 import lavalink
 
+from src.utils.part import Part
+
 logger = logging.getLogger(__name__)
 
 
-class Migrating:
+class Migrating(Part):
     """Moves everything away from a music server that is gone."""
 
     async def _migrate_players(self, failed_node: lavalink.Node) -> None:

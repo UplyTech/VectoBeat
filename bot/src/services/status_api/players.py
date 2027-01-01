@@ -8,10 +8,11 @@ import lavalink
 
 from src.services import seats
 from src.services.lavalink.player import VectoPlayer
+from src.utils.part import Part
 from src.utils.tracks import visible_song
 
 
-class PlayerNumbers:
+class PlayerNumbers(Part):
     """What plays where, per server and per shard."""
 
     def _player_states(self, players: List[VectoPlayer], listener_map: Dict[int, int]) -> List[Dict[str, Any]]:

@@ -12,7 +12,7 @@ Tags: music, fun, dashboard, quiz (take the ones the list offers)
 
 ## Short text
 
-- top.gg, discordbotlist.com, discord.bots.gg (up to 140 characters): `Music for your voice channel, with a control panel in the browser, quiz, karaoke and lyrics. Free, open source, in English and German.`
+- top.gg, discordbotlist.com, discord.bots.gg (up to 140 characters): `Music for your voice channel, with a control panel in the browser, quiz, karaoke and lyrics. Free, with public code, in English and German.`
 - Discord App Directory, English: `Play music together in your voice channel. Sort the queue in the browser, sing along, guess songs.`
 - Discord App Directory, Deutsch: `Zusammen Musik hören im Sprachkanal. Warteschlange im Browser sortieren, mitsingen, Lieder raten.`
 - Product Hunt, tagline (up to 60): `The Discord music bot with a control panel for everyone`
@@ -37,7 +37,7 @@ The control panel shows the queue live. Sort it by hand, search songs, see the l
 **What it costs**
 Listening, the queue and the control panel are free. Plans with more functions are on https://vectobeat.uplytech.de/pricing.
 
-**Open source**
+**Public code**
 You can read every line of the code on GitHub.
 
 ## Long text, Deutsch (Discord App Directory)

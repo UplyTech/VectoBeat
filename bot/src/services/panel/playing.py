@@ -12,9 +12,10 @@ from src.services.lavalink.client import LavalinkVoiceClient
 from src.services.panel.common import LOOP_MODES, SOUNDS
 from src.services.panel_errors import PanelError as PanelError
 from src.services.profile_service import start_volume
+from src.utils.part import Part
 
 
-class PanelPlayer:
+class PanelPlayer(Part):
     """The buttons of the player."""
 
     async def _connect(self, guild: discord.Guild, channel_id: Any) -> Any:

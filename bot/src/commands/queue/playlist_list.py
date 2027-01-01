@@ -11,9 +11,10 @@ from src.services.playlists.errors import PlaylistStorageError
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class PlaylistShort:
+class PlaylistShort(CommandPart):
     """The commands /playlist list and /playlist delete."""
 
     @playlist.command(name="list", description="Show all saved playlists of this server.")

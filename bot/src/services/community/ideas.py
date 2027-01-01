@@ -12,10 +12,11 @@ from src.utils.cards import card
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
+from src.utils.part import Part
 from src.views.community_view import IdeaView
 
 
-class Ideas:
+class Ideas(Part):
     """Ideas, appointments and articles."""
 
     def _idea_embed(self, data: Dict[str, Any], lang: str) -> discord.Embed:

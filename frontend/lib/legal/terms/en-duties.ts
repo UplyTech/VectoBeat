@@ -34,10 +34,10 @@ export const EN_DUTIES: LegalSection[] = [
       },
       {
         id: "nutzungsrechte",
-        title: "§ 12 Rights of use and open source",
+        title: "§ 12 Rights of use and source code",
         blocks: [
           p("(1) For the term of the contract you may use the service as intended. This right is simple and non-transferable."),
-          p("(2) The VectoBeat source code is licensed under the Apache License 2.0. The rights under that licence apply to the code; these terms do not restrict them. The licence does not cover the names and logos \"VectoBeat\" and \"UplyTech\"."),
+          p("(2) The VectoBeat source code is public and licensed under the Elastic License 2.0. Public operation of a copy needs a separate licence from UplyTech. Versions published before this change in January 2027 remain under the Apache License 2.0. The rights under these licences apply to the code; these terms do not restrict them. The licences do not cover the names and logos \"VectoBeat\" and \"UplyTech\"."),
           p("(3) You may use the APIs for your own servers and applications as far as your plan includes them. Keep API keys secret."),
           p("(4) We may use suggestions you send us via GitHub, the forum or support free of charge to improve the service. Code contributions on GitHub are licensed under the Apache License 2.0."),
         ],

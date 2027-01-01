@@ -10,9 +10,10 @@ import discord
 from redis import RedisError
 
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 
 
-class PanelMessages:
+class PanelMessages(Part):
     """Messages and plans that are due at a certain time."""
 
     async def write(self, guild: discord.Guild, channel_id: Any, **message: Any) -> bool:

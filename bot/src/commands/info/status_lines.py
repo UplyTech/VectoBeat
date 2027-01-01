@@ -6,9 +6,10 @@ import asyncio
 from typing import Any, Dict, List
 
 from src.utils.i18n import t
+from src.utils.part import Part
 
 
-class StatusLines:
+class StatusLines(Part):
     """Single lines of the command /status."""
 
     async def _storage_lines(self, lang: str) -> List[str]:

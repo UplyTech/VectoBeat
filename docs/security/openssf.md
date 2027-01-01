@@ -9,13 +9,13 @@ As of 31 December 2026, from the files of this repository. The measured numbers 
 | Binary-Artifacts | done | No executables in the repository. |
 | Branch-Protection | owner | A setting of GitHub, see below. Full points need a second person who approves. |
 | CI-Tests | done | `pr-ci.yml` and `e2e.yml` run on pull requests. Counts the last merged ones, so it grows with time. |
-| CII-Best-Practices | owner | Needs the registration at bestpractices.dev. Answers below. |
+| CII-Best-Practices | not reachable | The badge needs an open source licence, and the Elastic License 2.0 is none. |
 | Code-Review | not reachable | Needs approval by somebody else. One person writes this code. |
 | Contributors | not reachable | Counts contributors from several companies. |
 | Dangerous-Workflow | done | No `pull_request_target`, inputs go through `env`, never straight into a script. |
 | Dependency-Update-Tool | done | Dependabot for npm, pip, Docker and Actions. |
 | Fuzzing | open | There is none. The smallest real step would be property tests with `fast-check` for the parsers of links and times. It is a new package, so the owner decides. |
-| License | done | Apache-2.0 in `LICENSE`. |
+| License | partly | Elastic-2.0 in `LICENSE`. Full points need a licence of the FSF or OSI, which this is not (`LICENSING.md`). |
 | Maintained | done | Commits and answers within the last 90 days. |
 | Packaging | done | `release.yml` publishes images, visible after the first release. |
 | Pinned-Dependencies | mostly | Actions by commit, npm and pip with checksums. Open: the images of tools and databases in the workflows and the base images in the Dockerfiles have a version, not a digest, and some tools are installed by version only. |
@@ -38,12 +38,13 @@ A badge for the README needs published results (`publish_results` of the officia
 
 ## Best Practices badge, level Passing
 
-Registration: <https://www.bestpractices.dev>, sign in with GitHub, add the repository. The answers below are true for the state of this page. "Owner" means that only a person can confirm it.
+The badge itself cannot be reached with the Elastic License 2.0. The list is still useful to see where the project stands. "Owner" means that only a person can confirm it.
 
 | Criterion | Answer | Evidence |
 | --- | --- | --- |
 | description_good, interact, contribution, contribution_requirements | Met | `README.md`, `CONTRIBUTING.md` |
-| floss_license, floss_license_osi, license_location | Met | Apache-2.0, `LICENSE` |
+| license_location | Met | `LICENSE`, `LICENSING.md` |
+| floss_license, floss_license_osi | Unmet | Elastic-2.0 is no open source licence. `floss_license` is required, so the badge cannot be reached with it |
 | documentation_basics, documentation_interface | Met | `README.md`, `docs/`, `/developer`, `docs/command_reference.md` |
 | sites_https | Met | GitHub, website with HSTS (`frontend/next.config.mjs`) |
 | discussion | Met | Issues, and Discussions once they are switched on |

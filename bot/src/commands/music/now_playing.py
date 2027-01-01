@@ -13,12 +13,13 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import PLAYING, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
 from src.utils.tracks import LOOP_NAMES
 
 
-class NowPlaying:
+class NowPlaying(CommandPart):
     """Shows the song that is playing."""
 
     def _requester_name(self, track: lavalink.AudioTrack, lang: str) -> Optional[str]:

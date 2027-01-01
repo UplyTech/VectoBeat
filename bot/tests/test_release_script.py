@@ -63,3 +63,4 @@ def test_the_next_version_follows_from_what_has_changed(copy):
     commits.append("abc Something new")
     assert release.upcoming(copy, git) == "1.2.11"
     assert release.following("1.2.9", "### Fixed\n- x\n### Added\n- y") == "1.3.0"
+    assert release.following("1.2.9", "### Breaking\n- x\n### Added\n- y") == "2.0.0"

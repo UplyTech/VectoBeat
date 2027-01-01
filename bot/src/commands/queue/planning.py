@@ -12,10 +12,11 @@ from src.commands.queue.common import MSG_GUILD_ONLY, MSG_MEMBER_UNKNOWN, PLAN_L
 from src.services.playlists.errors import PLAYLIST_STORAGE_LIMITS
 from src.services.playlist_service import PlaylistService
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import Part
 from src.utils.time import ms_to_clock
 
 
-class Planning:
+class Planning(Part):
     """What the plan of the server allows for queues and playlists."""
 
     async def _playlist_sync_enabled(self, guild_id: int) -> bool:

@@ -6,8 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Breaking
+
+- **The licence of the code is now the Elastic License 2.0**, no longer the Apache License 2.0. Everybody may still read, change and share the code and run it for themselves. Public operation needs a licence from UplyTech, and whoever earns money with it passes on 25 % of that revenue. Versions up to 2.3.4 stay under the Apache License 2.0.
+- A copy with a public address needs `VECTOBEAT_LICENSE_KEY` and `LICENSE_PUBLIC_KEYS` in `.env`. `scripts/validate_env.py` says so before a deploy. Without them it goes into local mode.
+
 ### Added
 
+- **Licence for public operation** (`docs/licence.md`, `LICENSING.md`). Without one, a copy runs in local mode: the bot plays on one Discord server and the website answers only on the own computer and in the own network. The client comes from UplyTech/LicenseClient and lies finished in `bot/vendor` and `frontend/vendor`. A licence is bound to the bot and the address, is stored encrypted, and an outage of the licence server stops nobody who has one. New: `VECTOBEAT_LICENSE_KEY`, `LICENSE_API_URL`, `LICENSE_PUBLIC_KEYS`, the page `/licence` to ask for one, and its state in the team area.
+- For people who take part: forms for issues, `GOVERNANCE.md`, `CITATION.cff`, `.editorconfig`, and `docker-compose.dev.yml` with MySQL, Redis and Lavalink for the own computer.
+- Checks for the size of files, for links between the documents and for their spelling (`scripts/check_file_sizes.py`, `scripts/check_links.py`).
 - The product film on the home page, in English and German.
 - Account: a switch for less motion. The blog and the privacy policy already spoke of it, but it was missing.
 - A new version every Monday by itself, if something has changed since the last one. Every change on `main` goes online once the tests have passed, after a backup of the database and a rehearsal of the migration with it.
@@ -69,6 +77,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- No code file has more than 150 lines any more. Large pages, services and tests are put together from parts with a name of their own, and nothing about how they work has changed.
 - TypeScript 6, ioredis 6, Nodemailer 11, the Stripe API version that belongs to the package, Lavalink 4.3.0 in the guide, and all other packages and tools in their newest version. TypeScript 7 and Prisma 8 have to wait: the tools we build on do not work with them yet.
 - Functions and blog have a search. The functions page jumps to each chapter.
 - Phones: the links at the end of a page fold by topic, plans stand side by side, functions and guide are compact lists, words in the glossary and older versions in the changelog open on demand. Nothing is wider than the page any more.

@@ -17,10 +17,11 @@ from src.services.playlist_library.common import (
 )
 from src.services.playlist_library.songs import _read, service_of
 from src.services.playlist_service import PlaylistService
+from src.utils.part import Part
 from src.utils.youtube import refused
 
 
-class Sharing:
+class Sharing(Part):
     """Shares a playlist with a code and saves a whole evening."""
 
     # ------------------------------------------------------------------ share

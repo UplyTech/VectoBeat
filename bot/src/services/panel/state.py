@@ -11,10 +11,11 @@ from src.services import seats
 from src.services.first_song_service import celebrated
 from src.services.panel.common import LABELS, LOOP_MODES, _track
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 from src.utils.tracks import visible_song
 
 
-class State:
+class State(Part):
     """What the player page of the website shows."""
 
     async def _publish(self, player: Any, reason: str) -> None:

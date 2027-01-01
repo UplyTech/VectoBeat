@@ -7,9 +7,10 @@ from typing import Any, Dict
 
 from src.services import seats
 from src.services.health_service import HealthState
+from src.utils.part import Part
 
 
-class Payload:
+class Payload(Part):
     """Puts the whole answer for the website together."""
 
     def _build_payload(self) -> Dict[str, Any]:
@@ -79,6 +80,7 @@ class Payload:
             "totalStreams": self._streams_total,
             "streams": self._streams_total,
             "streamCount": self._streams_total,
+            "licence": self.bot.licensing.standing.reason if hasattr(self.bot, "licensing") else None,
             "uptimeSeconds": uptime_seconds,
             "uptime": uptime_seconds,
             "uptimePercent": uptime_percent,

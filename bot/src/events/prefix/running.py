@@ -10,13 +10,14 @@ import discord
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, names_of, t
+from src.utils.part import Part
 from src.utils.permissions import permission_label
 from src.utils.prefix_names import PREFIX_COMMANDS
 from src.utils.prefix import chat_names, description, find_command, slash_command, translated_name
 from src.utils.prefix_arguments import choice_names, read_arguments, typed_parameters
 
 
-class PrefixRunning:
+class PrefixRunning(Part):
     """Runs a command that was typed."""
 
     def _has_session(self, inter: discord.Interaction) -> bool:

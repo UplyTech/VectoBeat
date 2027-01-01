@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from src.services.server_settings.states import QueueCapacity
+from src.utils.part import Part
 
 if TYPE_CHECKING:
     from src.services.queue_copilot_service import QueueCopilotService
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from src.services.analytics_export_service import AnalyticsExportService
 
 
-class Services:
+class Services(Part):
     """Gives commands short ways to the services of the bot."""
 
     # ------------------------------------------------------------------ helpers

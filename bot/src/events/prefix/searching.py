@@ -12,6 +12,7 @@ from src.utils.cards import card
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.replies import short_answer
 from src.utils.time import ms_to_clock
 from src.utils.tracks import visible_song
@@ -36,7 +37,7 @@ class SearchView(CardView):
         self.add_item(select)
 
 
-class PrefixSearch:
+class PrefixSearch(Part):
     """Commands that only exist as a message."""
 
     # ------------------------------------------------------------------ commands without a slash command

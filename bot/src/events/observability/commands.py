@@ -7,10 +7,12 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from src.utils.part import Part
+
 logger = logging.getLogger(__name__)
 
 
-class CommandNumbers:
+class CommandNumbers(Part):
     """Counts commands and their errors."""
 
     def _duration_ms(self, interaction: discord.Interaction) -> float:

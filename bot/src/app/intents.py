@@ -7,6 +7,7 @@ import discord
 from discord import app_commands
 
 from src.configs.settings import CONFIG
+from src.licensing.local_mode import served
 from src.services import seats
 
 INTENTS = discord.Intents.default()
@@ -25,6 +26,8 @@ class SeatedTree(app_commands.CommandTree[Any]):
     """Chooses the bot for a command before it runs, see services/seats.py."""
 
     async def interaction_check(self, interaction: discord.Interaction, /) -> bool:
+        if not await served(interaction):
+            return False
         name = getattr(interaction.command, "qualified_name", "")
         seats.choose(interaction.client, interaction, starting=name in STARTING)
         return True

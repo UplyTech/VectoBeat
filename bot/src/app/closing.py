@@ -3,8 +3,10 @@
 import asyncio
 from typing import Awaitable, Callable, Union
 
+from src.utils.part import Part
 
-class Closing:
+
+class Closing(Part):
     """Ends everything in order."""
 
     def add_cleanup_task(self, task: Union[Callable[[], Awaitable[None]], Awaitable[None]]) -> None:
@@ -34,6 +36,8 @@ class Closing:
                 if self.logger:
                     self.logger.error("Error during cleanup: %s", e)
 
+        if hasattr(self, "licensing"):
+            await self.licensing.close()
         if hasattr(self, "managed_settings"):
             await self.managed_settings.close()
         if hasattr(self, "translations"):

@@ -13,9 +13,10 @@ from src.services.playlists.errors import PlaylistStorageError
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 
 
-class PlaylistLinkChecks:
+class PlaylistLinkChecks(Part):
     """Checks before a playlist from another service is linked."""
 
     async def _may_link(self, inter: discord.Interaction, factory: EmbedFactory, name: str, source_url: str) -> bool:

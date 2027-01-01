@@ -8,9 +8,10 @@ from typing import Any, Awaitable, Dict, Optional
 import aiohttp
 
 from src.services.community.common import POLL_SECONDS, PROGRESS_EVERY, logger
+from src.utils.part import Part
 
 
-class CommunityLink:
+class CommunityLink(Part):
     """Asks the website what is new."""
 
     def _later(self, work: Awaitable[Any]) -> None:

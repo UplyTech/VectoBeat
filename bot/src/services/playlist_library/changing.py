@@ -12,9 +12,10 @@ from src.services.panel_errors import PanelError
 from src.services.playlist_library.common import MAX_SONGS
 from src.services.playlist_library.songs import _new_id, _read
 from src.services.playlist_service import PlaylistService
+from src.utils.part import Part
 
 
-class Changing:
+class Changing(Part):
     """Changes songs of a playlist."""
 
     async def edit(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:

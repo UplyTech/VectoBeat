@@ -7,9 +7,10 @@ import hmac
 from aiohttp import web
 
 from src.services.status_api.common import PRIVATE_PARTS
+from src.utils.part import Part
 
 
-class StatusAccess:
+class StatusAccess(Part):
     """Checks who may read the status and answers them."""
 
     # ------------------------------------------------------------------ request handlers

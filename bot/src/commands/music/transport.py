@@ -8,10 +8,11 @@ from discord import app_commands
 from src.utils.cards import card
 from src.utils.command_topics import PLAYING, about
 from src.utils.i18n import t
+from src.utils.part import CommandPart
 from src.utils.replies import short_answer
 
 
-class Transport:
+class Transport(CommandPart):
     """Stop, pause, continue, repeat and jumping within a song."""
 
     @app_commands.command(name="stop", description="Stop the music and empty the queue.",

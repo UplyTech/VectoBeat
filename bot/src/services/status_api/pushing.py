@@ -8,8 +8,10 @@ from typing import Any, Dict
 
 from aiohttp import ClientTimeout
 
+from src.utils.part import Part
 
-class Pushing:
+
+class Pushing(Part):
     """Sends the status and single events to the website."""
 
     def _queue_event(self, payload: Dict[str, Any]) -> None:

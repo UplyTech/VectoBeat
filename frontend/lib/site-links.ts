@@ -54,6 +54,7 @@ export const LINKS = {
   technology: link("/technik", "Technology we use", "Technik, die wir nutzen", undefined, { legal: true }),
   newsletter: link("/newsletter", "Newsletter", "Newsletter"),
   github: link(REPOSITORY_URL, "Source code", "Quellcode", undefined, { external: true }),
+  licence: link("/licence", "Licence for your own copy", "Lizenz für eigene Kopien"),
   docs: link(`${REPOSITORY_URL}#readme`, "Documentation", "Dokumentation", undefined, { external: true }),
   account: link("/account", "Account", "Konto"),
   imprint: link("/imprint", "Legal notice", "Impressum", undefined, { legal: true }),
@@ -77,6 +78,6 @@ export const FOOTER_GROUPS: Array<{ label: Label; links: SiteLink[] }> = [
   { label: { en: "Made for", de: "Für wen" }, links: [L.gaming, L.study, L.creators] },
   { label: { en: "Community", de: "Community" }, links: [L.discord, L.forum, L.ideas, L.achievements, L.events, L.playlists, L.ranking, L.blog, L.reviews, L.refer, L.newsletter] },
   { label: { en: "Help", de: "Hilfe" }, links: [L.guide, L.glossary, L.permissions, L.support, L.status, L.stats, L.developer, L.docs] },
-  { label: { en: "Project", de: "Projekt" }, links: [L.about, L.roadmap, L.translate, L.test, L.changelog, L.security, L.github, L.press] },
+  { label: { en: "Project", de: "Projekt" }, links: [L.about, L.roadmap, L.translate, L.test, L.changelog, L.security, L.github, L.licence, L.press] },
   { label: { en: "Legal", de: "Rechtliches" }, links: [L.imprint, L.privacy, L.terms, L.withdrawal, L.technology] },
 ]

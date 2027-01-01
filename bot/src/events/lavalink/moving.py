@@ -11,11 +11,12 @@ import lavalink
 
 from src.services import seats
 from src.services.lavalink.client import LavalinkVoiceClient
+from src.utils.part import Part
 
 logger = logging.getLogger(__name__)
 
 
-class PlayerMoving:
+class PlayerMoving(Part):
     """Moves players to another music server."""
 
     # ------------------------------------------------------------------ helpers

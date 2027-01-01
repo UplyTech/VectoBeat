@@ -9,10 +9,11 @@ import discord
 import lavalink
 
 from src.services.playlists.errors import PlaylistStorageError
+from src.utils.part import Part
 from src.utils.tracks import load_kind
 
 
-class PlaylistRefresh:
+class PlaylistRefresh(Part):
     """Loads a synced playlist anew when it is opened."""
 
     async def _refresh_synced_playlist(

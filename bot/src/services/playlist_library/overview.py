@@ -11,9 +11,10 @@ from src.services.panel_errors import PanelError
 from src.services.playlist_library.common import SONGS_IN_LIST
 from src.services.playlist_library.songs import _length, _read, _shown
 from src.services.playlist_service import PlaylistService
+from src.utils.part import Part
 
 
-class PlaylistOverview:
+class PlaylistOverview(Part):
     """Lists and shows playlists."""
 
     async def lengths(self, guild_id: int) -> Dict[str, int]:

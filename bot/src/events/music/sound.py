@@ -12,11 +12,12 @@ from src.configs.settings import CONFIG
 from src.services import seats
 from src.services.lavalink.player import VectoPlayer
 from src.services.server_settings.states import GuildSettingsState
+from src.utils.part import Part
 
 logger = logging.getLogger(__name__)
 
 
-class MusicSound:
+class MusicSound(Part):
     """Fades and quality of the sound."""
 
     # ------------------------------------------------------------------ Crossfade helpers

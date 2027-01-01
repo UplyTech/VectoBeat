@@ -10,12 +10,13 @@ from src.commands.settings.common import MSG_GUILD_ONLY, MSG_MEMBER_UNKNOWN
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 
 if TYPE_CHECKING:
     from src.services.server_settings_service import ServerSettingsService
 
 
-class SettingsChecks:
+class SettingsChecks(Part):
     """Checks before a setting of the server is changed."""
 
     def _settings_service(self) -> Optional[ServerSettingsService]:

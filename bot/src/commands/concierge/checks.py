@@ -9,10 +9,11 @@ import discord
 from src.commands.concierge.common import CONCIERGE_TIERS
 from src.utils.cards import plain
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
 
 
-class ConciergeChecks:
+class ConciergeChecks(Part):
     """Who may use the concierge commands."""
 
     async def _ensure_concierge_plan(self, inter: discord.Interaction) -> bool:

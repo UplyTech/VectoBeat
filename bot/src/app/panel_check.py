@@ -3,9 +3,10 @@
 import discord
 
 from src.services.server_settings.states import PanelParitySnapshot
+from src.utils.part import Part
 
 
-class PanelCheck:
+class PanelCheck(Part):
     """Compares the limits of bot and website at the start."""
 
     async def _validate_panel_parity_on_startup(self) -> None:

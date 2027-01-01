@@ -14,11 +14,12 @@ from src.services.panel_errors import PanelError
 from src.services.playlist_library.common import LOOKUP_SECONDS, MAX_SONGS, SOURCES_SECONDS
 from src.services.playlist_library.songs import SERVICES, _length, _shown, service_of
 from src.services.playlist_service import PlaylistService
+from src.utils.part import Part
 from src.utils.tracks import load_kind
 from src.utils.youtube import refused, youtube_enabled
 
 
-class PlaylistSources:
+class PlaylistSources(Part):
     """Loads playlists from music services."""
 
     # ------------------------------------------------------------------ from a link

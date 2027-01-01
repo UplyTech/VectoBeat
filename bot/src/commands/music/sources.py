@@ -10,9 +10,10 @@ import lavalink
 from src.commands.shared.common import MSG_MEMBER_UNKNOWN
 from src.services.song_filter import Filtered, check
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import Part
 
 
-class Sources:
+class Sources(Part):
     """Allows or refuses the sources songs may come from."""
 
     async def _collaboration_guard(self, inter: discord.Interaction, mode: str = "auto") -> Optional[str]:

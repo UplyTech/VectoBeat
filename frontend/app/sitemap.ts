@@ -34,6 +34,7 @@ const STATIC_ROUTES = [
   "/use-cases/creators",
   "/compare",
   "/enterprise",
+  "/licence",
   "/reviews",
   "/translate",
   "/refer",

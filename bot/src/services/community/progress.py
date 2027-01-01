@@ -16,10 +16,11 @@ from src.services.listening_stats.months import evening_of
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
+from src.utils.part import Part
 from src.views.community_view import AchievementView
 
 
-class Progress:
+class Progress(Part):
     """Reports songs for achievements and rankings."""
 
     # ------------------------------------------------------------------ achievements

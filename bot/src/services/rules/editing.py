@@ -12,9 +12,10 @@ from src.services.panel_errors import PanelError
 from src.services.rules.common import GAME_LENGTH, MATCHES, RULE_LIMIT, _key
 from src.services.schedule.times import clock_time
 from src.utils.moods import MOODS
+from src.utils.part import Part
 
 
-class RuleEditing:
+class RuleEditing(Part):
     """What the page for automatic rules shows and saves."""
 
     async def board(self, guild: Any, _data: Dict[str, Any]) -> Dict[str, Any]:

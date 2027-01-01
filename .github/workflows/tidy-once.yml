@@ -1,0 +1,28 @@
+name: Tidy up once
+
+# Started by hand, one time: creates the missing labels, brings the issues up to date, closes what is done and
+# removes branches that are completely in main. What exactly is in .github/scripts/tidy-once.json.
+# After that this file and .github/scripts/tidy-once* go away again.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tidy:
+    name: Labels, issues and branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # removes the branches
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tidy up
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/tidy-once.py

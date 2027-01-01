@@ -13,9 +13,10 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class SuccessAnswering:
+class SuccessAnswering(CommandPart):
     """Accept, plan and finish a request."""
 
     @success.command(name="acknowledge", description="Team only: confirm a request.",

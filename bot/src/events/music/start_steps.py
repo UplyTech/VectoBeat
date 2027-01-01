@@ -8,11 +8,12 @@ import logging
 import lavalink
 
 from src.services import seats
+from src.utils.part import Part
 
 logger = logging.getLogger(__name__)
 
 
-class StartSteps:
+class StartSteps(Part):
     """The single steps when a song begins."""
 
     def _fade_in(

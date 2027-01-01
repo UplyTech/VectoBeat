@@ -11,9 +11,10 @@ from src.utils.cards import card
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import guild_language, t
+from src.utils.part import Part
 
 
-class TranslatorNews:
+class TranslatorNews(Part):
     """Tells translators what became of their texts."""
 
     # ------------------------------------------------------------------ translators

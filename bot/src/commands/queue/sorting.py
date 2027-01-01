@@ -9,10 +9,11 @@ import lavalink
 
 from src.services.song_rules import ask_listeners
 from src.services.voting.rules import mode_of, verdict
+from src.utils.part import Part
 from src.utils.replies import send_short
 
 
-class Sorting:
+class Sorting(Part):
     """Who may change the order of the queue."""
 
     async def _publish_queue_state(

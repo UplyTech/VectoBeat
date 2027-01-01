@@ -7,10 +7,11 @@ from typing import Optional
 from src.services.server_settings.defaults import accent_of
 from src.services.server_settings.states import PanelParitySnapshot
 from src.utils.embeds import is_on
+from src.utils.part import Part
 from src.utils.plan_capabilities import get_plan_capabilities
 
 
-class Parity:
+class Parity(Part):
     """Compares the limits of bot and website."""
 
     async def parity_snapshot(self, guild_id: int) -> PanelParitySnapshot:

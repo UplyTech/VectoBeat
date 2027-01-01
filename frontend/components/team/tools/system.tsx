@@ -8,7 +8,13 @@ import { AreaHeader, Heading, Line, State, useTeamAction, useTeamData } from "..
 import { useState } from "react"
 
 type Service = { label: string; key: string; url?: string | null; status: "online" | "offline" | "missing" }
-type Runtime = { nodeVersion: string; uptimeSeconds: number | null; platform: string; arch: string }
+type Runtime = { licence?: { public: boolean; reason: string; worry: string | null } | null; nodeVersion: string; uptimeSeconds: number | null; platform: string; arch: string }
+/** What the last check of the licence has shown, see lib/license. */
+const licenceWords = ({ public: open, reason, worry }: NonNullable<Runtime["licence"]>): Words => {
+  if (open) return worry ? { en: "Valid. The licence server cannot be reached right now, VectoBeat keeps running without limits.", de: "Gültig. Der Lizenzserver ist gerade nicht erreichbar, VectoBeat läuft ohne Einschränkung weiter." } : { en: "Valid", de: "Gültig" }
+  if (reason === "own_network") return { en: "Not needed in your own network", de: "Im eigenen Netz nicht nötig" }
+  return { en: `Local mode, people from outside see nothing (${reason})`, de: `Lokaler Modus, von außen sieht niemand etwas (${reason})` }
+}
 type Snapshot = { recordedAt: string; uptimePercent: number | null; avgResponseMs: number | null; guildCount: number; activeListeners: number; shardsOnline: number; shardsTotal: number }
 type Scan = { riskScore: number; npm: { ok: boolean; counts: Record<string, number> }; python: { ok: boolean; counts: Record<string, number> } }
 const NAMES: Record<string, Words> = {
@@ -66,6 +72,12 @@ export function SystemTool({ mayChange, version }: { mayChange: boolean; version
       <State data={runtime.data} failed={runtime.failed} onRetry={runtime.reload}>
         <p>{text({ en: "Website", de: "Website" })} {version}, Node {runtime.data?.nodeVersion.replace("v", "")}, {hours < 48 ? text({ en: `running for ${hours} hours`, de: `läuft seit ${hours} Stunden` }) : text({ en: `running for ${Math.floor(hours / 24)} days`, de: `läuft seit ${Math.floor(hours / 24)} Tagen` })}</p>
       </State>
+      {runtime.data?.licence && (
+        <>
+          <Heading>{text({ en: "Licence", de: "Lizenz" })}</Heading>
+          <p className={runtime.data.licence.worry ? "text-amber-300" : undefined}>{text(licenceWords(runtime.data.licence))}</p>
+        </>
+      )}
       {mayChange && (
         <>
           <Heading>{text({ en: "Known gaps in the libraries", de: "Bekannte Lücken in den Bibliotheken" })}</Heading>

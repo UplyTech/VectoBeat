@@ -10,9 +10,10 @@ from typing import Any, Dict, Optional, Tuple
 from src.services import seats
 from src.services.listening_stats.common import CONSENT, KEEP_DAYS, KEEP_PEOPLE, LONGEST_SONG_MS, SPLIT
 from src.services.listening_stats.months import evening_of
+from src.utils.part import Part
 
 
-class Counting:
+class Counting(Part):
     """Counts songs as they play."""
 
     # ------------------------------------------------------------------ counting

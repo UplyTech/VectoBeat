@@ -8,9 +8,11 @@ from typing import Any, Dict
 import discord
 from redis import RedisError
 
+from src.licensing.local_mode import may_serve
 from src.services import seats
 from src.services.panel_errors import PanelError as PanelError
 from src.services.playlists.errors import PlaylistStorageError
+from src.utils.part import Part
 
 # Shown in the DJ log, next to the same actions from Discord.
 LOGGED_ACTIONS = {"skip", "stop", "clear", "remove", "move", "shuffle", "playlist-load"}
@@ -18,7 +20,7 @@ LOGGED_ACTIONS = {"skip", "stop", "clear", "remove", "move", "shuffle", "playlis
 UNDOABLE = {"clear", "stop", "remove", "move", "shuffle", "play", "mood", "playlist-load"}
 
 
-class Dispatching:
+class Dispatching(Part):
     """Takes wishes of the website, one after the other per server."""
 
     async def handle(self, guild_id: int, action: str, data: Dict[str, Any]) -> Any:
@@ -35,6 +37,8 @@ class Dispatching:
         guild = self.bot.get_guild(guild_id)
         if guild is None:
             raise PanelError("bot_not_on_server", 404)
+        if not may_serve(self.bot, guild_id):
+            raise PanelError("local_mode", 403)
         with seats.acting(self._seat(guild, data)):
             return await self._handle(handler, guild, action, data)
 

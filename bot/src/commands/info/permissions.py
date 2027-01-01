@@ -9,10 +9,11 @@ from src.utils.cards import card, plain
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.permissions import permission_label, permission_lines
 
 
-class Permissions:
+class Permissions(CommandPart):
     """The command /permissions."""
 
     @app_commands.command(name="permissions", description="Show what I may do in this channel and what is missing.")

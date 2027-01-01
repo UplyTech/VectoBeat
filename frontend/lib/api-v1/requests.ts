@@ -28,6 +28,7 @@ export const BOT_MESSAGES: Record<string, string> = {
   no_voice_channel: "Nobody is in a voice channel, so the bot does not know where to play.",
   missing_permission: "The bot may not join or speak in this voice channel.",
   bot_not_on_server: "The bot is not on this server.",
+  local_mode: "This copy of VectoBeat has no licence and only plays on one server.",
   storage_unavailable: "The bot cannot reach its storage right now. Try again later.",
   bot_unreachable: "The bot does not answer right now. Try again later.",
 }

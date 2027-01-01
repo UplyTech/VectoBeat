@@ -34,10 +34,10 @@ export const DE_DUTIES: LegalSection[] = [
       },
       {
         id: "nutzungsrechte",
-        title: "§ 12 Nutzungsrechte und Open Source",
+        title: "§ 12 Nutzungsrechte und Quellcode",
         blocks: [
           p("(1) Für die Dauer des Vertrags dürfen Sie den Dienst bestimmungsgemäß nutzen. Dieses Recht ist einfach und nicht übertragbar."),
-          p("(2) Der Quellcode von VectoBeat steht unter der Apache License 2.0. Für den Code gelten die Rechte aus dieser Lizenz; diese AGB schränken sie nicht ein. Die Namen und Logos „VectoBeat“ und „UplyTech“ erfasst die Lizenz nicht."),
+          p("(2) Der Quellcode von VectoBeat ist öffentlich einsehbar und steht unter der Elastic License 2.0. Der öffentliche Betrieb einer Kopie braucht eine gesonderte Lizenz von UplyTech. Fassungen, die vor dieser Umstellung im Januar 2027 veröffentlicht wurden, stehen weiterhin unter der Apache License 2.0. Für den Code gelten die Rechte aus diesen Lizenzen; diese AGB schränken sie nicht ein. Die Namen und Logos „VectoBeat“ und „UplyTech“ erfassen die Lizenzen nicht."),
           p("(3) Programmierschnittstellen dürfen Sie für Ihre eigenen Server und Anwendungen nutzen, soweit Ihr Plan sie enthält. API-Schlüssel halten Sie geheim."),
           p("(4) Vorschläge, die Sie uns über GitHub, das Forum oder den Support schicken, dürfen wir unentgeltlich für die Weiterentwicklung verwenden. Code-Beiträge auf GitHub stehen unter der Apache License 2.0."),
         ],

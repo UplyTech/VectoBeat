@@ -11,9 +11,10 @@ import discord
 from src.services import seats
 from src.services.panel.common import KNOWN_FOR, PEOPLE_PER_SERVER, PEOPLE_SECONDS, UNKNOWN_FOR
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 
 
-class People:
+class People(Part):
     """Who listens, and which channels and roles a server has."""
 
     async def _look_up(self, guild: discord.Guild, user_ids: Iterable[int]) -> Dict[int, Dict[str, Any]]:

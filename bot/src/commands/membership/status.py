@@ -10,11 +10,12 @@ from src.utils.cards import card, plain
 from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 from src.utils.payments import PAYMENTS_SOON_MESSAGE, payments_enabled
 from src.utils.plan_capabilities import get_plan_capabilities
 
 
-class MembershipStatus:
+class MembershipStatus(CommandPart):
     """The command /membership status."""
 
     @membership.command(name="status", description="Show the plan of this server.")

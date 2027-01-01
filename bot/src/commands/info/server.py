@@ -11,9 +11,10 @@ from src.utils.card_view import CardView
 from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class Server:
+class Server(CommandPart):
     """The command /guildinfo."""
 
     @app_commands.command(name="guildinfo", description="Show details about this server.",

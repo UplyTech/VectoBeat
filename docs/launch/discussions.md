@@ -80,7 +80,7 @@ Was sonst passiert: Wir fragen nach, dann ändern oder verstecken wir den Beitra
 
 **What does it cost?** Free has no time limit. The other plans belong to one server each: [prices](https://vectobeat.uplytech.de/pricing).
 
-**May I run it myself?** Yes, under the Apache License 2.0. You need your own Discord application, MySQL or MariaDB, Redis and Lavalink. Change the name and logo if you offer it to others: the license covers the code, not the brand.
+**May I run it myself?** For yourself, on your computer and in your own network: yes, for one Discord server. You need your own Discord application, MySQL or MariaDB, Redis and Lavalink. In public you need a licence from us, [on request](https://vectobeat.uplytech.de/licence). Whoever earns money with it passes on 25 % of that revenue. The name and the logo are not included.
 
 **In which language does the bot speak?** In that of your Discord, or in the one chosen with `/settings language`. German and English are complete.
 
@@ -96,7 +96,7 @@ Was sonst passiert: Wir fragen nach, dann ändern oder verstecken wir den Beitra
 
 **Was kostet es?** Der kostenlose Plan läuft nicht ab. Die anderen gelten je für einen Server: [Preise](https://vectobeat.uplytech.de/pricing?lang=de).
 
-**Darf ich es selbst betreiben?** Ja, unter der Apache License 2.0. Du brauchst eine eigene Anwendung bei Discord, MySQL oder MariaDB, Redis und Lavalink. Ändere Namen und Logo, wenn du es anderen anbietest: Die Lizenz gilt für den Code, nicht für die Marke.
+**Darf ich es selbst betreiben?** Für dich selbst, auf deinem Computer und im eigenen Netz: ja, für einen Discord-Server. Du brauchst eine eigene Anwendung bei Discord, MySQL oder MariaDB, Redis und Lavalink. Öffentlich brauchst du eine Lizenz von uns, [auf Anfrage](https://vectobeat.uplytech.de/licence?lang=de). Wer damit Geld verdient, gibt 25 % dieses Umsatzes ab. Name und Logo gehören nicht dazu.
 
 **In welcher Sprache spricht der Bot?** In der deines Discord oder in der, die mit `/settings language` gewählt wurde. Deutsch und Englisch sind vollständig.
 

@@ -11,10 +11,11 @@ from src.services.bot_options import option
 from src.services.player_message.common import logger
 from src.services.player_message.shown import Shown
 from src.utils.i18n import guild_language
+from src.utils.part import Part
 from src.views.player_view import IdleView
 
 
-class Waiting:
+class Waiting(Part):
     """What the channel shows while nothing plays."""
 
     async def idle(self, guild_id: int) -> None:

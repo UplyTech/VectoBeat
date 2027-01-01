@@ -14,9 +14,10 @@ from src.utils.cards import card
 from src.utils.command_topics import PLAYING, about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import t, tn
+from src.utils.part import CommandPart
 
 
-class Skipping:
+class Skipping(CommandPart):
     """The commands /skip and /voteskip."""
 
     async def _skip_mode(self, inter: discord.Interaction) -> str:

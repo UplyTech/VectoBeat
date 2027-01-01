@@ -4401,6 +4401,12 @@
    "events/prefix_events.py"
   ]
  },
+ "This copy of VectoBeat has no licence, so it only plays on one server. Whoever runs it can ask UplyTech for one.": {
+  "de": "Diese Kopie von VectoBeat hat keine Lizenz und spielt deshalb nur auf einem Server. Wer sie betreibt, kann bei UplyTech eine anfragen.",
+  "at": [
+   "licensing/local_mode.py"
+  ]
+ },
  "I can't show the song at the voice channel. For that I need the permission `{permission}`.": {
   "de": "Ich kann das Lied nicht am Sprachkanal anzeigen. Dafür brauche ich das Recht `{permission}`.",
   "at": [

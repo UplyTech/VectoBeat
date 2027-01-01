@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Dict, List, Tuple
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_PATH = ROOT / ".env"
@@ -102,6 +104,20 @@ def check_bot_key(env: Dict[str, str]) -> List[str]:
     if key and (len(key) < SHORTEST_BOT_KEY or key in PUBLIC_BOT_KEYS):
         return [f"CONTROL_PANEL_API_KEY needs at least {SHORTEST_BOT_KEY} random characters, e.g. openssl rand -hex 32"]
     return []
+
+
+def check_licence(env: Dict[str, str]) -> List[str]:
+    """Without a licence a public website would go into local mode and lock everybody out (docs/licence.md)."""
+    host = (urlsplit(env.get("NEXT_PUBLIC_URL", "").strip()).hostname or "").lower()
+    if "." not in host or host.endswith((".local", ".localhost", ".lan", ".internal")) or re.fullmatch(r"(?:127|10)\.[\d.]+|192\.168\.[\d.]+", host):
+        return []
+    errors = []
+    if not env.get("VECTOBEAT_LICENSE_KEY", "").strip():
+        errors.append(f"VECTOBEAT_LICENSE_KEY is empty, but {host} is a public address (docs/licence.md)")
+    built_in = (ROOT / "bot" / "src" / "licensing" / "keys.py").read_text(encoding="utf-8")
+    if re.search(r"^BUILT_IN[^=]*= \{\}$", built_in, re.M) and not env.get("LICENSE_PUBLIC_KEYS", "").strip():
+        errors.append("LICENSE_PUBLIC_KEYS is empty. Without the public key of UplyTech no licence can be checked (docs/licence.md)")
+    return errors
 
 
 def check_main_keys(env: Dict[str, str]) -> List[str]:

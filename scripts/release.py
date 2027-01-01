@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A version from start to end (docs/releasing.md).
 
-    python3 scripts/release.py prepare 2.4.0        write the version into all files and close the changelog
-    python3 scripts/release.py notes v2.4.0         check a tag against the files and print its notes
-    python3 scripts/release.py next                 print "version=2.4.0" if there is something new, otherwise "version="
+    python3 scripts/release.py prepare 3.0.0        write the version into all files and close the changelog
+    python3 scripts/release.py notes v3.0.0         check a tag against the files and print its notes
+    python3 scripts/release.py next                 print "version=3.0.0" if there is something new, otherwise "version="
 """
 
 import datetime
@@ -20,6 +20,7 @@ PLACES = {
     "frontend/package.json": r'\A(\{\s*"name": "[^"]+",\s*"version": ")[^"]+',
     "frontend/package-lock.json": r'("name": "vectobeat-frontend",\s*"version": ")[^"]+',
     "bot/package.json": r'\A(\{\s*"name": "[^"]+",\s*"version": ")[^"]+',
+    "CITATION.cff": r'(?m)(^version: )\S+',
 }
 
 
@@ -32,8 +33,10 @@ QUIET = (":!docs", ":!.github", ":!e2e", ":!load", ":!CHANGELOG.md", ":!*.md")
 
 
 def following(version: str, changes: str) -> str:
-    """The next version: the middle number for new things, the last one for corrections."""
+    """The next version: the first number if somebody has to change something by hand, the middle one for new things, the last one for corrections."""
     first, middle, last = (int(part) for part in version.split("."))
+    if re.search(r"^### Breaking", changes, re.M):
+        return f"{first + 1}.0.0"
     return f"{first}.{middle + 1}.0" if re.search(r"^### Added", changes, re.M) else f"{first}.{middle}.{last + 1}"
 
 

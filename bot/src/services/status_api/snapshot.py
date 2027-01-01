@@ -11,9 +11,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.services.health_service import HealthState
 from src.utils.command_feed import reference, version
 from src.utils.i18n import texts_version
+from src.utils.part import Part
 
 
-class Snapshot:
+class Snapshot(Part):
     """The numbers of this moment."""
 
     async def _snapshot(self) -> Dict[str, Any]:

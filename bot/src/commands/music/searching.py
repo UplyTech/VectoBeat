@@ -12,10 +12,11 @@ from src.commands.music.common import URL_REGEX
 from src.services.voting.rules import arrange
 from src.services.song_rules import ask_listeners
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import Part
 from src.utils.tone import say
 
 
-class Searching:
+class Searching(Part):
     """Finds songs and decides with the rules of the server whether they may play."""
 
     def _say(self, inter: discord.Interaction, text: str, lang: str, **values: Any) -> str:

@@ -6,8 +6,10 @@ from typing import Any, Dict, Optional
 
 import aiohttp
 
+from src.utils.part import Part
 
-class PodRequests:
+
+class PodRequests(Part):
     """The single steps of a request."""
 
     async def acknowledge_request(

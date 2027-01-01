@@ -4,14 +4,25 @@ Both parts read one `.env` in the root of the repository. Copy `.env.example` an
 
 ## What has to run
 
-`docker-compose.yml` describes the server and holds neither database nor Redis nor Lavalink. For your own machine:
+`docker-compose.yml` describes the server and holds neither database nor Redis nor Lavalink. For your own machine there is a file of its own:
 
 ```bash
-docker run -d --name vb-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=local -e MYSQL_DATABASE=vectobeat mysql:8.4
-docker run -d --name vb-redis -p 6379:6379 redis:8-alpine
+docker compose -f docker-compose.dev.yml up -d
 ```
 
-With that, `DATABASE_URL=mysql://root:local@127.0.0.1:3306/vectobeat` and `REDIS_HOST=127.0.0.1`. Lavalink is only needed to hear something: `docs/INSTALL_LAVALINK.md`.
+It starts MySQL, Redis and Lavalink, reachable only from your computer. These values belong to it:
+
+```bash
+DATABASE_URL=mysql://root:local@127.0.0.1:3306/vectobeat
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=vectobeat-dev
+LAVALINK_HOST=127.0.0.1
+LAVALINK_PASSWORD=vectobeat-dev
+```
+
+Which music sources Lavalink may use is set in its own configuration: `docs/INSTALL_LAVALINK.md`.
+
+A licence is not needed for this. Without one, the bot plays on one server and the website answers in your own network: `docs/licence.md`.
 
 ## Website
 

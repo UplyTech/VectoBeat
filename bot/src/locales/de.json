@@ -1083,5 +1083,6 @@
   "manager_email:": "e-mail",
   "manager_discord:": "discord",
   "escalation_channel:": "notfall-kanal",
-  "escalation_notes:": "notfall-hinweise"
+  "escalation_notes:": "notfall-hinweise",
+  "This copy of VectoBeat has no licence, so it only plays on one server. Whoever runs it can ask UplyTech for one.": "Diese Kopie von VectoBeat hat keine Lizenz und spielt deshalb nur auf einem Server. Wer sie betreibt, kann bei UplyTech eine anfragen."
 }

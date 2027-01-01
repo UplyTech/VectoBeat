@@ -6,9 +6,10 @@ import lavalink
 
 from src.services import seats
 from src.services.profile_service import start_volume
+from src.utils.part import Part
 
 
-class Policies:
+class Policies(Part):
     """Applies changed rules of a server to the music that is already playing."""
 
     async def _reapply_all_server_policies(self) -> None:

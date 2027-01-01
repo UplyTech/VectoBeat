@@ -7,9 +7,10 @@ from typing import Any
 import discord
 
 from src.services.player_message.shown import Shown
+from src.utils.part import Part
 
 
-class MusicChannel:
+class MusicChannel(Part):
     """Finds the channel for the player message."""
 
     # ------------------------------------------------------------------ where

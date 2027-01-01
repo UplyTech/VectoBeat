@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from aiohttp import web
 
+from src.utils.part import Part
 
-class Reconcile:
+
+class Reconcile(Part):
     """Takes over settings when the website says they have changed."""
 
     async def _handle_reconcile(self, request: web.Request) -> web.Response:

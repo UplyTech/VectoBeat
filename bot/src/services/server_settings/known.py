@@ -8,10 +8,11 @@ from typing import Dict, Optional, Union
 from src.services.server_settings.defaults import accent_of
 from src.services.server_settings.states import GuildSettingsState
 from src.utils.embeds import is_on
+from src.utils.part import Part
 from src.utils.plan_capabilities import normalize_tier
 
 
-class Known:
+class Known(Part):
     """Answers without asking the website, for places that cannot wait."""
 
     async def command_prefix(self, guild_id: int) -> Optional[str]:

@@ -9,9 +9,10 @@ from src.commands.profile.common import MSG_GUILD_ONLY, _manager
 from src.commands.profile.group import profile
 from src.utils.cards import card, plain
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class ProfileShowing:
+class ProfileShowing(CommandPart):
     """What the bot shows and keeps."""
 
     # ------------------------------------------------------------------ slash commands

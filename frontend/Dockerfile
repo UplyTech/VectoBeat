@@ -4,6 +4,7 @@ WORKDIR /app
 
 # Install dependencies
 COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/vendor ./vendor
 RUN --mount=type=cache,target=/root/.npm npm ci
 
 # Copy source and build
@@ -52,6 +53,7 @@ RUN apk upgrade --no-cache
 
 # Install production dependencies only and clean cache
 COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/vendor ./vendor
 RUN npm ci --omit=dev && \
     npm cache clean --force && \
     rm -rf /tmp/* /var/cache/apk/*

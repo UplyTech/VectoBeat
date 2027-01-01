@@ -1,17 +1,19 @@
 # The source code is open
-VectoBeat is licensed under the Apache License 2.0. A walk through its folders, the rules for changes and the checks before them.
+Everybody can read the code of VectoBeat. A walk through its folders, the licence and the checks before a change.
 
-Source code is the recipe of a program. With most bots you are handed the cake and have to trust whoever baked it. Our recipe has an open licence. What that means, and what the project looks like from the inside, fits into a short walk. You don't need to be a programmer to come along.
+Source code is the recipe of a program. With most bots you are handed the cake and have to trust whoever baked it. Our recipe lies open on the table. What that means, and what the project looks like from the inside, fits into a short walk. You don't need to be a programmer to come along.
 
 ## What the licence allows
 
-It is called the Apache License 2.0, and it is a generous one. You may use the code, change it and pass it on, even if you earn money with it. In return it asks for a few things:
+It is called the Elastic License 2.0. You may read the code, change it and pass it on without asking. On your own computer and in your own network you need nothing else either: the bot plays on one server there.
 
-- If you pass the code on, the text of the licence goes with it.
-- Files you have changed carry a note saying so.
-- Copyright notices stay where they are, and so does the file called `NOTICE`.
+In public it is different. If other people are supposed to use your copy, you need a key from us.
 
-There is no warranty. If your own version ends up in a ditch, you pull it out yourself. The name and the logo aren't included either. You are free to build a bot on top of our code, as long as you don't call it VectoBeat.
+- You get it [on request](/licence), and it only fits your bot.
+- If you earn money with it, 25 percent of that revenue goes to us. If you earn nothing, you pay nothing.
+- The name, the logo and the skull aren't included. Your copy needs a name of its own.
+
+Strictly speaking this is not open source, which is why we don't call it that. Until early 2027 the code was under the Apache License 2.0, and for the versions from back then it still is.
 
 ## Two halves, one project
 
@@ -47,7 +49,7 @@ The actual work often happens one floor below, in the folder `services`. That is
 For reading along, a text editor is enough. Running the bot yourself takes more patience than skill.
 
 1. Create an application with a bot of its own in Discord. It gets a secret key that nobody but you should ever see.
-2. Install Python 3.12 for the bot and Node 22 for the website.
+2. Install Python 3.14 for the bot and Node 26 for the website.
 3. Find the three flatmates: MySQL as the database, Redis as the short-term memory and Lavalink for the sound.
 4. Copy the file `.env.example` to `.env` and fill it in. A script tells you what is still missing.
 

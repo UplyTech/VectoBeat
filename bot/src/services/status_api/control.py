@@ -12,9 +12,10 @@ from typing import Awaitable, Callable, Optional
 from aiohttp import web
 
 from src.services.panel_service import PanelError
+from src.utils.part import Part
 
 
-class Control:
+class Control(Part):
     """Starts, stops and restarts at the request of the team."""
 
     async def _handle_control_action(self, request: web.Request) -> web.Response:

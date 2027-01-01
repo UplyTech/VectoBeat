@@ -1,0 +1,22 @@
+name: Documentation
+description: Something is missing, wrong or hard to understand.
+title: "[Docs]: "
+labels: [documentation, needs triage]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      placeholder: docs/development.md or an address
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How would it be right?

@@ -11,9 +11,10 @@ import discord
 from src.services.panel_errors import PanelError
 from src.services.playlist_library.common import UNDO_SECONDS
 from src.services.playlist_service import PlaylistService
+from src.utils.part import Part
 
 
-class Undoing:
+class Undoing(Part):
     """Delete and take back."""
 
     async def _remember(self, guild_id: int, **step: Any) -> str:

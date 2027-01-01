@@ -14,12 +14,13 @@ from src.services.bot_options import option
 from src.services.lavalink.player import VectoPlayer
 from src.utils.cards import plain
 from src.utils.i18n import t
+from src.utils.part import Part
 from src.utils.tracks import continues
 
 logger = logging.getLogger(__name__)
 
 
-class TrackStart:
+class TrackStart(Part):
     """A song begins."""
 
     @lavalink.listener(TrackStartEvent)

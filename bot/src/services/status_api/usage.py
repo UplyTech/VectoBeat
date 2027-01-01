@@ -9,8 +9,10 @@ from datetime import datetime, timezone
 import aiofiles
 from aiohttp import ClientTimeout
 
+from src.utils.part import Part
 
-class UsageTotals:
+
+class UsageTotals(Part):
     """Keeps the totals over restarts and sends them to the website."""
 
     async def _push_usage_totals(self) -> None:

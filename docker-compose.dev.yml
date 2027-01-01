@@ -1,0 +1,31 @@
+# What VectoBeat needs on your own computer, see docs/development.md. Not for a server: the passwords are public.
+#   docker compose -f docker-compose.dev.yml up -d
+name: vectobeat-dev
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: local
+      MYSQL_DATABASE: vectobeat
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, -plocal]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: [redis-server, --requirepass, vectobeat-dev]
+    ports: ["127.0.0.1:6379:6379"]
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.3.0
+    environment:
+      LAVALINK_SERVER_PASSWORD: vectobeat-dev
+      SERVER_PORT: 2333
+    ports: ["127.0.0.1:2333:2333"]
+
+volumes:
+  mysql:

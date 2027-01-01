@@ -15,9 +15,10 @@ from src.utils.card_view import CardView
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
 from src.utils.legal_links import WEBSITE_URL, add_legal_buttons
+from src.utils.part import CommandPart
 
 
-class About:
+class About(CommandPart):
     """The command /botinfo."""
 
     @app_commands.command(name="botinfo", description="Show who runs the bot and where it is used.")

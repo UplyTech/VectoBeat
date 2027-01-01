@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Optional, Tuple
 
+from src.utils.part import Part
 from src.utils.plan_capabilities import get_plan_capabilities
 
 
-class AutomationSettings:
+class AutomationSettings(Part):
     """When and how the bot tidies up by itself."""
 
     async def analytics_mode(self, guild_id: int) -> str:

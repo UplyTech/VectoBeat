@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from src.services.quiz.common import logger
+from src.utils.part import Part
 
 
-class QuizMusic:
+class QuizMusic(Part):
     """Brings the music from before back."""
 
     async def _music_back(self, track: Any, position: int, paused: bool) -> None:

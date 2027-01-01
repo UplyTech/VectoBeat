@@ -12,9 +12,10 @@ from src.services.favorites_service import favorites_key
 from src.services.greeting_service import GAME_CONSENT, greeting_key
 from src.services.listening_stats.common import CONSENT, KEEP_AFTER_LEAVING, NAMED_FOR
 from src.services.panel_errors import PanelError
+from src.utils.part import Part
 
 
-class Forgetting:
+class Forgetting(Part):
     """Deletes and anonymises."""
 
     async def _remove_counts(self, user_id: int) -> None:

@@ -8,9 +8,10 @@ from typing import Any, Dict
 import discord
 
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 
 
-class PanelQueue:
+class PanelQueue(Part):
     """Changes the queue."""
 
     async def _shuffle(self, guild: discord.Guild, _data: Dict[str, Any]) -> None:

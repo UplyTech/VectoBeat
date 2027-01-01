@@ -15,9 +15,10 @@ from src.utils.cards import card, plain
 from src.utils.command_topics import about
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 
 
-class SuccessPlanning:
+class SuccessPlanning(CommandPart):
     """Plans a date for a request."""
 
     @success.command(name="schedule", description="Team only: set an appointment for a request.",

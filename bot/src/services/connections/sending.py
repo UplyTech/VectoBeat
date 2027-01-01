@@ -12,6 +12,7 @@ from lavalink.events import TrackStartEvent
 
 from src.services import seats
 from src.services.connections.common import FOUR_MINUTES, LOOK_SECONDS, SHORTEST_MS
+from src.utils.part import Part
 from src.utils.tracks import continues
 
 
@@ -20,7 +21,7 @@ def enough(duration_ms: int) -> Optional[float]:
     return min(duration_ms / 2000, FOUR_MINUTES) if duration_ms >= SHORTEST_MS else None
 
 
-class Scrobbling:
+class Scrobbling(Part):
     """Sends songs to the services people have connected."""
 
     # ------------------------------------------------------------------ what happens

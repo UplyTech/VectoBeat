@@ -11,9 +11,10 @@ import discord
 from src.services import seats
 from src.services.panel.common import ADDING, UNDO_SECONDS
 from src.services.panel_errors import PanelError as PanelError
+from src.utils.part import Part
 
 
-class Undo:
+class Undo(Part):
     """Takes back the last change of the queue."""
 
     # ------------------------------------------------------------------ undo

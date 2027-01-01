@@ -1,0 +1,211 @@
+{
+  "labels": [
+    {
+      "name": "needs triage",
+      "color": "fbca04",
+      "description": "Nobody has looked at it yet"
+    },
+    {
+      "name": "bot",
+      "color": "ff8a1e",
+      "description": "Bot in Discord"
+    },
+    {
+      "name": "frontend",
+      "color": "a874ff",
+      "description": "Website and Control Panel"
+    },
+    {
+      "name": "ci",
+      "color": "1d76db",
+      "description": "Checks and releases"
+    },
+    {
+      "name": "container",
+      "color": "0e8a16",
+      "description": "Images and Compose"
+    },
+    {
+      "name": "dependencies",
+      "color": "0366d6",
+      "description": "Packages by others"
+    }
+  ],
+  "branches": [
+    "chore/distributed-by-uplytech",
+    "chore/vectode-archiv",
+    "dependabot/npm_and_yarn/frontend/npm-minor-and-patch-70f8a50adc",
+    "dependabot/pip/bot/prometheus-client-gte-0.27.0",
+    "feat/redesign",
+    "fix/2026-11-19-rechtsfunde",
+    "fix/security-gitleaks-allowlist"
+  ],
+  "issues": {
+    "26": {
+      "replace": [
+        [
+          "- [ ] Doku in LicenseClient und VectoBeat angleichen",
+          "- [x] Doku in LicenseClient und VectoBeat angleichen (VectoBeat uses the client now, in the bot and in the website: [licence.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/licence.md), [bot/vendor](https://github.com/UplyTech/VectoBeat/blob/main/bot/vendor/README.md), [frontend/vendor](https://github.com/UplyTech/VectoBeat/blob/main/frontend/vendor/README.md))"
+        ]
+      ],
+      "close": "completed"
+    },
+    "27": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "29": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "30": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "31": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ],
+        [
+          "- [ ] Audit mit den Skills",
+          "- [ ] Audit von SEO und GEO, Vorher/Nachher-Report"
+        ]
+      ]
+    },
+    "32": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "34": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "35": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "36": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "38": {
+      "replace": [
+        [
+          "- [ ] Verlinkung auf Discussions, Doku unter 06-technical und SECURITY.md",
+          "- [x] Verlinkung auf Discussions, Doku unter 06-technical und SECURITY.md ([README.md](https://github.com/UplyTech/VectoBeat/blob/main/README.md); switching on Discussions is #36)"
+        ],
+        [
+          "- [ ] Link-Check und Rechtschreibung laufen grün in CI",
+          "- [x] Link-Check und Rechtschreibung laufen grün in CI ([quality.yml](https://github.com/UplyTech/VectoBeat/blob/main/.github/workflows/quality.yml), [check_links.py](https://github.com/UplyTech/VectoBeat/blob/main/scripts/check_links.py))"
+        ]
+      ],
+      "close": "completed",
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    },
+    "43": {
+      "replace": [
+        [
+          "- [ ] `VECTOBEAT_ENV`: die ersten beiden Abschnitte aus `.env.example`, ausgefüllt",
+          "- [ ] `VECTOBEAT_ENV`: die ersten beiden Abschnitte aus `.env.example`, ausgefüllt, dazu `VECTOBEAT_LICENSE_KEY` und `LICENSE_PUBLIC_KEYS`"
+        ],
+        [
+          "In der Organisation:\n",
+          "In der UplyTech API, für die eigene Lizenz ([licence.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/licence.md)):\n\n- [ ] Produkt `vectobeat-server` anlegen: an Geräte gebunden, zwei Plätze, ohne Ende\n- [ ] Lizenz dafür ausstellen, Schlüssel kommt als `VECTOBEAT_LICENSE_KEY` in `VECTOBEAT_ENV`\n- [ ] Öffentlichen Schlüssel für die Unterschriften eintragen, erst als `LICENSE_PUBLIC_KEYS`, dann fest im Code\n\nIn der Organisation:\n"
+        ]
+      ]
+    },
+    "45": {
+      "replace": [
+        [
+          "- [ ] OAuth standardmäßig aus; Refresh-Token nur über `lavalink.env` auf dem Server, nie im Repo",
+          "- ~~OAuth standardmäßig aus; Refresh-Token nur über `lavalink.env` auf dem Server, nie im Repo~~ Entfällt, YouTube ist aus"
+        ],
+        [
+          "- [ ] Bei \"an\": Wegwerf-Konto",
+          "- ~~Bei \"an\": Wegwerf-Konto"
+        ],
+        [
+          "Verhalten unter Last prüfen (#29)",
+          "Verhalten unter Last prüfen (#29)~~ Entfällt, YouTube ist aus"
+        ],
+        [
+          "- [ ] Rechtliche Prüfung durch Anwalt: Nutzungsbedingungen, Urheberrecht, GEMA, Haftung; Ergebnis dokumentieren",
+          "- ~~Rechtliche Prüfung durch Anwalt: Nutzungsbedingungen, Urheberrecht, GEMA, Haftung; Ergebnis dokumentieren~~ Nur nötig, falls YouTube doch eingeschaltet werden soll. Die Fragen dafür stehen in [music-rights.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/security/music-rights.md)"
+        ]
+      ],
+      "close": "not_planned",
+      "comment": "YouTube bleibt aus, Links werden auf SoundCloud gesucht. Die offenen Rechtsfragen zu den Musikquellen stehen in [music-rights.md](https://github.com/UplyTech/VectoBeat/blob/main/docs/security/music-rights.md). Soll YouTube doch eingeschaltet werden, geht es hier weiter."
+    },
+    "56": {
+      "replace": [
+        [
+          "- [ ] Veraltete Aufrufe im eigenen Code ersetzt",
+          "- [x] Veraltete Aufrufe im eigenen Code ersetzt (keine Hinweise aus dem eigenen Code mehr bei Tests, Lint und Build; was übrig ist, kommt aus discord.py und aiohttp)"
+        ]
+      ]
+    },
+    "57": {
+      "replace": [
+        [
+          "- [ ] Offene Fragen mit dem Inhaber geklärt (Lizenz, Umgang mit VectoDE/VectoBeat, Zeitpunkt, Runner)",
+          "- [x] Offene Fragen mit dem Inhaber geklärt (Lizenz, Umgang mit VectoDE/VectoBeat, Zeitpunkt, Runner) (Lizenz: [LICENSING.md](https://github.com/UplyTech/VectoBeat/blob/main/LICENSING.md); es gibt nur noch UplyTech/VectoBeat; es laufen nur Maschinen von GitHub)"
+        ],
+        [
+          "- [ ] Vorlagen für Issues und PRs, Kategorien für Discussions (Ideen, Fragen, Ankündigungen), Wiki, Labels, Topics, Beschreibung, Website-Link",
+          "- [x] Vorlagen für Issues und PRs, Labels, Topics, Beschreibung ([ISSUE_TEMPLATE](https://github.com/UplyTech/VectoBeat/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml), [pull_request_template.md](https://github.com/UplyTech/VectoBeat/blob/main/.github/pull_request_template.md))\n- [ ] Website-Link am Repository, Kategorien für Discussions (#36)"
+        ],
+        [
+          "- [ ] OpenSSF Scorecard mit Badge, Best-Practices-Badge, signierte Releases mit Provenance",
+          "- [x] OpenSSF Scorecard ([Nachweis](https://github.com/UplyTech/VectoBeat/blob/main/docs/security/openssf.md))\n- ~~Best-Practices-Badge~~ Verlangt eine Open-Source-Lizenz, die VectoBeat nicht mehr hat\n- [ ] Signierte Releases mit Provenance (#37)"
+        ],
+        [
+          "Lizenz Apache 2.0: https://github.com/UplyTech/VectoBeat",
+          "https://github.com/UplyTech/VectoBeat"
+        ]
+      ]
+    },
+    "33": {
+      "lines": [
+        [
+          "**Quelle der Anforderung:**",
+          ""
+        ]
+      ]
+    }
+  }
+}

@@ -10,10 +10,11 @@ from src.services.community.common import QUIET, logger, short
 from src.utils.cards import plain
 from src.utils.i18n import guild_language, t
 from src.utils.legal_links import WEBSITE_URL
+from src.utils.part import Part
 from src.views.community_view import ForumChoiceView
 
 
-class Threads:
+class Threads(Part):
     """Creates and answers forum threads on Discord."""
 
     @staticmethod

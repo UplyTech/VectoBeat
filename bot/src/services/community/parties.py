@@ -10,9 +10,10 @@ import discord
 
 from src.services.community.common import CONNECT_AHEAD, PARTIES_AT_ONCE, logger
 from src.services.panel_errors import PanelError
+from src.utils.part import Part
 
 
-class Parties:
+class Parties(Part):
     """Listening parties."""
 
     # ------------------------------------------------------------------ listening party

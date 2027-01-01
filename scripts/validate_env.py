@@ -17,8 +17,8 @@ import sys
 from typing import Dict, List
 
 from env_checks import (
-    ENV_PATH, EXAMPLE_PATH, PLACEHOLDER_VALUES, _insecure, check_bot_key, check_lavalink, check_main_keys,
-    parse_env_file,
+    ENV_PATH, EXAMPLE_PATH, PLACEHOLDER_VALUES, _insecure, check_bot_key, check_lavalink, check_licence,
+    check_main_keys, parse_env_file,
 )
 
 REQUIRED_KEYS = {
@@ -71,7 +71,7 @@ def main() -> int:
                 target = missing if not value else insecure
                 target[group].append(key)
 
-    key_errors = check_bot_key(env) + check_main_keys(env)
+    key_errors = check_bot_key(env) + check_main_keys(env) + check_licence(env)
     notes = first_start_notes(env)
     if notes:
         print("Not in .env, or not usable. That is fine if they are in the Control Panel under Team, Settings:")

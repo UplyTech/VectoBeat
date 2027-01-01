@@ -10,6 +10,7 @@ export const FIXED_REASONS = {
   shell: { en: "These are commands that run on the server itself.", de: "Das sind Befehle, die auf dem Server selbst laufen." },
   access: { en: "Somebody could use it to get in from outside or to lock everybody out.", de: "Damit könnte sich jemand von außen Zugriff verschaffen oder alle aussperren." },
   login: { en: "With a wrong value nobody could sign in any more, not even here.", de: "Mit einem falschen Wert könnte sich niemand mehr anmelden, auch hier nicht." },
+  licence: { en: "Decides at the very start whether this copy may run in public.", de: "Entscheidet gleich beim Start, ob diese Kopie öffentlich laufen darf." },
   build: { en: "Becomes a fixed part of the website when it is built.", de: "Wird beim Bauen der Website fest eingetragen." },
   machine: { en: "Counts only for this one server or process.", de: "Gilt nur für diesen einen Server oder Prozess." },
   script: { en: "Is read only by a script of its own, not by website or bot.", de: "Wird nur von einem eigenen Skript gelesen, nicht von Website oder Bot." },
@@ -39,6 +40,7 @@ const FIXED_KEYS: Record<FixedReason, string[]> = {
     "GITHUB_API_URL",
   ],
   login: ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"],
+  licence: ["VECTOBEAT_LICENSE_KEY", "LICENSE_API_URL", "LICENSE_PUBLIC_KEYS"],
   build: [
     "NODE_ENV", "NEXT_TELEMETRY_DISABLED", "CSP_IMG_SOURCES", "NEXT_PUBLIC_URL", "NEXT_PUBLIC_DISCORD_CLIENT_ID", "NEXT_PUBLIC_DISCORD_SERVER_ID", "NEXT_PUBLIC_INVITE_TO_WELCOME", "NEXT_PUBLIC_PLAN_CAPABILITIES",
     "NEXT_PUBLIC_PRICING_CURRENCY", "NEXT_PUBLIC_BRANDING_CNAME_TARGET", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "NEXT_PUBLIC_ALLOWED_REDIRECT_ORIGINS", "NEXT_PUBLIC_APP_VERSION",

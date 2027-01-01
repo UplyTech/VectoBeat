@@ -2,7 +2,7 @@
   "name": "vectobeat-e2e",
   "version": "1.0.0",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "Elastic-2.0",
   "description": "Browser tests of the VectoBeat website and control panel. They run on GitHub, see docs/testing.md.",
   "scripts": {
     "seed": "cd ../frontend && node -r ./tests/register-ts.js ../e2e/seed.ts",

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from src.services.lavalink.player import VectoPlayer
+from src.utils.part import Part
 
 if TYPE_CHECKING:
     from src.services.queue_telemetry_service import QueueTelemetryService
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
     from src.services.analytics_export_service import AnalyticsExportService
 
 
-class MusicReporting:
+class MusicReporting(Part):
     """Tells the services of the bot what happens in the music."""
 
     def _telemetry(self) -> Optional[QueueTelemetryService]:

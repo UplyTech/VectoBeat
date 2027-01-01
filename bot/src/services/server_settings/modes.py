@@ -6,10 +6,11 @@ from typing import Dict, Optional
 
 from src.services.server_settings.defaults import SKIP_MODES, SettingValue
 from src.services.voting.rules import MINUTE, PLAN_SONG_MS, SongRules
+from src.utils.part import Part
 from src.utils.plan_capabilities import get_plan_capabilities, normalize_tier
 
 
-class Modes:
+class Modes(Part):
     """Single settings in the form the bot needs."""
 
     async def tier(self, guild_id: int) -> str:

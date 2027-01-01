@@ -18,11 +18,12 @@ from src.services.voting.rules import mode_of
 from src.utils.cards import plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.permissions import permission_lines
 from src.utils.replies import send_private, send_short, short_answer
 
 
-class Joining:
+class Joining(Part):
     """Brings the bot into the voice channel."""
 
     async def _ensure_lavalink_available(

@@ -16,7 +16,7 @@ const section = (title: string, lines: string[]) => (lines.length ? `\n## ${titl
 export async function GET() {
   const articles = (await publicArticles("en")).slice(0, LATEST)
   const body = [
-    "# VectoBeat\n\n> VectoBeat is a music bot for Discord. It plays music in voice channels, is free to use, open source under the Apache License 2.0 and comes with a control panel in the browser.\n",
+    "# VectoBeat\n\n> VectoBeat is a music bot for Discord. It plays music in voice channels, is free to use, has public source code under the Elastic License 2.0 and comes with a control panel in the browser.\n",
     "\nThe website is available in English and German. Add `?lang=de` to an address for German.\n",
     section("Start here", [page(LINKS.features), page(LINKS.commands), page(LINKS.pricing), page(LINKS.compare), page(LINKS.support), line("Source code", REPOSITORY_URL)]),
     section("Guides", GUIDE.map((article) => line(article.title.en, `/guide/${article.slug}`, article.intro.en))),

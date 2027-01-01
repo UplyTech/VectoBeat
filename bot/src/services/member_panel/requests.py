@@ -11,11 +11,12 @@ from src.services.bot_options import option
 from src.services.panel_service import PanelError
 from src.services.voting.votes import propose, vote
 from src.services.voting.rules import verdict, votes_needed
+from src.utils.part import Part
 from src.utils.tracks import visible_song
 from src.utils.youtube import refused
 
 
-class MemberRequests:
+class MemberRequests(Part):
     """Wishes and votes of guests."""
 
     async def _member_request(self, guild: discord.Guild, data: Dict[str, Any]) -> Dict[str, Any]:

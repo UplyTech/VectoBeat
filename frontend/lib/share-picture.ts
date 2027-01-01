@@ -14,7 +14,7 @@ const OBJECTS: Array<[string, ShareObject]> = [
   ["/use-cases/gaming", "gamepad"], ["/use-cases/study", "lamp"], ["/use-cases", "headphones"], ["/guide", "lamp"], ["/commands", "bubble"], ["/pricing", "badge"], ["/plan-notice", "badge"],
   ["/achievements", "badge"], ["/ranking", "badge"], ["/reviews", "happy"], ["/profile", "record"], ["/playlist", "cassette"], ["/events", "cassette"], ["/ideas", "bubble"], ["/forum", "bubble"],
   ["/blog", "headphones"], ["/newsletter", "bubble"], ["/developer", "code"], ["/translate", "bubble"], ["/permissions", "lock"], ["/security-patches", "lock"], ["/privacy", "lock"], ["/terms", "lock"],
-  ["/status", "server"], ["/stats", "server"], ["/enterprise", "server"], ["/compare", "search"], ["/support-desk", "search"], ["/contact", "bubble"], ["/features", "record"], ["/s/", "record"], ["/test", "happy"],
+  ["/status", "server"], ["/stats", "server"], ["/enterprise", "server"], ["/licence", "server"], ["/compare", "search"], ["/support-desk", "search"], ["/contact", "bubble"], ["/features", "record"], ["/s/", "record"], ["/test", "happy"],
 ]
 
 export const shareObject = (path: string): ShareObject => OBJECTS.find(([start]) => path.startsWith(start))?.[1] ?? "skull"

@@ -7,8 +7,10 @@ import asyncio.subprocess
 import time
 from typing import Any, Dict, Optional, Tuple
 
+from src.utils.part import Part
 
-class Recording:
+
+class Recording(Part):
     """Notes commands, incidents and listeners as they happen."""
 
     def record_command(self, *, success: bool) -> None:

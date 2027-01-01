@@ -7,6 +7,7 @@ Welcome to the VectoBeat documentation. This directory contains all the informat
 ### Deployment
 - [`docs/deployment.md`](./deployment.md): Compose layout, environment loading rules (`.env` at repo root only), production overrides, and Dockerfile boundaries.
 - [`docs/settings.md`](./settings.md): Settings in the Control Panel, what stays in `.env`, backup and change of the main key.
+- [`docs/licence.md`](./licence.md): Local mode, the licence for public operation, and what it is bound to.
 - [`docs/INSTALL_LAVALINK.md`](./INSTALL_LAVALINK.md): Provisioning Lavalink nodes for local and production.
 - [`docs/development.md`](./development.md): Running website and bot on your own machine.
 
@@ -37,7 +38,7 @@ Welcome to the VectoBeat documentation. This directory contains all the informat
 - [`docs/accessibility.md`](./accessibility.md): State, rules for new parts, and the template of the statement.
 - [`docs/caching.md`](./caching.md): What is kept, for how long, and what never is.
 - [`docs/security/music-rights.md`](./security/music-rights.md): Open questions about music rights, for a lawyer.
-- [`docs/security/openssf.md`](./security/openssf.md): Scorecard point by point and prepared answers for the Best Practices badge.
+- [`docs/security/openssf.md`](./security/openssf.md): Scorecard point by point, and where the project stands on the list for the Best Practices badge.
 - [`docs/launch/README.md`](./launch/README.md): Texts for the start, for posts and for GitHub Discussions.
 
 ### Troubleshooting

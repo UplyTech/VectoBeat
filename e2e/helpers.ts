@@ -26,7 +26,7 @@ const wanted = (pages: string[]) => (only ? pages.filter((page) => only.includes
 /** Pages anybody can open. One of each kind is enough where many share a layout. */
 export const PUBLIC_PAGES = wanted([
   "/", "/pricing", "/features", "/features/player", "/moods", "/playlists", "/glossary", "/blog", "/forum", "/ideas", "/achievements", "/events", "/ranking",
-  "/about", "/roadmap", "/changelog", "/commands", "/support-desk", "/developer", "/stats", "/use-cases/gaming", "/compare", "/enterprise", "/reviews",
+  "/about", "/roadmap", "/changelog", "/commands", "/support-desk", "/developer", "/stats", "/use-cases/gaming", "/compare", "/enterprise", "/licence", "/reviews",
   "/translate", "/refer", "/test", "/press", "/permissions", "/status", "/guide", "/guide/first-song", "/security-patches", "/technik",
 ])
 /** Open to everybody, but not meant for search engines. */

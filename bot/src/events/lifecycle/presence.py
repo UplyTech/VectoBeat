@@ -5,10 +5,12 @@ import asyncio
 
 import discord
 
+from src.utils.part import Part
+
 log = logging.getLogger(__name__)
 
 
-class Presence:
+class Presence(Part):
     """The line below the name of the bot."""
 
     async def _safe_presence_update(self, initial: bool = False) -> None:

@@ -17,11 +17,13 @@ export const ALARMS = {
   cancellation: () => ({ en: "A cancellation could not be carried out", de: "Eine Kündigung ließ sich nicht ausführen" }),
   settings: (count: number) => (count === 1 ? { en: "A setting was changed in the Control Panel", de: "Im Control Panel wurde eine Einstellung geändert" } : { en: `${count} settings were changed in the Control Panel`, de: `Im Control Panel wurden ${count} Einstellungen geändert` }),
   "settings-backup": () => ({ en: "Somebody downloaded a backup of the settings", de: "Jemand hat eine Sicherung der Einstellungen heruntergeladen" }),
+  "licence-unchecked": () => ({ en: "The licence server cannot be reached. VectoBeat keeps running without limits", de: "Der Lizenzserver ist nicht erreichbar. VectoBeat läuft ohne Einschränkung weiter" }),
+  "licence-refused": () => ({ en: "VectoBeat has no valid licence and only runs in local mode", de: "VectoBeat hat keine gültige Lizenz und läuft nur noch im lokalen Modus" }),
   insult: () => ({ en: "Somebody reported an insult", de: "Jemand hat eine Beleidigung gemeldet" }),
 } satisfies Record<string, (_count: number) => Words>
 export type AlarmKind = keyof typeof ALARMS
 
-const PATHS: Record<AlarmKind, string> = { "bot-away": "/control-panel/admin/system", "bot-back": "/control-panel/admin/system", "same-error": "/control-panel/admin/errors", payment: "/control-panel/admin/plans", cancellation: "/control-panel/admin/tickets", settings: "/control-panel/admin/settings", "settings-backup": "/control-panel/admin/logs", insult: "/community/moderation" }
+const PATHS: Record<AlarmKind, string> = { "bot-away": "/control-panel/admin/system", "bot-back": "/control-panel/admin/system", "same-error": "/control-panel/admin/errors", payment: "/control-panel/admin/plans", cancellation: "/control-panel/admin/tickets", settings: "/control-panel/admin/settings", "settings-backup": "/control-panel/admin/logs", "licence-unchecked": "/control-panel/admin/system", "licence-refused": "/control-panel/admin/system", insult: "/community/moderation" }
 const QUIET_SECONDS = 3600
 
 export const alarmSetup = (env: Env = settingsEnv()) => ({

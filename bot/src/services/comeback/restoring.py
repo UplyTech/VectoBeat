@@ -13,6 +13,7 @@ from src.services.bot_options import may_note, stays_connected
 from src.services.comeback.common import BACK, CONNECT_SECONDS, logger
 from src.services.lavalink.client import LavalinkVoiceClient
 from src.utils.i18n import guild_language, t
+from src.utils.part import Part
 from src.utils.tracks import track_from_payload
 
 
@@ -20,7 +21,7 @@ def _track(stored: Dict[str, Any]) -> Any:
     return track_from_payload(stored, stored.get("requester"))
 
 
-class Restoring:
+class Restoring(Part):
     """Lets the music go on after a restart."""
 
     # ------------------------------------------------------------------ coming back

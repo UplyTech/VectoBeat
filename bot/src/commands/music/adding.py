@@ -13,12 +13,13 @@ from src.services.voting.rules import arrange, mode_of, verdict
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import Part
 from src.utils.replies import ERROR_SECONDS, send_short, short_answer
 from src.utils.time import ms_to_clock
 from src.utils.tone import say
 
 
-class Adding:
+class Adding(Part):
     """Puts the songs that were found into the queue."""
 
     async def add_songs(

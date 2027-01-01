@@ -11,9 +11,10 @@ from src.services.server_settings.states import QueueCapacity
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import Part
 
 
-class Limits:
+class Limits(Part):
     """Keeps commands within the queue limit and the pace of the server."""
 
     async def _apply_player_region(self, guild_id: int, player: Optional[lavalink.DefaultPlayer]) -> None:

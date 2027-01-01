@@ -7,8 +7,10 @@ from typing import Any, Dict, List, Optional
 
 import lavalink
 
+from src.utils.part import Part
 
-class Automation:
+
+class Automation(Part):
     """Tidies the queue by itself, within the hours the server allows."""
 
     async def _automation_mode(self, guild_id: int) -> str:

@@ -7,6 +7,8 @@ import asyncio
 import traceback
 from typing import Any
 
+from src.utils.part import Part
+
 logger = logging.getLogger(__name__)
 
 
@@ -15,7 +17,7 @@ class PluginExecutionError(Exception):
     pass
 
 
-class PluginRunning:
+class PluginRunning(Part):
     """Runs a plugin."""
 
     async def execute_plugin_entry_point(self, guild_id: int, plugin_name: str, context: Any = None) -> Any:

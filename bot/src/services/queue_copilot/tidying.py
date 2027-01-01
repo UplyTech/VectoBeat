@@ -6,8 +6,10 @@ from typing import List, Tuple
 
 import lavalink
 
+from src.utils.part import Part
 
-class QueueTidying:
+
+class QueueTidying(Part):
     """Removes doubles and far too long songs."""
 
     def _dedupe_queue(self, player: lavalink.DefaultPlayer) -> int:

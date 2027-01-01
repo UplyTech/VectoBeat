@@ -8,9 +8,10 @@ from discord import app_commands
 from src.utils.cards import card
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t, tn
+from src.utils.part import CommandPart
 
 
-class MusicServer:
+class MusicServer(CommandPart):
     """The command /lavalink."""
 
     @app_commands.command(name="lavalink", description="Show how the music servers are doing.")

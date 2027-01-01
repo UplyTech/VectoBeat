@@ -14,6 +14,7 @@ from src.commands.compliance.group import compliance
 from src.utils.cards import card, plain
 from src.utils.embeds import EmbedFactory
 from src.utils.i18n import language_for, t
+from src.utils.part import CommandPart
 from src.utils.security import SensitiveScope, has_scope, log_sensitive_action
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ def _service(bot: "VectoBeat") -> AnalyticsExportService:
     return svc
 
 
-class ComplianceExport:
+class ComplianceExport(CommandPart):
     """Exports and deletes the records of a server."""
 
     def _is_admin(self, inter: discord.Interaction) -> bool:

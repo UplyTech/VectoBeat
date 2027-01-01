@@ -89,6 +89,7 @@ npm run dev</code></pre>
         <li>Use the ready messages (Components V2) and reuse existing services/helpers.</li>
         <li>Keep plan gates intact (queue caps, AI recs, concierge/success pod scopes).</li>
         <li>Add docstrings/comments where behaviour is non-obvious.</li>
+        <li>Keep files small: 150 lines for code, 250 kB for texts and data. <code>python3 scripts/check_file_sizes.py</code> says which one is too large. Split by topic, not by length.</li>
       </ul>
     </td>
   </tr>
@@ -147,6 +148,11 @@ npm run dev</code></pre>
 
 <hr />
 
+<h2>⚖️ Licence of your contribution</h2>
+<p>What you contribute is under the <a href="LICENSES/Apache-2.0.txt">Apache License 2.0</a>, and you keep your copyright. VectoBeat as a whole is under the <a href="LICENSE">Elastic License 2.0</a>. What that means for you and for your contribution is in <a href="LICENSING.md">LICENSING.md</a>.</p>
+
+<hr />
+
 <h2>🛡️ Code of Conduct</h2>
 <p>VectoBeat follows the <a href=".github/CODE_OF_CONDUCT.md">Contributor Covenant</a>. Respectful collaboration is non-negotiable. Report unacceptable behaviour to the maintainers immediately.</p>
 
@@ -154,7 +160,7 @@ npm run dev</code></pre>
 
 <h2>🧪 Continuous Integration</h2>
 <ul>
-  <li><code>ci.yml</code> runs lint, type check, tests and build of the control panel, compile check and tests of the bot, and builds both images. <code>security.yml</code> (gitleaks, npm audit, pip-audit), <code>quality.yml</code> (yamllint, actionlint) and <code>scorecard.yml</code> run next to it. <code>release.yml</code> publishes signed releases from <code>v*</code> tags, <code>deploy.yml</code> deploys by hand.</li>
+  <li><code>ci.yml</code> runs lint, type check, tests and build of the control panel, compile check and tests of the bot, and builds both images. <code>security.yml</code> (gitleaks, npm audit, pip-audit), <code>quality.yml</code> (yamllint, actionlint, links and spelling of the documentation) and <code>scorecard.yml</code> run next to it. <code>release.yml</code> publishes signed releases from <code>v*</code> tags, <code>deploy.yml</code> deploys by hand.</li>
   <li><code>pr-ci.yml</code> runs types, lint, tests and a build for every pull request on GitHub-hosted runners. Run the checks above locally before you open a PR, that saves you waiting.</li>
 </ul>
 

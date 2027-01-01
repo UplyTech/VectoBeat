@@ -9,10 +9,11 @@ import lavalink
 from redis import RedisError
 
 from src.services.playlists.errors import PlaylistStorageError
+from src.utils.part import Part
 from src.utils.tracks import track_from_payload, track_payload
 
 
-class PlaylistLoading:
+class PlaylistLoading(Part):
     """Turns saved songs into songs that can be played."""
 
     @staticmethod

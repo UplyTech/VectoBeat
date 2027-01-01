@@ -7,8 +7,10 @@ import asyncio.subprocess
 
 from aiohttp import ClientSession, web
 
+from src.utils.part import Part
 
-class Serving:
+
+class Serving(Part):
     """Starts and ends the small web server."""
 
     # ------------------------------------------------------------------ lifecycle

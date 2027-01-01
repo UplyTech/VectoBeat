@@ -6,9 +6,10 @@ from typing import Any, Dict
 
 from src.services.greeting_service import GAME_CONSENT
 from src.services.panel_errors import PanelError
+from src.utils.part import Part
 
 
-class RulePeople:
+class RulePeople(Part):
     """Greeting songs of single people."""
 
     # ------------------------------------------------------------------ what a person has chosen

@@ -1,17 +1,19 @@
 # Der Quellcode liegt offen
-VectoBeat steht unter der Apache License 2.0. Ein Rundgang durch die Ordner, die Regeln für Änderungen und die Prüfungen davor.
+Jeder kann den Code von VectoBeat lesen. Ein Rundgang durch die Ordner, die Lizenz und die Prüfungen vor einer Änderung.
 
-Quellcode ist das Rezept eines Programms. Bei den meisten Bots bekommst du den Kuchen und musst glauben, was drin ist. Bei uns steht das Rezept unter einer offenen Lizenz. Was das heißt und wie das Projekt von innen aussieht, passt in einen Rundgang. Programmieren musst du dafür nicht können.
+Quellcode ist das Rezept eines Programms. Bei den meisten Bots bekommst du den Kuchen und musst glauben, was drin ist. Bei uns liegt das Rezept offen auf dem Tisch. Was das heißt und wie das Projekt von innen aussieht, passt in einen Rundgang. Programmieren musst du dafür nicht können.
 
 ## Was die Lizenz erlaubt
 
-Sie heißt Apache License 2.0 und ist ziemlich großzügig. Du darfst den Code benutzen, verändern und weitergeben, auch wenn du damit Geld verdienst. Dafür verlangt sie ein paar Dinge:
+Sie heißt Elastic License 2.0. Lesen, ändern und weitergeben darfst du den Code, ohne zu fragen. Für deinen eigenen Computer und dein eigenes Netz brauchst du auch nichts weiter: Der Bot spielt dort auf einem Server.
 
-- Gibst du ihn weiter, liegt der Lizenztext bei.
-- Geänderte Dateien bekommen einen Hinweis, dass du sie geändert hast.
-- Die Vermerke zum Urheberrecht bleiben stehen, ebenso die Datei `NOTICE`.
+Öffentlich ist es anders. Sollen auch andere deine Kopie benutzen, brauchst du einen Schlüssel von uns.
 
-Eine Garantie gibt es nicht. Läuft deine eigene Fassung in den Graben, ziehst du sie selbst wieder heraus. Name und Logo gehören auch nicht dazu. Du kannst also einen Bot auf unserem Code aufbauen, nur VectoBeat darf er nicht heißen.
+- Den bekommst du [auf Anfrage](/licence), und er passt nur zu deinem Bot.
+- Verdienst du Geld damit, gehen 25 Prozent dieses Umsatzes an uns. Verdienst du nichts, zahlst du nichts.
+- Name, Logo und der Totenkopf gehören nicht dazu. Deine Kopie braucht einen eigenen Namen.
+
+Open Source im strengen Sinn ist das nicht, und deshalb nennen wir es auch nicht so. Bis Anfang 2027 stand der Code unter der Apache License 2.0. Für die Fassungen von damals gilt sie weiter.
 
 ## Zwei Hälften, ein Projekt
 
@@ -47,7 +49,7 @@ Was der Befehl eigentlich tut, steckt oft eine Etage tiefer, im Ordner `services
 Zum Mitlesen genügt ein Texteditor. Willst du den Bot selbst laufen lassen, brauchst du mehr Geduld als Können.
 
 1. Leg in Discord eine eigene Anwendung mit einem Bot an. Er bekommt einen geheimen Schlüssel, den außer dir niemand sehen darf.
-2. Installiere Python 3.12 für den Bot und Node 22 für die Website.
+2. Installiere Python 3.14 für den Bot und Node 26 für die Website.
 3. Besorg dir die drei Mitbewohner: MySQL als Datenbank, Redis als Kurzzeitgedächtnis und Lavalink für den Ton.
 4. Kopiere die Datei `.env.example` zu `.env` und füll sie aus. Ein Skript sagt dir, was noch fehlt.
 

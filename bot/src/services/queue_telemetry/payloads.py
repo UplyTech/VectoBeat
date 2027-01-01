@@ -5,8 +5,10 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, Optional, Tuple, Set
 
+from src.utils.part import Part
 
-class TelemetryPayloads:
+
+class TelemetryPayloads(Part):
     """How much a server sends, depending on its choice."""
 
     async def _analytics_mode(self, guild_id: int) -> str:

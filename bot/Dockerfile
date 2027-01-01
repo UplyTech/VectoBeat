@@ -26,6 +26,8 @@ COPY --from=builder /install /usr/local
 
 # Copy application source code
 COPY bot/src ./src
+# The client for the licence, see bot/vendor/README.md
+COPY bot/vendor ./vendor
 COPY bot/config.yml ./config.yml
 # Shared plan definitions (also used by the control panel); without them every
 # server falls back to the free plan.

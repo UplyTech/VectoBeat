@@ -9,9 +9,10 @@ import redis.asyncio as redis
 
 from src.services.store.common import AT_ONCE, LARGEST_BATCH, PATH, logger
 from src.services.store.names import KEPT, PREFIX, digest
+from src.utils.part import Part
 
 
-class RecordSending:
+class RecordSending(Part):
     """Sends kept entries to the database of the website."""
 
     # ------------------------------------------------------------------ website
