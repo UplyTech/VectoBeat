@@ -55,14 +55,28 @@ jobs:
             exit 1
           fi
 
+      # All names at once, and never a value.
+      - name: The secrets are there
+        env:
+          VECTOBEAT_ENV: ${{ secrets.VECTOBEAT_ENV != '' }}
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST != '' }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER != '' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          DEPLOY_SSH_HOST_KEY: ${{ secrets.DEPLOY_SSH_HOST_KEY != '' }}
+        run: |
+          missing=""
+          for name in VECTOBEAT_ENV DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_KEY DEPLOY_SSH_HOST_KEY; do
+            [ "${!name}" = true ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::These secrets are missing:$missing. Nothing was deployed. docs/operations.md, section Deploys, says what belongs in them."
+            exit 1
+          fi
+
       - name: Write the runtime configuration
         env:
           VECTOBEAT_ENV: ${{ secrets.VECTOBEAT_ENV }}
         run: |
-          if [ -z "$VECTOBEAT_ENV" ]; then
-            echo "::error::environment secret VECTOBEAT_ENV is empty (the contents of the production .env file)"
-            exit 1
-          fi
           umask 077
           printf '%s\n' "$VECTOBEAT_ENV" > .env
 
