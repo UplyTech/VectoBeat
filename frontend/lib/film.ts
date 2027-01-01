@@ -1,6 +1,2 @@
-import { existsSync } from "node:fs"
-import path from "node:path"
-import { LANGUAGE_CODES } from "./i18n/languages"
-
-/** Languages the product film exists in: public/film/vectobeat-<code>.mp4. */
-export const filmLanguages = () => LANGUAGE_CODES.filter((code) => existsSync(path.join(process.cwd(), "public", "film", `vectobeat-${code}.mp4`)))
+/** The product film: public/film/vectobeat-<code>.mp4, and how long it is. A language without a film gets the first one. */
+export const FILM_LENGTHS: Partial<Record<string, string>> = { en: "2:05", de: "2:12" }

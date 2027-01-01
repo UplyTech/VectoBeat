@@ -6,7 +6,6 @@ import { connectTo, mailboxSetup } from "../team/mailbox"
 import { sentrySetup } from "../team/sentry"
 import { githubSetup, REPOSITORY } from "../team/github"
 import { alarmSetup } from "../team/alarm"
-import { postToCustomer } from "../telemetry-webhooks"
 import { pick, type Words } from "../i18n/translate"
 
 /**
@@ -15,10 +14,10 @@ import { pick, type Words } from "../i18n/translate"
  */
 export type Result = "ok" | "missing" | "refused" | "away" | "not_found" | "wrong" | "no_address"
 export type Probe = { what: ProbeName; result: Result; /** Which one of several, e.g. the name of a music server. */ which?: string }
-export type ProbeName = "smtp" | "imap" | "stripe" | "stripe_price" | "bot_token" | "extra_bots" | "guild" | "channel" | "lavalink" | "alert_channel" | "alert_mail" | "signin_webhook" | "twitch" | "lastfm" | "sentry" | "github_team" | "github_changelog" | "uplytech" | "uplytech_plans"
+export type ProbeName = "smtp" | "imap" | "stripe" | "stripe_price" | "bot_token" | "extra_bots" | "guild" | "channel" | "lavalink" | "alert_channel" | "alert_mail" | "twitch" | "lastfm" | "sentry" | "github_team" | "github_changelog" | "uplytech" | "uplytech_plans"
 export const PROBED: readonly SettingArea[] = ["mail", "payments", "discord", "community", "music", "alerts", "connections", "tools", "uplytech"]
 
-export type ProbeDeps = { env: Env; fetcher?: typeof fetch; ownEmail: string | null; language: "de" | "en"; mail?: typeof deliverMail; imap?: typeof connectTo; post?: typeof postToCustomer; mayReach?: typeof reachable }
+export type ProbeDeps = { env: Env; fetcher?: typeof fetch; ownEmail: string | null; language: "de" | "en"; mail?: typeof deliverMail; imap?: typeof connectTo; mayReach?: typeof reachable }
 
 const TIMEOUT_MS = 8000
 const TEST_MAIL = {
@@ -128,11 +127,9 @@ const alerts = async (deps: ProbeDeps): Promise<Probe[]> => {
   const text = pick(TEST_MAIL.alarm, deps.env.TEAM_ALERT_LANGUAGE === "en" ? "en" : "de")
   const body = JSON.stringify({ allowed_mentions: { parse: [] }, content: text })
   const json = { "Content-Type": "application/json" }
-  const signIns = deps.env.SECURITY_ALERT_WEBHOOK_URL
   return [
     { what: "alert_channel", result: webhook ? await ask(deps, webhook, { method: "POST", headers: json, body }) : "missing" },
     { what: "alert_mail", result: email ? await sendTestMail(deps, email, TEST_MAIL.alarm) : "missing" },
-    { what: "signin_webhook", result: signIns ? await (deps.post ?? postToCustomer)(signIns, body, json).then(verdict, () => "away" as const) : "missing" },
   ]
 }
 

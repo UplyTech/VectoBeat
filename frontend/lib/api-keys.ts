@@ -1,4 +1,4 @@
-import { getActiveApiCredentialValue, getApiCredentialsByType } from "./db"
+import { getApiCredentialsByType } from "./db"
 import { normalizeToken } from "./api-auth"
 
 type CacheEntry = { value: string | null; expiresAt: number }
@@ -145,19 +145,4 @@ export const getApiKeySecrets = async (types: string[], options?: { includeEnv?:
   }
 
   return Array.from(new Set(resolved.filter(Boolean)))
-}
-
-export const getApiKeySecretsStrict = async (types: string[]) => {
-  return getApiKeySecrets(types, { includeEnv: false })
-}
-
-export const ensureApiKeyCached = async (type: string) => {
-  const normalized = normalizeApiKeyType(type)
-  const cached = cache.get(normalized)
-  if (cached && cached.expiresAt > nowMs()) {
-    return cached.value
-  }
-  const value = await getActiveApiCredentialValue(normalized)
-  cache.set(normalized, { value, expiresAt: nowMs() + CACHE_TTL_MS })
-  return value
 }

@@ -1,30 +1,45 @@
-# Development Guide
+# Development
 
-Use the shared root `.env` for both runtimes. No per-service `.env` files are supported.
+Both parts read one `.env` in the root of the repository. Copy `.env.example` and fill in the first section.
 
-## Bot (Python) dev loop
-- Create a venv in `bot/`, then load the root `.env` when running: `set -a && source ../.env && set +a`.
-- Type-check with `scripts/typecheck.sh` (pyright strict).
-- Scenario harness (mock Lavalink) lives in `bot/tests/scenarios/`:
-  ```bash
-  python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml
-  ```
-- Regenerate the slash-command catalogue for docs:
-  ```bash
-  python scripts/generate_command_reference.py
-  ```
+## What has to run
 
-## Frontend (Next.js) dev loop
-- Install deps in `frontend/` and run `npm run dev -p 3050` (loads the root `.env` via your shell or Compose).
-- Primary test suite (auth, control-panel, queue-sync, bot contracts):
-  ```bash
-  cd frontend
-  npm run test:server-settings
-  ```
-- Build: `npm run build`; lint: `npm run lint`.
-- **Note:** Vercel Speed Insights and Web Analytics are enabled in production builds.
+`docker-compose.yml` describes the server and holds neither database nor Redis nor Lavalink. For your own machine:
 
-## Local stack
-- Use the root compose file for local work: `docker compose up -d --build`.
-- Services: frontend (3050), bot status (3051), bot metrics (3052), MySQL (3306), Redis (6379), Lavalink (2333).
-- See `docs/local_sandbox.md` for port mappings, health checks, and troubleshooting.
+```bash
+docker run -d --name vb-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=local -e MYSQL_DATABASE=vectobeat mysql:8.4
+docker run -d --name vb-redis -p 6379:6379 redis:8-alpine
+```
+
+With that, `DATABASE_URL=mysql://root:local@127.0.0.1:3306/vectobeat` and `REDIS_HOST=127.0.0.1`. Lavalink is only needed to hear something: `docs/INSTALL_LAVALINK.md`.
+
+## Website
+
+```bash
+cd frontend
+npm ci
+set -a && source ../.env && set +a
+npm run db:migrate        # creates the tables
+npm run dev               # http://localhost:3050
+```
+
+- Before a commit: `npm run lint`, `npm run type-check`, `npm test`.
+- After a change to `prisma/schema.prisma`: `npm run db:migrate:dev`. More in `docs/operations.md`.
+- New texts always in English and German: `text({ en, de })`, then `npm run i18n -- extract`. More in `docs/translations.md`.
+
+## Bot
+
+```bash
+cd bot
+python -m venv .venv && source .venv/bin/activate
+pip install --require-hashes -r requirements-dev.txt
+set -a && source ../.env && set +a
+python -m src.main
+```
+
+- Before a commit: `pytest -q`, and `../scripts/typecheck.sh`.
+- Play through a scene without Discord: `python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml`.
+- After a new command: `python scripts/generate_command_reference.py`.
+- New packages go into `requirements.in`, then `bash scripts/lock_bot.sh`.
+
+All tests, also those in the browser and under load: `docs/testing.md`.

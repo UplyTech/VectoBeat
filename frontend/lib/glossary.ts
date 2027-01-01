@@ -464,5 +464,3 @@ export const TERMS: Term[] = [
     link: "/features/webhooks",
   },
 ]
-
-export const findTerm = (id: string) => TERMS.find((entry) => entry.id === id)

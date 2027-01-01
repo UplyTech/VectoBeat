@@ -20,9 +20,9 @@ The control panel is a Next.js App Router project that shares the root `.env` wi
 cd frontend
 npm install
 set -a && source ../.env && set +a   # export the shared env
-npm run dev -p 3050
+npm run dev
 ```
-The app listens on `http://localhost:3050` and assumes MySQL/Redis/Lavalink from the root compose stack.
+The app listens on `http://localhost:3050` and needs MySQL and Redis (`docs/development.md`).
 
 ## Tests & quality
 - Integration and contract suite: `npm run test:server-settings` (auth gates, plan drift, queue-sync store durability, bot bridge contracts, concierge/success pod APIs).

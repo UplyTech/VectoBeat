@@ -70,7 +70,7 @@ jobs:
       - name: Version and notes
         env:
           TAG: ${{ steps.tag.outputs.tag }}
-        run: docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" python:3.12-slim python scripts/release.py notes "$TAG" > release-notes.md
+        run: docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" python:3.14-slim python scripts/release.py notes "$TAG" > release-notes.md
 
       - name: The signing key is configured
         env:
@@ -117,7 +117,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:$PWD" -w "$PWD" \
             -e GITHUB_REPOSITORY -e GITHUB_REF -e GITHUB_SHA -e GITHUB_WORKFLOW_REF -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
-            python:3.12-slim python .github/scripts/release-manifest.py release
+            python:3.14-slim python .github/scripts/release-manifest.py release
 
       - name: Sign
         env:
@@ -145,7 +145,7 @@ jobs:
           PRERELEASE: ${{ steps.tag.outputs.prerelease }}
         run: |
           docker run --rm -v "$PWD:$PWD" -w "$PWD" -e GITHUB_TOKEN -e GITHUB_REPOSITORY \
-            python:3.12-slim python .github/scripts/release-publish.py "$TAG" release release-notes.md ${PRERELEASE:+"$PRERELEASE"}
+            python:3.14-slim python .github/scripts/release-publish.py "$TAG" release release-notes.md ${PRERELEASE:+"$PRERELEASE"}
 
   attest:
     name: Sign without a key (${{ matrix.part }})

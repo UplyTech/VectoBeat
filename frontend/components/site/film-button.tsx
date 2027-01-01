@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react"
 import { Play, X } from "lucide-react"
 import { useText, useUiLanguage } from "@/lib/ui-language"
 
-/** Opens the product film large and with sound. `languages` lists the versions that exist. */
-export function FilmButton({ languages, length, className }: { languages: string[]; length?: string; className?: string }) {
+/** Opens the product film large and with sound. `lengths` holds the versions that exist, each with its length. */
+export function FilmButton({ lengths, className }: { lengths: Partial<Record<string, string>>; className?: string }) {
   const text = useText()
   const language = useUiLanguage()
   const dialog = useRef<HTMLDialogElement>(null)
   const film = useRef<HTMLVideoElement>(null)
   const [open, setOpen] = useState(false)
-  const version = languages.includes(language) ? language : languages[0]
+  const version = lengths[language] ? language : Object.keys(lengths)[0]
 
   useEffect(() => {
     if (!open) return
@@ -27,7 +27,7 @@ export function FilmButton({ languages, length, className }: { languages: string
       <button type="button" onClick={() => setOpen(true)} className={className ?? "btn btn-lg btn-quiet"}>
         <span className="grid size-8 place-items-center rounded-full bg-foreground text-background"><Play size={15} fill="currentColor" className="ml-0.5" /></span>
         {text({ en: "Watch the film", de: "Film ansehen" })}
-        {length && <span className="text-foreground/60">{length}</span>}
+        <span className="text-foreground/60">{lengths[version]}</span>
       </button>
       {open && (
         <dialog ref={dialog} onClose={() => setOpen(false)} onClick={(event) => event.target === dialog.current && dialog.current?.close()} aria-label={text({ en: "Film about VectoBeat", de: "Film über VectoBeat" })} className="m-auto w-[min(1280px,96vw)] bg-transparent backdrop:bg-black/85">

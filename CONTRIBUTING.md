@@ -27,7 +27,7 @@
         <li><code>bot/src/events/</code> – Lavalink listeners, queue sync, telemetry emitters.</li>
         <li><code>bot/src/services/</code> – Server settings, queue sync/telemetry, analytics export, concierge/success pod bridges.</li>
         <li><code>frontend/</code> – Next.js control panel (App Router), Prisma schema, API routes, and tests.</li>
-        <li><code>scripts/</code> – Scenario harness, env validation, profiling helpers, failover checker.</li>
+        <li><code>scripts/</code> – Scenario harness, env validation, profiling helpers.</li>
       </ul>
     </td>
     <td width="50%">
@@ -65,9 +65,9 @@ python -m src.main</code></pre>
     <pre><code>cd frontend
 npm install
 set -a && source ../.env && set +a
-npm run dev -p 3050</code></pre>
+npm run dev</code></pre>
   </li>
-  <li><strong>Dependencies</strong> — MySQL, Redis and a Lavalink node are not part of <code>docker-compose.yml</code> (that file describes production behind the host Traefik). Run them locally yourself and point <code>DATABASE_URL</code>, <code>REDIS_*</code> and <code>LAVALINK_NODES</code> at them (see <code>docs/local_sandbox.md</code>).</li>
+  <li><strong>Dependencies</strong> — MySQL, Redis and a Lavalink node are not part of <code>docker-compose.yml</code> (that file describes production behind the host Traefik). Run them locally yourself and point <code>DATABASE_URL</code>, <code>REDIS_*</code> and <code>LAVALINK_NODES</code> at them (see <code>docs/development.md</code>).</li>
 </ol>
 
 <hr />
@@ -80,13 +80,13 @@ npm run dev -p 3050</code></pre>
       <ul>
         <li>Confirm scope and acceptance criteria in an issue.</li>
         <li>Ensure Discord intents are enabled for your dev bot.</li>
-        <li>Have Lavalink credentials and Redis/MySQL reachable (use Compose).</li>
+        <li>Have Lavalink credentials and Redis/MySQL reachable (<code>docs/development.md</code>).</li>
       </ul>
     </td>
     <td width="50%">
       <h3>While Coding</h3>
       <ul>
-        <li>Use <code>EmbedFactory</code> and reuse existing services/helpers.</li>
+        <li>Use the ready messages (Components V2) and reuse existing services/helpers.</li>
         <li>Keep plan gates intact (queue caps, AI recs, concierge/success pod scopes).</li>
         <li>Add docstrings/comments where behaviour is non-obvious.</li>
       </ul>
@@ -100,7 +100,7 @@ npm run dev -p 3050</code></pre>
         <li><code>npm run lint</code>, <code>npm run type-check</code>, <code>npm test</code> and <code>npm run build</code> from <code>frontend/</code>.</li>
         <li><strong>Tests:</strong> every new function and every corrected bug comes with a test that fails without the change. How all tests work: <a href="docs/testing.md"><code>docs/testing.md</code></a>.</li>
         <li>Run the scenario harness if playback logic changed: <code>python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml</code>.</li>
-        <li>Regenerate docs when applicable: <code>python scripts/generate_command_reference.py</code>, <code>npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png ...</code>.</li>
+        <li>Regenerate docs when applicable: <code>python scripts/generate_command_reference.py</code>.</li>
       </ul>
     </td>
     <td width="50%">

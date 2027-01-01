@@ -8,9 +8,6 @@ export const PAYMENTS_SOON_COPY = {
   en: "Paid plans are coming soon",
 }
 
-export const PAID_PLAN_MIN_AGE = 18
-export const FREE_PLAN_MIN_AGE = 16
-
 /** Shown by Stripe above the order button. */
 export const checkoutAgeNotice = (stripeLocale: string) =>
   stripeLocale === "de" || stripeLocale === "auto"

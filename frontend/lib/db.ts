@@ -316,37 +316,6 @@ export const persistUserProfile = async (payload: UserProfilePayload) => {
   }
 }
 
-export const hasWelcomeEmailBeenSent = async (discordId: string) => {
-  try {
-    const db = getPool()
-    if (!db) return false
-
-    const record = await db.userProfile.findUnique({
-      where: { discordId },
-      select: { welcomeSentAt: true },
-    })
-
-    return Boolean(record?.welcomeSentAt)
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to load welcome email state:", error)
-    return false
-  }
-}
-
-export const markWelcomeEmailSent = async (discordId: string) => {
-  try {
-    const db = getPool()
-    if (!db) return
-
-    await db.userProfile.update({
-      where: { discordId },
-      data: { welcomeSentAt: new Date() },
-    })
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to mark welcome email sent:", error)
-  }
-}
-
 export type StoredUserProfile = {
   id: string
   username: string | null
@@ -1659,27 +1628,6 @@ interface LoginEventParams {
   userAgent?: string | null
   location?: string | null
   notified?: boolean
-}
-
-export const hasSeenLoginIp = async (discordId: string, rawIpAddress?: string | null) => {
-  // Sign-in events store the shortened IP, so compare the shortened form.
-  const ipAddress = truncateIp(rawIpAddress)
-  if (!ipAddress) return true
-  try {
-    const db = getPool()
-    if (!db) return true
-
-    const count = await db.userLoginEvent.count({
-      where: {
-        discordId,
-        ipAddress,
-      },
-    })
-    return count > 0
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to check known login IP:", error)
-    return true
-  }
 }
 
 export const recordLoginEvent = async (params: LoginEventParams) => {
@@ -4303,26 +4251,6 @@ export const getActiveApiCredentialValue = async (type: string): Promise<string 
   return active?.value ?? null
 }
 
-export const isApiCredentialActive = async (value: string, types?: string[]): Promise<boolean> => {
-  const normalized = types?.map(normalizeApiKeyType).filter(Boolean)
-  try {
-    const db = getPool()
-    if (!db) return false
-    const hash = hashSecretValue(value)
-    const row = await db.apiCredential.findFirst({
-      where: {
-        valueHash: hash,
-        status: API_CREDENTIAL_ACTIVE,
-        ...(normalized && normalized.length ? { type: { in: normalized } } : {}),
-      },
-    })
-    return Boolean(row)
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to validate API credential:", error)
-    return false
-  }
-}
-
 export const rotateApiCredential = async (payload: {
   type: string
   value: string
@@ -5261,84 +5189,6 @@ export const deleteBlogPost = async (identifier: string) => {
   } catch (error) {
     logDbError("[VectoBeat] Failed to delete blog post:", error)
     return false
-  }
-}
-export const updateBlogPost = async (identifier: string, updates: Partial<BlogPostInput>): Promise<BlogPost | null> => {
-  try {
-    const db = getPool()
-    if (!db) return null
-
-    const existing = await db.blogPost.findFirst({
-      where: { OR: [{ id: identifier }, { slug: identifier }] },
-      select: { id: true },
-    })
-
-    if (!existing) return null
-
-    const data: any = { ...updates }
-    if (updates.content) {
-      data.readTime = calculateReadTime(updates.content)
-    }
-    if (updates.excerpt) {
-      data.excerpt = normalizeExcerpt(updates.excerpt)
-    }
-    if (updates.publishedAt) {
-      data.publishedAt = typeof updates.publishedAt === "string" ? new Date(updates.publishedAt) : updates.publishedAt
-    }
-
-    const updated = await db.blogPost.update({
-      where: { id: existing.id },
-      data,
-    })
-
-    changed("blog")
-    return mapBlogPost({
-      id: updated.id,
-      slug: updated.slug,
-      title: updated.title,
-      excerpt: updated.excerpt,
-      content: updated.content,
-      author: updated.author,
-      category: updated.category,
-      readTime: updated.readTime,
-      views: updated.views,
-      featured: updated.featured,
-      publishedAt: updated.publishedAt,
-      updatedAt: updated.updatedAt,
-      image: updated.image,
-    })
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to update blog post:", error)
-    return null
-  }
-}
-
-export const incrementBlogViews = async (identifier: string) => {
-  try {
-    const db = getPool()
-    if (!db) {
-      return undefined
-    }
-
-    const existing = await db.blogPost.findFirst({
-      where: { OR: [{ id: identifier }, { slug: identifier }] },
-      select: { id: true },
-    })
-
-    if (!existing) {
-      return undefined
-    }
-
-    const updated = await db.blogPost.update({
-      where: { id: existing.id },
-      data: { views: { increment: 1 } },
-      select: { views: true },
-    })
-
-    return updated.views
-  } catch (error) {
-    logDbError("[VectoBeat] Failed to increment blog views:", error)
-    return undefined
   }
 }
 

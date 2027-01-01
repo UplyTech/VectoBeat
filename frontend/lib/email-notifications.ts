@@ -20,68 +20,6 @@ const speaker =
 
 const SECURITY_BUTTON: Words = { en: "Open your account", de: "Konto öffnen" }
 
-export const sendWelcomeEmail = async ({ to, name, language }: { to: string; name: string; language: UiLanguage }) => {
-  const say = speaker(language)
-  return sendNotificationEmail({
-    about: "releaseNotes",
-    to,
-    subject: say({ en: "Welcome to VectoBeat", de: "Willkommen bei VectoBeat" }),
-    preview: say({ en: "Three steps to your first song.", de: "In drei Schritten zum ersten Lied." }),
-    html: renderMarkdownEmail({
-      language,
-      title: say({ en: "Three steps to your first song", de: "In drei Schritten zum ersten Lied" }),
-      markdown: `${say({ en: `Hi ${md(name)}, good to have you.`, de: `Hallo ${md(name)}, schön, dass du da bist.` })}
-
-1. ${say({ en: "Invite the bot to your Discord server.", de: "Lade den Bot auf deinen Discord-Server ein." })}
-2. ${say({ en: "Join a voice channel.", de: "Geh in einen Sprachkanal." })}
-3. ${say({ en: "Type `/play` and the title of a song.", de: "Tippe `/play` und den Titel eines Lieds." })}
-
-${say({ en: "Something does not work? Reply to this mail and we will help you.", de: "Etwas klappt nicht? Antworte auf diese Mail, dann helfen wir dir." })}
-`,
-      button: { label: say({ en: "Read the guide", de: "Anleitung lesen" }), url: `${normalizedAppUrl}/guide/first-song` },
-    }),
-  })
-}
-
-export const sendSecurityAlertEmail = async ({
-  to,
-  location,
-  ipAddress,
-  userAgent,
-  language,
-}: {
-  to: string
-  location?: string | null
-  ipAddress?: string | null
-  userAgent?: string | null
-  language: UiLanguage
-}) => {
-  const say = speaker(language)
-  const unknown = say({ en: "Unknown", de: "Unbekannt" })
-  const title = say({ en: "New sign-in to your VectoBeat account", de: "Neue Anmeldung in deinem VectoBeat-Konto" })
-  const check = say({
-    en: "Was that you? Then there is nothing to do. If not, end the session in your account under “Security” and change your Discord password.",
-    de: "Warst du das? Dann musst du nichts tun. Wenn nicht, beende die Sitzung in deinem Konto unter „Sicherheit“ und ändere dein Discord-Passwort.",
-  })
-  return sendNotificationEmail({
-    about: "needed",
-    to,
-    subject: title,
-    preview: check,
-    html: renderDetailsEmail({
-      language,
-      title,
-      rows: [
-        [say({ en: "Place", de: "Ort" }), location || unknown],
-        [say({ en: "IP address", de: "IP-Adresse" }), ipAddress || unknown],
-        [say({ en: "Device", de: "Gerät" }), userAgent || unknown],
-      ],
-      message: check,
-      button: { label: say(SECURITY_BUTTON), url: `${normalizedAppUrl}/account` },
-    }),
-  })
-}
-
 const TWO_FACTOR_TEXTS: Record<"backoff" | "hard-lock" | "staff-unlock", Words<{ subject: string; body: string; advice: string }>> = {
   backoff: {
     en: {

@@ -80,18 +80,8 @@ export const normalizeUsageValue = (value: number | null | undefined) => {
 
 export const normalizeSlug = (slug: string) => slug.trim().toLowerCase()
 
-export const normalizePath = (path: string, maxLength = 191) => path.slice(0, maxLength)
-
-export const normalizeReferrer = (referrer?: string | null, maxLength = 190) =>
-  referrer ? referrer.slice(0, maxLength) : null
-
 export const normalizeStringWithLength = (value: string, maxLength: number) =>
   value.slice(0, maxLength)
 
 export const normalizeOptionalString = (value?: string | null, maxLength?: number) =>
   value ? (maxLength ? value.slice(0, maxLength) : value) : null
-
-export const normalizeStringArray = (items: string[] | null | undefined, normalizer: (_: string) => string) => {
-  if (!items || !Array.isArray(items)) return []
-  return Array.from(new Set(items.map(normalizer).filter(Boolean)))
-}

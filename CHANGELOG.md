@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The product film on the home page, in English and German.
+- Account: a switch for less motion. The blog and the privacy policy already spoke of it, but it was missing.
 - A new version every Monday by itself, if something has changed since the last one. Every change on `main` goes online once the tests have passed, after a backup of the database and a rehearsal of the migration with it.
 - First drafts of the most used texts in French, Spanish, Portuguese, Italian, Dutch, Polish and Turkish. Portuguese is new. They count only after the team has checked them.
 - Every message of the bot uses Components V2, in the orange of the brand. A test reads the code and refuses classic embeds.
@@ -67,6 +69,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- TypeScript 6, ioredis 6, Nodemailer 11 and all other packages and tools in their newest version. TypeScript 7 and Prisma 8 have to wait: the tools we build on do not work with them yet.
 - Functions and blog have a search. The functions page jumps to each chapter.
 - Phones: the links at the end of a page fold by topic, plans stand side by side, functions and guide are compact lists, words in the glossary and older versions in the changelog open on demand. Nothing is wider than the page any more.
 - Control Panel: music comes first in the overview, notes after it. The bar on phones names the server. The month of Pro for the first hundred servers is only offered to servers without Pro.
@@ -152,6 +155,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Removed
 
+- Everything nothing used any more: 24 functions, two scripts, old pictures and the old trailer, and guides about parts that do not exist. The guides for architecture, development and metrics are written anew.
+- The setting for a webhook about new sign-ins. Nothing ever sent to it.
 - Vercel Analytics and Speed Insights, which never ran on our own server, and an unused module for yt-dlp.
 - GitHub-hosted workflows `build.yml`, `test.yml`, `codeql.yml`, `release-drafter.yml` and the composite actions under `.github/actions/`. Their checks live in `ci.yml` and `security.yml`; CodeQL needs GitHub Advanced Security on a private repository, Release Drafter runs on pull-request events.
 

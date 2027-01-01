@@ -28,7 +28,7 @@ import { SmartLink } from "@/components/site/smart-link"
 import { Words } from "@/components/site/words"
 import { getBotCommands } from "@/lib/commands"
 import { BOT_PERMISSIONS } from "@/lib/bot-permissions"
-import { filmLanguages } from "@/lib/film"
+import { FILM_LENGTHS } from "@/lib/film"
 import { discordInviteWords } from "@/lib/invite-words"
 import { getSiteNumbers } from "@/lib/site-numbers"
 import { jsonLd } from "@/lib/json-ld"
@@ -116,7 +116,7 @@ export default async function Home() {
               <SmartLink link={LINKS.guide} className="btn btn-lg btn-line">
                 {text({ en: "See how it works", de: "So geht's" })}
               </SmartLink>
-              <FilmButton languages={filmLanguages()} length="2:40" />
+              <FilmButton lengths={FILM_LENGTHS} />
             </div>
             <Rights className="mt-5" />
           </div>

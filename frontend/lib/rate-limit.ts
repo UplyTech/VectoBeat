@@ -11,13 +11,6 @@ redisClient.on("error", () => undefined)
 /** The same connection for the few other things that several instances have to agree on. */
 export const sharedRedis = redisClient
 
-export const rateLimiter = new RateLimiterRedis({
-  storeClient: redisClient,
-  keyPrefix: "middleware",
-  points: 20, // 20 requests
-  duration: 1, // per 1 second by IP
-})
-
 export const apiRateLimiter = new RateLimiterRedis({
   storeClient: redisClient,
   keyPrefix: "api_limit",

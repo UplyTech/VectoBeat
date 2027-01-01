@@ -1,7 +1,5 @@
 
 
-# VS Code AI rules (leave in repo root only)
-.github/instructions/codacy.instructions.md
 
 # Root env files are allowed; block service-specific copies
 .env.local
@@ -40,3 +38,6 @@ Thumbs.db
 
 # Reports of the load test (load/run.mjs)
 load-report/
+
+# Redis writes its memory here when it is started by hand
+dump.rdb

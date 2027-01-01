@@ -150,20 +150,6 @@ export const fetchChangelog = async (): Promise<ChangelogEntry[]> => {
   return readLocalChangelog()
 }
 
-export const summarizeReleases = (releases: ChangelogEntry[]) => {
-  const major = releases.filter((r) => r.type === "major").length
-  const minor = releases.filter((r) => r.type === "minor").length
-  const patch = releases.filter((r) => r.type === "patch").length
-
-  return [
-    { label: "Total Releases", value: releases.length.toString() },
-    { label: "Major Releases", value: major.toString() },
-    { label: "Minor Releases", value: minor.toString() },
-    { label: "Patch Releases", value: patch.toString() },
-    { label: "Latest Release", value: releases[0]?.version ?? "No release yet" },
-  ]
-}
-
 const readLocalChangelog = (): ChangelogEntry[] => {
   try {
     const filePath = path.join(process.cwd(), "CHANGELOG.md")

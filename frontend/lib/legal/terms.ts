@@ -387,5 +387,3 @@ export const terms: LegalDocumentSet = {
     ],
   },
 }
-
-export const TERMS_ANCHORS = { rightsOfUse: "nutzungsrechte", availability: "verfuegbarkeit" } as const

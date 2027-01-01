@@ -82,7 +82,3 @@ export const getCachedDiscordWidgetSummary = async (fetchImpl: FetchLike = fetch
   cached = { at: now, value }
   return value
 }
-
-export const resetDiscordWidgetCache = () => {
-  cached = null
-}

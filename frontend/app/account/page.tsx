@@ -13,6 +13,7 @@ import { CodeForm } from "@/components/account/code-form"
 import { MusicServices } from "@/components/account/music-services"
 import { UplytechAccount } from "@/components/account/uplytech-account"
 import { hasNoEnd, isGrant } from "@/lib/uplytech/grant-id"
+import { LessMotion } from "@/components/account/less-motion"
 import { MyGreeting } from "@/components/account/my-greeting"
 import { PushSettings } from "@/components/account/push-settings"
 import { CopyLink } from "@/components/panel/copy-link"
@@ -1401,6 +1402,7 @@ const profileShareUrl = profileShareSlug
                 </SettingRow>
                 {(languageError || contactError) && <p role="alert" className="mt-4 text-amber-300"><T>{languageError ?? contactError}</T></p>}
               </Block>
+              <LessMotion />
               <Block title={text({ en: "Name and address for invoices", de: "Name und Adresse für Rechnungen" })} note={text({ en: "Only needed when you buy a plan.", de: "Nur nötig, wenn du einen Plan kaufst." })}>
                 <form
                   onSubmit={(event) => {

@@ -83,7 +83,7 @@ const nextConfig = {
       },
       {
         // Pictures, sounds and films: a day from the browser's own store, then checked in the background.
-        source: "/:folder(3d|audio|demo|film|images|partners|shots)/:file*",
+        source: "/:folder(3d|audio|demo|film|images|shots)/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
     ]

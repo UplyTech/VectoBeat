@@ -40,8 +40,6 @@ test("every session write stores the shortened IP", () => {
   assert.match(activity, /ipAddress: truncateIp\(details\.ipAddress\)/)
   const state = between(db, "export const resolveSessionState", "export const ")
   assert.match(state, /truncateIp\(metadata\.ipAddress\) !== session\.ipAddress/)
-  const seen = between(db, "export const hasSeenLoginIp", "export const ")
-  assert.match(seen, /const ipAddress = truncateIp\(rawIpAddress\)/)
 })
 
 test("the migration shortens existing session IPs and strips the token log", () => {

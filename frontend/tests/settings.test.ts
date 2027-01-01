@@ -310,10 +310,10 @@ test("a backup opens only with its password and leads back to the old values", a
 test("addresses must not lead into our own network", async () => {
   const resolve = async (host: string) => ({ "inside.test": ["10.0.0.5"], "meta.test": ["169.254.169.254"], "fine.test": ["93.184.216.34"], lavalink: ["172.18.0.4"] })[host] ?? []
   const check = (key: string, value: string) => checkAddress(settingOf(key)!, value, resolve, true)
-  await check("SECURITY_ALERT_WEBHOOK_URL", "https://fine.test/x")
+  await check("SENTRY_BASE_URL", "https://fine.test/x")
   await check("LAVALINK_HOST", "lavalink")
-  await assert.rejects(check("SECURITY_ALERT_WEBHOOK_URL", "https://inside.test/x"), code("setting_own_network"))
-  await assert.rejects(check("SECURITY_ALERT_WEBHOOK_URL", "https://127.0.0.1/x"), code("setting_own_network"))
+  await assert.rejects(check("SENTRY_BASE_URL", "https://inside.test/x"), code("setting_own_network"))
+  await assert.rejects(check("SENTRY_BASE_URL", "https://127.0.0.1/x"), code("setting_own_network"))
   await assert.rejects(check("EXCHANGE_RATES_URL", "https://[::1]/x"), code("setting_own_network"))
   await assert.rejects(check("LAVALINK_HOST", "localhost"), code("setting_own_network"))
   await assert.rejects(check("LAVALINK_HOST", "meta.test"), code("setting_own_network"))

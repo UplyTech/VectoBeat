@@ -12,9 +12,8 @@
 | Area | Command / Scenario | Result |
 | ---- | ------------------ | ------ |
 | Bot | `python -m compileall src`, `pytest -q`, `python scripts/run_scenarios.py bot/tests/scenarios/basic_queue.yaml` | |
-| Frontend | `npm run lint`, `npm run test:server-settings` | |
-| Docs/diagrams | `python scripts/generate_command_reference.py`, `npx -y @mermaid-js/mermaid-cli -i docs/system_architecture.mmd -o assets/images/architecture.png ...` | |
-| Ops | `docker compose up -d --build`, staging deploy | |
+| Frontend | `npm run lint`, `npm run type-check`, `npm test` | |
+| Docs | `python scripts/generate_command_reference.py` after a new command | |
 
 > Add rows for manual checks (`/play`, `/status`, concierge/success pod flows) and attach logs/screenshots as needed.
 

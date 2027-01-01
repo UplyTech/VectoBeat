@@ -72,8 +72,6 @@ test("every mail differs between English and German and carries its language", a
   const to = "a@example.org"
   const all = async (language: "en" | "de") => {
     sent = []
-    await mails.sendWelcomeEmail({ to, name: "Ada", language })
-    await mails.sendSecurityAlertEmail({ to, location: "Kiel", language })
     for (const kind of ["backoff", "hard-lock", "staff-unlock"] as const) await mails.sendTwoFactorAlertEmail({ to, kind, language })
     for (const event of ["created", "response", "status"] as const) {
       await mails.sendTicketEventEmail({ to, customerName: "Ada", ticketId: "t1", subject: "Ton", status: "resolved", event, responder: "Tim", language })
@@ -89,8 +87,8 @@ test("every mail differs between English and German and carries its language", a
   }
   const english = await all("en")
   const german = await all("de")
-  assert.equal(english.length, 18)
-  assert.equal(german.length, 18)
+  assert.equal(english.length, 16)
+  assert.equal(german.length, 16)
   english.forEach((mail, index) => {
     const other = german[index]
     assert.notEqual(mail.subject, other.subject)

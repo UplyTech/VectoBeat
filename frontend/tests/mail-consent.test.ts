@@ -59,7 +59,6 @@ test("newsletter and welcome ask the switch for new features; a newer sign-up co
   sent.length = 0
   const news = { to: "off@example.org", subject: "News", markdown: "Hi", unsubscribeToken: "abcdefabcdefabcdef", language: "en" as const }
   assert.equal((await mails.sendNewsletterEmail({ ...news, askedAt: new Date("2026-11-01") })).delivered, false)
-  assert.equal((await mails.sendWelcomeEmail({ to: news.to, name: "Ada", language: "en" })).delivered, false)
   assert.equal((await mails.sendNewsletterEmail({ ...news, askedAt: new Date("2026-12-02") })).delivered, true)
   assert.equal((await mails.sendNewsletterEmail({ ...news, to: "no-account@example.org" })).delivered, true, "no account, no switches")
   assert.equal(sent.length, 2)

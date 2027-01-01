@@ -31,7 +31,6 @@ const PROBE_WORDS: Record<ProbeName, Words> = {
   lavalink: { en: "Music server", de: "Musikserver" },
   alert_channel: { en: "Message to the Discord channel", de: "Nachricht in den Discord-Kanal" },
   alert_mail: { en: "Alarm by mail", de: "Alarm per Mail" },
-  signin_webhook: { en: "Report about sign-ins", de: "Meldung über Anmeldungen" },
   twitch: { en: "Twitch", de: "Twitch" },
   lastfm: { en: "Last.fm", de: "Last.fm" },
   sentry: { en: "Project in Sentry", de: "Projekt in Sentry" },
