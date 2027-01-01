@@ -30,7 +30,6 @@ const securityHeaders = [
 ]
 
 const nextConfig = {
-  output: "standalone",
   poweredByHeader: false,
   typescript: {
     // ignoreBuildErrors: true, // Removed for type safety

@@ -9,6 +9,8 @@ name: Security
 on:
   push:
     branches: [main]
+  # Before the merge, not after it.
+  pull_request:
   schedule:
     # Early on Mondays: new advisories almost always concern dependencies that
     # have not changed since the last push.

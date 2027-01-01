@@ -47,6 +47,9 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3060
 
+# Fixes for the system that are newer than the base image
+RUN apk upgrade --no-cache
+
 # Install production dependencies only and clean cache
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --omit=dev && \

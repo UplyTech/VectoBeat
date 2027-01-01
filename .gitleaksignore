@@ -49,3 +49,11 @@ e67479d6e3930376391085da72a72687a53f62c5:bot/config.yml:generic-api-key:38
 # Dummy Discord ID in the cancellation tests (security review F3).
 f1de308d007fe44e1ec748f4de2dfdfa0ae4e624:frontend/tests/contract-cancellation.test.ts:discord-client-id:261
 f1de308d007fe44e1ec748f4de2dfdfa0ae4e624:frontend/tests/contract-cancellation.test.ts:discord-client-id:271
+# Placeholders: the key of the smoke test, two empty or listed names of variables, "DEIN_SCHLUESSEL" in an
+# article about the API, and an invented Discord ID in a test.
+284c06d3bdbd9f7a67f2903ec31e890c4c5c5563:.github/scripts/smoke.sh:generic-api-key:27
+78b1e0f8091f80a414c9e38930fcc8d031a3bd5e:.env.example:generic-api-key:293
+78b1e0f8091f80a414c9e38930fcc8d031a3bd5e:frontend/lib/settings/catalog.ts:generic-api-key:257
+419b7f93c86b5e2bb3c4512f8949333d6a0758e9:frontend/content/blog/your-first-api-call/de.md:curl-auth-header:17
+419b7f93c86b5e2bb3c4512f8949333d6a0758e9:frontend/content/blog/your-first-api-call/de.md:curl-auth-header:28
+287e3ccf64338ff4f12800c26695bf3dfa903b66:frontend/tests/welcome.test.ts:discord-client-id:11
