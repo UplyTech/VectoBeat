@@ -1,5 +1,0 @@
-# Label of the organisation's own runner; without it actionlint rejects `runs-on`.
-self-hosted-runner:
-  labels:
-    - server-main
-    - docker

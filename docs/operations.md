@@ -12,11 +12,37 @@ Day-2 guidance for keeping the bot and control panel healthy.
 `deploy.yml` runs for every change on `main` once CI has passed there, and by hand for `main` or a tag on it. In this order, and it ends at the first step that fails:
 
 1. The commit is on `main`, and `.env` (secret `VECTOBEAT_ENV`) holds what is needed to start.
-2. Both images are built. The old version is still running.
+2. Both images are built on GitHub's machine and sent to the server. The old version is still running.
 3. `.github/scripts/deploy-database.sh` writes a backup into the Docker volume `vectobeat-backups` and runs the migration with it in a database that is thrown away afterwards. Nothing is ever deleted from the volume, so look at its size now and then: `docker run --rm -v vectobeat-backups:/b alpine ls -lh /b`.
 4. The new version starts. If it does not become healthy, the images from before start again.
 
-It needs the runner `server-main` of the organisation. This repository is public, and GitHub keeps public repositories away from own runners unless the runner group allows them (Organisation, Settings, Actions, Runner groups). When that is switched on, also demand approval for every pull request from outside (repository, Settings, Actions, General). Everything else, releases included, runs on machines of GitHub.
+This repository is public, so the workflow runs on a machine of GitHub, like all others here, and never on a runner of our own. It builds the images there and reaches the Docker on the server over SSH. The settings go straight into the containers; no file with them stays on the server.
+
+Secrets, in the environment `production` or for the whole repository:
+
+| Name | Content |
+| --- | --- |
+| `VECTOBEAT_ENV` | the whole `.env` of production |
+| `DEPLOY_SSH_HOST` | address of the server |
+| `DEPLOY_SSH_USER` | user for deploys, below `vectobeat-deploy` |
+| `DEPLOY_SSH_KEY` | private key of this user, without a passphrase |
+| `DEPLOY_SSH_HOST_KEY` | the line in `/etc/ssh/ssh_host_ed25519_key.pub` on the server. Without it a deploy ends, because it could not tell our server from another one. |
+| `DEPLOY_SSH_PORT` | only if SSH does not listen on 22 |
+
+Once on the server, as root:
+
+```bash
+useradd --create-home --shell /bin/sh --groups docker vectobeat-deploy
+install -d -m 700 -o vectobeat-deploy -g vectobeat-deploy /home/vectobeat-deploy/.ssh
+ssh-keygen -t ed25519 -N "" -C vectobeat-deploy -f /root/vectobeat-deploy
+echo "restrict,command=\"docker system dial-stdio\" $(cat /root/vectobeat-deploy.pub)" > /home/vectobeat-deploy/.ssh/authorized_keys
+chown vectobeat-deploy: /home/vectobeat-deploy/.ssh/authorized_keys
+cat /root/vectobeat-deploy                # DEPLOY_SSH_KEY
+cat /etc/ssh/ssh_host_ed25519_key.pub     # DEPLOY_SSH_HOST_KEY
+rm /root/vectobeat-deploy /root/vectobeat-deploy.pub
+```
+
+The key opens Docker and no shell. Whoever has it can still do everything on the server, because Docker can, so it belongs nowhere but in that secret. The addresses of GitHub's machines change, so the SSH port has to be reachable from outside.
 
 To load a backup: `docker run --rm -v vectobeat-backups:/b alpine cat /b/<file> | gunzip | mysql -h <host> -u <user> -p <database>`, into an empty database.
 

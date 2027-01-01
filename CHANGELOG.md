@@ -98,9 +98,9 @@ All notable changes to this project are documented here. The format follows
 - The share of votes for skipping can be changed (`voteSkipPercent`).
 - Four plans instead of six: Free (€0), Starter (€6.99), Pro (€14.99) and Enterprise on request. Pro now includes full automation, predictive analytics and audit exports from the former Growth plan; Enterprise includes everything from the former Scale plan. Stored `growth` subscriptions count as Pro, `scale` as Enterprise; Stripe subscriptions and stored rows are not changed.
 - Enterprise has no Stripe price and no checkout any more. `STRIPE_PRICE_GROWTH_*`, `STRIPE_PRICE_SCALE_*` and `STRIPE_PRICE_ENTERPRISE_*` are gone.
-- CI, security, quality and Scorecard workflows run in pinned container images on the organisation's own runner; there are no pull-request builds.
+- All workflows run on machines of GitHub, because this repository is public. Runners of our own are only for private ones.
 - Releases are built from a `v*` tag, the images are pushed to GHCR and their digests are signed together with `SHA256SUMS` and an in-toto SLSA provenance statement (`release-signing.pub`).
-- Deployment is a manual `docker compose` run on the own runner behind the host Traefik; the runtime configuration comes from the environment secret `VECTOBEAT_ENV`. The SSH and root-password deploy and `deploy.sh` are gone.
+- Every change on `main` goes online once CI has passed there: GitHub's machine builds the images, reaches the Docker on the server over SSH with a key that opens no shell, makes a backup, rehearses the migration and goes back to the version before if the new one does not start. The settings come from the environment secret `VECTOBEAT_ENV`. The root-password deploy and `deploy.sh` are gone.
 - `docker-compose.yml` uses the host networks `proxy` and `db`, the entry point `websecure` and the certificate resolver `le`; bot data lives in a named volume.
 - Container base images: `node:22-alpine` for the control panel, `python:3.12-alpine3.22` for the bot.
 - Bot dependency minimums raised (discord.py 2.7.1, aiohttp 3.14.3, aiofiles 25.1.0, PyYAML 6.0.3, redis 8.1.0).

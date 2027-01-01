@@ -1,11 +1,10 @@
 name: Deploy
 
-# Deploys VectoBeat on Server Main: a local `docker compose` run on the own runner
-# (the runner reaches the host Docker daemon), behind the host Traefik. There is
-# no SSH, no root password and no remote shell. The runtime configuration is the
-# content of the environment secret VECTOBEAT_ENV (the contents of a .env file);
-# it is written next to the checkout for the duration of the job and removed
-# afterwards. It runs for every change on main, or by hand.
+# Brings VectoBeat to our server. This repository is public, so everything runs on a fresh machine of
+# GitHub and never on a runner of our own. The machine builds the images and talks to the Docker on the
+# server over SSH, with a key that opens Docker and no shell (docs/operations.md, section Deploys). The
+# settings are the environment secret VECTOBEAT_ENV (the contents of a .env file). They go from here
+# into the containers, no file with them is left on the server.
 
 on:
   # Whatever comes to main goes online, but only after CI has passed there.
@@ -33,11 +32,12 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
-    runs-on: [self-hosted, server-main, docker]
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: production
     env:
       COMPOSE_PROJECT_NAME: vectobeat
+      VECTOBEAT_TAG: current
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,43 +68,65 @@ jobs:
 
       # Names only, never a value.
       - name: The configuration is complete
-        run: docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" python:3.12-slim python scripts/validate_env.py
+        run: python3 scripts/validate_env.py
 
+      - name: Connect to the Docker on the server
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_HOST_KEY: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
+        run: bash .github/scripts/deploy-connect.sh
+
+      - name: Build
+        run: docker compose build
+
+      # What runs right now, and not whatever an earlier deploy left behind that never started.
       - name: Keep the running images for a rollback
+        id: before
+        env:
+          DOCKER_HOST: ssh://vectobeat-server
         run: |
-          for image in vectobeat-frontend vectobeat-bot; do
-            if docker image inspect "$image:current" >/dev/null 2>&1; then
-              docker tag "$image:current" "$image:rollback"
-              echo "$image: rollback image kept"
+          for service in frontend bot; do
+            old="$(docker image inspect -f '{{.Id}}' "vectobeat-$service:rollback" 2>/dev/null || true)"
+            container="$(docker compose ps -q "$service")"
+            if [ -n "$container" ]; then
+              docker tag "$(docker inspect -f '{{.Image}}' "$container")" "vectobeat-$service:rollback"
+              echo "$service: rollback image kept"
+              echo "$service=$old" >> "$GITHUB_OUTPUT"
             else
-              echo "$image: no previous image"
+              echo "$service: does not run yet"
             fi
           done
 
-      - name: Build
-        env:
-          VECTOBEAT_TAG: current
-        run: docker compose build
+      - name: Bring the images to the server
+        run: |
+          set -o pipefail
+          docker save vectobeat-frontend:current vectobeat-bot:current | gzip -1 | docker -H ssh://vectobeat-server load
 
       # The old version is still running. Without a backup, or if the migration fails with it, the deploy ends here.
       - name: Back up the database and rehearse the migration
         env:
-          VECTOBEAT_TAG: current
+          DOCKER_HOST: ssh://vectobeat-server
         run: bash .github/scripts/deploy-database.sh vectobeat-frontend:current
 
       - name: Start and wait for healthy containers
         id: up
         env:
-          VECTOBEAT_TAG: current
+          DOCKER_HOST: ssh://vectobeat-server
         run: docker compose up -d --no-build --remove-orphans --wait --wait-timeout 420
 
       - name: Logs on failure
         if: failure() && steps.up.outcome == 'failure'
+        env:
+          DOCKER_HOST: ssh://vectobeat-server
         run: docker compose logs --tail=80 frontend bot
 
       - name: Roll back
         if: failure() && steps.up.outcome == 'failure'
         env:
+          DOCKER_HOST: ssh://vectobeat-server
           VECTOBEAT_TAG: rollback
         run: |
           if docker image inspect vectobeat-frontend:rollback >/dev/null 2>&1 && docker image inspect vectobeat-bot:rollback >/dev/null 2>&1; then
@@ -114,6 +136,21 @@ jobs:
             echo "::warning::no previous images to roll back to"
           fi
 
-      - name: Remove the runtime configuration
+      # Only the two images that were the rollback until now. One that has a name or is in use stays.
+      - name: Remove the images of the version before the last
+        if: success()
+        env:
+          DOCKER_HOST: ssh://vectobeat-server
+          OLD: ${{ steps.before.outputs.frontend }} ${{ steps.before.outputs.bot }}
+        run: |
+          for image in $OLD; do
+            if [ "$(docker image inspect -f '{{len .RepoTags}}' "$image" 2>/dev/null)" = 0 ] && docker image rm "$image" >/dev/null 2>&1; then
+              echo "removed"
+            else
+              echo "still in use, kept"
+            fi
+          done
+
+      - name: Remove settings and key
         if: always()
-        run: rm -f .env
+        run: rm -rf .env ~/.ssh/vectobeat

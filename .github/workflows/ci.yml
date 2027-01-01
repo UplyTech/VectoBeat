@@ -127,8 +127,14 @@ jobs:
       - name: Control panel
         run: docker build -f frontend/Dockerfile --build-arg NEXT_PUBLIC_URL=http://127.0.0.1:3060 -t vectobeat-frontend:ci .
 
+      # Over SSH, the way a deploy reaches the server.
+      - name: Connect as a deploy does
+        run: bash .github/scripts/deploy-connect-test.sh
+
       # The image with a database and a Redis, started twice: migrations, pages, bot interface.
       - name: Start the control panel
+        env:
+          DOCKER_HOST: ssh://vectobeat-server
         run: bash .github/scripts/smoke.sh vectobeat-frontend:ci
 
       - name: Bot

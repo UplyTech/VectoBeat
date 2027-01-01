@@ -1,6 +1,7 @@
 # VectoBeat on Server Main, behind the host Traefik.
 #
-# Started by .github/workflows/deploy.yml on the own runner:
+# Started by .github/workflows/deploy.yml, which builds the images on a machine
+# of GitHub and reaches the Docker on the server over SSH. By hand, on the server:
 #   docker compose up -d --build --wait
 # VectoBeat does not bring its own proxy: the host Traefik terminates TLS, issues
 # the certificates (resolver "le") and discovers the two routers below through
@@ -93,8 +94,8 @@ services:
       UPLYTECH_API_KEY: ""
       UPLYTECH_WEBHOOK_SECRET: ""
     volumes:
-      # A named volume, not a bind mount: the runner cleans its checkout on
-      # every run and would delete the data with it.
+      # A named volume, not a bind mount: a deploy comes from another machine
+      # and has no folder on the server.
       - bot-data:/app/data
     restart: unless-stopped
     logging:
