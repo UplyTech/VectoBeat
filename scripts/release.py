@@ -38,17 +38,18 @@ def following(version: str, changes: str) -> str:
     return f"{first}.{middle + 1}.0" if re.search(r"^### Added", changes, re.M) else f"{first}.{middle}.{last + 1}"
 
 
-def upcoming(root: Path) -> str:
-    """The next version, or nothing if there is nothing new since the last one."""
-    def git(*words: str) -> list[str]:
-        return subprocess.run(["git", "-C", str(root), *words], check=True, capture_output=True, text=True).stdout.splitlines()
+def lines_of_git(root: Path, *words: str) -> list[str]:
+    return subprocess.run(["git", "-C", str(root), *words], check=True, capture_output=True, text=True).stdout.splitlines()
 
-    tags = [tag for tag in git("tag", "--list", "v*") if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
+
+def upcoming(root: Path, git=lines_of_git) -> str:
+    """The next version, or nothing if there is nothing new since the last one."""
+    tags = [tag for tag in git(root, "tag", "--list", "v*") if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
     written = json.loads(read(root, "frontend/package.json"))["version"].split("-")[0]
     highest = max([written, *(tag[1:] for tag in tags)], key=lambda name: tuple(int(part) for part in name.split(".")))
     changes = section(read(root, "CHANGELOG.md"), "Unreleased")
     tag = f"v{highest}"
-    if tag in tags and not git("log", "--oneline", f"{tag}..HEAD", "--", ".", *QUIET):
+    if tag in tags and not git(root, "log", "--oneline", f"{tag}..HEAD", "--", ".", *QUIET):
         return ""
     return following(highest, changes)
 

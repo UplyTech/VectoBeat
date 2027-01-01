@@ -3,7 +3,6 @@
 import importlib.util
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -50,24 +49,17 @@ def test_a_tag_that_does_not_fit_stops(copy):
 
 
 def test_the_next_version_follows_from_what_has_changed(copy):
-    def git(*words):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.test", *words], cwd=copy, check=True, capture_output=True)
-
-    def commit():
-        git("add", "-A")
-        git("commit", "-qm", "x")
-
     release.prepare(copy, "1.2.3", "2027-01-01")
-    git("init", "-q")
-    commit()
-    git("tag", "v1.2.4")
-    assert release.upcoming(copy) == ""
-    (copy / "docs").mkdir()
-    (copy / "docs/a.md").write_text("text", encoding="utf-8")
-    commit()
-    assert release.upcoming(copy) == "", "only the documentation"
-    (copy / "code.py").write_text("1", encoding="utf-8")
-    commit()
-    # The tag is further than the files.
-    assert release.upcoming(copy) == "1.2.5"
+    commits = []
+
+    def git(_root, task, *words):
+        if task == "tag":
+            return ["v1.2.10", "v1.2.4", "v2.0.0-beta", "vectode"]
+        # Since the highest tag, which is further than the files, and without the documentation.
+        assert "v1.2.10..HEAD" in words and ":!docs" in words
+        return commits
+
+    assert release.upcoming(copy, git) == ""
+    commits.append("abc Something new")
+    assert release.upcoming(copy, git) == "1.2.11"
     assert release.following("1.2.9", "### Fixed\n- x\n### Added\n- y") == "1.3.0"
